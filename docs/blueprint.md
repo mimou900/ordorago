@@ -76,12 +76,13 @@ is minimal: no names, no accounts, phone numbers only when SMS is used.
 | --- | --- | --- |
 | organizations | id, name, country, plan, stripe_customer_id | One per restaurant business |
 | branches | id, org_id, name, slug, timezone, default_locale, pickup_text, logo_url, settings (jsonb) | Settings: reminder delay, max reminders, auto-close hours, order number format (range or prefix) |
-| users | id, email, name, locale | Staff and owners only |
+| user, session, account, verification | Better Auth tables; `user`: id, email, name, locale | Staff and owners only. Replace the original `users` table (decided 2026-11-02) |
 | memberships | user_id, org_id, role (owner, manager, staff), branch_ids | Role-based access |
 | orders | id, branch_id, number, service_date, source (customer, staff, pos), status, public_token, created_at, ready_at, acknowledged_at, collected_at, cancelled_at, pos_external_id | Unique active (branch_id, number, service_date); one order shared by every phone that connects with that number |
 | subscriptions | id, order_id, channel (page, webpush, appclip, liveactivity, sms, wallet), endpoint_encrypted, locale, revoked_at | One row per way to reach the customer |
 | notifications | id, order_id, subscription_id, kind (ready, reminder, cancelled), status (requested, provider_accepted, failed), provider_ref, error, attempt | Never treat provider_accepted as seen |
 | order_events | id, order_id, type, actor (staff id, customer, pos, system), payload, created_at | Audit log and metrics source |
+| outbox | id, order_id, event_id, kind, created_at, processed_at, attempts | Written in the same transaction as the order change and its event; only the worker reads it (added 2026-11-02) |
 | qr_codes | id, branch_id, kind (counter, receipt), short_code | Short code resolves to the branch page |
 | pos_connections | id, branch_id, provider, credentials_encrypted, status, last_sync_at | Phase 4 |
 | api_keys | id, branch_id, hash, scopes, last_used_at | Integration API |
@@ -89,6 +90,15 @@ is minimal: no names, no accounts, phone numbers only when SMS is used.
 **Order states:** WAITING → READY → COLLECTED, with CANCELLED from any open state
 and EXPIRED after the branch's auto-close time. "Acknowledged" is a timestamp on a
 READY order, not a separate status, so staff can still mark it collected either way.
+
+**Undo rules** (decided 2026-11-02):
+
+- **READY is held for 3 seconds before it commits.** The staff tap starts an undo window
+  ("READY in 3s · Undo"). Only when the window ends does the order become READY, the
+  outbox row get written and the customer get alerted. A wrong tap never reaches a customer.
+- **COLLECTED → READY** can be undone for 2 minutes. The customer page simply reopens.
+- **CANCELLED** has no undo. It is the one staff action with a confirmation dialog, because
+  the customer is told immediately.
 
 **Order numbers recycle daily.** Match on (branch, number, service date). If staff press
 READY on a number nobody connected to, create the order directly as READY, so a
@@ -196,8 +206,10 @@ without reading instructions.
   numbers in lime. It also covers customers with no phone.
 - **Always visible:** branch name and a live connection indicator. If the connection
   drops, show it in red and queue the taps until it returns.
-- **Undo:** every action shows a 5-second undo. Marking the wrong order READY is the
-  most likely staff mistake.
+- **Undo:** READY waits 3 seconds before it commits ("READY in 3s · Undo"), so a wrong
+  tap never alerts anyone; Collected can be undone for 2 minutes; Cancel has no undo and
+  is the only action with a confirmation dialog (§3). Marking the wrong order READY is
+  the most likely staff mistake.
 - **Shared tablet login:** the owner signs the tablet in once; staff switch with a 4-digit
   PIN. No personal emails needed for part-time staff.
 
@@ -216,7 +228,8 @@ A READY tap must never get lost: write it to the database first, then fan out fr
 
 The READY pipeline:
 
-1. Staff taps READY → API updates the order and writes an outbox row in the same
+1. Staff taps READY → a 3-second undo window starts (§3). When it ends without an undo,
+   the API updates the order and writes the `order_events` and outbox rows in the same
    transaction.
 2. A worker picks up the outbox row and publishes to Redis pub/sub, which pushes the
    change to every open customer page and staff screen over SSE.
@@ -242,8 +255,8 @@ numbers within 24 hours.
 `tracking_page_opened`, `customer_acknowledged`, `order_collected`. A provider
 accepting a push is not proof anyone saw it.
 
-**Targets (proposed):** READY tap to alert requested under 2 s at the 95th percentile;
-READY tap to open pages updated under 1 s.
+**Targets:** alert requested within 2 s after the undo window ends, at the 95th
+percentile; open pages updated within 1 s after the undo window ends.
 
 ## 7. API specification
 
@@ -265,7 +278,7 @@ integrations use API keys.
 | POST | `/v1/orders/{id}/ready` | Staff | Mark READY |
 | POST | `/v1/orders/{id}/collected` | Staff | Close the order |
 | POST | `/v1/orders/{id}/cancel` | Staff | Cancel with customer message |
-| POST | `/v1/orders/{id}/undo` | Staff | Revert last action within 5 s |
+| POST | `/v1/orders/{id}/undo` | Staff | Cancel a pending READY (3 s window) or reopen a COLLECTED order (2 min) |
 | GET | `/v1/branches/{id}/stream` | Staff | SSE for queue and counter screen |
 | GET | `/v1/branches/{id}/history` | Staff, owner | Closed orders, filters |
 | GET | `/v1/branches/{id}/stats` | Owner | Pickup metrics |

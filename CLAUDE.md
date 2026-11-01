@@ -62,6 +62,9 @@ This project does not use Lovable. Ignore the Lovable note in the parent folder'
 11. Basic mode: same branch + number + service day = one shared order that several
     phones can follow. Numbers outside the branch's configured format are rejected.
     Orders expire at the branch's auto-close time.
+12. Undo: READY is held for a 3-second undo window and only then commits (order,
+    event and outbox written, customer alerted). COLLECTED can go back to READY for
+    2 minutes. CANCELLED has no undo and is the only action with a confirmation dialog.
 
 ## Skills: pick the best one for every task
 
@@ -89,6 +92,8 @@ Rules for skills:
 - New screens (staff, counter, owner) get an HTML mockup in `docs/design/` for
   approval before they are built.
 - One feature per session. Small commits with clear messages.
+- One short branch per task (e.g. `task/1-monorepo`), merged into `main` through a pull
+  request once CI passes. Stop after each task and show the changes before continuing.
 - Write tests with every feature. Run typecheck, lint and tests before saying done.
 - Ask before adding a dependency, a new service, or changing the data model.
 - Never commit secrets. Use `.env` (gitignored) and keep `.env.example` updated.

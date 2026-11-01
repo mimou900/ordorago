@@ -63,6 +63,19 @@ Decisions needed before or during the build. When one is answered, move it to
     plugin and Drizzle adapter, so sessions stay in our EU database. `web-push` for web
     push. Anything else is listed in the Phase 0 plan for approval.
 
+### Phase 0 plan
+
+15. **Repo** (2026-11-02): keep `mimou900/ordorago`; the empty `ordrago` repo is dropped.
+16. **Phase 0 plan** (2026-11-02): approved with all listed packages and the three data
+    model additions (outbox table, Better Auth tables replacing `users`, `number_format` in
+    branch settings).
+17. **Undo** (2026-11-02): READY is held for a 3-second undo window and only then commits
+    and alerts; latency target becomes "alert requested within 2 s after the undo window
+    ends". COLLECTED → READY can be undone for 2 minutes. CANCELLED has no undo and gets a
+    confirmation dialog.
+18. **Branches** (2026-11-02): one short branch per task (`task/1-monorepo`, …), merged into
+    `main` by pull request once CI passes.
+
 ### Skills
 
 13. **Security and planning skills** (2026-11-02): install `security-guidance`. Partial

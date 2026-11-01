@@ -80,8 +80,9 @@ Design rules for staff screens:
 3. **Readable from 1.5 metres:** order numbers at least 48 px, state shown by colour plus
    a word plus an icon.
 4. **Confirm by sound and colour,** never a pop-up that needs another tap.
-5. **Undo instead of "Are you sure?"** A 5-second undo bar is faster than a confirmation
-   and catches the same mistakes.
+5. **Undo instead of "Are you sure?"** READY waits 3 seconds behind an undo bar ("READY in
+   3s · Undo") before anyone is alerted; Collected can be undone for 2 minutes. Cancel is
+   the only action with a confirmation dialog, because the customer is told at once.
 6. **Taps never get lost.** Offline taps queue on the device and sync when the connection
    returns, with a visible "Offline, saving your taps" banner.
 7. **No per-person login during service.** A PIN switch only for actions that need a
