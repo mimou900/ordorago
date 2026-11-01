@@ -1,0 +1,71 @@
+# Open questions
+
+Decisions needed before or during the build. When one is answered, move it to
+"Decided" with the answer and date, and update the doc it affects.
+
+## Open
+
+(none)
+
+## Decided
+
+### Setup
+
+1. **Lovable** (2026-11-02): not used for ORDORAGO. The `AGENTS.md` note in the parent
+   folder belongs to another project; ignore it here. Stack stays Next.js + Fastify monorepo.
+2. **Docs** (2026-11-02): the founder will replace `blueprint.md` and `ux.md` with clean
+   Markdown exports. The hand-rebuilt versions stay until then.
+3. **Roadmap** (2026-11-02): replaces the missing diagram. See `docs/blueprint.md` §14.
+   - Phase 0 Foundations, weeks 1–2: monorepo, CI, auth, database, branch setup
+   - Phase 1 MVP, weeks 3–8: customer web app, staff queue, live updates, pager mode +
+     web push, counter screen
+   - Gate "pilot-ready": the full flow works on every device in the test matrix
+   - Phase 2 Pilot, weeks 9–12: 3–5 restaurants in LT and FR, before/after pickup data,
+     Stripe, SMS
+   - Gate "real usage": 3 restaurants use it every service for 2 weeks
+   - Phase 3 iOS, weeks 13–20: staff app, App Clip, Live Activity
+   - Gate "App Store": review passed
+   - Phase 4 Scale, week 21+: Integration API, first POS, analytics, Wallet pass
+4. **Folder and repo** (2026-11-02): rename the folder to `ordorago`, `git init`, private
+   GitHub repo created with `gh`.
+5. **Hosting** (2026-11-02): not needed until staging. Shortlist, all EU regions: Vercel
+   (web), Fly.io (API + worker), Neon (Postgres), Upstash (Redis). Decide at the end of
+   Phase 1.
+
+### Product rules
+
+6. **Lime** (2026-11-02): the UX rule wins. Lime only ever means READY: the READY screen,
+   its "I'm coming" button, the counter screen numbers and the logo's last O. Primary
+   buttons everywhere else are Pearl on Ink. CLAUDE.md rule 8 and the Connect design updated.
+7. **Preparing screen** (2026-11-02): the docs win. Add queue position, "You're next", the
+   pager mode / "Text me" fallback card and a mute button; the main button moves to the
+   bottom, full width. `docs/design.md` updated.
+8. **Staff designs** (2026-11-02): design the queue, keypad, counter screen and owner
+   settings from `docs/ux.md`, as HTML mockups in `docs/design/`, shown to the founder
+   before building them.
+9. **Number collisions in Basic mode** (2026-11-02):
+   - Same branch + same number + same service day = one shared order. Several phones can
+     follow it (for example friends at one table).
+   - The owner sets the number format per branch (range or prefix); anything outside it
+     is rejected.
+   - The connected number shows big at the top with a "Change number" link.
+   - Typo safety: if an order waits much longer than the branch's typical wait, show
+     "Still waiting? Check the number on your receipt."
+   - Orders expire at the branch's auto-close time.
+10. **"On the way"** (2026-11-02): status READY with `acknowledged_at` set. Confirmed.
+11. **Pilot languages** (2026-11-02): only lt, fr and en are fully reviewed and live. The
+    other 10 ship as machine drafts behind a feature flag, switched on per language after
+    native review.
+
+### Dependencies (approved)
+
+12. **Auth, email, push** (2026-11-02): Resend for email. Better Auth with its magic-link
+    plugin and Drizzle adapter, so sessions stay in our EU database. `web-push` for web
+    push. Anything else is listed in the Phase 0 plan for approval.
+
+### Skills
+
+13. **Security and planning skills** (2026-11-02): install `security-guidance`. Partial
+    superpowers is fine.
+14. **UI skills** (2026-11-02): `frontend-design` for all product UI. `design-taste-frontend`
+    (taste-skill) only for the marketing site, so the app keeps one consistent style.

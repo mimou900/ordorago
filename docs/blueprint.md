@@ -1,0 +1,560 @@
+# ORDORAGO — SaaS Development Blueprint
+
+Nov 2, 2026 · @MIMOU
+
+> Rebuilt by hand from `ORDORAGO — SaaS Development Blueprint.pdf` (17 pages).
+> The PDF's two diagrams (system architecture, roadmap) were images and are
+> missing here; see [Missing from this copy](#missing-from-this-copy).
+> Tables were reconstructed from mangled text extraction: check them against the PDF.
+
+## 1. Product scope
+
+The MVP proves one thing: a restaurant can press READY and every waiting customer
+gets alerted, with zero app install. Everything else waits until a pilot restaurant
+uses it every service.
+
+| Area | MVP (pilot) | Later |
+| --- | --- | --- |
+| Customer | Web tracking page, live queue position, pager mode, Android web push, 13 languages (30 by Phase 2) | iOS App Clip + Live Activity, SMS fallback, Apple Wallet pass, waiting experience (mini-game, leaderboard, trivia) |
+| Staff | Order queue, one-tap READY, number keypad, counter screen | Native iPad/iPhone staff app |
+| Owner | Branch setup, branding, QR generator, staff invites | Analytics, multi-branch reports, hardware store |
+| Integrations | Manual mode only | Public Integration API, first POS connector |
+| Business | Free pilot | Stripe billing, plans, usage-based SMS |
+
+Out of scope for good: ordering, payments for food, menus, loyalty. ORDORAGO only
+covers the wait and the handoff.
+
+**Basic mode flow (the default):** the customer scans the counter QR and enters their
+number, which creates the order card. Staff never type an order in twice: they only
+enter the number and press READY. If no customer connected, nothing is sent and the
+order still shows on the counter screen.
+
+**Number rules in Basic mode** (decided 2026-11-02):
+
+- Same branch + same number + same service day = one shared order. Several phones can
+  follow it (for example friends at one table).
+- The owner sets the number format per branch (a range or a prefix); anything outside it
+  is rejected on the Connect screen.
+- Once connected, the number shows big at the top with a "Change number" link.
+- Typo safety: if an order waits much longer than the branch's typical wait, the page
+  shows "Still waiting? Check the number on your receipt."
+- Orders expire at the branch's auto-close time.
+
+## 2. Architecture and tech stack
+
+One TypeScript monorepo, one API, one background worker, all hosted in the EU.
+Boring, proven tools a solo founder can run with Claude Code.
+
+*Diagram (missing): system architecture — 4 clients, 1 API, 1 worker.*
+
+Clients only talk to the API. The API saves every change to PostgreSQL with an outbox
+row; the worker reads the outbox, publishes live updates through Redis and sends
+alerts to the push and SMS providers.
+
+| Layer | Choice |
+| --- | --- |
+| Repo | pnpm + Turborepo monorepo, TypeScript strict |
+| Web apps (customer, staff, owner) | Next.js App Router, Tailwind, next-intl, hosted in an EU region |
+| API | Fastify + Zod, REST and Server-Sent Events |
+| Worker | BullMQ jobs for alerts and reminders |
+| Database | PostgreSQL (managed, EU region) with Drizzle ORM |
+| Queue and pub/sub | Redis (managed, EU region) |
+| iOS | Swift, SwiftUI, ActivityKit (App Clip phase) |
+| Push | VAPID web push; APNs with token authentication |
+| SMS | Provider with two-way numbers in Lithuania and France (open question) |
+| Billing | Stripe Billing + Stripe Tax |
+| Auth | Better Auth with the magic-link plugin and Drizzle adapter; sessions stored in our EU database |
+| Email | Resend for magic-link login and receipts |
+| Monitoring | Sentry, uptime checks, status page |
+
+## 3. Data model
+
+Postgres, with every state change written to an append-only event log. Customer data
+is minimal: no names, no accounts, phone numbers only when SMS is used.
+
+| Table | Key fields | Notes |
+| --- | --- | --- |
+| organizations | id, name, country, plan, stripe_customer_id | One per restaurant business |
+| branches | id, org_id, name, slug, timezone, default_locale, pickup_text, logo_url, settings (jsonb) | Settings: reminder delay, max reminders, auto-close hours, order number format (range or prefix) |
+| users | id, email, name, locale | Staff and owners only |
+| memberships | user_id, org_id, role (owner, manager, staff), branch_ids | Role-based access |
+| orders | id, branch_id, number, service_date, source (customer, staff, pos), status, public_token, created_at, ready_at, acknowledged_at, collected_at, cancelled_at, pos_external_id | Unique active (branch_id, number, service_date); one order shared by every phone that connects with that number |
+| subscriptions | id, order_id, channel (page, webpush, appclip, liveactivity, sms, wallet), endpoint_encrypted, locale, revoked_at | One row per way to reach the customer |
+| notifications | id, order_id, subscription_id, kind (ready, reminder, cancelled), status (requested, provider_accepted, failed), provider_ref, error, attempt | Never treat provider_accepted as seen |
+| order_events | id, order_id, type, actor (staff id, customer, pos, system), payload, created_at | Audit log and metrics source |
+| qr_codes | id, branch_id, kind (counter, receipt), short_code | Short code resolves to the branch page |
+| pos_connections | id, branch_id, provider, credentials_encrypted, status, last_sync_at | Phase 4 |
+| api_keys | id, branch_id, hash, scopes, last_used_at | Integration API |
+
+**Order states:** WAITING → READY → COLLECTED, with CANCELLED from any open state
+and EXPIRED after the branch's auto-close time. "Acknowledged" is a timestamp on a
+READY order, not a separate status, so staff can still mark it collected either way.
+
+**Order numbers recycle daily.** Match on (branch, number, service date). If staff press
+READY on a number nobody connected to, create the order directly as READY, so a
+customer who connects late still sees it.
+
+## 4. Customer web app and the notification cascade
+
+One URL serves every phone: `ordorago.com/r/{branch-short-code}`. On iPhone the same
+URL opens the App Clip once it ships; everywhere else it opens the web app.
+
+Screens: Connect, Preparing, READY, Collected, plus Cancelled and "Reconnecting..."
+states. The designs live on the ORDORAGO canvas (see `docs/design.md`).
+
+On load, the page detects what the phone can do and offers exactly one option:
+
+1. Running inside the App Clip → nothing to offer; native alerts are already on.
+2. PushManager available (Android Chrome, Samsung Internet, Firefox, Edge, Opera) →
+   "Turn on alerts", one permission tap.
+3. No push (iOS Safari tab, in-app browsers, phones without Google services) →
+   "Keep my phone as pager" plus "Text me when ready".
+
+**Pager mode, technically:**
+
+- Screen Wake Lock API to keep the screen on; silent looping video fallback for
+  browsers without it.
+- The tap that enables pager mode also unlocks audio, so the READY chime can play later.
+- `navigator.vibrate` on Android where allowed.
+- Re-acquire the wake lock and reconnect on every `visibilitychange`.
+
+**Live updates:** Server-Sent Events, heartbeat every 25 s. On reconnect, always refetch
+the order status before trusting the stream, because Safari suspends connections on a
+locked phone.
+
+**SMS fallback:** the button opens the phone's SMS app with a prefilled body such as
+`ORDORAGO K7Q2-034` addressed to ORDORAGO's number. The short code identifies the
+order. Test the link format on both iPhone and Android; `sms:<number>?&body=<text>` is
+a commonly used form that works on both.
+
+### Languages
+
+The customer app supports every official EU language plus the main visitor and
+community languages: 13 at launch, 30 by the end of Phase 2. A language goes live when
+ORDORAGO enters a country that needs it, after native review.
+
+**Pilot** (decided 2026-11-02): only lt, fr and en are fully reviewed and live. The other
+10 launch languages ship as machine drafts behind a per-language feature flag, switched
+on after native review.
+
+| Group | Languages | When |
+| --- | --- | --- |
+| Launch (13) | Lithuanian, French, English, Russian, Polish, Ukrainian, Arabic, Spanish, Portuguese, German, Italian, Latvian, Estonian | Pilot and Baltic expansion |
+| Remaining EU official (12) | Bulgarian, Croatian, Czech, Danish, Dutch, Finnish, Greek, Hungarian, Romanian, Slovak, Slovenian, Swedish | When entering each country |
+| Other European and community (5) | Norwegian, Catalan, Turkish, Belarusian, Chinese (Simplified) | Phase 2 |
+| On request | Irish, Maltese, France's regional languages (Breton, Occitan, Alsatian, Basque, Corsican) | Per restaurant |
+
+Scripts to support: Latin, Cyrillic (Russian, Ukrainian, Belarusian, Bulgarian), Greek,
+Arabic (right-to-left) and Han.
+
+On-request languages are a brand gesture, not a usability need: their speakers also
+read English or French.
+
+Arabic: write the interface in Modern Standard Arabic with short, simple phrases.
+Maghrebi Darija is mostly spoken, not written, so it is a poor fit for interface text.
+
+What this changes in the build:
+
+- **Detection:** match the browser's language list against the supported set; fall back
+  to the branch's default. The switcher is a searchable list of native names (Lietuvių,
+  Français, Deutsch, Русский, العربية, ...), with the branch's top 3 as quick buttons.
+- **Right-to-left:** set `dir` per language and use CSS logical properties everywhere
+  (`margin-inline-start`, not `margin-left`). Keep order numbers left-to-right inside
+  `<bdi>`. Mirror directional icons.
+- **Fonts:** Outfit covers Latin only. Fall back to Inter for Cyrillic and Greek, Noto Sans
+  Arabic and Noto Sans SC, loading only the active language's font. Check that Outfit
+  renders Central and Eastern European letters (for example ą, č, ė, ł, ő, ř, ș) before
+  launch. *(The PDF's exact letter list was lost in extraction.)*
+- **Plurals and grammar:** store strings in ICU message format. Many of these languages
+  have several plural forms, so "5 minutes" can't be built by concatenation.
+- **Translation workflow:** machine translation as the first draft, then a native speaker
+  reviews every language before it ships. About 80 customer strings per language.
+- **Notifications:** sent in the language saved on the subscription. SMS in Cyrillic,
+  Greek, Arabic or Chinese uses Unicode encoding, which fits 70 characters per message
+  instead of 160, so keep alert text short.
+- **Staff interface:** Lithuanian, French, English, Russian, Polish, Ukrainian and Arabic
+  at launch, plus the main language of each new country.
+- **QR stand:** headline in the local language, plus a line saying the page is available
+  in 30 languages.
+
+**Performance budget:** first load under 100 KB of JavaScript, usable on a slow 4G
+connection inside a food court.
+
+## 5. Staff dashboard and owner settings
+
+The staff test: mark an order READY in under 3 seconds, while doing something else,
+without reading instructions.
+
+- **Order queue** (tablet landscape, desktop): three columns, Waiting · Ready · On the
+  way. Each card shows the big number, minutes since it started or became ready, and
+  one action button for its state. No detail page needed to act.
+- **Number keypad:** a large always-visible keypad. Type `34`, press READY. That is the
+  whole Basic-mode workflow.
+- **Staff phone layout:** one column, bottom navigation with Orders, Ready, History;
+  large buttons; quick search by number.
+- **Counter screen mode:** a full-screen view for a TV or spare tablet that shows READY
+  numbers in lime. It also covers customers with no phone.
+- **Always visible:** branch name and a live connection indicator. If the connection
+  drops, show it in red and queue the taps until it returns.
+- **Undo:** every action shows a 5-second undo. Marking the wrong order READY is the
+  most likely staff mistake.
+- **Shared tablet login:** the owner signs the tablet in once; staff switch with a 4-digit
+  PIN. No personal emails needed for part-time staff.
+
+Owner settings:
+
+- **Branches:** name, logo, pickup text ("Collect at the counter"), languages, opening
+  hours, order number format (range or prefix).
+- **Notifications:** reminder delay and maximum reminders, auto-close time.
+- **QR codes:** download printable counter stands as PDF.
+- **Team:** invite managers by email, create staff PINs.
+- **Billing:** plan, invoices, payment method through the Stripe customer portal.
+
+## 6. Real-time and notification engine
+
+A READY tap must never get lost: write it to the database first, then fan out from a queue.
+
+The READY pipeline:
+
+1. Staff taps READY → API updates the order and writes an outbox row in the same
+   transaction.
+2. A worker picks up the outbox row and publishes to Redis pub/sub, which pushes the
+   change to every open customer page and staff screen over SSE.
+3. The worker creates one notification job per active subscription: web push (VAPID),
+   App Clip alert (APNs), Live Activity update (APNs, push type `liveactivity`), SMS.
+4. Each job records `requested`, then `provider_accepted` or `failed` with the
+   provider's error.
+5. A delayed reminder job is scheduled for the branch's reminder delay.
+
+**Reminder rules:** a reminder fires only if the order is still READY and not
+acknowledged. Maximum reminders per order comes from branch settings, starting at
+1 reminder after about 2 minutes and 1 more after 5. Acknowledge, collect or cancel
+cancels all pending reminders.
+
+**Idempotency:** each job has a unique key (order, kind, channel, attempt), so a retry or
+a double tap never sends two alerts.
+
+**Cleanup:** web push 404/410 and APNs "unregistered" responses revoke the subscription.
+When an order closes, end its Live Activity and delete push endpoints and phone
+numbers within 24 hours.
+
+**Separate facts, never merged:** `notification_requested`, `provider_accepted`,
+`tracking_page_opened`, `customer_acknowledged`, `order_collected`. A provider
+accepting a push is not proof anyone saw it.
+
+**Targets (proposed):** READY tap to alert requested under 2 s at the 95th percentile;
+READY tap to open pages updated under 1 s.
+
+## 7. API specification
+
+REST over JSON, versioned under `/v1`, OpenAPI spec generated from code. Public
+endpoints use the order's unguessable `public_token`; staff endpoints use session auth;
+integrations use API keys.
+
+| Method | Path | Who | Purpose |
+| --- | --- | --- | --- |
+| GET | `/r/{short_code}` | Customer | QR entry, resolves to the branch page |
+| GET | `/v1/public/branches/{slug}` | Customer | Branding, languages, pickup text |
+| POST | `/v1/public/branches/{slug}/connect` | Customer | Body: number. Returns order token and status |
+| GET | `/v1/public/orders/{token}` | Customer | Current status |
+| GET | `/v1/public/orders/{token}/stream` | Customer | SSE live updates |
+| POST | `/v1/public/orders/{token}/subscriptions` | Customer, App Clip | Register web push, APNs or Live Activity token |
+| POST | `/v1/public/orders/{token}/acknowledge` | Customer | "I'm coming" |
+| GET | `/v1/branches/{id}/orders` | Staff | Active queue |
+| POST | `/v1/branches/{id}/orders` | Staff | Create by number, optionally as READY |
+| POST | `/v1/orders/{id}/ready` | Staff | Mark READY |
+| POST | `/v1/orders/{id}/collected` | Staff | Close the order |
+| POST | `/v1/orders/{id}/cancel` | Staff | Cancel with customer message |
+| POST | `/v1/orders/{id}/undo` | Staff | Revert last action within 5 s |
+| GET | `/v1/branches/{id}/stream` | Staff | SSE for queue and counter screen |
+| GET | `/v1/branches/{id}/history` | Staff, owner | Closed orders, filters |
+| GET | `/v1/branches/{id}/stats` | Owner | Pickup metrics |
+| POST | `/v1/integrations/orders` | API key | POS creates or updates an order |
+| POST | `/v1/webhooks/stripe` | Stripe | Billing events |
+| POST | `/v1/webhooks/sms/{provider}` | SMS provider | Inbound "text me" messages |
+
+Rules for every endpoint: rate limits per IP and per token, validation with a shared
+schema library, consistent error format `{code, message}`, and every write emits an
+`order_events` row.
+
+## 8. iOS App Clip and Live Activity
+
+The App Clip is what makes iPhones buzz without an install. It ships inside a full app,
+so make that full app the staff app for iPhone and iPad: it gives the parent app a real
+purpose for App Store review.
+
+Targets in one Xcode project (Swift, SwiftUI):
+
+- **ORDORAGO (full app):** staff queue, keypad, READY button, using the same staff API.
+- **ORDORAGO Clip (App Clip):** Connect, Preparing, READY, Collected screens, using the
+  public API.
+- **Widget extension:** the Live Activity for the Lock Screen and Dynamic Island.
+
+**Invocation:** register `ordorago.com/r/` as an App Clip experience, with associated
+domains for `appclips:ordorago.com`. Camera, Code Scanner and NFC tags open the App
+Clip card; Android and other browsers open the web app from the same URL.
+
+**Notifications without a prompt:** set the App Clip's ephemeral notification permission
+in its Info.plist. iOS grants up to 8 hours of notifications after launch, unless the user
+turns it off on the App Clip card. Register the APNs device token through the
+subscriptions endpoint.
+
+**Live Activity:** start it after the customer connects, send its push token to the server,
+and update it with APNs pushes of type `liveactivity` on each status change. End it
+when the order is collected or cancelled.
+
+**Size:** keep the App Clip small, with no large images or heavy dependencies. Apple's
+limit depends on the iOS version, so check the current rule in App Store Connect before
+release.
+
+**Fallback:** if the customer disabled App Clip notifications, the App Clip shows the
+same "Text me when ready" option as the web app.
+
+## 9. POS integrations
+
+Build the public Integration API first, then one POS connector chosen by what pilot
+restaurants actually use. Never build integrations speculatively.
+
+**Integration API (Premium):** a POS or kiosk calls `POST /v1/integrations/orders` with
+an external order ID, the printed number and a status. ORDORAGO returns a tracking
+URL to print as a QR on the receipt, so the customer connects with no typing.
+
+Connector pattern for each POS:
+
+1. OAuth or API-key connection set up by the owner in settings.
+2. Webhook or polling listener for new orders and "ready" status changes.
+3. Mapping table from POS order IDs to ORDORAGO orders.
+4. Health check and alert to the owner when the connection breaks; manual mode keeps
+   working.
+
+**Which POS first:** open question. Ask every pilot restaurant which POS and kiosk they
+run, then pick the most common one in Lithuania and in France.
+
+## 10. Security, privacy and GDPR
+
+Collect almost nothing about customers, host everything in the EU, and delete what you
+do collect within 24 hours. That makes GDPR simple and is a selling point.
+
+**Data minimization:**
+
+- No customer accounts, names or emails.
+- Push endpoints and phone numbers are encrypted at the application level and deleted
+  within 24 hours of the order closing.
+- Notifications never show order contents, only the number and pickup place.
+
+**Hosting and vendors:** EU regions only for database, API, queues, logs and analytics.
+Keep a public sub-processor list and sign data processing agreements with each vendor.
+
+**Legal documents:** privacy notice on the customer page in every supported language;
+terms of service and a data processing agreement for restaurants. Whether ORDORAGO
+acts as processor or controller for customer data is an open question for a lawyer.
+
+**Cookies:** the customer page stores only the order token, which is strictly necessary,
+so no consent banner. Customer analytics are server-side and cookieless.
+
+**Application security:**
+
+- Staff login by email magic link (Better Auth, sessions in our database); optional
+  two-factor for owners; PIN switching on shared tablets.
+- Role checks on every staff endpoint, enforced by branch.
+- Public tokens are random 128-bit values; rate limits block number guessing on the
+  connect endpoint.
+- Content Security Policy, secure cookies, secrets in the hosting provider's secret store,
+  POS credentials encrypted.
+- Daily backups with point-in-time recovery; a restore drill before launch.
+
+**Accessibility:** target WCAG 2.2 AA on every screen, including screen reader
+announcements for READY.
+
+## 11. Plans, billing and multi-branch
+
+Charge per branch per month through Stripe Billing, with SMS billed by usage. Prices are
+open until pilot restaurants tell you what pagers cost them today.
+
+| Plan | Includes | Price |
+| --- | --- | --- |
+| Basic | Web tracking, pager mode, web push, counter screen, QR stands PDF, 1 branch | [PRICE / branch / month] |
+| Pro | Basic + iOS App Clip and Live Activity, SMS fallback, analytics, custom branding | [PRICE / branch / month] + SMS usage |
+| Integration | Pro + Integration API, POS connector, receipt QR | [PRICE] + setup fee |
+
+Billing mechanics:
+
+- Stripe Checkout for sign-up, Stripe customer portal for invoices and card changes.
+- Stripe Tax for EU VAT, collecting VAT IDs from business customers.
+- Free trial with no card for the first pilot wave.
+- Plan limits checked in the API (branches, SMS credits, features), not only in the interface.
+- Hardware (QR stands, NFC tags, tablets) sold as one-off Stripe products later.
+
+**Multi-branch:** one organization owns many branches; managers can be limited to
+specific branches; reports roll up across branches for the owner.
+
+## 12. Infrastructure, DevOps, monitoring
+
+Managed services in EU regions, one monorepo, automatic deploys. A solo founder should
+operate zero servers by hand.
+
+**Hosting:** not needed until staging. Shortlist, all in EU regions: Vercel (web), Fly.io
+(API + worker), Neon (Postgres), Upstash (Redis). Decide at the end of Phase 1.
+
+**Environments:** local, staging, production. Every pull request gets a preview deploy of
+the web apps.
+
+**CI (GitHub Actions):** type check, lint, unit and integration tests, database migration
+check, then deploy on merge to `main`. iOS builds through Xcode Cloud once the App
+Clip phase starts.
+
+**Monitoring:**
+
+- Error tracking with Sentry on web, API, worker and iOS.
+- Uptime checks on the API, the SSE endpoint and the notification worker every minute.
+- Alert when the queue backs up or the push failure rate jumps.
+- A public status page restaurants can check during service.
+
+**Operations:** feature flags for new channels, so App Clip or SMS can be switched on per
+branch; database migrations only through the ORM's migration tool; structured logs with
+order IDs but no personal data.
+
+## 13. Metrics and analytics
+
+The number that sells ORDORAGO is READY-to-collection time, measured before and after
+in the same restaurants. Every metric below is computed from `order_events`, so no
+extra tracking code is needed.
+
+| Metric | Why it matters |
+| --- | --- |
+| READY → collected time | The core outcome restaurants pay for |
+| QR scan → connected rate | Entry friction on the Connect screen |
+| Time to connect | Unnecessary steps |
+| READY → acknowledged rate | Whether customers respond to alerts |
+| Alert opt-in rate by channel | Whether the cascade works per device |
+| Delivery failures and duplicates by channel | Reliability |
+| Staff taps per order | Extra work the product adds |
+| Support requests per branch | Operational simplicity |
+
+**Owner dashboard (Pro):** average READY-to-collected time, orders per hour, busiest
+hours, acknowledgment rate, all per branch and compared week over week.
+
+**Pilot method:** record pickup times for one week without ORDORAGO, then two weeks
+with it, at similar hours and volumes. That comparison becomes your first sales case study.
+
+## 14. Roadmap
+
+Ship a pilot-ready MVP in about 8 weeks and only start the App Clip once real
+restaurants use the web version every day. The week counts are estimates for one
+founder working with Claude Code.
+
+Roadmap: 5 phases, 3 gates (supplied by the founder on 2026-11-02, replacing the
+PDF's diagram).
+
+| Phase | Weeks | Scope |
+| --- | --- | --- |
+| 0 Foundations | 1–2 | Monorepo, CI, auth, database, branch setup |
+| 1 MVP | 3–8 | Customer web app, staff queue, live updates, pager mode + web push, counter screen |
+| **Gate "pilot-ready"** | | The full flow works on every device in the test matrix (§15) |
+| 2 Pilot | 9–12 | 3–5 restaurants in LT and FR, before/after pickup data, Stripe, SMS |
+| **Gate "real usage"** | | 3 restaurants use it every service for 2 weeks |
+| 3 iOS | 13–20 | Staff app, App Clip, Live Activity |
+| **Gate "App Store"** | | Review passed |
+| 4 Scale | 21+ | Integration API, first POS, analytics, Wallet pass |
+
+Each gate must be passed before the next phase starts. If the pilot gate fails, fix the
+product with the same restaurants instead of moving on to iOS.
+
+Phase 0 tasks to start now:
+
+- Create the monorepo and CI pipeline
+- Set up the local database and Redis (Docker Compose); EU hosting accounts wait until
+  staging (§12)
+- Build magic-link login, organizations, branches and roles
+- Load the brand tokens and the three languages into the shared package
+- Write the order state machine with its tests
+
+## 15. Testing and launch checklist
+
+Test on real phones in a real restaurant before any paid launch. Emulators will not show
+you a locked iPhone dropping its connection.
+
+**Automated tests:**
+
+- Unit tests on the order state machine and reminder rules.
+- API integration tests for every endpoint, including permissions per role.
+- End-to-end tests (Playwright) for Connect → READY → I'm coming → Collected, and the
+  staff keypad flow.
+- Load test on SSE and the READY pipeline at food-court volume.
+
+**Device matrix, tested by hand:**
+
+| Device | Browser or mode | What to check |
+| --- | --- | --- |
+| iPhone, recent iOS | Safari, Chrome, App Clip | Reconnect after lock, pager mode, App Clip alerts |
+| iPhone, older iOS | Safari | Fallbacks still work |
+| Android | Chrome, Samsung Internet, Firefox | Web push, vibration, permission flow |
+| Huawei without Google services | Default browser | Pager mode and SMS fallback |
+| Any phone | Instagram or Facebook in-app browser | Pager mode and SMS fallback |
+
+**Usability tests:** 5 customers who never saw the product, given only a QR and a number;
+staff marking orders READY while busy.
+
+**Launch checklist:**
+
+- [ ] EU trademark filed, domains and handles secured
+- [ ] Privacy notice, terms and data processing agreement published
+- [ ] Status page, alerts and on-call phone set up
+- [ ] Printed QR stands and a one-page staff guide per pilot restaurant
+- [ ] Backup restore tested
+- [ ] App Store review passed (App Clip phase)
+- [ ] Baseline pickup times recorded before go-live
+
+## 16. Master prompt for Claude Code
+
+Superseded by `CLAUDE.md` at the repo root, which carries the same stack and
+non-negotiable rules.
+
+## 17. Company, tax and selling across Europe
+
+ORDORAGO runs as an MB registered in Lithuania, selling B2B subscriptions to
+restaurants anywhere in the EU. The tax figures below are 2026 rules as reported by the
+sources linked in the PDF (links not carried over); confirm each one with a Lithuanian
+accountant before you register.
+
+- **The MB (mažoji bendrija):** founders must be natural persons, up to 10 of them, and
+  there is no minimum share capital. It is a limited-liability company with lighter accounting.
+- **Corporate income tax in 2026:** the standard rate rose to 17%, and small businesses
+  with revenue under €300,000 pay 7%. Newly registered small companies can pay 0% for
+  an initial period, but sources disagree on whether that covers one or two tax periods.
+  Open question for the accountant.
+- **VAT:** the registration threshold is €45,000 of taxable sales. A 2026 draft law
+  proposes raising it to €60,000. Selling to restaurants in other EU countries is a B2B
+  service: invoice without Lithuanian VAT, the customer accounts for VAT in their own
+  country (reverse charge), and report those sales on the EU sales report. You will likely
+  need a Lithuanian VAT number from your first cross-border sale, even below the
+  threshold. Confirm with the accountant.
+- **Paying yourself:** MB members take money out as payouts for personal needs, taxed
+  differently from a salary. Personal income tax rules changed in 2026, so have the
+  accountant set this up from day one.
+- **Residence permit:** if you live in Lithuania on a non-EU residence permit, for example
+  for studies, confirm with the Migration Department that it allows you to own and run an
+  MB and receive payouts before you register.
+
+What selling across Europe changes in the product:
+
+- **Billing:** Stripe Tax collects each customer's VAT ID, checks it in VIES and applies the
+  reverse charge automatically; invoices carry the reverse-charge note.
+- **Currency:** EUR everywhere at launch; add PLN, CZK, HUF, RON, SEK and DKK when
+  entering those markets.
+- **Contracts:** terms of service and the data processing agreement under Lithuanian law,
+  translated for each market.
+- **Local rules per country:** language laws such as France's Toubon law, the European
+  Accessibility Act, and a privacy notice in the local language.
+- **Support:** email support in English plus the local language, covering Central and
+  Eastern European time zones.
+- **Market order:** pilot in Lithuania and France, then Latvia and Estonia, then the next
+  country chosen by pilot results and inbound demand.
+
+Customer, staff and owner research, plus the waiting-experience ideas: `docs/ux.md`.
+
+## Missing from this copy
+
+- **System architecture diagram** (section 2). The prose under it describes the flow.
+- **Roadmap diagram** (section 14): replaced by the founder's table.
+- **Source links** in section 17.
