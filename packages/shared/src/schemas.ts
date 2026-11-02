@@ -1,0 +1,111 @@
+// Input schemas shared by the API (validation) and the web app (forms). Field names follow
+// docs/blueprint.md §3; settings live in branches.settings (jsonb).
+import { z } from "zod";
+import { LAUNCH_LOCALES } from "./locales.ts";
+
+const name = z.string().trim().min(1).max(120);
+
+export const localeSchema = z.enum(LAUNCH_LOCALES);
+
+export const numberFormatSchema = z.discriminatedUnion("kind", [
+  z
+    .object({
+      kind: z.literal("range"),
+      min: z.int().min(0).max(999_999),
+      max: z.int().min(1).max(999_999),
+    })
+    .refine((f) => f.min <= f.max, { message: "min must not be above max", path: ["min"] }),
+  z.object({
+    kind: z.literal("prefix"),
+    // One letter, optionally followed by up to two letters or digits: "A", "K7", "TA"
+    prefix: z
+      .string()
+      .trim()
+      .regex(/^[A-Za-z][A-Za-z0-9]{0,2}$/)
+      .transform((p) => p.toUpperCase()),
+    digits: z.int().min(1).max(6),
+  }),
+]);
+
+const settingsFields = {
+  /** First READY reminder after this many seconds (Blueprint §6: about 2 minutes). */
+  reminderDelaySeconds: z.int().min(30).max(1800),
+  /** Blueprint §6: 1 after about 2 minutes, 1 more after 5. */
+  maxReminders: z.int().min(0).max(3),
+  /** Open orders expire this many hours after they were created. */
+  autoCloseHours: z.int().min(1).max(24),
+  numberFormat: numberFormatSchema,
+  /** Languages offered on the customer page, in the owner's order of preference. */
+  languages: z
+    .array(localeSchema)
+    .min(1)
+    .refine((list) => new Set(list).size === list.length, { message: "duplicate language" }),
+};
+
+/** For creating a branch: anything not sent gets the Blueprint default. */
+export const branchSettingsSchema = z.object({
+  reminderDelaySeconds: settingsFields.reminderDelaySeconds.default(120),
+  maxReminders: settingsFields.maxReminders.default(2),
+  autoCloseHours: settingsFields.autoCloseHours.default(4),
+  numberFormat: settingsFields.numberFormat.default({ kind: "range", min: 1, max: 999 }),
+  languages: settingsFields.languages.default(["en"]),
+});
+
+/** For updates: only what is sent, no defaults, so stored settings are never reset. */
+export const branchSettingsUpdateSchema = z.object(settingsFields).partial();
+
+const timeZone = z.string().refine(
+  (tz) => {
+    try {
+      new Intl.DateTimeFormat("en", { timeZone: tz });
+      return true;
+    } catch {
+      return false;
+    }
+  },
+  { message: "unknown time zone" },
+);
+
+export const organizationCreateSchema = z.object({
+  name,
+  /** ISO 3166-1 alpha-2, e.g. "LT", "FR". */
+  country: z
+    .string()
+    .trim()
+    .regex(/^[A-Za-z]{2}$/)
+    .transform((c) => c.toUpperCase()),
+});
+
+const branchFields = z.object({
+  name,
+  /** Used in URLs: lower case letters, digits and single dashes. */
+  slug: z
+    .string()
+    .min(3)
+    .max(60)
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+  timezone: timeZone,
+  defaultLocale: localeSchema,
+  pickupText: z.string().trim().min(1).max(200),
+});
+
+export const branchCreateSchema = branchFields
+  .extend({ settings: branchSettingsSchema.prefault({}) })
+  .refine((b) => b.settings.languages.includes(b.defaultLocale), {
+    message: "the default language must be one of the branch languages",
+    path: ["defaultLocale"],
+  });
+
+/**
+ * Partial update. Whether the default language is still offered depends on the stored
+ * branch, so the API checks that rule after merging the update.
+ */
+export const branchUpdateSchema = branchFields
+  .extend({ settings: branchSettingsUpdateSchema })
+  .partial();
+
+export type NumberFormatInput = z.input<typeof numberFormatSchema>;
+export type BranchSettings = z.output<typeof branchSettingsSchema>;
+export type OrganizationCreate = z.output<typeof organizationCreateSchema>;
+export type BranchCreate = z.output<typeof branchCreateSchema>;
+export type BranchUpdate = z.output<typeof branchUpdateSchema>;
