@@ -76,6 +76,16 @@ Decisions needed before or during the build. When one is answered, move it to
 18. **Branches** (2026-11-02): one short branch per task (`task/1-monorepo`, …), merged into
     `main` by pull request once CI passes.
 
+19. **Where the READY undo window lives** (2026-11-02): on the server. `POST
+    /v1/orders/{id}/ready` sets `ready_pending_until = now + 3 s` (a field; the order stays
+    WAITING). A delayed BullMQ job commits READY in one transaction only if the field is
+    still set. `POST /v1/orders/{id}/undo` clears it; an undo after the commit is rejected
+    and staff see "Already sent". Staff screens show the countdown from the server's
+    timestamp; customer endpoints and the counter screen never see the pending state.
+    Offline taps queue on the tablet and the window starts when the server receives them.
+    Tests: commit after 3 s, undo inside the window, late undo, two tablets on one order,
+    worker restart during the window. See `docs/blueprint.md` §6.
+
 ### Skills
 
 13. **Security and planning skills** (2026-11-02): install `security-guidance`. Partial

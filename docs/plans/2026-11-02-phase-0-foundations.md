@@ -87,9 +87,9 @@ No deploy job until hosting is chosen.
       intent. Committing early, or after an undo, is rejected.
     - `reopen` takes COLLECTED→READY only within 2 minutes of `collected_at`.
     - CANCELLED and EXPIRED have no undo; cancel requires an explicit confirmation flag.
-    - Statuses stay WAITING, READY, COLLECTED, CANCELLED, EXPIRED: a pending READY is not
-      a status. Where the pending window lives at runtime (tablet or server) is decided in
-      Phase 1 with the staff queue.
+    - Statuses stay WAITING, READY, COLLECTED, CANCELLED, EXPIRED: a pending READY is the
+      `ready_pending_until` field on a WAITING order, held by the server (decision 19). The
+      delayed commit job itself is Phase 1 (worker); Task 5 adds the column.
   - every transition returns the event to record (`type`, `actor`, `payload`)
   - time is passed in (`now`), never read inside the module, so tests control the clock
 - **Number format** validator (range or prefix per branch, decision 9), with tests.

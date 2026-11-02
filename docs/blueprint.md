@@ -78,7 +78,7 @@ is minimal: no names, no accounts, phone numbers only when SMS is used.
 | branches | id, org_id, name, slug, timezone, default_locale, pickup_text, logo_url, settings (jsonb) | Settings: reminder delay, max reminders, auto-close hours, order number format (range or prefix) |
 | user, session, account, verification | Better Auth tables; `user`: id, email, name, locale | Staff and owners only. Replace the original `users` table (decided 2026-11-02) |
 | memberships | user_id, org_id, role (owner, manager, staff), branch_ids | Role-based access |
-| orders | id, branch_id, number, service_date, source (customer, staff, pos), status, public_token, created_at, ready_at, acknowledged_at, collected_at, cancelled_at, pos_external_id | Unique active (branch_id, number, service_date); one order shared by every phone that connects with that number |
+| orders | id, branch_id, number, service_date, source (customer, staff, pos), status, public_token, created_at, ready_pending_until, ready_at, acknowledged_at, collected_at, cancelled_at, pos_external_id | Unique active (branch_id, number, service_date); one order shared by every phone that connects with that number |
 | subscriptions | id, order_id, channel (page, webpush, appclip, liveactivity, sms, wallet), endpoint_encrypted, locale, revoked_at | One row per way to reach the customer |
 | notifications | id, order_id, subscription_id, kind (ready, reminder, cancelled), status (requested, provider_accepted, failed), provider_ref, error, attempt | Never treat provider_accepted as seen |
 | order_events | id, order_id, type, actor (staff id, customer, pos, system), payload, created_at | Audit log and metrics source |
@@ -228,9 +228,9 @@ A READY tap must never get lost: write it to the database first, then fan out fr
 
 The READY pipeline:
 
-1. Staff taps READY → a 3-second undo window starts (§3). When it ends without an undo,
-   the API updates the order and writes the `order_events` and outbox rows in the same
-   transaction.
+1. Staff taps READY → a 3-second undo window starts on the server (see "The READY undo
+   window" below). When it ends without an undo, the order changes to READY and the
+   `order_events` and outbox rows are written in the same transaction.
 2. A worker picks up the outbox row and publishes to Redis pub/sub, which pushes the
    change to every open customer page and staff screen over SSE.
 3. The worker creates one notification job per active subscription: web push (VAPID),
@@ -238,6 +238,22 @@ The READY pipeline:
 4. Each job records `requested`, then `provider_accepted` or `failed` with the
    provider's error.
 5. A delayed reminder job is scheduled for the branch's reminder delay.
+
+**The READY undo window** (decided 2026-11-02): the server holds it.
+
+- The staff tap calls `POST /v1/orders/{id}/ready`. The server stores
+  `ready_pending_until = now + 3 s` on the order. This is a field, not a status: the order
+  stays WAITING.
+- A delayed BullMQ job scheduled for `ready_pending_until` commits READY in one transaction
+  (status change + `order_events` row + outbox row), only if the pending field is still set.
+- Undo is `POST /v1/orders/{id}/undo`, which clears the field. If it arrives after the
+  commit, it is rejected and the staff screen shows "Already sent".
+- Every staff screen and tablet shows the pending countdown from the server's timestamp.
+  Customer endpoints and the counter screen never see the pending state.
+- Offline tablet: the tap is queued on the device, and the window starts when the server
+  receives it.
+- Tests: commit after 3 s, undo inside the window, undo arriving late, two tablets tapping
+  the same order, worker restart during the window.
 
 **Reminder rules:** a reminder fires only if the order is still READY and not
 acknowledged. Maximum reminders per order comes from branch settings, starting at
