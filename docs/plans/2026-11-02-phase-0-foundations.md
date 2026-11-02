@@ -64,9 +64,20 @@ connects to both.
 
 ### Task 3 — CI
 
-GitHub Actions on push and PR: install with cache, typecheck, lint, test, and a
-migration check (`drizzle-kit check` plus migrate against a Postgres service container).
+GitHub Actions on push and PR: install with cache (`pnpm install --frozen-lockfile`,
+pnpm version taken from `packageManager`), typecheck, lint, test, and a migration check
+(`drizzle-kit check` plus migrate against a Postgres service container).
 No deploy job until hosting is chosen.
+
+Dependency security (added 2026-11-02):
+
+- `pnpm audit` job in CI, failing on high and critical advisories
+  (`pnpm audit --audit-level high`).
+- Dependabot (`.github/dependabot.yml`) opening weekly update PRs for npm packages and for
+  GitHub Actions; each goes through CI like any other PR.
+- Install scripts stay blocked (`strictDepBuilds`, empty `onlyBuiltDependencies` in
+  `pnpm-workspace.yaml`); a Dependabot PR that adds a package with an install script fails
+  CI until we decide on it.
 
 **Done when:** CI is green on the Phase 0 branch.
 
