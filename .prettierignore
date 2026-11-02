@@ -1,0 +1,8 @@
+pnpm-lock.yaml
+# Docs are hand-written or exported; Prettier must not reflow them
+*.md
+docs/design/*.html
+.turbo/
+dist/
+.next/
+coverage/
