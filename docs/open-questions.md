@@ -86,6 +86,10 @@ Decisions needed before or during the build. When one is answered, move it to
     Tests: commit after 3 s, undo inside the window, late undo, two tablets on one order,
     worker restart during the window. See `docs/blueprint.md` §6.
 
+20. **`orders.closed_at`** (2026-11-02): added. Set when an order reaches COLLECTED,
+    CANCELLED or EXPIRED, cleared if COLLECTED is undone. The 24-hour cleanup of push
+    endpoints and phone numbers counts from it.
+
 ### Skills
 
 13. **Security and planning skills** (2026-11-02): install `security-guidance`. Partial

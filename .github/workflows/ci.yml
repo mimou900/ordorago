@@ -18,6 +18,23 @@ jobs:
     name: Typecheck, lint, test
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Same Postgres major as docker-compose.yml; the db tests create their own database in it
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: ordorago
+          POSTGRES_PASSWORD: ordorago
+          POSTGRES_DB: ordorago
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ordorago -d ordorago"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://ordorago:ordorago@127.0.0.1:5432/ordorago
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -35,6 +52,19 @@ jobs:
       - run: pnpm format:check
       - run: pnpm typecheck
       - run: pnpm lint
+
+      # Migrations: consistent, and nothing in schema.ts is missing a migration
+      - name: Check migrations
+        run: |
+          pnpm --filter @ordorago/db db:check
+          pnpm --filter @ordorago/db db:generate
+          git diff --exit-code -- packages/db/migrations
+          test -z "$(git status --porcelain -- packages/db/migrations)"
+
+      # Apply every migration to the service database, as a deploy would
+      - name: Apply migrations
+        run: pnpm --filter @ordorago/db db:migrate
+
       - run: pnpm test
 
   audit:

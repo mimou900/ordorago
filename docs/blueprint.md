@@ -78,7 +78,7 @@ is minimal: no names, no accounts, phone numbers only when SMS is used.
 | branches | id, org_id, name, slug, timezone, default_locale, pickup_text, logo_url, settings (jsonb) | Settings: reminder delay, max reminders, auto-close hours, order number format (range or prefix) |
 | user, session, account, verification | Better Auth tables; `user`: id, email, name, locale | Staff and owners only. Replace the original `users` table (decided 2026-11-02) |
 | memberships | user_id, org_id, role (owner, manager, staff), branch_ids | Role-based access |
-| orders | id, branch_id, number, service_date, source (customer, staff, pos), status, public_token, created_at, ready_pending_until, ready_at, acknowledged_at, collected_at, cancelled_at, pos_external_id | Unique active (branch_id, number, service_date); one order shared by every phone that connects with that number |
+| orders | id, branch_id, number, service_date, source (customer, staff, pos), status, public_token, created_at, ready_pending_until, ready_at, acknowledged_at, closed_at, collected_at, cancelled_at, pos_external_id | Unique active (branch_id, number, service_date); one order shared by every phone that connects with that number |
 | subscriptions | id, order_id, channel (page, webpush, appclip, liveactivity, sms, wallet), endpoint_encrypted, locale, revoked_at | One row per way to reach the customer |
 | notifications | id, order_id, subscription_id, kind (ready, reminder, cancelled), status (requested, provider_accepted, failed), provider_ref, error, attempt | Never treat provider_accepted as seen |
 | order_events | id, order_id, type, actor (staff id, customer, pos, system), payload, created_at | Audit log and metrics source |

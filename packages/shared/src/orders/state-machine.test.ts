@@ -43,7 +43,7 @@ function rejected(result: TransitionResult, code: string) {
 }
 
 const waiting = (): OrderState =>
-  ok(createOrder({ number: "034", source: "customer", now: T0, actor: customer })).state;
+  createOrder({ number: "034", source: "customer", now: T0, actor: customer }).state;
 
 /** A WAITING order with READY tapped at T0 (window ends at T0 + 3 s). */
 const pending = (): OrderState => ok(requestReady(waiting(), T0, staff)).state;
@@ -74,7 +74,7 @@ describe("undo windows", () => {
 
 describe("createOrder", () => {
   it("starts WAITING with every timestamp empty and no pending READY", () => {
-    const result = ok(createOrder({ number: "034", source: "customer", now: T0, actor: customer }));
+    const result = createOrder({ number: "034", source: "customer", now: T0, actor: customer });
     expect(result.state).toEqual({
       number: "034",
       source: "customer",
@@ -97,14 +97,12 @@ describe("createOrder", () => {
 
   it("does not notify anyone: nothing customer-facing has happened yet", () => {
     expect(
-      ok(createOrder({ number: "034", source: "staff", now: T0, actor: staff })).outbox,
+      createOrder({ number: "034", source: "staff", now: T0, actor: staff }).outbox,
     ).toBeNull();
   });
 
   it("supports staff pressing READY on a number nobody connected to: create, then the same 3 s window", () => {
-    const created = ok(
-      createOrder({ number: "071", source: "staff", now: T0, actor: staff }),
-    ).state;
+    const created = createOrder({ number: "071", source: "staff", now: T0, actor: staff }).state;
     const tapped = ok(requestReady(created, T0, staff));
     expect(tapped.state.status).toBe("WAITING");
     expect(tapped.state.readyPendingUntil).toEqual(at(3000));

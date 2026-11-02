@@ -1,0 +1,335 @@
+import { randomBytes } from "node:crypto";
+import {
+  READY_UNDO_WINDOW_MS,
+  collect,
+  commitReady,
+  requestReady,
+  undoCollect,
+  type Actor,
+} from "@ordorago/shared/orders";
+import { and, eq, sql } from "drizzle-orm";
+import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
+import { applyOrderTransition, connect, insertOrder, type Database } from "../src/index.ts";
+import { branches, orderEvents, orders, organizations, outbox } from "../src/schema.ts";
+
+const T0 = new Date("2026-11-02T12:00:00.000Z");
+const at = (ms: number) => new Date(T0.getTime() + ms);
+const staff: Actor = { kind: "staff", userId: "staff-1" };
+const otherStaff: Actor = { kind: "staff", userId: "staff-2" };
+const customer: Actor = { kind: "customer" };
+const system: Actor = { kind: "system" };
+
+let db: Database;
+let closeDb: () => Promise<void>;
+// A second, independent connection pool for real concurrency
+let db2: Database;
+let closeDb2: () => Promise<void>;
+
+beforeAll(() => {
+  ({ db, close: closeDb } = connect(inject("databaseUrl")));
+  ({ db: db2, close: closeDb2 } = connect(inject("databaseUrl")));
+});
+
+afterAll(async () => {
+  await closeDb();
+  await closeDb2();
+});
+
+/** The single value a test expects to exist; fails the test clearly if it does not. */
+function only<T>(value: T | undefined, what: string): T {
+  if (value === undefined) throw new Error(`expected ${what}`);
+  return value;
+}
+
+async function makeBranch() {
+  const [org] = await db.insert(organizations).values({ name: "Test", country: "LT" }).returning();
+  const [branch] = await db
+    .insert(branches)
+    .values({
+      orgId: only(org, "an organization").id,
+      name: "Branch",
+      slug: `b-${randomBytes(6).toString("hex")}`,
+      timezone: "Europe/Vilnius",
+      defaultLocale: "lt",
+      pickupText: "Prie prekystalio",
+      settings: {
+        reminderDelaySeconds: 120,
+        maxReminders: 2,
+        autoCloseHours: 4,
+        numberFormat: { kind: "range", min: 1, max: 999 },
+        languages: ["lt"],
+      },
+    })
+    .returning();
+  return only(branch, "a branch").id;
+}
+
+const token = () => randomBytes(16).toString("base64url");
+
+async function newOrder(branchId: string, number = "034", serviceDate = "2026-11-02") {
+  return insertOrder(db, {
+    branchId,
+    number,
+    serviceDate,
+    source: "customer",
+    publicToken: token(),
+    actor: customer,
+    now: T0,
+  });
+}
+
+const eventsFor = (orderId: string) =>
+  db.select().from(orderEvents).where(eq(orderEvents.orderId, orderId)).orderBy(orderEvents.id);
+const outboxFor = (orderId: string) =>
+  db.select().from(outbox).where(eq(outbox.orderId, orderId)).orderBy(outbox.id);
+const orderRow = async (orderId: string) =>
+  only((await db.select().from(orders).where(eq(orders.id, orderId)))[0], "the order row");
+
+// ---------------------------------------------------------------- migrations
+
+describe("migrations", () => {
+  it("apply cleanly from an empty database", async () => {
+    const tables = await db.execute<{ table_name: string }>(
+      sql`select table_name from information_schema.tables where table_schema = 'public' order by 1`,
+    );
+    expect(tables.map((t) => t.table_name)).toEqual([
+      "account",
+      "branches",
+      "memberships",
+      "notifications",
+      "order_events",
+      "orders",
+      "organizations",
+      "outbox",
+      "qr_codes",
+      "session",
+      "subscriptions",
+      "user",
+      "verification",
+    ]);
+  });
+});
+
+// ---------------------------------------------------------------- creating and sharing orders
+
+describe("insertOrder", () => {
+  it("creates a WAITING order with a 'created' event and no outbox row", async () => {
+    const branchId = await makeBranch();
+    const { order, created } = await newOrder(branchId);
+    expect(created).toBe(true);
+    expect(order.status).toBe("WAITING");
+    expect((await eventsFor(order.id)).map((e) => e.type)).toEqual(["created"]);
+    expect(await outboxFor(order.id)).toEqual([]);
+  });
+
+  it("returns the same order to every phone typing the same number on the same day", async () => {
+    const branchId = await makeBranch();
+    const first = await newOrder(branchId);
+    const second = await newOrder(branchId);
+    expect(second.created).toBe(false);
+    expect(second.order.id).toBe(first.order.id);
+    expect(await eventsFor(first.order.id)).toHaveLength(1);
+  });
+
+  it("gives two phones connecting at the same moment the same order", async () => {
+    const branchId = await makeBranch();
+    const input = {
+      branchId,
+      number: "077",
+      serviceDate: "2026-11-02",
+      source: "customer" as const,
+      actor: customer,
+      now: T0,
+    };
+    const [a, b] = await Promise.all([
+      insertOrder(db, { ...input, publicToken: token() }),
+      insertOrder(db2, { ...input, publicToken: token() }),
+    ]);
+    expect(a.order.id).toBe(b.order.id);
+    expect([a.created, b.created].sort()).toEqual([false, true]);
+  });
+
+  it("allows the same number on another service day", async () => {
+    const branchId = await makeBranch();
+    const today = await newOrder(branchId, "034", "2026-11-02");
+    const tomorrow = await newOrder(branchId, "034", "2026-11-03");
+    expect(tomorrow.order.id).not.toBe(today.order.id);
+  });
+
+  it("allows the number again once the earlier order is closed", async () => {
+    const branchId = await makeBranch();
+    const { order } = await newOrder(branchId);
+    await applyOrderTransition(db, order.id, (s) => requestReady(s, T0, staff));
+    await applyOrderTransition(db, order.id, (s) => commitReady(s, at(3000), system));
+    await applyOrderTransition(db, order.id, (s) => collect(s, at(60_000), staff));
+    const again = await newOrder(branchId);
+    expect(again.created).toBe(true);
+    expect(again.order.id).not.toBe(order.id);
+  });
+
+  it("the database itself refuses a second open order with the same number", async () => {
+    const branchId = await makeBranch();
+    await newOrder(branchId, "050");
+    await expect(
+      db.insert(orders).values({
+        branchId,
+        number: "050",
+        serviceDate: "2026-11-02",
+        source: "staff",
+        publicToken: token(),
+      }),
+    ).rejects.toMatchObject({ cause: { code: "23505" } });
+  });
+});
+
+// ---------------------------------------------------------------- one transaction: order + event + outbox
+
+describe("applyOrderTransition", () => {
+  it("READY tap: sets the pending field, records the event, writes no outbox row", async () => {
+    const { order } = await newOrder(await makeBranch());
+    const result = await applyOrderTransition(db, order.id, (s) => requestReady(s, T0, staff));
+    expect(result.ok).toBe(true);
+    const row = await orderRow(order.id);
+    expect(row.status).toBe("WAITING");
+    expect(row.readyPendingUntil).toEqual(at(READY_UNDO_WINDOW_MS));
+    const events = await eventsFor(order.id);
+    expect(events.at(-1)).toMatchObject({
+      type: "ready_requested",
+      actorKind: "staff",
+      actorUserId: "staff-1",
+    });
+    expect(await outboxFor(order.id)).toEqual([]);
+  });
+
+  it("commit after 3 s: READY, a 'ready' event, and an outbox row pointing at that event", async () => {
+    const { order } = await newOrder(await makeBranch());
+    await applyOrderTransition(db, order.id, (s) => requestReady(s, T0, staff));
+    const result = await applyOrderTransition(db, order.id, (s) =>
+      commitReady(s, at(3000), system),
+    );
+    expect(result.ok).toBe(true);
+
+    const row = await orderRow(order.id);
+    expect(row).toMatchObject({ status: "READY", readyPendingUntil: null, readyAt: at(3000) });
+    const ready = only(
+      (await eventsFor(order.id)).find((e) => e.type === "ready"),
+      "a 'ready' event",
+    );
+    expect(ready).toMatchObject({ actorKind: "system", actorUserId: null });
+    expect(await outboxFor(order.id)).toMatchObject([
+      { kind: "order.ready", eventId: ready.id, processedAt: null, attempts: 0 },
+    ]);
+  });
+
+  it("a rejected transition writes nothing at all", async () => {
+    const { order } = await newOrder(await makeBranch());
+    await applyOrderTransition(db, order.id, (s) => requestReady(s, T0, staff));
+    const before = await eventsFor(order.id);
+    const result = await applyOrderTransition(db, order.id, (s) =>
+      commitReady(s, at(2999), system),
+    );
+    expect(result).toEqual({ ok: false, error: { code: "window_open" } });
+    expect(await eventsFor(order.id)).toEqual(before);
+    expect((await orderRow(order.id)).status).toBe("WAITING");
+  });
+
+  it("all three writes or none: if the outbox write fails, the order and event roll back", async () => {
+    const { order } = await newOrder(await makeBranch());
+    await applyOrderTransition(db, order.id, (s) => requestReady(s, T0, staff));
+    const eventsBefore = await eventsFor(order.id);
+
+    await db.execute(sql`
+      create function test_fail_outbox() returns trigger language plpgsql as $$
+      begin raise exception 'simulated outbox failure'; end; $$;
+      create trigger test_fail_outbox before insert on outbox
+      for each row execute function test_fail_outbox();
+    `);
+    try {
+      await expect(
+        applyOrderTransition(db, order.id, (s) => commitReady(s, at(3000), system)),
+      ).rejects.toThrow();
+    } finally {
+      await db.execute(sql`
+        drop trigger test_fail_outbox on outbox;
+        drop function test_fail_outbox();
+      `);
+    }
+
+    const row = await orderRow(order.id);
+    expect(row.status).toBe("WAITING");
+    expect(row.readyPendingUntil).toEqual(at(3000));
+    expect(await eventsFor(order.id)).toEqual(eventsBefore);
+    expect(await outboxFor(order.id)).toEqual([]);
+  });
+
+  it("two tablets tapping READY at the same moment: one window, one event", async () => {
+    const { order } = await newOrder(await makeBranch());
+    const results = await Promise.all([
+      applyOrderTransition(db, order.id, (s) => requestReady(s, T0, staff)),
+      applyOrderTransition(db2, order.id, (s) => requestReady(s, at(10), otherStaff)),
+    ]);
+    const codes = results.map((r) => (r.ok ? "ok" : r.error.code)).sort();
+    expect(codes).toEqual(["ok", "ready_already_pending"]);
+    const requested = (await eventsFor(order.id)).filter((e) => e.type === "ready_requested");
+    expect(requested).toHaveLength(1);
+  });
+
+  it("the commit job running twice at once (worker restart): one READY, one outbox row", async () => {
+    const { order } = await newOrder(await makeBranch());
+    await applyOrderTransition(db, order.id, (s) => requestReady(s, T0, staff));
+    const results = await Promise.all([
+      applyOrderTransition(db, order.id, (s) => commitReady(s, at(3000), system)),
+      applyOrderTransition(db2, order.id, (s) => commitReady(s, at(3001), system)),
+    ]);
+    expect(results.filter((r) => r.ok)).toHaveLength(1);
+    expect((await eventsFor(order.id)).filter((e) => e.type === "ready")).toHaveLength(1);
+    expect(await outboxFor(order.id)).toHaveLength(1);
+  });
+
+  it("undoing COLLECTED clears collected_at and closed_at in the database", async () => {
+    const { order } = await newOrder(await makeBranch());
+    await applyOrderTransition(db, order.id, (s) => requestReady(s, T0, staff));
+    await applyOrderTransition(db, order.id, (s) => commitReady(s, at(3000), system));
+    await applyOrderTransition(db, order.id, (s) => collect(s, at(60_000), staff));
+    expect(await orderRow(order.id)).toMatchObject({ status: "COLLECTED", closedAt: at(60_000) });
+
+    await applyOrderTransition(db, order.id, (s) => undoCollect(s, at(90_000), staff));
+    expect(await orderRow(order.id)).toMatchObject({
+      status: "READY",
+      collectedAt: null,
+      closedAt: null,
+    });
+    expect((await outboxFor(order.id)).map((o) => o.kind)).toEqual([
+      "order.ready",
+      "order.collected",
+      "order.reopened",
+    ]);
+  });
+
+  it("reports an unknown order without writing anything", async () => {
+    const result = await applyOrderTransition(db, "00000000-0000-4000-8000-000000000000", (s) =>
+      requestReady(s, T0, staff),
+    );
+    expect(result).toEqual({ ok: false, error: { code: "order_not_found" } });
+  });
+});
+
+// ---------------------------------------------------------------- append-only audit log
+
+describe("order_events", () => {
+  it("rejects UPDATE and DELETE", async () => {
+    const { order } = await newOrder(await makeBranch());
+    const condition = and(eq(orderEvents.orderId, order.id), eq(orderEvents.type, "created"));
+    // Drizzle wraps the database error; the trigger's own error is the cause
+    const appendOnly = {
+      cause: { message: "order_events is append-only (UPDATE rejected)", code: "23001" },
+    };
+    await expect(
+      db.update(orderEvents).set({ type: "tampered" }).where(condition),
+    ).rejects.toMatchObject(appendOnly);
+    await expect(db.delete(orderEvents).where(condition)).rejects.toMatchObject({
+      cause: { message: "order_events is append-only (DELETE rejected)", code: "23001" },
+    });
+    expect(await eventsFor(order.id)).toHaveLength(1);
+  });
+});

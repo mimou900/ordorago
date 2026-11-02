@@ -120,12 +120,13 @@ function succeed(
 
 // ---------------------------------------------------------------- transitions
 
+/** Opening an order can never be refused, so it returns the transition directly. */
 export function createOrder(input: {
   number: string;
   source: OrderSource;
   now: Date;
   actor: Actor;
-}): TransitionResult {
+}): Transition {
   const state: OrderState = {
     number: input.number,
     source: input.source,
@@ -138,7 +139,13 @@ export function createOrder(input: {
     cancelledAt: null,
     closedAt: null,
   };
-  return succeed(state, "created", input.actor, input.now, null, { source: input.source });
+  const event: OrderEvent = {
+    type: "created",
+    actor: input.actor,
+    at: input.now,
+    payload: { source: input.source },
+  };
+  return { state, event, outbox: null };
 }
 
 /** Staff tap on READY: opens the undo window. Nothing customer-facing is written. */
