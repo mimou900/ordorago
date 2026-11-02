@@ -1,3 +1,15 @@
 packages:
   - "apps/*"
   - "packages/*"
+
+# Dependency install scripts are blocked. A package may run its build step only if it is
+# listed in onlyBuiltDependencies, with the reason recorded in the PR that adds it.
+onlyBuiltDependencies: []
+
+# Scripts we have reviewed and deliberately skip.
+# fsevents: macOS-only file watcher pulled in by Vitest; it ships a prebuilt binary.
+ignoredBuiltDependencies:
+  - fsevents
+
+# Fail the install when a new dependency wants to run a script that is in neither list.
+strictDepBuilds: true
