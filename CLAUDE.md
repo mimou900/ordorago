@@ -123,7 +123,9 @@ At the start of each task, name the skills you'll use in one line.
 - `pnpm dev` — run everything locally
 - `pnpm test` — all tests
 - `pnpm lint` / `pnpm typecheck`
-- `docker compose up -d` — local Postgres + Redis
+- `docker compose up -d` — local Postgres + Redis (first time: `cp .env.example .env` and set `BETTER_AUTH_SECRET`)
+- `pnpm services:check` — confirm Postgres and Redis answer at the URLs in `.env`
+- `pnpm format` / `pnpm format:check` — Prettier (Markdown is excluded)
 
 ## Progress
 
