@@ -68,25 +68,41 @@ This project does not use Lovable. Ignore the Lovable note in the parent folder'
     counter screen never see the pending state. COLLECTED can go back to READY for
     2 minutes. CANCELLED has no undo and is the only action with a confirmation dialog.
 
-## Skills: pick the best one for every task
+## Skills
 
-Before starting any task, check which installed skills apply, use every one that
-fits, and say in one line which skills you are using and why. If a task needs a
-skill that is not installed, tell me which one to install instead of guessing.
+Use only these skills for ORDORAGO; ignore all other installed skills unless I ask.
 
-| Task | Skill to use |
-| --- | --- |
-| Any product UI: screens, components, layout, animation, visual polish | frontend-design |
-| Marketing site only (never the app) | design-taste-frontend (taste-skill) |
-| Any code touching auth, tokens, input, APIs, payments, personal data | security-guidance, then run /security-review on the diff before I commit |
-| Any text a human reads: UI copy, emails, notifications, landing page, docs | humanizer (English source text only; translations are reviewed by native speakers) |
-| Planning a bigger feature, test-first work | writing-plans, test-driven-development (partial superpowers) |
-| Creating a new reusable workflow for this repo | skill-creator |
+| Job | Use | Notes |
+| --- | --- | --- |
+| Planning a task | writing-plans, then executing-plans | brainstorming only for brand-new features |
+| Writing code | test-driven-development, investigate-first, surgical-patch | safe-refactor when restructuring |
+| Debugging | systematic-debugging | |
+| Finishing a task | verification-before-completion, then requesting-code-review, then finishing-a-development-branch | |
+| Database changes | migration | always through drizzle-kit |
+| Product UI | frontend-design (main), design-system (tokens), web-design-guidelines | docs/ux.md and brand tokens always win |
+| Interaction polish | emil-design-eng, improve-animations, animation-vocabulary | CSS + Web Animations API only; one animation per moment |
+| Accessibility | wcag-audit-patterns, then design:accessibility-review | before every UI PR |
+| UI copy and docs | design:ux-copy, writing-guidelines, then humanizer | English source text only |
+| Performance | core-web-vitals, vercel-react-best-practices, vercel-composition-patterns | 100 KB JS budget on the customer page |
+| End-to-end tests | playwright-cli | |
+| Security | security-guidance while coding, /security-review before every merge | findings fixed before "done" |
+| Code review | code-review, simplify | |
+| iOS (Phase 3 only) | write-swift | |
 
-Rules for skills:
-- UI work must still follow docs/ux.md and the brand tokens above; a skill never overrides them.
-- humanizer never touches code, i18n keys, product names or technical terms.
-- Security findings are fixed before the feature counts as done.
+NOT for this project:
+- Other design/taste skills (ui-ux-pro-max, design-taste-frontend, apple-design, style-library, awesome-design-md, ui-styling, brand, banner-design) and all 21st.dev skills: they bring their own styles and components that clash with the brand.
+- gsap and find-animation-opportunities: extra dependency and extra motion, against our motion rules.
+- i18next-localization: we use next-intl.
+- shadcn, sonner, Radix/Base UI: no UI library without asking first.
+- caveman: keep normal, clear summaries and commit messages.
+- firecrawl, video and audio skills: not needed for the app.
+
+LATER, not now:
+- Marketing website: SEO plugin, plus taste or 21st skills only there.
+- Demo and sales videos: hyperframes, remotion, synthetic-ui-demo, playwright-recording.
+- Sonic logo drafts: elevenlabs for quick prototypes only; the final chime is commissioned.
+
+At the start of each task, name the skills you'll use in one line.
 
 ## How we work
 
