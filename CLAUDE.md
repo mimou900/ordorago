@@ -116,6 +116,13 @@ At the start of each task, name the skills you'll use in one line.
 - Ask before adding a dependency, a new service, or changing the data model.
 - Never commit secrets. Use `.env` (gitignored) and keep `.env.example` updated.
 - After finishing a feature, update the "Progress" list below.
+- Auto-fix may only fix real problems. Never delete, skip or weaken a test, never loosen
+  lint, TypeScript or audit settings, and never add ignore comments to make CI pass. If
+  the right fix needs one of those, stop and ask.
+- Every task branch starts from the latest `main`, after the previous PR is merged. No
+  stacked branches.
+- Until branch protection is on, never merge a PR unless its latest CI run is green, and
+  say so in the merge message.
 
 ## Commands
 
