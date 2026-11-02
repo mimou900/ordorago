@@ -1,0 +1,10 @@
+# Store and check out text files with LF on every OS
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.webp binary
+*.ico binary
+*.woff2 binary
+*.mp3 binary
+*.ogg binary
