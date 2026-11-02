@@ -12,6 +12,7 @@
     "typecheck": "turbo run typecheck",
     "lint": "turbo run lint",
     "test": "turbo run test",
+    "services:check": "pnpm --filter @ordorago/dev-tools check-services",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

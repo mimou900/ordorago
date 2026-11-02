@@ -59,8 +59,8 @@ converts to CRLF on this machine), `.editorconfig`, `.nvmrc`, `packageManager` p
 bound to localhost only). `.env.example` with `DATABASE_URL`, `REDIS_URL`,
 `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `RESEND_API_KEY`, `WEB_URL`, `API_URL`.
 
-**Done when:** `docker compose up -d` gives healthy services; a `pnpm db:check` script
-connects to both.
+**Done when:** `docker compose up -d` gives healthy services; `pnpm services:check`
+(in `packages/dev-tools`, no extra dependencies) confirms both answer at the `.env` URLs.
 
 ### Task 3 — CI
 
