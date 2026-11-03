@@ -112,7 +112,8 @@ Decisions needed before or during the build. When one is answered, move it to
     then the browser, then English; there are no language prefixes in URLs.
 27. **Magic-link confirmation page** (2026-11-03): the link carries `lang` so the page opens
     in the language the owner signed in with, and it sends `Referrer-Policy: same-origin`
-    (with `no-referrer` browsers post `Origin: null`, which the origin check refuses).
+    (with `no-referrer` browsers post `Origin: null`, which the origin check refuses). This assumes the API and web app stay on different
+    origins; serving both from one origin needs this revisited.
 
 ### Skills
 
