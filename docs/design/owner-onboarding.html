@@ -33,9 +33,13 @@ figcaption span{font-weight:400}
 .screen{width:390px;min-height:844px;background:var(--ink);color:var(--pearl);border-radius:40px;
   padding:28px 24px 28px;display:flex;flex-direction:column;font:16px/1.45 var(--ui);overflow:hidden}
 .top{display:flex;align-items:center;justify-content:space-between;min-height:44px}
-.lang-select{height:44px;padding:0 36px 0 16px;border-radius:var(--r-pill);border:1.5px solid var(--border);
-  background:var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23F6F4EE' stroke-width='2' fill='none'/%3E%3C/svg%3E") no-repeat right 14px center;
-  appearance:none;color:var(--pearl);font:600 14px var(--ui)}
+/* Compact language button: globe + current code, with the native select laid over it */
+.lang-picker{position:relative;display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 12px 0 10px;
+  border-radius:var(--r-pill);border:1.5px solid var(--border);color:var(--pearl);font:600 13px/1 var(--ui);letter-spacing:.04em}
+.lang-picker svg{flex:none}
+.lang-picker select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
+.lang-picker:focus-within{outline:3px solid var(--pearl);outline-offset:3px}
+.lang-picker:hover{border-color:var(--text-3)}
 .langs{list-style:none;margin:8px 0 0;padding:0;border:1.5px solid var(--border);border-radius:var(--r-card);overflow:hidden}
 .langs li{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:0 8px 0 18px;border-top:1px solid var(--divider)}
 .langs li:first-child{border-top:0}
@@ -130,9 +134,13 @@ input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{ou
   <main class="screen" aria-labelledby="t1">
     <div class="top">
       <span class="mark" role="img" aria-label="ORDORAGO"><span class="o" aria-hidden="true"></span><span aria-hidden="true">RD</span><span class="o" aria-hidden="true"></span><span aria-hidden="true">RAG</span><span class="o ready" aria-hidden="true"></span></span>
-      <select class="lang-select" aria-label="Language">
-        <option selected>English</option><option>Français</option><option>Lietuvių</option>
-      </select>
+      <label class="lang-picker">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg>
+        <span aria-hidden="true">EN</span>
+        <select aria-label="Language: English">
+          <option lang="en" selected>English</option><option lang="fr">Français</option><option lang="lt">Lietuvių</option>
+        </select>
+      </label>
     </div>
     <div class="body">
       <div>
@@ -153,7 +161,8 @@ input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{ou
   </main>
   <ul class="notes">
     <li>The logo here is the plain wordmark (last O lime is the logo itself).</li>
-    <li>One field, one button. The language select lists every live language by its own name, so it grows with no layout change.</li>
+    <li>One field, one button.</li>
+    <li>Language: a globe with the current code (EN), not a bare globe: labelled icons are recognised far more reliably (NN/g icon usability), and the code says what is active. Tapping opens the phone's native picker (a transparent native select laid over the button): scales to 30 languages, works with screen readers and keyboards. Options use each language's own name. 44 px target, visible focus ring.</li>
   </ul>
 </figure>
 
