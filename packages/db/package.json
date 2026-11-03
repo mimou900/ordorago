@@ -14,7 +14,8 @@
     "db:check": "drizzle-kit check",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "test": "vitest run --coverage"
+    "test": "vitest run --coverage",
+    "db:reset": "node src/cli/reset.ts"
   },
   "dependencies": {
     "@ordorago/shared": "workspace:^",

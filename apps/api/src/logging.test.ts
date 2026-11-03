@@ -1,0 +1,50 @@
+import { Writable } from "node:stream";
+import { describe, expect, it } from "vitest";
+import { loggerOptions, redactUrl } from "./logging.ts";
+
+describe("redactUrl", () => {
+  it.each([
+    [
+      "/v1/auth/magic-link/confirm?token=abc123&callbackURL=x",
+      "/v1/auth/magic-link/confirm?token=[redacted]&callbackURL=x",
+    ],
+    [
+      "/v1/auth/magic-link/confirm?callbackURL=x&token=abc",
+      "/v1/auth/magic-link/confirm?callbackURL=x&token=[redacted]",
+    ],
+    ["/x?TOKEN=abc", "/x?TOKEN=[redacted]"],
+    ["/v1/branches", "/v1/branches"],
+    ["/x?tokenish=1", "/x?tokenish=1"],
+  ])("%s", (url, expected) => {
+    expect(redactUrl(url)).toBe(expected);
+  });
+});
+
+describe("loggerOptions", () => {
+  it("never writes a magic-link token, a cookie or an authorization header to the log", async () => {
+    const lines: string[] = [];
+    const stream = new Writable({
+      write(chunk, _enc, done) {
+        lines.push(String(chunk));
+        done();
+      },
+    });
+    const { default: Fastify } = await import("fastify");
+    const app = Fastify({ logger: { ...loggerOptions("info"), stream } });
+    app.get("/v1/auth/magic-link/confirm", async () => "ok");
+    await app.inject({
+      method: "GET",
+      url: "/v1/auth/magic-link/confirm?token=SECRET-TOKEN&callbackURL=x",
+      headers: {
+        cookie: "better-auth.session_token=SECRET-COOKIE",
+        authorization: "Bearer SECRET-AUTH",
+      },
+    });
+    await app.close();
+    const log = lines.join("");
+    expect(log).toContain("/v1/auth/magic-link/confirm?token=[redacted]");
+    expect(log).not.toContain("SECRET-TOKEN");
+    expect(log).not.toContain("SECRET-COOKIE");
+    expect(log).not.toContain("SECRET-AUTH");
+  });
+});

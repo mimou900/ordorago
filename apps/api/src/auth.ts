@@ -1,5 +1,6 @@
 // Better Auth with magic links only (Blueprint §10): sessions live in our EU database via
 // the Drizzle adapter. Customers never sign in; this is for staff and owners.
+import { createHash } from "node:crypto";
 import { schema, type Database } from "@ordorago/db";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
@@ -14,7 +15,22 @@ import { pickEmailLocale, type Mailer } from "./mailer.ts";
  */
 export const CLIENT_IP_HEADER = "x-ordorago-client-ip";
 
-export const MAGIC_LINK_TTL_SECONDS = 5 * 60;
+/** Long enough to find the email on another device; still single-use. */
+export const MAGIC_LINK_TTL_SECONDS = 15 * 60;
+
+/** The emailed link opens this confirmation page (see magic-link-confirm.ts). */
+export const CONFIRM_PATH = "/v1/auth/magic-link/confirm";
+
+/** How tokens are stored: SHA-256, base64url. Only this hash reaches the database. */
+export const hashMagicLinkToken = async (token: string) =>
+  createHash("sha256").update(token).digest("base64url");
+
+/** Turns Better Auth's verify URL into our confirmation-page URL, keeping its query. */
+export function toConfirmUrl(verifyUrl: string): string {
+  const url = new URL(verifyUrl);
+  url.pathname = CONFIRM_PATH;
+  return url.toString();
+}
 
 export function createAuth(options: { env: Env; db: Database; mailer: Mailer }) {
   const { env, db, mailer } = options;
@@ -47,11 +63,17 @@ export function createAuth(options: { env: Env; db: Database; mailer: Mailer }) 
       magicLink({
         expiresIn: MAGIC_LINK_TTL_SECONDS,
         // Only a hash reaches the database: a leaked table gives no usable links
-        storeToken: "hashed",
+        storeToken: { type: "custom-hasher", hash: hashMagicLinkToken },
         rateLimit: { window: 60, max: 5 },
         async sendMagicLink({ email, url }, ctx) {
           const locale = pickEmailLocale(ctx?.headers?.get("accept-language") ?? undefined);
-          await mailer.sendMagicLink({ to: email, url, locale });
+          // Email the confirmation page, never the one-step verify URL
+          await mailer.sendMagicLink({
+            to: email,
+            url: toConfirmUrl(url),
+            locale,
+            validMinutes: MAGIC_LINK_TTL_SECONDS / 60,
+          });
         },
       }),
     ],

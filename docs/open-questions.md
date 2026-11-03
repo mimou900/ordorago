@@ -100,6 +100,12 @@ Decisions needed before or during the build. When one is answered, move it to
     public endpoints or payments (from Task 6) gets `/security-review` from a fresh session
     or sub-agent that did not write the code, and the PR says which one.
 
+24. **Magic-link hardening** (2026-11-03): confirmation page before sign-in (GET shows,
+    POST signs in), 15-minute single-use links, 3 links per email per 15 minutes on top of
+    the per-IP limit. `pnpm db:reset` wipes and reseeds the local dev database only.
+25. **Email translations** (2026-11-03): the founder reviews French; Lithuanian goes to a
+    native speaker before the pilot.
+
 ### Skills
 
 13. **Security and planning skills** (2026-11-02): install `security-guidance`. Partial

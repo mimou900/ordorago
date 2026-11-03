@@ -17,15 +17,17 @@ describe("pickEmailLocale", () => {
 
 describe("renderMagicLinkEmail", () => {
   it.each(["en", "fr", "lt"] as const)(
-    "includes the link and the 5-minute expiry in %s",
+    "includes the link and the expiry in minutes in %s",
     (locale) => {
       const { subject, text } = renderMagicLinkEmail(
         "https://api.example/verify?token=abc",
         locale,
+        15,
       );
       expect(subject).toContain("ORDORAGO");
       expect(text).toContain("https://api.example/verify?token=abc");
-      expect(text).toContain("5");
+      expect(text).toContain("15");
+      expect(text).not.toMatch(/\b5 min/);
     },
   );
 });
@@ -40,7 +42,12 @@ describe("createMailer in development", () => {
       WEB_URL: "http://localhost:3000",
     });
     const mailer = createMailer(env, { warn } as never);
-    await mailer.sendMagicLink({ to: "owner@example.com", url: "http://x/verify", locale: "en" });
+    await mailer.sendMagicLink({
+      to: "owner@example.com",
+      url: "http://x/verify",
+      locale: "en",
+      validMinutes: 15,
+    });
     expect(warn).toHaveBeenCalledWith({ magicLink: "http://x/verify" }, expect.any(String));
     // The address is not logged
     expect(JSON.stringify(warn.mock.calls)).not.toContain("owner@example.com");
