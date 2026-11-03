@@ -1,0 +1,72 @@
+import { describe, expect, it } from "vitest";
+import { parseEnv } from "./env.ts";
+
+const base = {
+  DATABASE_URL: "postgres://u:p@127.0.0.1:5432/db",
+  BETTER_AUTH_SECRET: "a".repeat(43),
+  BETTER_AUTH_URL: "http://localhost:4000",
+  WEB_URL: "http://localhost:3000",
+};
+
+describe("parseEnv", () => {
+  it("accepts a development setup without an email key", () => {
+    const env = parseEnv(base);
+    expect(env).toMatchObject({ NODE_ENV: "development", PORT: 4000, HOST: "127.0.0.1" });
+    expect(env.RESEND_API_KEY).toBeUndefined();
+    expect(env.TRUST_PROXY).toBe(false);
+  });
+
+  it("treats empty values from .env (KEY=) as not set", () => {
+    const env = parseEnv({ ...base, RESEND_API_KEY: "", EMAIL_FROM: "", TRUST_PROXY: "" });
+    expect(env.RESEND_API_KEY).toBeUndefined();
+    expect(env.TRUST_PROXY).toBe(false);
+  });
+
+  it("still refuses an empty required value", () => {
+    expect(() => parseEnv({ ...base, BETTER_AUTH_SECRET: "" })).toThrow(/BETTER_AUTH_SECRET/);
+  });
+
+  it("refuses a short auth secret", () => {
+    expect(() => parseEnv({ ...base, BETTER_AUTH_SECRET: "too-short" })).toThrow(
+      /BETTER_AUTH_SECRET/,
+    );
+  });
+
+  it("refuses to start in production without a way to send email", () => {
+    expect(() => parseEnv({ ...base, NODE_ENV: "production" })).toThrow(/RESEND_API_KEY/);
+  });
+
+  it("an https API without Resend refuses to start even if NODE_ENV was forgotten", () => {
+    // Otherwise a production deploy missing NODE_ENV would print live sign-in links to logs
+    expect(() =>
+      parseEnv({
+        ...base,
+        BETTER_AUTH_URL: "https://api.ordorago.com",
+        WEB_URL: "https://ordorago.com",
+      }),
+    ).toThrow(/RESEND_API_KEY/);
+  });
+
+  it("refuses production URLs that are not https", () => {
+    expect(() =>
+      parseEnv({ ...base, NODE_ENV: "production", RESEND_API_KEY: "re_x", EMAIL_FROM: "a@b.eu" }),
+    ).toThrow(/https/);
+  });
+
+  it("accepts a complete production setup", () => {
+    const env = parseEnv({
+      ...base,
+      NODE_ENV: "production",
+      BETTER_AUTH_URL: "https://api.ordorago.com",
+      WEB_URL: "https://ordorago.com",
+      RESEND_API_KEY: "re_x",
+      EMAIL_FROM: "ORDORAGO <hello@ordorago.com>",
+      TRUST_PROXY: "1",
+    });
+    expect(env.TRUST_PROXY).toBe(1);
+  });
+
+  it("names every missing variable in one error", () => {
+    expect(() => parseEnv({})).toThrow(/DATABASE_URL[\s\S]*BETTER_AUTH_SECRET/);
+  });
+});
