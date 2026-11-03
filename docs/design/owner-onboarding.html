@@ -33,6 +33,15 @@ figcaption span{font-weight:400}
 .screen{width:390px;min-height:844px;background:var(--ink);color:var(--pearl);border-radius:40px;
   padding:28px 24px 28px;display:flex;flex-direction:column;font:16px/1.45 var(--ui);overflow:hidden}
 .top{display:flex;align-items:center;justify-content:space-between;min-height:44px}
+.lang-select{height:44px;padding:0 36px 0 16px;border-radius:var(--r-pill);border:1.5px solid var(--border);
+  background:var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23F6F4EE' stroke-width='2' fill='none'/%3E%3C/svg%3E") no-repeat right 14px center;
+  appearance:none;color:var(--pearl);font:600 14px var(--ui)}
+.langs{list-style:none;margin:8px 0 0;padding:0;border:1.5px solid var(--border);border-radius:var(--r-card);overflow:hidden}
+.langs li{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:0 8px 0 18px;border-top:1px solid var(--divider)}
+.langs li:first-child{border-top:0}
+.langs .name{font-weight:600}
+.langs .tag{margin-left:8px;color:var(--text-3);font-size:13px;font-weight:500}
+.langs .remove{min-height:44px;padding:0 12px;border:0;border-radius:var(--r-pill);background:transparent;color:var(--text-2);font:500 14px var(--ui);text-decoration:underline;text-underline-offset:3px}
 .lang{display:flex;gap:6px}
 .lang button{min-width:44px;height:44px;padding:0 10px;border-radius:var(--r-pill);border:1.5px solid var(--border);
   background:transparent;color:var(--pearl);font:600 13px var(--ui)}
@@ -121,9 +130,9 @@ input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{ou
   <main class="screen" aria-labelledby="t1">
     <div class="top">
       <span class="mark" role="img" aria-label="ORDORAGO"><span class="o" aria-hidden="true"></span><span aria-hidden="true">RD</span><span class="o" aria-hidden="true"></span><span aria-hidden="true">RAG</span><span class="o ready" aria-hidden="true"></span></span>
-      <div class="lang" role="group" aria-label="Language">
-        <button aria-pressed="true">EN</button><button aria-pressed="false">FR</button><button aria-pressed="false">LT</button>
-      </div>
+      <select class="lang-select" aria-label="Language">
+        <option selected>English</option><option>Français</option><option>Lietuvių</option>
+      </select>
     </div>
     <div class="body">
       <div>
@@ -144,7 +153,7 @@ input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{ou
   </main>
   <ul class="notes">
     <li>The logo here is the plain wordmark (last O lime is the logo itself).</li>
-    <li>One field, one button. Language pills: the branch's top 3 at launch.</li>
+    <li>One field, one button. The language select lists every live language by its own name, so it grows with no layout change.</li>
   </ul>
 </figure>
 
@@ -294,17 +303,24 @@ input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{ou
 
         <fieldset class="field" style="border:0;padding:0;margin:0">
           <legend class="legend">Languages for customers</legend>
-          <div class="chips" role="group" style="margin-top:8px">
-            <span class="chip" role="checkbox" aria-checked="true" tabindex="0">Lietuvių</span>
-            <span class="chip" role="checkbox" aria-checked="true" tabindex="0">English</span>
-            <span class="chip" role="checkbox" aria-checked="false" tabindex="0">Français</span>
+          <ul class="langs" aria-label="Chosen languages">
+            <li><span><span class="name" lang="lt">Lietuvių</span><span class="tag">main</span></span></li>
+            <li><span class="name" lang="en">English</span><button class="remove" type="button" aria-label="Remove English">Remove</button></li>
+          </ul>
+          <div class="field" style="margin-top:12px">
+            <label for="addlang">Add a language</label>
+            <select id="addlang">
+              <option value="" selected>Choose a language</option>
+              <option lang="fr">Français</option>
+            </select>
           </div>
-          <p class="hint" style="margin-top:8px">Customers can switch at any time. More languages arrive after native review.</p>
+          <p class="hint" style="margin-top:8px">Customers can switch at any time. New languages appear in this list once they are reviewed.</p>
         </fieldset>
 
         <div class="field">
           <label for="d1">Main language</label>
           <select id="d1"><option>Lietuvių</option><option>English</option></select>
+          <p class="hint">Shown first. Choose from the languages above.</p>
         </div>
 
         <div class="field">
@@ -321,7 +337,8 @@ input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{ou
   <ul class="notes">
     <li>Slug is generated from the name and not shown: customers reach the location through its QR code, not a typed address.</li>
     <li>Defaults from the country: LT → Lietuvių + English, Europe/Vilnius. Only lt/fr/en are offered in the pilot (decision 11); other languages appear once their flag is on.</li>
-    <li>Radio cards and chips are drawn with divs here; the build uses native inputs.</li>
+    <li>Languages scale to the 30 planned: chosen ones are a short list (Remove on each, the main one can't be removed), new ones come from one "Add a language" select of native names. In the pilot that select offers lt, fr, en only.</li>
+    <li>Radio cards are drawn with divs here; the build uses native inputs.</li>
     <li>Reminders and auto-close keep Blueprint defaults; they live in Settings, not here.</li>
     <li>The preview shows the real normalised value from parseOrderNumber.</li>
   </ul>
