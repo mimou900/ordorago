@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { connect } from "@ordorago/db";
 import { buildApp } from "./app.ts";
 import { parseEnv } from "./env.ts";
+import { loggerOptions } from "./logging.ts";
 
 const envFile = new URL("../../../.env", import.meta.url);
 if (existsSync(envFile)) process.loadEnvFile(envFile);
@@ -12,10 +13,7 @@ const { db, close } = connect(env.DATABASE_URL);
 const app = await buildApp({
   env,
   db,
-  logger: {
-    level: env.NODE_ENV === "production" ? "info" : "debug",
-    redact: ["req.headers.cookie", "req.headers.authorization", "res.headers['set-cookie']"],
-  },
+  logger: loggerOptions(env.NODE_ENV === "production" ? "info" : "debug"),
 });
 
 for (const signal of ["SIGINT", "SIGTERM"] as const) {

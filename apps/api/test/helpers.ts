@@ -12,6 +12,7 @@ export interface SentEmail {
   to: string;
   url: string;
   locale: EmailLocale;
+  validMinutes: number;
 }
 
 let ipCounter = 0;

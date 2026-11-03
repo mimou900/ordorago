@@ -68,7 +68,12 @@ export function createAuth(options: { env: Env; db: Database; mailer: Mailer }) 
         async sendMagicLink({ email, url }, ctx) {
           const locale = pickEmailLocale(ctx?.headers?.get("accept-language") ?? undefined);
           // Email the confirmation page, never the one-step verify URL
-          await mailer.sendMagicLink({ to: email, url: toConfirmUrl(url), locale });
+          await mailer.sendMagicLink({
+            to: email,
+            url: toConfirmUrl(url),
+            locale,
+            validMinutes: MAGIC_LINK_TTL_SECONDS / 60,
+          });
         },
       }),
     ],

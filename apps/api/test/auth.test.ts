@@ -59,6 +59,8 @@ describe("magic link sign-in", () => {
     const ttl = new Date(String(rows[0]?.expires_at)).getTime() - before;
     expect(ttl).toBeGreaterThan(14.9 * 60_000);
     expect(ttl).toBeLessThanOrEqual(15 * 60_000 + 2_000);
+    // The email states the same lifetime
+    expect(ctx.sent.at(-1)?.validMinutes).toBe(15);
   });
 
   it("pressing the button signs in with an HttpOnly, SameSite cookie and redirects to the web app", async () => {
