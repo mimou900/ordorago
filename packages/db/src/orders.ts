@@ -1,8 +1,10 @@
 // The only way order state is written (CLAUDE.md rule 2): the order row, its order_events
 // row and, when customers must hear about it, an outbox row, all in ONE transaction. The
 // rules themselves live in @ordorago/shared/orders; this file only loads and saves.
+import { randomBytes } from "node:crypto";
 import {
   createOrder,
+  parseOrderEventPayload,
   type Actor,
   type OrderEvent,
   type OrderSource,
@@ -30,18 +32,29 @@ const toState = (row: OrderRow): OrderState => ({
   closedAt: row.closedAt,
 });
 
-const eventRow = (orderId: string, event: OrderEvent) => ({
-  orderId,
-  type: event.type,
-  actorKind: event.actor.kind,
-  actorUserId: event.actor.kind === "staff" ? event.actor.userId : null,
-  payload: event.payload,
-  createdAt: event.at,
-});
+/** The customer's only credential for an order: 128 random bits, base64url (22 chars). */
+const generatePublicToken = () => randomBytes(16).toString("base64url");
+
+/** Builds the order_events row; throws (rolling back the transaction) on a payload outside the allowlist. */
+function eventRow(orderId: string, event: OrderEvent) {
+  const check = parseOrderEventPayload(event.type, event.payload);
+  if (!check.ok) {
+    throw new Error(`personal data guard: ${event.type} payload rejected\n${check.error}`);
+  }
+  return {
+    orderId,
+    type: event.type,
+    actorKind: event.actor.kind,
+    actorUserId: event.actor.kind === "staff" ? event.actor.userId : null,
+    payload: event.payload,
+    createdAt: event.at,
+  };
+}
 
 /**
  * Opens the order for this branch, number and service day, or returns the open one that
- * already exists: every phone typing the same number follows one shared order.
+ * already exists: every phone typing the same number follows one shared order. The public
+ * token is always generated here; callers cannot choose it.
  */
 export async function insertOrder(
   db: Database,
@@ -50,7 +63,6 @@ export async function insertOrder(
     number: string;
     serviceDate: string;
     source: OrderSource;
-    publicToken: string;
     actor: Actor;
     now: Date;
   },
@@ -65,7 +77,7 @@ export async function insertOrder(
         number: input.number,
         serviceDate: input.serviceDate,
         source: input.source,
-        publicToken: input.publicToken,
+        publicToken: generatePublicToken(),
         createdAt: input.now,
       })
       .onConflictDoNothing({

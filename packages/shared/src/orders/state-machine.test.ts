@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  CANCEL_REASONS,
   COLLECTED_UNDO_WINDOW_MS,
   READY_UNDO_WINDOW_MS,
   acknowledge,
@@ -418,7 +419,7 @@ describe("cancel", () => {
 
   it("cancels a WAITING order and tells the customer at once", () => {
     const result = ok(
-      cancel(waiting(), at(1000), staff, { confirmed: true, message: "Out of stock" }),
+      cancel(waiting(), at(1000), staff, { confirmed: true, reason: "out_of_stock" }),
     );
     expect(result.state.status).toBe("CANCELLED");
     expect(result.state.cancelledAt).toEqual(at(1000));
@@ -427,13 +428,19 @@ describe("cancel", () => {
       type: "cancelled",
       actor: staff,
       at: at(1000),
-      payload: { message: "Out of stock" },
+      payload: { reason: "out_of_stock" },
     });
     expect(result.outbox).toEqual({ kind: "order.cancelled" });
   });
 
-  it("records no message when none is given", () => {
-    expect(ok(cancel(waiting(), T0, staff, { confirmed: true })).event.payload).toEqual({});
+  it("records 'other' when staff give no reason", () => {
+    expect(ok(cancel(waiting(), T0, staff, { confirmed: true })).event.payload).toEqual({
+      reason: "other",
+    });
+  });
+
+  it("offers a fixed list of reasons: translatable, and never free text that could hold personal data", () => {
+    expect(CANCEL_REASONS).toEqual(["out_of_stock", "kitchen_closed", "order_problem", "other"]);
   });
 
   it("cancels during a pending READY and drops the pending field, so the job cannot commit", () => {

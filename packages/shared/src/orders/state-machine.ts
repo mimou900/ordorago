@@ -230,16 +230,23 @@ export function undoCollect(order: OrderState, now: Date, actor: Actor): Transit
   );
 }
 
+/**
+ * Why staff cancelled. A fixed list, translated on the customer page, never free text:
+ * typed text could not be translated and could carry personal data into the audit log.
+ */
+export const CANCEL_REASONS = ["out_of_stock", "kitchen_closed", "order_problem", "other"] as const;
+export type CancelReason = (typeof CANCEL_REASONS)[number];
+
 /** The only staff action with a confirmation dialog, and the only one with no undo. */
 export function cancel(
   order: OrderState,
   now: Date,
   actor: Actor,
-  confirmation: { confirmed: boolean; message?: string },
+  confirmation: { confirmed: boolean; reason?: CancelReason },
 ): TransitionResult {
   if (isClosed(order)) return fail("order_closed");
   if (!confirmation.confirmed) return fail("confirmation_required");
-  const payload = confirmation.message === undefined ? {} : { message: confirmation.message };
+  const payload = { reason: confirmation.reason ?? "other" };
   return succeed(
     { ...order, status: "CANCELLED", readyPendingUntil: null, cancelledAt: now, closedAt: now },
     "cancelled",

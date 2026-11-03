@@ -123,6 +123,9 @@ At the start of each task, name the skills you'll use in one line.
   stacked branches.
 - Until branch protection is on, never merge a PR unless its latest CI run is green, and
   say so in the merge message.
+- Any task touching auth, roles, tokens, public endpoints or payments: run
+  `/security-review` in a fresh session or sub-agent that did not write the code, and say
+  in the PR which one was used. Findings are fixed before merging.
 
 ## Commands
 

@@ -9,7 +9,14 @@ import {
 } from "@ordorago/shared/orders";
 import { and, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
-import { applyOrderTransition, connect, insertOrder, type Database } from "../src/index.ts";
+import {
+  ORDER_EVENTS_RETENTION_MONTHS,
+  applyOrderTransition,
+  connect,
+  insertOrder,
+  purgeExpiredOrderEvents,
+  type Database,
+} from "../src/index.ts";
 import { branches, orderEvents, orders, organizations, outbox } from "../src/schema.ts";
 
 const T0 = new Date("2026-11-02T12:00:00.000Z");
@@ -72,7 +79,6 @@ async function newOrder(branchId: string, number = "034", serviceDate = "2026-11
     number,
     serviceDate,
     source: "customer",
-    publicToken: token(),
     actor: customer,
     now: T0,
   });
@@ -141,12 +147,48 @@ describe("insertOrder", () => {
       actor: customer,
       now: T0,
     };
-    const [a, b] = await Promise.all([
-      insertOrder(db, { ...input, publicToken: token() }),
-      insertOrder(db2, { ...input, publicToken: token() }),
-    ]);
+    const [a, b] = await Promise.all([insertOrder(db, input), insertOrder(db2, input)]);
     expect(a.order.id).toBe(b.order.id);
     expect([a.created, b.created].sort()).toEqual([false, true]);
+  });
+
+  it("generates a 128-bit public token as base64url (22 characters)", async () => {
+    const { order } = await newOrder(await makeBranch());
+    expect(order.publicToken).toMatch(/^[A-Za-z0-9_-]{22}$/);
+    expect(Buffer.from(order.publicToken, "base64url")).toHaveLength(16);
+  });
+
+  it("never gives two orders the same token", async () => {
+    const branchId = await makeBranch();
+    const created = await Promise.all(
+      Array.from({ length: 50 }, (_, i) => newOrder(branchId, String(100 + i).padStart(3, "0"))),
+    );
+    const tokens = created.map((c) => c.order.publicToken);
+    expect(new Set(tokens).size).toBe(50);
+  });
+
+  it("ignores a token supplied by the caller", async () => {
+    const branchId = await makeBranch();
+    // A plain object with an extra field, as an untyped API handler might pass through
+    const input = {
+      branchId,
+      number: "088",
+      serviceDate: "2026-11-02",
+      source: "customer" as const,
+      actor: customer,
+      now: T0,
+      publicToken: "attacker-chosen-token",
+    };
+    const { order } = await insertOrder(db, input);
+    expect(order.publicToken).not.toBe("attacker-chosen-token");
+    expect(order.publicToken).toMatch(/^[A-Za-z0-9_-]{22}$/);
+  });
+
+  it("gives every phone on a shared order the same token", async () => {
+    const branchId = await makeBranch();
+    const first = await newOrder(branchId, "099");
+    const second = await newOrder(branchId, "099");
+    expect(second.order.publicToken).toBe(first.order.publicToken);
   });
 
   it("allows the same number on another service day", async () => {
@@ -331,5 +373,103 @@ describe("order_events", () => {
       cause: { message: "order_events is append-only (DELETE rejected)", code: "23001" },
     });
     expect(await eventsFor(order.id)).toHaveLength(1);
+  });
+
+  it("refuses to write a payload with personal data, and writes nothing else either", async () => {
+    const { order } = await newOrder(await makeBranch());
+    const leaky = (state: Parameters<Parameters<typeof applyOrderTransition>[2]>[0]) => ({
+      ok: true as const,
+      value: {
+        state: { ...state, acknowledgedAt: at(5000) },
+        event: {
+          type: "acknowledged" as const,
+          actor: customer,
+          at: at(5000),
+          payload: { phone: "+37060000000" },
+        },
+        outbox: { kind: "order.acknowledged" as const },
+      },
+    });
+    await expect(applyOrderTransition(db, order.id, leaky)).rejects.toThrow(
+      /personal data guard: acknowledged payload rejected/,
+    );
+    expect((await orderRow(order.id)).acknowledgedAt).toBeNull();
+    expect(await eventsFor(order.id)).toHaveLength(1);
+    expect(await outboxFor(order.id)).toEqual([]);
+  });
+});
+
+// ---------------------------------------------------------------- retention (24 months)
+
+describe("purgeExpiredOrderEvents", () => {
+  const OLD = new Date("2023-01-15T10:00:00.000Z");
+
+  /** Inserts an event dated `createdAt` (inserting is always allowed) and returns its id. */
+  async function eventAt(orderId: string, createdAt: Date) {
+    const [row] = await db
+      .insert(orderEvents)
+      .values({ orderId, type: "expired", actorKind: "system", payload: {}, createdAt })
+      .returning({ id: orderEvents.id });
+    return only(row, "an event").id;
+  }
+
+  it("keeps events for 24 months", () => {
+    expect(ORDER_EVENTS_RETENTION_MONTHS).toBe(24);
+  });
+
+  it("deletes events older than 24 months and their outbox rows, and keeps newer ones", async () => {
+    const { order } = await newOrder(await makeBranch());
+    const oldId = await eventAt(order.id, OLD);
+    await db.insert(outbox).values({ orderId: order.id, eventId: oldId, kind: "order.expired" });
+    const recentId = await eventAt(order.id, new Date(Date.now() - 23 * 31 * 24 * 3600 * 1000));
+
+    const purged = await purgeExpiredOrderEvents(db);
+    expect(purged.events).toBeGreaterThanOrEqual(1);
+    expect(purged.outbox).toBeGreaterThanOrEqual(1);
+
+    const remaining = (await eventsFor(order.id)).map((e) => e.id);
+    expect(remaining).not.toContain(oldId);
+    expect(remaining).toContain(recentId);
+    expect(await outboxFor(order.id)).toEqual([]);
+    expect(await orderRow(order.id)).toBeDefined();
+  });
+
+  it("a normal DELETE of an old event still fails", async () => {
+    const { order } = await newOrder(await makeBranch());
+    const oldId = await eventAt(order.id, OLD);
+    await expect(db.delete(orderEvents).where(eq(orderEvents.id, oldId))).rejects.toMatchObject({
+      cause: { code: "23001" },
+    });
+  });
+
+  it("the purge flag does not allow deleting a recent event", async () => {
+    const { order } = await newOrder(await makeBranch());
+    await expect(
+      db.transaction(async (tx) => {
+        await tx.execute(sql`select set_config('ordorago.retention_purge', 'on', true)`);
+        await tx.delete(orderEvents).where(eq(orderEvents.orderId, order.id));
+      }),
+    ).rejects.toMatchObject({ cause: { code: "23001" } });
+    expect(await eventsFor(order.id)).toHaveLength(1);
+  });
+
+  it("the purge flag never allows an UPDATE, even of an old event", async () => {
+    const { order } = await newOrder(await makeBranch());
+    const oldId = await eventAt(order.id, OLD);
+    await expect(
+      db.transaction(async (tx) => {
+        await tx.execute(sql`select set_config('ordorago.retention_purge', 'on', true)`);
+        await tx.update(orderEvents).set({ type: "tampered" }).where(eq(orderEvents.id, oldId));
+      }),
+    ).rejects.toMatchObject({ cause: { code: "23001" } });
+  });
+
+  it("the flag ends with the purge transaction: deleting afterwards fails again", async () => {
+    const { order } = await newOrder(await makeBranch());
+    await purgeExpiredOrderEvents(db);
+    const oldId = await eventAt(order.id, OLD);
+    await expect(db.delete(orderEvents).where(eq(orderEvents.id, oldId))).rejects.toMatchObject({
+      cause: { code: "23001" },
+    });
   });
 });
