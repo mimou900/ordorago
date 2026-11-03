@@ -1,0 +1,51 @@
+// Environment, validated once at startup. A bad or missing value stops the process with a
+// message naming every problem, instead of failing later on the first request.
+import { z } from "zod";
+
+const schema = z
+  .object({
+    NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+    HOST: z.string().default("127.0.0.1"),
+    PORT: z.coerce.number().int().min(1).max(65535).default(4000),
+    DATABASE_URL: z.url(),
+    /** Signs sessions. At least 32 characters of randomness. */
+    BETTER_AUTH_SECRET: z.string().min(32, "BETTER_AUTH_SECRET must be at least 32 characters"),
+    /** Public URL of this API, used in magic links. */
+    BETTER_AUTH_URL: z.url(),
+    /** The web app's origin: the only origin allowed to call the API with cookies. */
+    WEB_URL: z.url(),
+    RESEND_API_KEY: z.string().min(1).optional(),
+    EMAIL_FROM: z.string().min(3).optional(),
+    /**
+     * How many proxy hops to trust for the client IP (rate limits). Off unless the API runs
+     * behind a known proxy; otherwise a client could fake its IP with X-Forwarded-For.
+     */
+    TRUST_PROXY: z
+      .union([z.literal("false"), z.coerce.number().int().min(1).max(5)])
+      .default("false")
+      .transform((v) => (v === "false" ? false : v)),
+  })
+  .superRefine((env, ctx) => {
+    if (env.NODE_ENV !== "production") return;
+    if (!env.RESEND_API_KEY || !env.EMAIL_FROM) {
+      ctx.addIssue({
+        code: "custom",
+        message: "RESEND_API_KEY and EMAIL_FROM are required in production",
+      });
+    }
+    for (const key of ["BETTER_AUTH_URL", "WEB_URL"] as const) {
+      if (!env[key].startsWith("https://")) {
+        ctx.addIssue({ code: "custom", message: `${key} must use https in production` });
+      }
+    }
+  });
+
+export type Env = z.output<typeof schema>;
+
+export function parseEnv(source: Record<string, string | undefined>): Env {
+  // `KEY=` in a .env file means "not set", not "set to an empty string"
+  const present = Object.fromEntries(Object.entries(source).filter(([, v]) => v !== ""));
+  const result = schema.safeParse(present);
+  if (!result.success) throw new Error(`Invalid environment:\n${z.prettifyError(result.error)}`);
+  return result.data;
+}

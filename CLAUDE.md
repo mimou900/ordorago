@@ -138,6 +138,7 @@ At the start of each task, name the skills you'll use in one line.
 - `pnpm --filter @ordorago/db db:generate` — create a migration after editing `packages/db/src/schema.ts` (never write schema SQL by hand; custom SQL such as triggers uses `drizzle-kit generate --custom`)
 - `pnpm --filter @ordorago/db db:migrate` — apply migrations to the database in `DATABASE_URL`
 - Database tests create and drop their own throwaway database; they need `docker compose up -d`
+- `pnpm --filter @ordorago/api dev` — run the API on http://localhost:4000 (magic links are printed to its log in development)
 - `pnpm format` / `pnpm format:check` — Prettier (Markdown is excluded)
 
 ## Progress
