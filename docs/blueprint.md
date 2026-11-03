@@ -105,8 +105,9 @@ READY order, not a separate status, so staff can still mark it collected either 
   anyone hears about it. Recall is for an order that was announced too early. See §6.
 
 **Order numbers recycle daily.** Match on (branch, number, service date). If staff press
-READY on a number nobody connected to, create the order directly as READY, so a
-customer who connects late still sees it.
+READY on a number nobody connected to, create the order and run the same 3-second
+window and commit (`createOrder`, `requestReady`, `commitReady`), so a customer who
+connects late still sees it, and the order gets alert cycle 1 like any other.
 
 ## 4. Customer web app and the notification cascade
 
@@ -279,7 +280,10 @@ The READY pipeline:
 
 - Staff call `POST /v1/orders/{id}/recall`. Any member of the order's branch may do it
   (staff, manager, owner), checked by branch; never a customer, never another branch.
-  The state machine also refuses any actor that is not staff.
+  The handler takes the branch from the order row in the database, never from the
+  request, and checks it against the caller's memberships (owners and managers with
+  organization-wide access included). An order in another branch answers 404, so order
+  ids are not revealed. The state machine also refuses any actor that is not staff.
 - Allowed only on a READY order (including "On the way", and READY again after an undone
   COLLECTED). Refused on WAITING, including during the 3-second window, where undo is the
   action, and on COLLECTED, CANCELLED or EXPIRED orders.
@@ -296,13 +300,18 @@ The READY pipeline:
   whose `ready` notification for that cycle reached `provider_accepted`. A channel whose
   READY alert failed, or never went out, gets nothing.
 - **Stale jobs.** Before sending any READY alert or reminder, the worker checks that the
-  order is still READY and that its `ready_cycle` equals the job's cycle. If staff recall
-  before the READY alert went out, nothing is sent: no READY alert and no correction.
+  order is still READY and that its `ready_cycle` equals the job's cycle. Before sending a
+  correction, it checks that the order is still WAITING with `recalled_at` set and the
+  same `ready_cycle`, so a late or retried correction never lands after the next READY
+  alert. If staff recall before the READY alert went out, nothing is sent: no READY alert
+  and no correction.
 - Tests (state machine and database, Task 4b): recall before and after acknowledge,
   recall then READY again (cycle 2, second alert key differs), recall refused after
   COLLECTED, CANCELLED, EXPIRED and on WAITING, concurrent recall and collect.
   Worker tests (Phase 1): reminders cancelled on recall, correction only to channels
-  that got that cycle's READY alert, stale READY alert dropped after a quick recall.
+  that got that cycle's READY alert, stale READY alert dropped after a quick recall,
+  cycle-1 correction dropped once cycle 2 is READY. API tests (Phase 1): recall by a
+  member of another branch answers 404, by a customer token is impossible.
 
 **Reminder rules:** a reminder fires only if the order is still READY, not acknowledged,
 and still in the same cycle. Maximum reminders per order comes from branch settings,
