@@ -16,7 +16,8 @@ unpacking the board. Where a frame conflicts with `docs/ux.md` or the rules in
 | Amber | `#F2B64D` | Preparing |
 | Coral | `#FF5A4E` | Errors (not used in any frame) |
 | Surface | `#1E2130` | Cards and input fields on Ink |
-| Border | `#3A3E50` | Input and pill borders |
+| Border | `#3A3E50` | Decorative lines only (1.70:1 on Ink, below the 3:1 controls need) |
+| Control border | `#737889` | Edges of inputs, selects, outline buttons, choice cards: 4.10:1 on Ink, 3.63:1 on Surface (WCAG 1.4.11; added 2026-11-03) |
 | Muted line | `#4A4E60` | Empty rings, dashed placeholders, inactive borders |
 | Divider | `#2A2D3A` | Rules on Ink |
 | Text secondary | `#A3A6B4` | Secondary copy |

@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ORDORAGO owner onboarding — mockups</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Tokens: packages/shared/src/tokens.ts */
+:root{
+  --ink:#14161F; --pearl:#F6F4EE; --lime:#C8F031; --amber:#F2B64D; --coral:#FF5A4E;
+  --surface:#1E2130; --border:#3A3E50; --muted:#4A4E60; --divider:#2A2D3A;
+  --text-2:#A3A6B4; --text-3:#8C90A0;
+  --display:"Outfit",Inter,system-ui,sans-serif; --ui:Inter,system-ui,sans-serif;
+  --r-input:18px; --r-card:22px; --r-pill:999px;
+}
+*{box-sizing:border-box}
+/* Board around the frames (not part of the product) */
+html{background:#EDEBE5;color:#1f1e1d;font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+body{margin:0;padding:40px 32px 64px}
+.board-head{max-width:1100px;margin:0 0 32px}
+.board-head h1{font:600 22px/1.2 system-ui;margin:0 0 6px}
+.board-head p{margin:0 0 4px;color:#55534e;max-width:80ch}
+.frames{display:flex;flex-wrap:wrap;gap:40px 32px;align-items:flex-start}
+figure{margin:0}
+figcaption{font-size:13px;font-weight:600;color:#55534e;margin:0 0 10px}
+figcaption span{font-weight:400}
+.notes{max-width:390px;margin:12px 0 0;padding:0 0 0 16px;color:#55534e;font-size:12.5px}
+.notes li{margin:0 0 4px}
+
+/* ---------------------------------------------------------------- product */
+.screen{width:390px;min-height:844px;background:var(--ink);color:var(--pearl);border-radius:40px;
+  padding:28px 24px 28px;display:flex;flex-direction:column;font:16px/1.45 var(--ui);overflow:hidden}
+.top{display:flex;align-items:center;justify-content:space-between;min-height:44px}
+/* Compact language button: globe + current code, with the native select laid over it */
+.lang-picker{position:relative;display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 12px 0 10px;
+  border-radius:var(--r-pill);border:1.5px solid var(--border);color:var(--pearl);font:600 13px/1 var(--ui);letter-spacing:.04em}
+.lang-picker svg{flex:none}
+.lang-picker select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
+.lang-picker:focus-within{outline:3px solid var(--pearl);outline-offset:3px}
+.lang-picker:hover{border-color:var(--text-3)}
+.langs{list-style:none;margin:8px 0 0;padding:0;border:1.5px solid var(--border);border-radius:var(--r-card);overflow:hidden}
+.langs li{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:0 8px 0 18px;border-top:1px solid var(--divider)}
+.langs li:first-child{border-top:0}
+.langs .name{font-weight:600}
+.langs .tag{margin-left:8px;color:var(--text-3);font-size:13px;font-weight:500}
+.langs .remove{min-height:44px;padding:0 12px;border:0;border-radius:var(--r-pill);background:transparent;color:var(--text-2);font:500 14px var(--ui);text-decoration:underline;text-underline-offset:3px}
+.lang{display:flex;gap:6px}
+.lang button{min-width:44px;height:44px;padding:0 10px;border-radius:var(--r-pill);border:1.5px solid var(--border);
+  background:transparent;color:var(--pearl);font:600 13px var(--ui)}
+.lang button[aria-pressed="true"]{background:var(--pearl);color:var(--ink);border-color:var(--pearl)}
+.back{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:var(--text-2);font:500 15px var(--ui);text-decoration:none}
+
+/* Signature: the wordmark is the setup tracker */
+.mark{display:inline-flex;align-items:baseline;font:700 22px/1 var(--display);letter-spacing:-0.01em;color:var(--pearl)}
+.mark .o{display:inline-block;width:.72em;height:.72em;border-radius:50%;border:.115em solid var(--pearl);margin:0 .035em}
+.mark .o:first-child{margin-left:0}
+.mark .o.done{background:var(--pearl)}
+.mark .o.ready{background:var(--lime);border-color:var(--lime);box-shadow:0 0 .24em rgba(200,240,49,.4)}
+.mark.big{font-size:56px}
+.progress{display:flex;flex-direction:column;gap:6px}
+.progress small{color:var(--text-3);font-size:13px}
+
+.body{flex:1;display:flex;flex-direction:column;justify-content:center;gap:28px;padding:24px 0}
+h1{font:700 34px/1.08 var(--display);letter-spacing:-0.01em;margin:0}
+.lede{margin:10px 0 0;color:var(--text-2);font-size:17px}
+.lede strong{color:var(--pearl);font-weight:600;overflow-wrap:anywhere}
+form,.stack{display:flex;flex-direction:column;gap:20px}
+.field{display:flex;flex-direction:column;gap:8px}
+label,.legend{font-weight:600;font-size:15px}
+.hint{color:var(--text-3);font-size:14px;margin:-2px 0 0}
+input[type=email],input[type=text],input[type=number],select{width:100%;height:56px;padding:0 18px;border-radius:var(--r-input);
+  border:1.5px solid var(--border);background:var(--surface);color:var(--pearl);font:500 17px var(--ui)}
+input::placeholder{color:var(--text-3)}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--pearl);outline-offset:3px}
+.field.invalid input{border-color:var(--coral)}
+.error{display:flex;gap:8px;align-items:flex-start;color:var(--coral);font-size:14.5px;font-weight:500}
+.error svg{flex:none;margin-top:2px}
+.primary{width:100%;min-height:58px;border:0;border-radius:var(--r-pill);background:var(--pearl);color:var(--ink);
+  font:600 18px var(--ui);cursor:pointer}
+.primary[disabled]{background:var(--muted);color:var(--text-2);cursor:not-allowed}
+.secondary{width:100%;min-height:52px;border:1.5px solid var(--border);border-radius:var(--r-pill);background:transparent;color:var(--pearl);font:600 16px var(--ui)}
+.link{color:var(--pearl);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.foot{display:flex;flex-direction:column;gap:12px}
+.fine{color:var(--text-3);font-size:13.5px;margin:0}
+
+/* Email visual on "check your email" */
+.envelope{width:72px;height:72px;border-radius:50%;background:var(--surface);display:grid;place-items:center}
+
+/* Chips for languages, cards for number formats */
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:var(--r-pill);
+  border:1.5px solid var(--border);font:600 14px var(--ui);color:var(--pearl);background:transparent}
+.chip[aria-checked="true"]{background:var(--pearl);color:var(--ink);border-color:var(--pearl)}
+.chip[aria-disabled="true"]{color:var(--text-3);border-style:dashed}
+.choice{display:flex;gap:14px;align-items:flex-start;padding:16px;border-radius:var(--r-card);border:1.5px solid var(--border);background:transparent}
+.choice[aria-checked="true"]{border-color:var(--pearl);background:var(--surface)}
+.radio{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--muted);margin-top:2px}
+.choice[aria-checked="true"] .radio{border:6px solid var(--pearl)}
+.choice b{display:block;font-weight:600}
+.choice span{color:var(--text-2);font-size:14px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.pair input{height:48px;font-size:16px}
+.preview{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:14px 18px;border-radius:var(--r-input);background:var(--surface)}
+.preview small{color:var(--text-3);font-size:13px}
+.preview b{font:700 32px/1 var(--display);letter-spacing:.04em}
+.scroll-note{color:var(--text-3);font-size:12px;text-align:center;margin:0}
+
+/* Ready */
+.ready-card{background:var(--surface);border-radius:var(--r-card);padding:18px 20px;display:flex;flex-direction:column;gap:4px}
+.ready-card small{color:var(--text-3)}
+.ready-card b{font:700 20px var(--display)}
+
+@media (prefers-reduced-motion:no-preference){
+  .mark .o.ready{transition:transform .45s ease-out}
+}
+</style>
+</head>
+<body>
+
+<header class="board-head">
+  <h1>Owner sign-in and onboarding — mockups for approval (Task 7)</h1>
+  <p>Phone width (390 px). On a laptop the same single column is centred, max 440 px wide. Ink background, Pearl text and buttons; lime appears only when the location is ready (CLAUDE.md rule 8).</p>
+  <p><b>Signature:</b> the ORDORAGO wordmark is the setup tracker, like the order tracker on the logo board. First O fills when signed in, second when the business exists, the last turns lime only when the location is ready. Real progress only.</p>
+  <p>English source copy; lt and fr come through next-intl. Fonts load from Google here only; the app self-hosts them.</p>
+</header>
+
+<div class="frames">
+
+<!-- 1 · Sign in -->
+<figure>
+  <figcaption>1 · Sign in <span>/sign-in</span></figcaption>
+  <main class="screen" aria-labelledby="t1">
+    <div class="top">
+      <span class="mark" role="img" aria-label="ORDORAGO"><span class="o" aria-hidden="true"></span><span aria-hidden="true">RD</span><span class="o" aria-hidden="true"></span><span aria-hidden="true">RAG</span><span class="o ready" aria-hidden="true"></span></span>
+      <label class="lang-picker">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg>
+        <span aria-hidden="true">EN</span>
+        <select aria-label="Language: English">
+          <option lang="en" selected>English</option><option lang="fr">Français</option><option lang="lt">Lietuvių</option>
+        </select>
+      </label>
+    </div>
+    <div class="body">
+      <div>
+        <h1 id="t1">Sign in</h1>
+        <p class="lede">We'll email you a link. No password to remember.</p>
+      </div>
+      <form>
+        <div class="field">
+          <label for="e1">Email address</label>
+          <input id="e1" type="email" autocomplete="email" inputmode="email" placeholder="you@restaurant.com">
+        </div>
+        <button class="primary" type="submit">Email me a sign-in link</button>
+      </form>
+    </div>
+    <div class="foot">
+      <p class="fine">New to ORDORAGO? The same link creates your account.</p>
+    </div>
+  </main>
+  <ul class="notes">
+    <li>The logo here is the plain wordmark (last O lime is the logo itself).</li>
+    <li>One field, one button.</li>
+    <li>Language: a globe with the current code (EN), not a bare globe: labelled icons are recognised far more reliably (NN/g icon usability), and the code says what is active. Tapping opens the phone's native picker (a transparent native select laid over the button): scales to 30 languages, works with screen readers and keyboards. Options use each language's own name. 44 px target, visible focus ring.</li>
+  </ul>
+</figure>
+
+<!-- 1b · Sign in, problems -->
+<figure>
+  <figcaption>1b · Sign in, errors <span>two states shown together</span></figcaption>
+  <main class="screen" aria-labelledby="t1b">
+    <div class="top">
+      <span class="mark" role="img" aria-label="ORDORAGO"><span class="o" aria-hidden="true"></span><span aria-hidden="true">RD</span><span class="o" aria-hidden="true"></span><span aria-hidden="true">RAG</span><span class="o ready" aria-hidden="true"></span></span>
+    </div>
+    <div class="body">
+      <div>
+        <h1 id="t1b">Sign in</h1>
+        <p class="lede">We'll email you a link. No password to remember.</p>
+      </div>
+      <form>
+        <div class="field invalid">
+          <label for="e2">Email address</label>
+          <input id="e2" type="email" value="anna@restaurant" aria-invalid="true" aria-describedby="err2">
+          <p class="error" id="err2"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 4.5v4M8 11v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Enter a full email address, like anna@restaurant.com.</p>
+        </div>
+        <button class="primary" type="submit">Email me a sign-in link</button>
+      </form>
+      <p class="error" role="alert"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 4.5v4M8 11v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Too many links sent to this address. Use the latest email, or try again in 15 minutes.</p>
+    </div>
+  </main>
+  <ul class="notes">
+    <li>Coral text always has an icon and words, never colour alone.</li>
+    <li>Rate-limit message maps to the API's 429 (3 links per address per 15 min).</li>
+  </ul>
+</figure>
+
+<!-- 2 · Check your email -->
+<figure>
+  <figcaption>2 · Check your email <span>/sign-in/sent</span></figcaption>
+  <main class="screen" aria-labelledby="t2">
+    <div class="top">
+      <a class="back" href="#">← Change address</a>
+    </div>
+    <div class="body">
+      <div class="envelope" aria-hidden="true">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#F6F4EE" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg>
+      </div>
+      <div>
+        <h1 id="t2" aria-live="polite">Check your email</h1>
+        <p class="lede">We sent a sign-in link to <strong>anna@kepykla.lt</strong>. It works once, for 15 minutes.</p>
+      </div>
+      <div class="stack">
+        <p class="fine">Open it on the device you'll use for setup. Nothing there? Check your spam folder.</p>
+      </div>
+    </div>
+    <div class="foot">
+      <button class="secondary" type="button">Send a new link</button>
+    </div>
+  </main>
+  <ul class="notes">
+    <li>No countdown: the 15 minutes is stated, not animated (rule 10).</li>
+    <li>"Send a new link" is secondary (outline): the main action happens in the email.</li>
+  </ul>
+</figure>
+
+<!-- 3 · Your business -->
+<figure>
+  <figcaption>3 · Your business <span>/owner/setup</span></figcaption>
+  <main class="screen" aria-labelledby="t3">
+    <div class="top">
+      <div class="progress">
+        <span class="mark" role="img" aria-label="Setup: signed in, business next, then your location"><span class="o done" aria-hidden="true"></span><span aria-hidden="true">RD</span><span class="o" aria-hidden="true"></span><span aria-hidden="true">RAG</span><span class="o" aria-hidden="true"></span></span>
+        <small>Signed in · business · location</small>
+      </div>
+    </div>
+    <div class="body">
+      <div>
+        <h1 id="t3">Your business</h1>
+        <p class="lede">The company that runs your restaurant. You can add more locations later.</p>
+      </div>
+      <form>
+        <div class="field">
+          <label for="b1">Business name</label>
+          <input id="b1" type="text" autocomplete="organization" value="Kepykla UAB">
+        </div>
+        <div class="field">
+          <label for="c1">Country</label>
+          <select id="c1"><option>Lithuania</option><option>France</option><option>Latvia</option><option>Estonia</option></select>
+          <p class="hint">Sets your languages and time zone. You can change them for each location.</p>
+        </div>
+        <button class="primary" type="submit">Continue</button>
+      </form>
+    </div>
+  </main>
+  <ul class="notes">
+    <li>Tracker: first O filled (signed in), the rest are rings.</li>
+    <li>Calls POST /v1/organizations; the caller becomes owner.</li>
+  </ul>
+</figure>
+
+<!-- 4 · First location -->
+<figure>
+  <figcaption>4 · Your first location <span>/owner/setup/location — tall, scrolls</span></figcaption>
+  <main class="screen" style="min-height:auto" aria-labelledby="t4">
+    <div class="top">
+      <div class="progress">
+        <span class="mark" role="img" aria-label="Setup: signed in, business done, location now"><span class="o done" aria-hidden="true"></span><span aria-hidden="true">RD</span><span class="o done" aria-hidden="true"></span><span aria-hidden="true">RAG</span><span class="o" aria-hidden="true"></span></span>
+        <small>Signed in · business · location</small>
+      </div>
+    </div>
+    <div class="body" style="justify-content:flex-start">
+      <div>
+        <h1 id="t4">Your first location</h1>
+        <p class="lede">The place where customers wait for their order.</p>
+      </div>
+      <form>
+        <div class="field">
+          <label for="l1">Location name</label>
+          <input id="l1" type="text" value="Vilnius Old Town">
+          <p class="hint">Customers see it at the top of their screen.</p>
+        </div>
+
+        <div class="field">
+          <label for="p1">Where do customers collect their order?</label>
+          <input id="p1" type="text" value="At the counter">
+          <p class="hint">Shown on the ready screen: “Collect it at the counter”.</p>
+        </div>
+
+        <fieldset class="field" style="border:0;padding:0;margin:0">
+          <legend class="legend">Order numbers on your receipts</legend>
+          <div class="stack" style="gap:10px;margin-top:8px" role="radiogroup">
+            <div class="choice" role="radio" aria-checked="true" tabindex="0">
+              <span class="radio" aria-hidden="true"></span>
+              <div><b>Numbers only</b><span>Like 34 or 034</span>
+                <div class="pair">
+                  <div class="field"><label for="n1" style="font-size:13px">From</label><input id="n1" type="number" value="1"></div>
+                  <div class="field"><label for="n2" style="font-size:13px">To</label><input id="n2" type="number" value="999"></div>
+                </div>
+              </div>
+            </div>
+            <div class="choice" role="radio" aria-checked="false" tabindex="-1">
+              <span class="radio" aria-hidden="true"></span>
+              <div><b>Letter, then numbers</b><span>Like A034</span></div>
+            </div>
+          </div>
+        </fieldset>
+
+        <div class="preview" aria-live="polite">
+          <small>A customer types</small><b>034</b>
+        </div>
+
+        <fieldset class="field" style="border:0;padding:0;margin:0">
+          <legend class="legend">Languages for customers</legend>
+          <ul class="langs" aria-label="Chosen languages">
+            <li><span><span class="name" lang="lt">Lietuvių</span><span class="tag">main</span></span></li>
+            <li><span class="name" lang="en">English</span><button class="remove" type="button" aria-label="Remove English">Remove</button></li>
+          </ul>
+          <div class="field" style="margin-top:12px">
+            <label for="addlang">Add a language</label>
+            <select id="addlang">
+              <option value="" selected>Choose a language</option>
+              <option lang="fr">Français</option>
+            </select>
+          </div>
+          <p class="hint" style="margin-top:8px">Customers can switch at any time. New languages appear in this list once they are reviewed.</p>
+        </fieldset>
+
+        <div class="field">
+          <label for="d1">Main language</label>
+          <select id="d1"><option>Lietuvių</option><option>English</option></select>
+          <p class="hint">Shown first. Choose from the languages above.</p>
+        </div>
+
+        <div class="field">
+          <label for="tz">Time zone</label>
+          <select id="tz"><option>Europe/Vilnius (now 14:05)</option></select>
+          <p class="hint">Order numbers start again each day at midnight here.</p>
+        </div>
+
+        <button class="primary" type="submit">Create location</button>
+        <p class="scroll-note">Everything here can be changed later in Settings.</p>
+      </form>
+    </div>
+  </main>
+  <ul class="notes">
+    <li>Slug is generated from the name and not shown: customers reach the location through its QR code, not a typed address.</li>
+    <li>Defaults from the country: LT → Lietuvių + English, Europe/Vilnius. Only lt/fr/en are offered in the pilot (decision 11); other languages appear once their flag is on.</li>
+    <li>Languages scale to the 30 planned: chosen ones are a short list (Remove on each, the main one can't be removed), new ones come from one "Add a language" select of native names. In the pilot that select offers lt, fr, en only.</li>
+    <li>Radio cards are drawn with divs here; the build uses native inputs.</li>
+    <li>Reminders and auto-close keep Blueprint defaults; they live in Settings, not here.</li>
+    <li>The preview shows the real normalised value from parseOrderNumber.</li>
+  </ul>
+</figure>
+
+<!-- 5 · Ready -->
+<figure>
+  <figcaption>5 · Location ready <span>/owner/setup/done</span></figcaption>
+  <main class="screen" aria-labelledby="t5">
+    <div class="top"></div>
+    <div class="body">
+      <span class="mark big" role="img" aria-label="Setup complete"><span class="o done" aria-hidden="true"></span><span aria-hidden="true">RD</span><span class="o done" aria-hidden="true"></span><span aria-hidden="true">RAG</span><span class="o ready" aria-hidden="true"></span></span>
+      <div>
+        <h1 id="t5" aria-live="polite">Vilnius Old Town is ready</h1>
+        <p class="lede">Next, print the QR stand for your counter and try a test order on your own phone.</p>
+      </div>
+      <div class="ready-card">
+        <small>Customers type order numbers like</small>
+        <b>034</b>
+      </div>
+    </div>
+    <div class="foot">
+      <button class="primary" type="button">Print the QR stand</button>
+      <button class="secondary" type="button">Go to settings</button>
+    </div>
+  </main>
+  <ul class="notes">
+    <li>The last O turns lime: the only lime in the flow, meaning "ready".</li>
+    <li>Reduced motion: the O switches instantly; otherwise one 450 ms reveal (motion token).</li>
+    <li>"Print the QR stand" is Phase 1; until it exists this screen shows only "Go to settings".</li>
+  </ul>
+</figure>
+
+</div>
+</body>
+</html>

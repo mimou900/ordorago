@@ -1,0 +1,81 @@
+// Small pure helpers for owner setup: country defaults, slugs, number-format preview.
+import type { Locale } from "@ordorago/shared/locales";
+import { parseOrderNumber, type NumberFormat } from "@ordorago/shared/number-format";
+
+export const COUNTRIES = ["LT", "FR", "LV", "EE"] as const;
+export type Country = (typeof COUNTRIES)[number];
+
+const countryDefaults: Record<Country, { languages: Locale[]; timezone: string }> = {
+  LT: { languages: ["lt", "en"], timezone: "Europe/Vilnius" },
+  FR: { languages: ["fr", "en"], timezone: "Europe/Paris" },
+  LV: { languages: ["lv", "en"], timezone: "Europe/Riga" },
+  EE: { languages: ["et", "en"], timezone: "Europe/Tallinn" },
+};
+
+/** Languages and time zone for a new location, keeping only languages that are live. */
+export function defaultsFor(country: string, live: readonly Locale[]) {
+  const d = countryDefaults[country as Country] ?? countryDefaults.LT;
+  const languages = d.languages.filter((l) => live.includes(l));
+  return {
+    languages: languages.length > 0 ? languages : (["en"] as Locale[]),
+    timezone: d.timezone,
+  };
+}
+
+/** Country preselected on the business step, from the interface language. */
+export const countryForLocale = (locale: string): Country => (locale === "fr" ? "FR" : "LT");
+
+/** Time zones offered: the country's, the browser's, then the pilot markets. */
+export function timezoneOptions(preferred: string, browser?: string): string[] {
+  return [
+    ...new Set([
+      preferred,
+      browser,
+      "Europe/Vilnius",
+      "Europe/Paris",
+      "Europe/Riga",
+      "Europe/Tallinn",
+    ]),
+  ].filter((tz): tz is string => typeof tz === "string" && tz.length > 0);
+}
+
+/**
+ * URL-safe id for a location. Owners never see it (customers arrive by QR code), so a short
+ * random suffix keeps it unique without asking them to pick one.
+ */
+export function makeSlug(name: string, random: () => string = randomSuffix): string {
+  const base = name
+    .normalize("NFKD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 48)
+    .replace(/-+$/g, "");
+  return `${base || "location"}-${random()}`;
+}
+
+function randomSuffix() {
+  const bytes = crypto.getRandomValues(new Uint8Array(3));
+  return Array.from(bytes, (b) => b.toString(36).padStart(2, "0"))
+    .join("")
+    .slice(0, 5);
+}
+
+/** What a customer would type for order 34 under this format, or null if the format is invalid. */
+export function previewNumber(format: NumberFormat): string | null {
+  if (format.kind === "range") {
+    if (!(format.min >= 0 && format.max >= 1 && format.min <= format.max && format.max <= 999_999))
+      return null;
+    const sample = Math.min(Math.max(34, format.min), format.max);
+    const parsed = parseOrderNumber(String(sample), format);
+    return parsed.ok ? parsed.number : null;
+  }
+  if (!/^[A-Za-z][A-Za-z0-9]{0,2}$/.test(format.prefix) || format.digits < 1 || format.digits > 6)
+    return null;
+  const parsed = parseOrderNumber(`${format.prefix}34`, {
+    ...format,
+    prefix: format.prefix.toUpperCase(),
+  });
+  return parsed.ok ? parsed.number : null;
+}

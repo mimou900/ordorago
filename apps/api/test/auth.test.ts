@@ -109,7 +109,9 @@ describe("confirmation page", () => {
     const res = await openLink(ctx, link as string);
     expect(res.statusCode).toBe(200);
     expect(res.headers["content-type"]).toMatch(/^text\/html/);
-    expect(res.body).toContain(`Sign in as ${address}?`);
+    expect(res.body.replaceAll("<wbr>", "")).toContain(`Sign in as ${address}?`);
+    // Long addresses wrap after "@" and dots, not mid-word
+    expect(res.body).toContain("@<wbr>example.<wbr>com");
     expect(res.body.match(/<button/g)).toHaveLength(1);
     expect(res.body).toContain('method="post" action="/v1/auth/magic-link/confirm"');
     noSession(res);
@@ -126,11 +128,13 @@ describe("confirmation page", () => {
     sessionCookie(res);
   });
 
-  it("protects the page: no caching, no referrer (the token is in the URL), no framing, strict CSP", async () => {
+  it("protects the page: no caching, no referrer to other sites (the token is in the URL), no framing, strict CSP", async () => {
     const { link } = await requestLink(ctx, email());
     const res = await openLink(ctx, link as string);
     expect(res.headers["cache-control"]).toBe("no-store");
-    expect(res.headers["referrer-policy"]).toBe("no-referrer");
+    // Not "no-referrer": with it browsers send Origin: null on the button's POST (found in
+    // a real-browser run), and the same-origin check would refuse every sign-in
+    expect(res.headers["referrer-policy"]).toBe("same-origin");
     expect(res.headers["x-frame-options"]).toBe("DENY");
     const csp = String(res.headers["content-security-policy"]);
     expect(csp).toContain("default-src 'none'");
@@ -139,9 +143,28 @@ describe("confirmation page", () => {
     expect(res.body).not.toMatch(/<script/i);
   });
 
-  it("speaks the visitor's language", async () => {
+  it("the emailed link carries the sign-in language, and the page uses it over the browser's", async () => {
+    const { link } = await requestLink(ctx, email(), { headers: { "accept-language": "fr-FR" } });
+    expect(new URL(link as string).searchParams.get("lang")).toBe("fr");
+    const res = await openLink(ctx, link as string, { headers: { "accept-language": "lt-LT" } });
+    expect(res.body).toContain('lang="fr"');
+    // lang is ours: the button still signs in (it is not passed on to Better Auth)
+    sessionCookie(await pressSignIn(ctx, formFields(res.body)));
+  });
+
+  it("ignores an unknown lang value and falls back to the browser", async () => {
     const { link } = await requestLink(ctx, email());
-    const res = await openLink(ctx, link as string, { headers: { "accept-language": "fr-FR" } });
+    const url = new URL(link as string);
+    url.searchParams.set("lang", "xx");
+    const res = await openLink(ctx, url.toString(), { headers: { "accept-language": "lt" } });
+    expect(res.body).toContain('lang="lt"');
+  });
+
+  it("with no language in the link, speaks the browser's language", async () => {
+    const { link } = await requestLink(ctx, email());
+    const url = new URL(link as string);
+    url.searchParams.delete("lang");
+    const res = await openLink(ctx, url.toString(), { headers: { "accept-language": "fr-FR" } });
     expect(res.body).toContain('lang="fr"');
     expect(res.body).toContain("Se connecter");
   });
@@ -150,8 +173,9 @@ describe("confirmation page", () => {
     const address = `o'brien+${Math.random().toString(36).slice(2)}@example.com`;
     const { link } = await requestLink(ctx, address);
     const res = await openLink(ctx, link as string);
-    expect(res.body).toContain(address.replace("'", "&#39;"));
-    expect(res.body).not.toContain(`as ${address}?`);
+    const text = res.body.replaceAll("<wbr>", "");
+    expect(text).toContain(address.replace("'", "&#39;"));
+    expect(text).not.toContain(`as ${address}?`);
   });
 
   it("an expired or used link shows a page that offers a new link, with no form", async () => {
@@ -178,6 +202,9 @@ describe("confirmation page", () => {
     const fields = formFields((await openLink(ctx, link as string)).body);
     const refused = await pressSignIn(ctx, fields, origin);
     expect(refused.statusCode).toBe(403);
+    // A page a person can act on, not raw JSON
+    expect(refused.headers["content-type"]).toMatch(/^text\/html/);
+    expect(refused.body).toContain("Open the sign-in link from your email");
     noSession(refused);
     sessionCookie(await pressSignIn(ctx, fields));
   });

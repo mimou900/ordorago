@@ -1,0 +1,48 @@
+import type { Locale } from "@ordorago/shared/locales";
+import type { Metadata, Viewport } from "next";
+import { NextIntlClientProvider } from "next-intl";
+import { getLocale, getTranslations } from "next-intl/server";
+import { Inter, Outfit } from "next/font/google";
+import type { ReactNode } from "react";
+import { directionOf } from "@/i18n/locales";
+import "./globals.css";
+
+// Self-hosted at build time by next/font: no request to Google from the visitor's browser
+const inter = Inter({
+  subsets: ["latin", "latin-ext", "cyrillic", "greek"],
+  variable: "--font-inter",
+});
+const outfit = Outfit({
+  subsets: ["latin", "latin-ext"],
+  weight: ["500", "700"],
+  variable: "--font-outfit",
+});
+
+export const metadata: Metadata = {
+  title: { default: "ORDORAGO", template: "%s · ORDORAGO" },
+  robots: { index: false, follow: false },
+};
+
+export const viewport: Viewport = { themeColor: "#14161F", colorScheme: "dark" };
+
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const locale = (await getLocale()) as Locale;
+  const t = await getTranslations("common");
+  return (
+    <html
+      lang={locale}
+      dir={directionOf(locale)}
+      className={`${inter.variable} ${outfit.variable}`}
+    >
+      <body>
+        <a
+          href="#main"
+          className="sr-only focus:not-sr-only focus:absolute focus:start-4 focus:top-4 focus:rounded-pill focus:bg-pearl focus:px-4 focus:py-2 focus:text-ink"
+        >
+          {t("skipToContent")}
+        </a>
+        <NextIntlClientProvider>{children}</NextIntlClientProvider>
+      </body>
+    </html>
+  );
+}

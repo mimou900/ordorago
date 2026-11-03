@@ -2,6 +2,7 @@
 // the Drizzle adapter. Customers never sign in; this is for staff and owners.
 import { createHash } from "node:crypto";
 import { schema, type Database } from "@ordorago/db";
+import { MAGIC_LINK_TTL_MINUTES } from "@ordorago/shared/auth";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { magicLink } from "better-auth/plugins/magic-link";
@@ -16,7 +17,7 @@ import { pickEmailLocale, type Mailer } from "./mailer.ts";
 export const CLIENT_IP_HEADER = "x-ordorago-client-ip";
 
 /** Long enough to find the email on another device; still single-use. */
-export const MAGIC_LINK_TTL_SECONDS = 15 * 60;
+export const MAGIC_LINK_TTL_SECONDS = MAGIC_LINK_TTL_MINUTES * 60;
 
 /** The emailed link opens this confirmation page (see magic-link-confirm.ts). */
 export const CONFIRM_PATH = "/v1/auth/magic-link/confirm";
@@ -25,10 +26,14 @@ export const CONFIRM_PATH = "/v1/auth/magic-link/confirm";
 export const hashMagicLinkToken = async (token: string) =>
   createHash("sha256").update(token).digest("base64url");
 
-/** Turns Better Auth's verify URL into our confirmation-page URL, keeping its query. */
-export function toConfirmUrl(verifyUrl: string): string {
+/**
+ * Turns Better Auth's verify URL into our confirmation-page URL, keeping its query, and adds
+ * the sign-in language: the web app's language cookie never reaches the API's host.
+ */
+export function toConfirmUrl(verifyUrl: string, lang: string): string {
   const url = new URL(verifyUrl);
   url.pathname = CONFIRM_PATH;
+  url.searchParams.set("lang", lang);
   return url.toString();
 }
 
@@ -70,7 +75,7 @@ export function createAuth(options: { env: Env; db: Database; mailer: Mailer }) 
           // Email the confirmation page, never the one-step verify URL
           await mailer.sendMagicLink({
             to: email,
-            url: toConfirmUrl(url),
+            url: toConfirmUrl(url, locale),
             locale,
             validMinutes: MAGIC_LINK_TTL_SECONDS / 60,
           });

@@ -22,7 +22,7 @@ const messages: Record<
     subject: "Votre lien de connexion ORDORAGO",
     body: (url, minutes) =>
       `Touchez ce lien pour vous connecter à ORDORAGO :\n${url}\n\n` +
-      `Il ne fonctionne qu'une fois et expire dans ${minutes} minutes. Si vous ne l'avez pas demandé, vous pouvez ignorer cet e-mail.`,
+      `Il ne fonctionne qu'une fois et expire dans ${minutes} minutes. Si vous ne l'avez pas demandé, vous pouvez ignorer cet e‑mail.`,
   },
   lt: {
     subject: "Jūsų ORDORAGO prisijungimo nuoroda",

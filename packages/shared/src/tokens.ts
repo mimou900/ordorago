@@ -14,6 +14,8 @@ export const colors = {
   // Surfaces and text on Ink, from the design frames
   surface: "#1E2130",
   border: "#3A3E50",
+  /** Edges of inputs, selects and outline buttons: at least 3:1 (WCAG 1.4.11). */
+  controlBorder: "#737889",
   mutedLine: "#4A4E60",
   divider: "#2A2D3A",
   textSecondary: "#A3A6B4",

@@ -1,0 +1,95 @@
+// @vitest-environment node
+// Project rules that tests can enforce on every file (CLAUDE.md rules 5 and 8).
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
+import { colors } from "@ordorago/shared/tokens";
+import { createTranslator } from "next-intl";
+import { describe, expect, it } from "vitest";
+
+const root = fileURLToPath(new URL("..", import.meta.url));
+const read = (path: string) => readFileSync(join(root, path), "utf8");
+
+function filesUnder(dir: string, ext: RegExp): string[] {
+  return readdirSync(join(root, dir)).flatMap((name) => {
+    const path = join(dir, name);
+    return statSync(join(root, path)).isDirectory()
+      ? filesUnder(path, ext)
+      : ext.test(name)
+        ? [path]
+        : [];
+  });
+}
+
+const source = filesUnder("src", /\.(tsx?|css)$/).filter((f) => !/\.test\.tsx?$/.test(f));
+
+describe("rule 8: lime only ever means READY", () => {
+  // Components allowed to use lime: the logo's last O and the ready state
+  const allowed = ["src/components/Wordmark.tsx", "src/app/globals.css"];
+
+  it("no other file uses the lime colour", () => {
+    const offenders = source.filter(
+      (f) =>
+        !allowed.includes(relative(root, join(root, f)).replaceAll("\\", "/")) &&
+        /signal-lime|#C8F031/i.test(read(f)),
+    );
+    expect(offenders).toEqual([]);
+  });
+});
+
+describe("rule 5: right-to-left ready (logical CSS only)", () => {
+  // Physical left/right utilities and properties break Arabic; use ms/me/ps/pe/start/end
+  const physical =
+    /(?<![\w-])(?:-?(?:ml|mr|pl|pr|left|right|border-l|border-r|rounded-l|rounded-r|rounded-tl|rounded-tr|rounded-bl|rounded-br|scroll-ml|scroll-mr)-|text-left\b|text-right\b|float-left\b|float-right\b)|(?:margin|padding|border)-(?:left|right)\s*:|(?<![\w-])(?:left|right)\s*:/;
+
+  it("no physical left/right styling in source", () => {
+    const offenders = source.flatMap((f) =>
+      read(f)
+        .split("\n")
+        .map((line, i) => ({ f, i: i + 1, line }))
+        .filter(({ line }) => physical.test(line))
+        .map(({ f, i, line }) => `${f}:${i}: ${line.trim()}`),
+    );
+    expect(offenders).toEqual([]);
+  });
+});
+
+describe("rule 5: every string goes through next-intl", () => {
+  const messages = {
+    en: JSON.parse(read("messages/en.json")),
+    fr: JSON.parse(read("messages/fr.json")),
+    lt: JSON.parse(read("messages/lt.json")),
+  };
+  const keys = (obj: object, prefix = ""): string[] =>
+    Object.entries(obj).flatMap(([k, v]) =>
+      typeof v === "object" ? keys(v, `${prefix}${k}.`) : [`${prefix}${k}`],
+    );
+  const enKeys = keys(messages.en).sort();
+
+  it.each(["fr", "lt"] as const)("%s has exactly the English keys", (locale) => {
+    expect(keys(messages[locale]).sort()).toEqual(enKeys);
+  });
+
+  it.each(["en", "fr", "lt"] as const)("every %s message is valid ICU and renders", (locale) => {
+    const t = createTranslator({ locale, messages: messages[locale] });
+    const values = { language: "X", minutes: 15, email: "a@b.c", name: "N" };
+    for (const key of enKeys) {
+      const text =
+        key === "checkEmail.lede"
+          ? t.rich(key as never, { ...values, strong: (c: unknown) => c } as never)
+          : t(key as never, values as never);
+      expect(String(text).length, key).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe("tokens", () => {
+  it("the Tailwind theme uses exactly the shared brand colours", () => {
+    // Hex case carries no meaning (Prettier lowercases it), so compare in lower case
+    const css = read("src/app/globals.css").toLowerCase();
+    for (const [name, hex] of Object.entries(colors)) {
+      const kebab = name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+      expect(css, name).toContain(`--color-${kebab}: ${hex.toLowerCase()};`);
+    }
+  });
+});
