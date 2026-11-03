@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  CANCEL_REASONS,
   COLLECTED_UNDO_WINDOW_MS,
   READY_UNDO_WINDOW_MS,
   acknowledge,
@@ -43,7 +44,7 @@ function rejected(result: TransitionResult, code: string) {
 }
 
 const waiting = (): OrderState =>
-  ok(createOrder({ number: "034", source: "customer", now: T0, actor: customer })).state;
+  createOrder({ number: "034", source: "customer", now: T0, actor: customer }).state;
 
 /** A WAITING order with READY tapped at T0 (window ends at T0 + 3 s). */
 const pending = (): OrderState => ok(requestReady(waiting(), T0, staff)).state;
@@ -74,7 +75,7 @@ describe("undo windows", () => {
 
 describe("createOrder", () => {
   it("starts WAITING with every timestamp empty and no pending READY", () => {
-    const result = ok(createOrder({ number: "034", source: "customer", now: T0, actor: customer }));
+    const result = createOrder({ number: "034", source: "customer", now: T0, actor: customer });
     expect(result.state).toEqual({
       number: "034",
       source: "customer",
@@ -97,14 +98,12 @@ describe("createOrder", () => {
 
   it("does not notify anyone: nothing customer-facing has happened yet", () => {
     expect(
-      ok(createOrder({ number: "034", source: "staff", now: T0, actor: staff })).outbox,
+      createOrder({ number: "034", source: "staff", now: T0, actor: staff }).outbox,
     ).toBeNull();
   });
 
   it("supports staff pressing READY on a number nobody connected to: create, then the same 3 s window", () => {
-    const created = ok(
-      createOrder({ number: "071", source: "staff", now: T0, actor: staff }),
-    ).state;
+    const created = createOrder({ number: "071", source: "staff", now: T0, actor: staff }).state;
     const tapped = ok(requestReady(created, T0, staff));
     expect(tapped.state.status).toBe("WAITING");
     expect(tapped.state.readyPendingUntil).toEqual(at(3000));
@@ -420,7 +419,7 @@ describe("cancel", () => {
 
   it("cancels a WAITING order and tells the customer at once", () => {
     const result = ok(
-      cancel(waiting(), at(1000), staff, { confirmed: true, message: "Out of stock" }),
+      cancel(waiting(), at(1000), staff, { confirmed: true, reason: "out_of_stock" }),
     );
     expect(result.state.status).toBe("CANCELLED");
     expect(result.state.cancelledAt).toEqual(at(1000));
@@ -429,13 +428,19 @@ describe("cancel", () => {
       type: "cancelled",
       actor: staff,
       at: at(1000),
-      payload: { message: "Out of stock" },
+      payload: { reason: "out_of_stock" },
     });
     expect(result.outbox).toEqual({ kind: "order.cancelled" });
   });
 
-  it("records no message when none is given", () => {
-    expect(ok(cancel(waiting(), T0, staff, { confirmed: true })).event.payload).toEqual({});
+  it("records 'other' when staff give no reason", () => {
+    expect(ok(cancel(waiting(), T0, staff, { confirmed: true })).event.payload).toEqual({
+      reason: "other",
+    });
+  });
+
+  it("offers a fixed list of reasons: translatable, and never free text that could hold personal data", () => {
+    expect(CANCEL_REASONS).toEqual(["out_of_stock", "kitchen_closed", "order_problem", "other"]);
   });
 
   it("cancels during a pending READY and drops the pending field, so the job cannot commit", () => {

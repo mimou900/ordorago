@@ -123,6 +123,9 @@ At the start of each task, name the skills you'll use in one line.
   stacked branches.
 - Until branch protection is on, never merge a PR unless its latest CI run is green, and
   say so in the merge message.
+- Any task touching auth, roles, tokens, public endpoints or payments: run
+  `/security-review` in a fresh session or sub-agent that did not write the code, and say
+  in the PR which one was used. Findings are fixed before merging.
 
 ## Commands
 
@@ -132,6 +135,9 @@ At the start of each task, name the skills you'll use in one line.
 - `pnpm lint` / `pnpm typecheck`
 - `docker compose up -d` — local Postgres + Redis (first time: `cp .env.example .env` and set `BETTER_AUTH_SECRET`)
 - `pnpm services:check` — confirm Postgres and Redis answer at the URLs in `.env`
+- `pnpm --filter @ordorago/db db:generate` — create a migration after editing `packages/db/src/schema.ts` (never write schema SQL by hand; custom SQL such as triggers uses `drizzle-kit generate --custom`)
+- `pnpm --filter @ordorago/db db:migrate` — apply migrations to the database in `DATABASE_URL`
+- Database tests create and drop their own throwaway database; they need `docker compose up -d`
 - `pnpm format` / `pnpm format:check` — Prettier (Markdown is excluded)
 
 ## Progress

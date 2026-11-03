@@ -120,12 +120,13 @@ function succeed(
 
 // ---------------------------------------------------------------- transitions
 
+/** Opening an order can never be refused, so it returns the transition directly. */
 export function createOrder(input: {
   number: string;
   source: OrderSource;
   now: Date;
   actor: Actor;
-}): TransitionResult {
+}): Transition {
   const state: OrderState = {
     number: input.number,
     source: input.source,
@@ -138,7 +139,13 @@ export function createOrder(input: {
     cancelledAt: null,
     closedAt: null,
   };
-  return succeed(state, "created", input.actor, input.now, null, { source: input.source });
+  const event: OrderEvent = {
+    type: "created",
+    actor: input.actor,
+    at: input.now,
+    payload: { source: input.source },
+  };
+  return { state, event, outbox: null };
 }
 
 /** Staff tap on READY: opens the undo window. Nothing customer-facing is written. */
@@ -223,16 +230,23 @@ export function undoCollect(order: OrderState, now: Date, actor: Actor): Transit
   );
 }
 
+/**
+ * Why staff cancelled. A fixed list, translated on the customer page, never free text:
+ * typed text could not be translated and could carry personal data into the audit log.
+ */
+export const CANCEL_REASONS = ["out_of_stock", "kitchen_closed", "order_problem", "other"] as const;
+export type CancelReason = (typeof CANCEL_REASONS)[number];
+
 /** The only staff action with a confirmation dialog, and the only one with no undo. */
 export function cancel(
   order: OrderState,
   now: Date,
   actor: Actor,
-  confirmation: { confirmed: boolean; message?: string },
+  confirmation: { confirmed: boolean; reason?: CancelReason },
 ): TransitionResult {
   if (isClosed(order)) return fail("order_closed");
   if (!confirmation.confirmed) return fail("confirmation_required");
-  const payload = confirmation.message === undefined ? {} : { message: confirmation.message };
+  const payload = { reason: confirmation.reason ?? "other" };
   return succeed(
     { ...order, status: "CANCELLED", readyPendingUntil: null, cancelledAt: now, closedAt: now },
     "cancelled",

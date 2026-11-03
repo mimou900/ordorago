@@ -1,0 +1,314 @@
+// Database schema (docs/blueprint.md §3). Change it only through drizzle-kit:
+// edit this file, run `pnpm --filter @ordorago/db db:generate`, commit the migration.
+import { ORDER_STATUSES } from "@ordorago/shared/orders";
+import type { BranchSettings } from "@ordorago/shared/schemas";
+import { sql } from "drizzle-orm";
+import {
+  bigint,
+  boolean,
+  char,
+  date,
+  index,
+  integer,
+  jsonb,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
+
+const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
+const updatedAt = () => timestamp("updated_at", { withTimezone: true }).notNull().defaultNow();
+const at = (name: string) => timestamp(name, { withTimezone: true });
+
+// ---------------------------------------------------------------- Better Auth (core schema)
+// Table and column names follow Better Auth's defaults so its Drizzle adapter maps them
+// directly. Staff and owners only: customers never have accounts.
+
+export const user = pgTable("user", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  email: text("email").notNull().unique(),
+  emailVerified: boolean("email_verified").notNull().default(false),
+  image: text("image"),
+  /** Interface language chosen by the staff member (decision: staff pick their own). */
+  locale: text("locale"),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export const session = pgTable(
+  "session",
+  {
+    id: text("id").primaryKey(),
+    expiresAt: at("expires_at").notNull(),
+    token: text("token").notNull().unique(),
+    ipAddress: text("ip_address"),
+    userAgent: text("user_agent"),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("session_user_id_idx").on(t.userId)],
+);
+
+export const account = pgTable(
+  "account",
+  {
+    id: text("id").primaryKey(),
+    accountId: text("account_id").notNull(),
+    providerId: text("provider_id").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    accessToken: text("access_token"),
+    refreshToken: text("refresh_token"),
+    idToken: text("id_token"),
+    accessTokenExpiresAt: at("access_token_expires_at"),
+    refreshTokenExpiresAt: at("refresh_token_expires_at"),
+    scope: text("scope"),
+    password: text("password"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("account_user_id_idx").on(t.userId)],
+);
+
+export const verification = pgTable(
+  "verification",
+  {
+    id: text("id").primaryKey(),
+    identifier: text("identifier").notNull(),
+    value: text("value").notNull(),
+    expiresAt: at("expires_at").notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("verification_identifier_idx").on(t.identifier)],
+);
+
+// ---------------------------------------------------------------- organizations and branches
+
+export const organizations = pgTable("organizations", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: text("name").notNull(),
+  country: char("country", { length: 2 }).notNull(),
+  plan: text("plan").notNull().default("pilot"),
+  stripeCustomerId: text("stripe_customer_id"),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export const branches = pgTable(
+  "branches",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orgId: uuid("org_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "restrict" }),
+    name: text("name").notNull(),
+    /** Public, used in /v1/public/branches/{slug}: unique across all organizations. */
+    slug: text("slug").notNull().unique(),
+    timezone: text("timezone").notNull(),
+    defaultLocale: text("default_locale").notNull(),
+    pickupText: text("pickup_text").notNull(),
+    logoUrl: text("logo_url"),
+    settings: jsonb("settings").$type<BranchSettings>().notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("branches_org_id_idx").on(t.orgId)],
+);
+
+export const membershipRole = pgEnum("membership_role", ["owner", "manager", "staff"]);
+
+export const memberships = pgTable(
+  "memberships",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    orgId: uuid("org_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    role: membershipRole("role").notNull(),
+    /** Branches a manager or staff member may act on. Owners act on every branch. */
+    branchIds: uuid("branch_ids")
+      .array()
+      .notNull()
+      .default(sql`'{}'::uuid[]`),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.orgId] })],
+);
+
+// ---------------------------------------------------------------- orders
+
+export const orderStatus = pgEnum("order_status", ORDER_STATUSES);
+export const orderSource = pgEnum("order_source", ["customer", "staff", "pos"]);
+
+export const orders = pgTable(
+  "orders",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    branchId: uuid("branch_id")
+      .notNull()
+      .references(() => branches.id, { onDelete: "restrict" }),
+    /** Canonical form from parseOrderNumber, e.g. "034" or "A034". */
+    number: text("number").notNull(),
+    /** The branch-local day the number belongs to; numbers recycle daily. */
+    serviceDate: date("service_date").notNull(),
+    source: orderSource("source").notNull(),
+    status: orderStatus("status").notNull().default("WAITING"),
+    /** Random 128-bit value, the customer's only credential for this order. */
+    publicToken: text("public_token").notNull().unique(),
+    createdAt: createdAt(),
+    /** READY tapped, waiting out the 3 s undo window. The order stays WAITING meanwhile. */
+    readyPendingUntil: at("ready_pending_until"),
+    readyAt: at("ready_at"),
+    acknowledgedAt: at("acknowledged_at"),
+    collectedAt: at("collected_at"),
+    cancelledAt: at("cancelled_at"),
+    /** COLLECTED, CANCELLED or EXPIRED; the 24 h data cleanup counts from here. */
+    closedAt: at("closed_at"),
+    posExternalId: text("pos_external_id"),
+  },
+  (t) => [
+    // One open order per number per service day: every phone typing it shares it.
+    uniqueIndex("orders_active_number_uq")
+      .on(t.branchId, t.number, t.serviceDate)
+      .where(sql`${t.status} in ('WAITING', 'READY')`),
+    index("orders_branch_status_idx").on(t.branchId, t.status),
+    index("orders_closed_at_idx").on(t.closedAt),
+  ],
+);
+
+export const actorKind = pgEnum("actor_kind", ["staff", "customer", "pos", "system"]);
+
+/** Append-only: a trigger in the migrations rejects UPDATE and DELETE. */
+export const orderEvents = pgTable(
+  "order_events",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    orderId: uuid("order_id")
+      .notNull()
+      .references(() => orders.id, { onDelete: "restrict" }),
+    type: text("type").notNull(),
+    actorKind: actorKind("actor_kind").notNull(),
+    /** Set only when actor_kind is staff. */
+    actorUserId: text("actor_user_id"),
+    payload: jsonb("payload").$type<Record<string, unknown>>().notNull(),
+    createdAt: at("created_at").notNull(),
+  },
+  (t) => [index("order_events_order_id_idx").on(t.orderId)],
+);
+
+/** Written in the same transaction as the order change; read only by the worker. */
+export const outbox = pgTable(
+  "outbox",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    orderId: uuid("order_id")
+      .notNull()
+      .references(() => orders.id, { onDelete: "restrict" }),
+    eventId: bigint("event_id", { mode: "number" })
+      .notNull()
+      .references(() => orderEvents.id, { onDelete: "restrict" }),
+    kind: text("kind").notNull(),
+    createdAt: createdAt(),
+    processedAt: at("processed_at"),
+    attempts: integer("attempts").notNull().default(0),
+  },
+  (t) => [
+    index("outbox_unprocessed_idx")
+      .on(t.id)
+      .where(sql`${t.processedAt} is null`),
+  ],
+);
+
+// ---------------------------------------------------------------- reaching customers
+
+export const subscriptionChannel = pgEnum("subscription_channel", [
+  "page",
+  "webpush",
+  "appclip",
+  "liveactivity",
+  "sms",
+  "wallet",
+]);
+
+/** One row per way to reach a customer. Endpoint deleted 24 h after the order closes. */
+export const subscriptions = pgTable(
+  "subscriptions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orderId: uuid("order_id")
+      .notNull()
+      .references(() => orders.id, { onDelete: "restrict" }),
+    channel: subscriptionChannel("channel").notNull(),
+    /** Encrypted by the application before it reaches the database. */
+    endpointEncrypted: text("endpoint_encrypted"),
+    locale: text("locale").notNull(),
+    createdAt: createdAt(),
+    revokedAt: at("revoked_at"),
+  },
+  (t) => [index("subscriptions_order_id_idx").on(t.orderId)],
+);
+
+export const notificationKind = pgEnum("notification_kind", ["ready", "reminder", "cancelled"]);
+export const notificationStatus = pgEnum("notification_status", [
+  "requested",
+  "provider_accepted",
+  "failed",
+]);
+
+export const notifications = pgTable(
+  "notifications",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orderId: uuid("order_id")
+      .notNull()
+      .references(() => orders.id, { onDelete: "restrict" }),
+    /** Null once the subscription is deleted by the 24 h cleanup; the record stays. */
+    subscriptionId: uuid("subscription_id").references(() => subscriptions.id, {
+      onDelete: "set null",
+    }),
+    channel: subscriptionChannel("channel").notNull(),
+    kind: notificationKind("kind").notNull(),
+    status: notificationStatus("status").notNull().default("requested"),
+    providerRef: text("provider_ref"),
+    error: text("error"),
+    attempt: integer("attempt").notNull().default(1),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    // Idempotency (CLAUDE.md rule 3), per subscription so two phones on one shared order
+    // each get their own alert, but a retry or double tap never sends the same one twice.
+    uniqueIndex("notifications_idempotency_uq").on(
+      t.orderId,
+      t.subscriptionId,
+      t.channel,
+      t.kind,
+      t.attempt,
+    ),
+  ],
+);
+
+export const qrKind = pgEnum("qr_kind", ["counter", "receipt"]);
+
+export const qrCodes = pgTable("qr_codes", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  branchId: uuid("branch_id")
+    .notNull()
+    .references(() => branches.id, { onDelete: "restrict" }),
+  kind: qrKind("kind").notNull(),
+  /** Resolves /r/{short_code} to the branch page. */
+  shortCode: text("short_code").notNull().unique(),
+  createdAt: createdAt(),
+});

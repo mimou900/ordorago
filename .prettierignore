@@ -2,6 +2,8 @@ pnpm-lock.yaml
 # Docs are hand-written or exported; Prettier must not reflow them
 *.md
 docs/design/*.html
+# Written by drizzle-kit; reformatting them would show up as migration drift
+packages/db/migrations/
 .turbo/
 dist/
 .next/

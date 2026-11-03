@@ -86,6 +86,20 @@ Decisions needed before or during the build. When one is answered, move it to
     Tests: commit after 3 s, undo inside the window, late undo, two tablets on one order,
     worker restart during the window. See `docs/blueprint.md` §6.
 
+20. **`orders.closed_at`** (2026-11-02): added. Set when an order reaches COLLECTED,
+    CANCELLED or EXPIRED, cleared if COLLECTED is undone. The 24-hour cleanup of push
+    endpoints and phone numbers counts from it.
+
+21. **Public token** (2026-11-03): `insertOrder` generates it (128-bit, base64url) and
+    never accepts one from the caller.
+22. **Audit log and GDPR** (2026-11-03): event payloads are allowlisted per event type and
+    never hold personal data; cancel reasons are fixed codes, not free text; events are kept
+    24 months, then deleted by the retention job, the only path allowed to delete them.
+    See `docs/blueprint.md` §10.
+23. **Independent security reviews** (2026-11-03): any task touching auth, roles, tokens,
+    public endpoints or payments (from Task 6) gets `/security-review` from a fresh session
+    or sub-agent that did not write the code, and the PR says which one.
+
 ### Skills
 
 13. **Security and planning skills** (2026-11-02): install `security-guidance`. Partial

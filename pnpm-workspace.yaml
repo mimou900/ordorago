@@ -7,8 +7,11 @@ packages:
 onlyBuiltDependencies: []
 
 # Scripts we have reviewed and deliberately skip.
+# esbuild: pulled in by drizzle-kit and Vite; its postinstall only verifies the platform
+#   binary, which pnpm already installs as an optional dependency (@esbuild/<platform>).
 # fsevents: macOS-only file watcher pulled in by Vitest; it ships a prebuilt binary.
 ignoredBuiltDependencies:
+  - esbuild
   - fsevents
 
 # Fail the install when a new dependency wants to run a script that is in neither list.
