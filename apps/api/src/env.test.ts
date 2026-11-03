@@ -36,6 +36,17 @@ describe("parseEnv", () => {
     expect(() => parseEnv({ ...base, NODE_ENV: "production" })).toThrow(/RESEND_API_KEY/);
   });
 
+  it("an https API without Resend refuses to start even if NODE_ENV was forgotten", () => {
+    // Otherwise a production deploy missing NODE_ENV would print live sign-in links to logs
+    expect(() =>
+      parseEnv({
+        ...base,
+        BETTER_AUTH_URL: "https://api.ordorago.com",
+        WEB_URL: "https://ordorago.com",
+      }),
+    ).toThrow(/RESEND_API_KEY/);
+  });
+
   it("refuses production URLs that are not https", () => {
     expect(() =>
       parseEnv({ ...base, NODE_ENV: "production", RESEND_API_KEY: "re_x", EMAIL_FROM: "a@b.eu" }),

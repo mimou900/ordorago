@@ -26,6 +26,15 @@ const schema = z
       .transform((v) => (v === "false" ? false : v)),
   })
   .superRefine((env, ctx) => {
+    // A public (https) API must email links even if NODE_ENV was forgotten: the fallback
+    // mailer prints live sign-in links to the log, which is only acceptable on localhost.
+    const isPublic = env.BETTER_AUTH_URL.startsWith("https://");
+    if (isPublic && env.NODE_ENV !== "production" && (!env.RESEND_API_KEY || !env.EMAIL_FROM)) {
+      ctx.addIssue({
+        code: "custom",
+        message: "RESEND_API_KEY and EMAIL_FROM are required when BETTER_AUTH_URL is https",
+      });
+    }
     if (env.NODE_ENV !== "production") return;
     if (!env.RESEND_API_KEY || !env.EMAIL_FROM) {
       ctx.addIssue({

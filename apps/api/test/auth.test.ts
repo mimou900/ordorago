@@ -119,6 +119,53 @@ describe("magic link sign-in", () => {
   });
 });
 
+describe("auth surface", () => {
+  it.each([
+    ["GET", "/v1/auth/list-sessions"],
+    ["POST", "/v1/auth/update-user"],
+    ["POST", "/v1/auth/revoke-sessions"],
+    ["POST", "/v1/auth/delete-user"],
+    ["GET", "/v1/auth/ok"],
+  ] as const)("%s %s is not exposed (404)", async (method, url) => {
+    const { cookie } = await signIn(ctx, email());
+    const res = await ctx.app.inject({
+      method,
+      url,
+      headers: { cookie, origin: WEB_URL },
+      remoteAddress: freshIp(),
+      ...(method === "POST" ? { payload: {} } : {}),
+    });
+    expect(res.statusCode).toBe(404);
+    expect(res.json()).toMatchObject({ code: "not_found" });
+  });
+
+  it("accepts only JSON bodies: a text/plain post (a classic cross-site form) gets 415", async () => {
+    const address = email();
+    const before = ctx.sent.length;
+    const res = await ctx.app.inject({
+      method: "POST",
+      url: "/v1/auth/sign-in/magic-link",
+      remoteAddress: freshIp(),
+      headers: { origin: WEB_URL, "content-type": "text/plain" },
+      payload: JSON.stringify({ email: address, callbackURL: `${WEB_URL}/owner` }),
+    });
+    expect(res.statusCode).toBe(415);
+    expect(ctx.sent.length).toBe(before);
+  });
+
+  it("the same refusal applies to the API's own endpoints", async () => {
+    const { cookie } = await signIn(ctx, email());
+    const res = await ctx.app.inject({
+      method: "POST",
+      url: "/v1/organizations",
+      remoteAddress: freshIp(),
+      headers: { cookie, origin: WEB_URL, "content-type": "text/plain" },
+      payload: JSON.stringify({ name: "Kepykla", country: "LT" }),
+    });
+    expect(res.statusCode).toBe(415);
+  });
+});
+
 describe("rate limits", () => {
   it("allows 5 sign-in emails per minute per IP, then answers 429", async () => {
     const ip = freshIp();

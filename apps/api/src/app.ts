@@ -38,6 +38,8 @@ export async function buildApp(options: {
   });
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
+  // JSON only: text/plain is what a cross-site HTML form can send without a CORS preflight
+  app.removeContentTypeParser("text/plain");
 
   const mailer = options.mailer ?? createMailer(env, app.log);
   const auth = createAuth({ env, db, mailer });
@@ -79,31 +81,48 @@ export async function buildApp(options: {
 
   app.get("/health", async () => ({ status: "ok" }));
 
-  // Better Auth handles everything under /v1/auth (magic link, session, sign-out)
-  app.route({
-    method: ["GET", "POST"],
-    url: "/v1/auth/*",
-    async handler(request, reply) {
-      // Build the URL from our configured origin, never from the client's Host header
-      const url = new URL(request.url, env.BETTER_AUTH_URL);
-      const headers = fromNodeHeaders(request.headers);
-      headers.set(CLIENT_IP_HEADER, request.ip);
-      const response = await auth.handler(
-        new Request(url, {
-          method: request.method,
-          headers,
-          ...(request.body === undefined ? {} : { body: JSON.stringify(request.body) }),
-        }),
-      );
-      reply.status(response.status);
-      response.headers.forEach((value, key) => {
-        if (key !== "set-cookie") reply.header(key, value);
-      });
-      const cookies = response.headers.getSetCookie();
-      if (cookies.length > 0) reply.header("set-cookie", cookies);
-      return reply.send(response.body ? await response.text() : null);
-    },
-  });
+  // Better Auth serves only the endpoints the product uses. Everything else it offers
+  // (update-user, list-sessions, revoke-sessions, …) stays unreachable (404).
+  const authRoutes = [
+    { method: "POST", url: "/v1/auth/sign-in/magic-link" },
+    { method: "GET", url: "/v1/auth/magic-link/verify" },
+    { method: "GET", url: "/v1/auth/get-session" },
+    { method: "POST", url: "/v1/auth/sign-out" },
+  ] as const;
+
+  for (const { method, url: path } of authRoutes) {
+    app.route({
+      method,
+      url: path,
+      async handler(request, reply) {
+        // Build the URL from our configured origin, never from the client's Host header
+        const url = new URL(request.url, env.BETTER_AUTH_URL);
+        const headers = fromNodeHeaders(request.headers);
+        headers.set(CLIENT_IP_HEADER, request.ip);
+        let body: string | undefined;
+        if (request.body !== undefined) {
+          // Fastify has parsed and checked the body; forward exactly that, as JSON
+          body = JSON.stringify(request.body);
+          headers.set("content-type", "application/json");
+          headers.delete("content-length");
+        }
+        const response = await auth.handler(
+          new Request(url, {
+            method: request.method,
+            headers,
+            ...(body === undefined ? {} : { body }),
+          }),
+        );
+        reply.status(response.status);
+        response.headers.forEach((value, key) => {
+          if (key !== "set-cookie") reply.header(key, value);
+        });
+        const cookies = response.headers.getSetCookie();
+        if (cookies.length > 0) reply.header("set-cookie", cookies);
+        return reply.send(response.body ? await response.text() : null);
+      },
+    });
+  }
 
   app.decorateRequest("caller", null);
   const signedIn = requireSignIn(auth, db);
