@@ -68,14 +68,55 @@ export async function requestLink(
   return { res, link: ctx.sent.slice(before).at(-1)?.url };
 }
 
-/** Opens a magic link and returns the response (a redirect, with a cookie on success). */
-export function openLink(ctx: TestContext, link: string): Promise<LightMyRequestResponse> {
+/**
+ * Opens a magic link the way a browser or an email scanner does (GET). This only shows
+ * the confirmation page; it must never sign anyone in.
+ */
+export function openLink(
+  ctx: TestContext,
+  link: string,
+  options: { method?: "GET" | "HEAD"; headers?: Record<string, string> } = {},
+): Promise<LightMyRequestResponse> {
   const url = new URL(link);
   return ctx.app.inject({
-    method: "GET",
+    method: options.method ?? "GET",
     url: url.pathname + url.search,
     remoteAddress: freshIp(),
+    ...(options.headers ? { headers: options.headers } : {}),
   });
+}
+
+/** The hidden fields of the confirmation page's form. */
+export function formFields(html: string): Record<string, string> {
+  const fields: Record<string, string> = {};
+  for (const m of html.matchAll(/<input type="hidden" name="([^"]+)" value="([^"]*)"/g)) {
+    fields[m[1] as string] = (m[2] as string).replaceAll("&amp;", "&");
+  }
+  return fields;
+}
+
+/** Presses the confirmation page's button: the POST that actually uses the token. */
+export function pressSignIn(
+  ctx: TestContext,
+  fields: Record<string, string>,
+  origin: string | null = API_URL,
+): Promise<LightMyRequestResponse> {
+  return ctx.app.inject({
+    method: "POST",
+    url: "/v1/auth/magic-link/confirm",
+    remoteAddress: freshIp(),
+    headers: {
+      "content-type": "application/x-www-form-urlencoded",
+      ...(origin === null ? {} : { origin }),
+    },
+    payload: new URLSearchParams(fields).toString(),
+  });
+}
+
+/** GET the link, then press the button. Returns the POST response. */
+export async function confirmLink(ctx: TestContext, link: string) {
+  const page = await openLink(ctx, link);
+  return pressSignIn(ctx, formFields(page.body));
 }
 
 /** The session cookie from a successful sign-in, ready for a Cookie header. */
@@ -87,11 +128,11 @@ export function sessionCookie(res: { headers: Record<string, unknown> }): string
   return session.split(";")[0] as string;
 }
 
-/** Full sign-in: request a link, open it, return the cookie and the user id. */
+/** Full sign-in: request a link, open it, press the button; return the cookie and user id. */
 export async function signIn(ctx: TestContext, email: string) {
   const { link } = await requestLink(ctx, email);
   if (!link) throw new Error("no magic link was sent");
-  const cookie = sessionCookie(await openLink(ctx, link));
+  const cookie = sessionCookie(await confirmLink(ctx, link));
   const me = await ctx.app.inject({
     method: "GET",
     url: "/v1/auth/get-session",

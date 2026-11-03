@@ -400,6 +400,11 @@ so no consent banner. Customer analytics are server-side and cookieless.
 
 - Staff login by email magic link (Better Auth, sessions in our database); optional
   two-factor for owners; PIN switching on shared tablets.
+- **Magic links** (decided 2026-11-03): valid 15 minutes, single use, stored only as a
+  SHA-256 hash. The emailed link opens a confirmation page ("Sign in as <email>?") that
+  never uses the token, so email security scanners that prefetch links cannot sign anyone
+  in or burn the link; only the page's button (a same-origin POST) signs in. Limits: 3 links
+  per email address per 15 minutes and 5 per IP per minute.
 - Role checks on every staff endpoint, enforced by branch.
 - Public tokens are random 128-bit values; rate limits block number guessing on the
   connect endpoint.

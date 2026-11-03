@@ -5,8 +5,11 @@ import {
   API_URL,
   WEB_URL,
   buildTestApp,
+  confirmLink,
+  formFields,
   freshIp,
   openLink,
+  pressSignIn,
   requestLink,
   sessionCookie,
   signIn,
@@ -23,12 +26,22 @@ afterAll(async () => {
 
 const email = () => `owner-${Math.random().toString(36).slice(2)}@example.com`;
 
+const noSession = (res: { headers: Record<string, unknown> }) =>
+  expect(String(res.headers["set-cookie"] ?? "")).not.toMatch(/session_token=[^;]/);
+
+/** Expires only this address's link: other test files share the database. */
+const expireLinkFor = (address: string) =>
+  ctx.db.execute(
+    sql`update verification set expires_at = now() - interval '1 second'
+        where value like ${`%${address}%`}`,
+  );
+
 describe("magic link sign-in", () => {
-  it("emails a link to the verify endpoint and answers without revealing anything else", async () => {
+  it("emails a link to the confirmation page and answers without revealing anything else", async () => {
     const { res, link } = await requestLink(ctx, email());
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({ status: true });
-    expect(link).toMatch(new RegExp(`^${API_URL}/v1/auth/magic-link/verify\\?token=`));
+    expect(link).toMatch(new RegExp(`^${API_URL}/v1/auth/magic-link/confirm\\?token=`));
   });
 
   it("picks the email language from Accept-Language", async () => {
@@ -36,9 +49,21 @@ describe("magic link sign-in", () => {
     expect(ctx.sent.at(-1)?.locale).toBe("lt");
   });
 
-  it("opening the link signs in with an HttpOnly, SameSite cookie and redirects to the web app", async () => {
+  it("links last 15 minutes", async () => {
+    const address = email();
+    const before = Date.now();
+    await requestLink(ctx, address);
+    const rows = await ctx.db.execute<{ expires_at: string }>(
+      sql`select expires_at from verification where value like ${`%${address}%`}`,
+    );
+    const ttl = new Date(String(rows[0]?.expires_at)).getTime() - before;
+    expect(ttl).toBeGreaterThan(14.9 * 60_000);
+    expect(ttl).toBeLessThanOrEqual(15 * 60_000 + 2_000);
+  });
+
+  it("pressing the button signs in with an HttpOnly, SameSite cookie and redirects to the web app", async () => {
     const { link } = await requestLink(ctx, email());
-    const res = await openLink(ctx, link as string);
+    const res = await confirmLink(ctx, link as string);
     expect(res.statusCode).toBe(302);
     expect(res.headers.location).toBe(`${WEB_URL}/owner`);
     const raw = String(res.headers["set-cookie"]);
@@ -49,25 +74,135 @@ describe("magic link sign-in", () => {
 
   it("a link works only once", async () => {
     const { link } = await requestLink(ctx, email());
-    sessionCookie(await openLink(ctx, link as string));
-    const second = await openLink(ctx, link as string);
-    expect(String(second.headers["set-cookie"] ?? "")).not.toMatch(/session_token=[^;]/);
+    const page = await openLink(ctx, link as string);
+    sessionCookie(await pressSignIn(ctx, formFields(page.body)));
+    const second = await pressSignIn(ctx, formFields(page.body));
+    noSession(second);
     expect(second.headers.location).toMatch(/error=/);
   });
 
   it("an expired link does not sign in", async () => {
     const address = email();
     const { link } = await requestLink(ctx, address);
-    // Expire only this link: other test files share the database and have links pending
-    await ctx.db.execute(
-      sql`update verification set expires_at = now() - interval '1 second'
-          where value like ${`%${address}%`}`,
-    );
-    const res = await openLink(ctx, link as string);
-    expect(String(res.headers["set-cookie"] ?? "")).not.toMatch(/session_token=[^;]/);
+    const page = await openLink(ctx, link as string);
+    await expireLinkFor(address);
+    const res = await pressSignIn(ctx, formFields(page.body));
+    noSession(res);
     expect(res.headers.location).toMatch(/error=/);
   });
 
+  it("the old one-step verify URL is not routed", async () => {
+    const { link } = await requestLink(ctx, email());
+    const token = new URL(link as string).searchParams.get("token") as string;
+    const res = await openLink(ctx, `${API_URL}/v1/auth/magic-link/verify?token=${token}`);
+    expect(res.statusCode).toBe(404);
+    noSession(res);
+  });
+});
+
+describe("confirmation page", () => {
+  it("asks 'Sign in as <email>?' with one button, and signs nobody in", async () => {
+    const address = email();
+    const { link } = await requestLink(ctx, address);
+    const res = await openLink(ctx, link as string);
+    expect(res.statusCode).toBe(200);
+    expect(res.headers["content-type"]).toMatch(/^text\/html/);
+    expect(res.body).toContain(`Sign in as ${address}?`);
+    expect(res.body.match(/<button/g)).toHaveLength(1);
+    expect(res.body).toContain('method="post" action="/v1/auth/magic-link/confirm"');
+    noSession(res);
+  });
+
+  it("email security scanners that prefetch the link (GET and HEAD, several times) do not use it up", async () => {
+    const { link } = await requestLink(ctx, email());
+    await openLink(ctx, link as string);
+    await openLink(ctx, link as string, { method: "HEAD" });
+    await openLink(ctx, link as string, { headers: { "user-agent": "SafeLinks-Scanner/1.0" } });
+    const page = await openLink(ctx, link as string);
+    const res = await pressSignIn(ctx, formFields(page.body));
+    expect(res.statusCode).toBe(302);
+    sessionCookie(res);
+  });
+
+  it("protects the page: no caching, no referrer (the token is in the URL), no framing, strict CSP", async () => {
+    const { link } = await requestLink(ctx, email());
+    const res = await openLink(ctx, link as string);
+    expect(res.headers["cache-control"]).toBe("no-store");
+    expect(res.headers["referrer-policy"]).toBe("no-referrer");
+    expect(res.headers["x-frame-options"]).toBe("DENY");
+    const csp = String(res.headers["content-security-policy"]);
+    expect(csp).toContain("default-src 'none'");
+    expect(csp).toContain("form-action 'self'");
+    expect(csp).toContain("frame-ancestors 'none'");
+    expect(res.body).not.toMatch(/<script/i);
+  });
+
+  it("speaks the visitor's language", async () => {
+    const { link } = await requestLink(ctx, email());
+    const res = await openLink(ctx, link as string, { headers: { "accept-language": "fr-FR" } });
+    expect(res.body).toContain('lang="fr"');
+    expect(res.body).toContain("Se connecter");
+  });
+
+  it("escapes the email address in the page", async () => {
+    const address = `o'brien+${Math.random().toString(36).slice(2)}@example.com`;
+    const { link } = await requestLink(ctx, address);
+    const res = await openLink(ctx, link as string);
+    expect(res.body).toContain(address.replace("'", "&#39;"));
+    expect(res.body).not.toContain(`as ${address}?`);
+  });
+
+  it("an expired or used link shows a page that offers a new link, with no form", async () => {
+    const address = email();
+    const { link } = await requestLink(ctx, address);
+    await expireLinkFor(address);
+    const res = await openLink(ctx, link as string);
+    expect(res.statusCode).toBe(200);
+    expect(res.body).toContain("expired or was already used");
+    expect(res.body).toContain(`href="${WEB_URL}/sign-in"`);
+    expect(res.body).not.toContain("<form");
+  });
+
+  it("a made-up token shows the same page", async () => {
+    const res = await openLink(ctx, `${API_URL}/v1/auth/magic-link/confirm?token=made-up`);
+    expect(res.body).toContain("expired or was already used");
+  });
+
+  it.each([
+    ["another site", "https://evil.example"],
+    ["no Origin header", null],
+  ])("the button's POST from %s is refused and does not use up the link", async (_case, origin) => {
+    const { link } = await requestLink(ctx, email());
+    const fields = formFields((await openLink(ctx, link as string)).body);
+    const refused = await pressSignIn(ctx, fields, origin);
+    expect(refused.statusCode).toBe(403);
+    noSession(refused);
+    sessionCookie(await pressSignIn(ctx, fields));
+  });
+
+  it("a confirm link edited to redirect to another site is refused", async () => {
+    const { link } = await requestLink(ctx, email());
+    const fields = formFields((await openLink(ctx, link as string)).body);
+    const res = await pressSignIn(ctx, { ...fields, callbackURL: "https://evil.example/" });
+    expect(res.statusCode).toBe(403);
+    noSession(res);
+  });
+
+  it("only form posts are accepted on the button endpoint", async () => {
+    const { link } = await requestLink(ctx, email());
+    const fields = formFields((await openLink(ctx, link as string)).body);
+    const res = await ctx.app.inject({
+      method: "POST",
+      url: "/v1/auth/magic-link/confirm",
+      remoteAddress: freshIp(),
+      headers: { origin: API_URL, "content-type": "text/plain" },
+      payload: new URLSearchParams(fields).toString(),
+    });
+    expect(res.statusCode).toBe(415);
+  });
+});
+
+describe("sign-in requests and sessions", () => {
   it("stores only a hash of the token, so a database leak gives no usable links", async () => {
     const { link } = await requestLink(ctx, email());
     const token = new URL(link as string).searchParams.get("token") as string;
@@ -186,5 +321,35 @@ describe("rate limits", () => {
       codes.push(res.res.statusCode);
     }
     expect(codes.at(-1)).toBe(429);
+  });
+
+  it("allows 3 links per email address per 15 minutes, whatever the IP", async () => {
+    const address = email();
+    const codes: number[] = [];
+    for (let i = 0; i < 4; i++) codes.push((await requestLink(ctx, address)).res.statusCode);
+    expect(codes).toEqual([200, 200, 200, 429]);
+  });
+
+  it("counts spelling variants of one address together", async () => {
+    const address = email();
+    const variants = [address, address.toUpperCase(), `  ${address} `, address];
+    const codes: number[] = [];
+    for (const v of variants) codes.push((await requestLink(ctx, v)).res.statusCode);
+    expect(codes.at(-1)).toBe(429);
+  });
+
+  it("one address hitting its limit does not block another address", async () => {
+    const blocked = email();
+    for (let i = 0; i < 4; i++) await requestLink(ctx, blocked);
+    expect((await requestLink(ctx, email())).res.statusCode).toBe(200);
+  });
+
+  it("a limited request sends no email", async () => {
+    const address = email();
+    for (let i = 0; i < 3; i++) await requestLink(ctx, address);
+    const { res, link } = await requestLink(ctx, address);
+    expect(res.statusCode).toBe(429);
+    expect(res.json()).toMatchObject({ code: "rate_limited" });
+    expect(link).toBeUndefined();
   });
 });

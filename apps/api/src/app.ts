@@ -4,20 +4,28 @@ import { randomUUID } from "node:crypto";
 import cors from "@fastify/cors";
 import rateLimit from "@fastify/rate-limit";
 import type { Database } from "@ordorago/db";
-import { fromNodeHeaders } from "better-auth/node";
-import Fastify, { type FastifyServerOptions } from "fastify";
+import Fastify, {
+  type FastifyReply,
+  type FastifyRequest,
+  type FastifyServerOptions,
+} from "fastify";
 import {
   hasZodFastifySchemaValidationErrors,
   serializerCompiler,
   validatorCompiler,
 } from "fastify-type-provider-zod";
-import { CLIENT_IP_HEADER, createAuth } from "./auth.ts";
+import { forwardToAuth } from "./auth-forward.ts";
+import { createAuth } from "./auth.ts";
 import type { Env } from "./env.ts";
 import { ApiError } from "./errors.ts";
+import { magicLinkConfirmRoutes } from "./magic-link-confirm.ts";
 import { createMailer, type Mailer } from "./mailer.ts";
 import { branchRoutes } from "./routes/branches.ts";
 import { organizationRoutes } from "./routes/organizations.ts";
 import { requireSignIn } from "./session.ts";
+
+/** Trimmed and lower-cased, so spelling variants of one address share a limit. */
+const normalizeEmail = (email: unknown) => String(email).trim().toLowerCase();
 
 export async function buildApp(options: {
   env: Env;
@@ -82,47 +90,43 @@ export async function buildApp(options: {
   app.get("/health", async () => ({ status: "ok" }));
 
   // Better Auth serves only the endpoints the product uses. Everything else it offers
-  // (update-user, list-sessions, revoke-sessions, …) stays unreachable (404).
-  const authRoutes = [
-    { method: "POST", url: "/v1/auth/sign-in/magic-link" },
-    { method: "GET", url: "/v1/auth/magic-link/verify" },
-    { method: "GET", url: "/v1/auth/get-session" },
-    { method: "POST", url: "/v1/auth/sign-out" },
-  ] as const;
-
-  for (const { method, url: path } of authRoutes) {
-    app.route({
-      method,
-      url: path,
-      async handler(request, reply) {
-        // Build the URL from our configured origin, never from the client's Host header
-        const url = new URL(request.url, env.BETTER_AUTH_URL);
-        const headers = fromNodeHeaders(request.headers);
-        headers.set(CLIENT_IP_HEADER, request.ip);
-        let body: string | undefined;
-        if (request.body !== undefined) {
-          // Fastify has parsed and checked the body; forward exactly that, as JSON
-          body = JSON.stringify(request.body);
-          headers.set("content-type", "application/json");
-          headers.delete("content-length");
-        }
-        const response = await auth.handler(
-          new Request(url, {
-            method: request.method,
-            headers,
-            ...(body === undefined ? {} : { body }),
-          }),
-        );
-        reply.status(response.status);
-        response.headers.forEach((value, key) => {
-          if (key !== "set-cookie") reply.header(key, value);
-        });
-        const cookies = response.headers.getSetCookie();
-        if (cookies.length > 0) reply.header("set-cookie", cookies);
-        return reply.send(response.body ? await response.text() : null);
-      },
+  // (update-user, list-sessions, revoke-sessions, the one-step verify URL, …) is 404.
+  // Build URLs from our configured origin, never from the client's Host header.
+  const toAuth = (request: FastifyRequest, reply: FastifyReply) =>
+    forwardToAuth({
+      auth,
+      request,
+      reply,
+      url: new URL(request.url, env.BETTER_AUTH_URL),
+      method: request.method === "POST" ? "POST" : "GET",
+      body: request.body,
     });
-  }
+
+  // Sign-in links: 3 per email address per 15 minutes (this route-level limit replaces the
+  // global per-IP one here; @fastify/rate-limit runs one limiter per request), plus Better
+  // Auth's own 5 per minute per IP. In memory for now: move to the Redis store when the API
+  // runs on more than one instance.
+  const emailOf = (request: FastifyRequest) =>
+    (request.body as { email?: unknown } | undefined)?.email;
+  app.post(
+    "/v1/auth/sign-in/magic-link",
+    {
+      config: {
+        rateLimit: {
+          max: 3,
+          timeWindow: "15 minutes",
+          hook: "preHandler",
+          keyGenerator: (request) => `magic-link:${normalizeEmail(emailOf(request))}`,
+          // A body without an email is refused by Better Auth anyway
+          allowList: (request) => typeof emailOf(request) !== "string",
+        },
+      },
+    },
+    toAuth,
+  );
+  app.get("/v1/auth/get-session", toAuth);
+  app.post("/v1/auth/sign-out", toAuth);
+  magicLinkConfirmRoutes(app, { env, auth });
 
   app.decorateRequest("caller", null);
   const signedIn = requireSignIn(auth, db);
