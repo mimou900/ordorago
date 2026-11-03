@@ -7,6 +7,7 @@ import {
   commitReady,
   createOrder,
   expire,
+  recall,
   requestReady,
   undoCollect,
   undoReady,
@@ -32,6 +33,7 @@ function everyEvent(): OrderEvent[] {
   const pending = value(requestReady(created.state, T0, staff));
   const undone = value(undoReady(pending.state, at(1000), staff));
   const ready = value(commitReady(pending.state, at(3000), system));
+  const recalled = value(recall(ready.state, at(3500), staff));
   const acked = value(acknowledge(ready.state, at(4000), customer));
   const collected = value(collect(acked.state, at(5000), staff));
   const reopened = value(undoCollect(collected.state, at(6000), staff));
@@ -39,9 +41,18 @@ function everyEvent(): OrderEvent[] {
     cancel(created.state, at(1000), staff, { confirmed: true, reason: "out_of_stock" }),
   );
   const expired = value(expire(created.state, at(9000), system));
-  return [created, pending, undone, ready, acked, collected, reopened, cancelled, expired].map(
-    (t) => t.event,
-  );
+  return [
+    created,
+    pending,
+    undone,
+    ready,
+    recalled,
+    acked,
+    collected,
+    reopened,
+    cancelled,
+    expired,
+  ].map((t) => t.event);
 }
 
 describe("order event payloads", () => {
@@ -51,6 +62,7 @@ describe("order event payloads", () => {
       "ready_requested",
       "ready_undone",
       "ready",
+      "ready_recalled",
       "acknowledged",
       "collected",
       "collected_undone",
@@ -73,6 +85,7 @@ describe("order event payloads", () => {
     ["ready_requested", { pendingUntil: at(3000), name: "Anna" }],
     ["cancelled", { reason: "other", endpoint: "https://push.example/abc" }],
     ["acknowledged", { userAgent: "Mozilla/5.0" }],
+    ["ready_recalled", { cycle: 1, note: "customer was rude" }],
   ] as const)("rejects an extra field on %s: %j", (type, payload) => {
     expect(parseOrderEventPayload(type, payload)).toEqual({
       ok: false,
@@ -84,6 +97,14 @@ describe("order event payloads", () => {
     expect(parseOrderEventPayload("cancelled", { reason: "Anna called, +37060000000" }).ok).toBe(
       false,
     );
+  });
+
+  it("accepts only a positive whole cycle number on READY and recall", () => {
+    for (const type of ["ready", "ready_recalled"] as const) {
+      expect(parseOrderEventPayload(type, {}).ok).toBe(false);
+      expect(parseOrderEventPayload(type, { cycle: 0 }).ok).toBe(false);
+      expect(parseOrderEventPayload(type, { cycle: "1" }).ok).toBe(false);
+    }
   });
 
   it("rejects an unknown event type", () => {

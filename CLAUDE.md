@@ -67,6 +67,7 @@ This project does not use Lovable. Ignore the Lovable note in the parent folder'
     commits (order, event and outbox written, customer alerted). Customers and the
     counter screen never see the pending state. COLLECTED can go back to READY for
     2 minutes. CANCELLED has no undo and is the only action with a confirmation dialog.
+    READY can be recalled to WAITING until COLLECTED, with no dialog.
 
 ## Skills
 

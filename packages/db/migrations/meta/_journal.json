@@ -22,6 +22,20 @@
       "when": 1793704798364,
       "tag": "0002_order_events_retention",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1793713260892,
+      "tag": "0003_order_recall",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1793713284845,
+      "tag": "0004_order_ready_cycle_backfill",
+      "breakpoints": true
     }
   ]
 }

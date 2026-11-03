@@ -29,6 +29,13 @@ export interface OrderState {
   cancelledAt: Date | null;
   /** When the order reached COLLECTED, CANCELLED or EXPIRED. Starts the 24 h data cleanup. */
   closedAt: Date | null;
+  /**
+   * How many times READY has committed. Each commit starts a new alert cycle, part of every
+   * alert's idempotency key, so the READY after a recall is a new alert, not a duplicate.
+   */
+  readyCycle: number;
+  /** Set by a recall ("Not ready yet"), cleared by the next READY. */
+  recalledAt: Date | null;
 }
 
 export type OrderEventType =
@@ -36,6 +43,7 @@ export type OrderEventType =
   | "ready_requested"
   | "ready_undone"
   | "ready"
+  | "ready_recalled"
   | "acknowledged"
   | "collected"
   | "collected_undone"
@@ -57,6 +65,7 @@ export interface OrderEvent {
 export interface OutboxMessage {
   kind:
     | "order.ready"
+    | "order.recalled"
     | "order.acknowledged"
     | "order.collected"
     | "order.reopened"
@@ -82,7 +91,8 @@ export type TransitionErrorCode =
   | "already_acknowledged"
   | "not_collected"
   | "undo_window_closed"
-  | "confirmation_required";
+  | "confirmation_required"
+  | "staff_only";
 
 export interface TransitionError {
   code: TransitionErrorCode;
@@ -138,6 +148,8 @@ export function createOrder(input: {
     collectedAt: null,
     cancelledAt: null,
     closedAt: null,
+    readyCycle: 0,
+    recalledAt: null,
   };
   const event: OrderEvent = {
     type: "created",
@@ -179,17 +191,47 @@ export function undoReady(order: OrderState, now: Date, actor: Actor): Transitio
 
 /**
  * Run by the delayed job at `readyPendingUntil`. Commits only if the pending field is still
- * set, so an undo, a cancel, an expiry or a replayed job all turn into a no-op.
+ * set, so an undo, a cancel, an expiry or a replayed job all turn into a no-op. Each commit
+ * starts a new alert cycle; the event carries it so the worker can drop stale alerts.
  */
 export function commitReady(order: OrderState, now: Date, actor: Actor): TransitionResult {
   if (!order.readyPendingUntil) return fail("not_pending");
   if (now.getTime() < order.readyPendingUntil.getTime()) return fail("window_open");
+  const cycle = order.readyCycle + 1;
   return succeed(
-    { ...order, status: "READY", readyAt: now, readyPendingUntil: null },
+    {
+      ...order,
+      status: "READY",
+      readyAt: now,
+      readyPendingUntil: null,
+      readyCycle: cycle,
+      recalledAt: null,
+    },
     "ready",
     actor,
     now,
     { kind: "order.ready" },
+    { cycle },
+  );
+}
+
+/**
+ * "Not ready yet": READY back to WAITING, any time before COLLECTED. Separate from the 3 s
+ * undo, which happens before customers hear anything; a recall follows an alert they may
+ * have seen, so the worker sends a correction to the channels that got it. No dialog: the
+ * next READY simply alerts again (a new cycle). Branch membership is checked by the API.
+ */
+export function recall(order: OrderState, now: Date, actor: Actor): TransitionResult {
+  if (actor.kind !== "staff") return fail("staff_only");
+  if (isClosed(order)) return fail("order_closed");
+  if (order.status !== "READY") return fail("not_ready");
+  return succeed(
+    { ...order, status: "WAITING", readyAt: null, acknowledgedAt: null, recalledAt: now },
+    "ready_recalled",
+    actor,
+    now,
+    { kind: "order.recalled" },
+    { cycle: order.readyCycle },
   );
 }
 
@@ -277,7 +319,12 @@ export const isOnTheWay = (order: OrderState) =>
 
 /** What customer pages and the counter screen may see. The pending READY never appears. */
 export function customerView(order: OrderState) {
-  return { status: order.status, acknowledged: order.acknowledgedAt !== null };
+  return {
+    status: order.status,
+    acknowledged: order.acknowledgedAt !== null,
+    /** Shows "needs a little more time" on the Preparing screen. */
+    recalled: order.recalledAt !== null,
+  };
 }
 
 /** What staff screens see, including the server's pending timestamp for the countdown. */
@@ -286,5 +333,6 @@ export function staffView(order: OrderState) {
     status: order.status,
     readyPendingUntil: order.readyPendingUntil,
     onTheWay: isOnTheWay(order),
+    recalled: order.recalledAt !== null,
   };
 }
