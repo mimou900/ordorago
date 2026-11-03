@@ -36,6 +36,15 @@ describe("contrast (WCAG 2.2 AA: 4.5 for text)", () => {
   });
 });
 
+describe("non-text contrast (WCAG 1.4.11: 3:1 for control edges)", () => {
+  it.each([
+    ["control border on Ink", colors.controlBorder, colors.ink],
+    ["control border on a surface", colors.controlBorder, colors.surface],
+  ])("%s passes", (_pair, edge, background) => {
+    expect(contrastRatio(edge, background)).toBeGreaterThanOrEqual(3);
+  });
+});
+
 describe("motion", () => {
   it("has exactly the five motions from docs/ux.md §8", () => {
     expect(Object.keys(motion)).toEqual(["micro", "move", "reveal", "bounce", "breathe"]);

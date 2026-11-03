@@ -67,6 +67,10 @@ jobs:
 
       - run: pnpm test
 
+      # The web app must build for production (catches server/client boundary mistakes)
+      - name: Build web app
+        run: pnpm --filter @ordorago/web build
+
   audit:
     name: Dependency audit
     runs-on: ubuntu-latest

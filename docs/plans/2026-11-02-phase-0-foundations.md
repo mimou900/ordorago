@@ -166,6 +166,14 @@ first branch with name, timezone, languages, pickup text, number format).
 the logo renders in both themes, and a manual run-through signs in and creates a
 branch end to end.
 
+**Delivered (2026-11-03):** sign-in, check email, business, location and ready screens,
+owner dashboard; lt, fr and en messages; component tests with axe; manual run-through in
+French from sign-in to a created location. **Moved later:** the 10 draft message files
+(written with the native-review work, each behind its flag; the RTL rules are already
+enforced by a test that bans physical left/right styling, and `dir` is tested for
+Arabic); a light-theme logo (the owner screens are Ink only, so it ships with the first
+light screen).
+
 ## Dependencies (approved 2026-11-02)
 
 Also approved earlier: Better Auth, Resend, web-push (Phase 1).

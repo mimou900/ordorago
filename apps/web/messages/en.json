@@ -1,0 +1,120 @@
+{
+  "common": {
+    "languageLabel": "Language: {language}",
+    "logo": "ORDORAGO",
+    "skipToContent": "Skip to content"
+  },
+  "tracker": {
+    "steps": "Signed in · business · location",
+    "signedIn": "Setup: signed in. Next, your business.",
+    "business": "Setup: business done. Next, your first location.",
+    "done": "Setup complete."
+  },
+  "signIn": {
+    "title": "Sign in",
+    "lede": "We'll email you a link. No password to remember.",
+    "emailLabel": "Email address",
+    "emailPlaceholder": "you@restaurant.com",
+    "submit": "Email me a sign-in link",
+    "sending": "Sending…",
+    "newHere": "New to ORDORAGO? The same link creates your account.",
+    "errors": {
+      "invalidEmail": "Enter a full email address, like anna@restaurant.com.",
+      "rateLimited": "Too many links sent to this address. Use the latest email, or try again in {minutes} minutes.",
+      "generic": "The link wasn't sent. Check your connection and try again."
+    }
+  },
+  "checkEmail": {
+    "title": "Check your email",
+    "lede": "We sent a sign-in link to <strong>{email}</strong>. It works once, for {minutes} minutes.",
+    "deviceHint": "Open it on the device you'll use for setup. Nothing there? Check your spam folder.",
+    "change": "Change address",
+    "resend": "Send a new link",
+    "resent": "A new link is on its way."
+  },
+  "business": {
+    "title": "Your business",
+    "lede": "The company that runs your restaurant. You can add more locations later.",
+    "nameLabel": "Business name",
+    "countryLabel": "Country",
+    "countryHint": "Sets your languages and time zone. You can change them for each location.",
+    "countries": {
+      "LT": "Lithuania",
+      "FR": "France",
+      "LV": "Latvia",
+      "EE": "Estonia"
+    },
+    "submit": "Continue",
+    "saving": "Saving…",
+    "errors": {
+      "nameRequired": "Enter your business name.",
+      "generic": "Your business wasn't saved. Check your connection and try again."
+    }
+  },
+  "location": {
+    "title": "Your first location",
+    "lede": "The place where customers wait for their order.",
+    "nameLabel": "Location name",
+    "nameHint": "Customers see it at the top of their screen.",
+    "pickupLabel": "Pickup instructions",
+    "pickupHint": "Shown to customers when their order is ready.",
+    "pickupDefault": "Collect it at the counter",
+    "numbers": {
+      "legend": "Order numbers on your receipts",
+      "rangeTitle": "Numbers only",
+      "rangeExample": "Like 34 or 034",
+      "from": "From",
+      "to": "To",
+      "prefixTitle": "Letter, then numbers",
+      "prefixExample": "Like A034",
+      "prefixLabel": "Letter",
+      "digitsLabel": "Digits",
+      "previewLabel": "A customer types",
+      "previewInvalid": "Check the numbers above."
+    },
+    "languages": {
+      "legend": "Languages for customers",
+      "listLabel": "Chosen languages",
+      "main": "main",
+      "remove": "Remove",
+      "removeLabel": "Remove {language}",
+      "add": "Add a language",
+      "choose": "Choose a language",
+      "hint": "Customers can switch at any time. New languages appear in this list once they are reviewed.",
+      "mainLabel": "Main language",
+      "mainHint": "Shown first. Choose from the languages above."
+    },
+    "timezone": {
+      "label": "Time zone",
+      "hint": "Order numbers start again each day at midnight here."
+    },
+    "submit": "Create location",
+    "saving": "Creating…",
+    "later": "Everything here can be changed later in Settings.",
+    "errors": {
+      "nameRequired": "Enter a name for this location.",
+      "pickupRequired": "Enter what customers should do when their order is ready.",
+      "numbers": "Check the order numbers: “From” must be lower than “To”, and letters must be A to Z.",
+      "generic": "The location wasn't created. Check your connection and try again."
+    }
+  },
+  "ready": {
+    "title": "{name} is ready",
+    "lede": "Next, print the QR stand for your counter and try a test order on your own phone.",
+    "numbersLike": "Customers type order numbers like",
+    "settings": "Go to settings"
+  },
+  "owner": {
+    "title": "Your locations",
+    "settingsSoon": "Location settings arrive in the next update.",
+    "signOut": "Sign out"
+  },
+  "titles": {
+    "signIn": "Sign in",
+    "checkEmail": "Check your email",
+    "business": "Your business",
+    "location": "Your first location",
+    "ready": "Location ready",
+    "owner": "Your locations"
+  }
+}

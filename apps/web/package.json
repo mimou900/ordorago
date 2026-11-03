@@ -1,0 +1,38 @@
+{
+  "name": "@ordorago/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "ORDORAGO web app: owner sign-in and onboarding (Phase 0); customer and staff pages later",
+  "scripts": {
+    "dev": "next dev --port 3000",
+    "build": "next build",
+    "start": "next start --port 3000",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@ordorago/shared": "workspace:^",
+    "next": "16.4.4",
+    "next-intl": "4.14.9",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@ordorago/config": "workspace:^",
+    "@tailwindcss/postcss": "4.3.4",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/react": "16.3.3",
+    "@types/node": "^22.20.5",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.2.1",
+    "eslint": "10.14.0",
+    "jsdom": "30.1.3",
+    "tailwindcss": "4.3.4",
+    "typescript": "6.0.3",
+    "vitest": "5.0.5",
+    "vitest-axe": "0.1.0"
+  }
+}

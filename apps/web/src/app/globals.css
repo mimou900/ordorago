@@ -1,0 +1,58 @@
+@import "tailwindcss";
+
+/*
+ * Brand tokens (packages/shared/src/tokens.ts). test/tokens.test.ts fails if a value here
+ * drifts from the shared tokens. Lime only ever means READY (CLAUDE.md rule 8).
+ */
+@theme {
+  --color-*: initial;
+  --color-ink: #14161f;
+  --color-pearl: #f6f4ee;
+  --color-signal-lime: #c8f031;
+  --color-amber: #f2b64d;
+  --color-coral: #ff5a4e;
+  --color-surface: #1e2130;
+  --color-border: #3a3e50;
+  --color-control-border: #737889;
+  --color-muted-line: #4a4e60;
+  --color-divider: #2a2d3a;
+  --color-text-secondary: #a3a6b4;
+  --color-text-tertiary: #8c90a0;
+  --color-text-on-ink-card: #c9cbd4;
+
+  --font-display: var(--font-outfit), var(--font-inter), system-ui, sans-serif;
+  --font-ui: var(--font-inter), system-ui, sans-serif;
+
+  --radius-input: 18px;
+  --radius-card: 22px;
+  --radius-pill: 999px;
+
+  --ease-micro: ease-out;
+  --ease-reveal: ease-out;
+}
+
+@layer base {
+  html {
+    background: var(--color-ink);
+    color: var(--color-pearl);
+    font-family: var(--font-ui);
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    margin: 0;
+    min-height: 100dvh;
+  }
+  /* One visible focus style everywhere (WCAG 2.2 focus visible) */
+  :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 3px solid var(--color-pearl);
+    outline-offset: 3px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+    }
+  }
+}

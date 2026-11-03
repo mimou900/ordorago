@@ -105,6 +105,14 @@ Decisions needed before or during the build. When one is answered, move it to
     the per-IP limit. `pnpm db:reset` wipes and reseeds the local dev database only.
 25. **Email translations** (2026-11-03): the founder reviews French; Lithuanian goes to a
     native speaker before the pilot.
+26. **Owner web app** (2026-11-03): owners see "location", never "branch" (the data model
+    keeps `branch`). The pickup text is stored as a full phrase ("Collect it at the
+    counter"), never assembled from parts. Inputs and other controls use a Control border
+    token (#737889, 3:1 on Ink, WCAG 1.4.11). The interface language comes from a cookie,
+    then the browser, then English; there are no language prefixes in URLs.
+27. **Magic-link confirmation page** (2026-11-03): the link carries `lang` so the page opens
+    in the language the owner signed in with, and it sends `Referrer-Policy: same-origin`
+    (with `no-referrer` browsers post `Origin: null`, which the origin check refuses).
 
 ### Skills
 

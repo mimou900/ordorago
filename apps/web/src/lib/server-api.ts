@@ -1,0 +1,41 @@
+// Server components only: next/headers cannot be imported into the browser bundle.
+import { cookies } from "next/headers";
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
+
+/**
+ * Server-side GET to the API on behalf of the visitor, forwarding only their cookies.
+ * Returns null when they are not signed in (401) or the thing does not exist (404).
+ */
+export async function serverGet<T>(path: string): Promise<T | null> {
+  const cookieHeader = (await cookies()).toString();
+  const response = await fetch(`${API_URL}${path}`, {
+    headers: cookieHeader ? { cookie: cookieHeader } : {},
+    cache: "no-store",
+  });
+  if (response.status === 401 || response.status === 404) return null;
+  if (!response.ok) throw new Error(`API ${path} answered ${response.status}`);
+  return (await response.json()) as T | null;
+}
+
+export interface Organization {
+  id: string;
+  name: string;
+  country: string;
+  role: "owner" | "manager" | "staff";
+}
+
+export interface Branch {
+  id: string;
+  orgId: string;
+  name: string;
+  slug: string;
+  pickupText: string;
+  defaultLocale: string;
+  settings: {
+    numberFormat:
+      | { kind: "range"; min: number; max: number }
+      | { kind: "prefix"; prefix: string; digits: number };
+    languages: string[];
+  };
+}

@@ -1,0 +1,120 @@
+{
+  "common": {
+    "languageLabel": "Langue : {language}",
+    "logo": "ORDORAGO",
+    "skipToContent": "Aller au contenu"
+  },
+  "tracker": {
+    "steps": "Connecté · entreprise · établissement",
+    "signedIn": "Configuration : connecté. Ensuite, votre entreprise.",
+    "business": "Configuration : entreprise enregistrée. Ensuite, votre premier établissement.",
+    "done": "Configuration terminée."
+  },
+  "signIn": {
+    "title": "Connexion",
+    "lede": "Nous vous envoyons un lien par e‑mail. Aucun mot de passe à retenir.",
+    "emailLabel": "Adresse e‑mail",
+    "emailPlaceholder": "vous@restaurant.fr",
+    "submit": "M'envoyer un lien de connexion",
+    "sending": "Envoi…",
+    "newHere": "Nouveau sur ORDORAGO ? Le même lien crée votre compte.",
+    "errors": {
+      "invalidEmail": "Saisissez une adresse e‑mail complète, par exemple anna@restaurant.fr.",
+      "rateLimited": "Trop de liens envoyés à cette adresse. Utilisez le dernier e‑mail ou réessayez dans {minutes} minutes.",
+      "generic": "Le lien n'a pas été envoyé. Vérifiez votre connexion et réessayez."
+    }
+  },
+  "checkEmail": {
+    "title": "Consultez vos e‑mails",
+    "lede": "Nous avons envoyé un lien de connexion à <strong>{email}</strong>. Il fonctionne une seule fois, pendant {minutes} minutes.",
+    "deviceHint": "Ouvrez-le sur l'appareil que vous utiliserez pour la configuration. Rien reçu ? Vérifiez vos courriers indésirables.",
+    "change": "Changer d'adresse",
+    "resend": "Envoyer un nouveau lien",
+    "resent": "Un nouveau lien est en route."
+  },
+  "business": {
+    "title": "Votre entreprise",
+    "lede": "La société qui exploite votre restaurant. Vous pourrez ajouter d'autres établissements plus tard.",
+    "nameLabel": "Nom de l'entreprise",
+    "countryLabel": "Pays",
+    "countryHint": "Définit vos langues et votre fuseau horaire. Vous pourrez les modifier pour chaque établissement.",
+    "countries": {
+      "LT": "Lituanie",
+      "FR": "France",
+      "LV": "Lettonie",
+      "EE": "Estonie"
+    },
+    "submit": "Continuer",
+    "saving": "Enregistrement…",
+    "errors": {
+      "nameRequired": "Saisissez le nom de votre entreprise.",
+      "generic": "Votre entreprise n'a pas été enregistrée. Vérifiez votre connexion et réessayez."
+    }
+  },
+  "location": {
+    "title": "Votre premier établissement",
+    "lede": "L'endroit où les clients attendent leur commande.",
+    "nameLabel": "Nom de l'établissement",
+    "nameHint": "Les clients le voient en haut de leur écran.",
+    "pickupLabel": "Instructions de retrait",
+    "pickupHint": "Affichées aux clients quand leur commande est prête.",
+    "pickupDefault": "Récupérez-la au comptoir",
+    "numbers": {
+      "legend": "Numéros de commande sur vos tickets",
+      "rangeTitle": "Chiffres uniquement",
+      "rangeExample": "Par exemple 34 ou 034",
+      "from": "De",
+      "to": "À",
+      "prefixTitle": "Une lettre, puis des chiffres",
+      "prefixExample": "Par exemple A034",
+      "prefixLabel": "Lettre",
+      "digitsLabel": "Chiffres",
+      "previewLabel": "Un client saisit",
+      "previewInvalid": "Vérifiez les numéros ci-dessus."
+    },
+    "languages": {
+      "legend": "Langues pour les clients",
+      "listLabel": "Langues choisies",
+      "main": "principale",
+      "remove": "Retirer",
+      "removeLabel": "Retirer {language}",
+      "add": "Ajouter une langue",
+      "choose": "Choisir une langue",
+      "hint": "Les clients peuvent changer à tout moment. Les nouvelles langues apparaissent dans cette liste une fois relues.",
+      "mainLabel": "Langue principale",
+      "mainHint": "Affichée en premier. Choisissez parmi les langues ci-dessus."
+    },
+    "timezone": {
+      "label": "Fuseau horaire",
+      "hint": "Les numéros de commande repartent de zéro chaque jour à minuit, heure locale."
+    },
+    "submit": "Créer l'établissement",
+    "saving": "Création…",
+    "later": "Tout peut être modifié plus tard dans les paramètres.",
+    "errors": {
+      "nameRequired": "Saisissez un nom pour cet établissement.",
+      "pickupRequired": "Indiquez ce que les clients doivent faire quand leur commande est prête.",
+      "numbers": "Vérifiez les numéros de commande : « De » doit être inférieur à « À », et les lettres vont de A à Z.",
+      "generic": "L'établissement n'a pas été créé. Vérifiez votre connexion et réessayez."
+    }
+  },
+  "ready": {
+    "title": "{name} est prêt",
+    "lede": "Ensuite, imprimez le présentoir QR pour votre comptoir et faites une commande test avec votre téléphone.",
+    "numbersLike": "Les clients saisissent des numéros comme",
+    "settings": "Aller aux paramètres"
+  },
+  "owner": {
+    "title": "Vos établissements",
+    "settingsSoon": "Les paramètres des établissements arrivent dans la prochaine mise à jour.",
+    "signOut": "Se déconnecter"
+  },
+  "titles": {
+    "signIn": "Connexion",
+    "checkEmail": "Consultez vos e‑mails",
+    "business": "Votre entreprise",
+    "location": "Votre premier établissement",
+    "ready": "Établissement prêt",
+    "owner": "Vos établissements"
+  }
+}

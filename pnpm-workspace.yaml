@@ -10,7 +10,12 @@ onlyBuiltDependencies: []
 # esbuild: pulled in by drizzle-kit and Vite; its postinstall only verifies the platform
 #   binary, which pnpm already installs as an optional dependency (@esbuild/<platform>).
 # fsevents: macOS-only file watcher pulled in by Vitest; it ships a prebuilt binary.
+# @parcel/watcher, @swc/core: pulled in by next-intl's tooling; their scripts only build
+#   or fetch a native binary when the prebuilt one (@parcel/watcher-<platform>,
+#   @swc/core-<platform>) is missing, and pnpm installs that as an optional dependency.
 ignoredBuiltDependencies:
+  - "@parcel/watcher"
+  - "@swc/core"
   - esbuild
   - fsevents
 
