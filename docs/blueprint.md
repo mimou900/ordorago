@@ -570,7 +570,9 @@ PDF's diagram).
 Each gate must be passed before the next phase starts. If the pilot gate fails, fix the
 product with the same restaurants instead of moving on to iOS.
 
-Phase 0 tasks to start now:
+Phase 0 is done (2026-11-04). Phase 1 plan: `docs/plans/2026-11-04-phase-1-mvp.md`.
+
+Phase 0 tasks, as first listed:
 
 - Create the monorepo and CI pipeline
 - Set up the local database and Redis (Docker Compose); EU hosting accounts wait until
