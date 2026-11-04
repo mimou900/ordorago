@@ -148,6 +148,21 @@ enforced in one place.
 every endpoint's happy path, validation errors, and permission denials per role;
 `/security-review` run on the diff and findings fixed.
 
+### Task 4b — Recall a READY order ("Not ready yet")
+
+Added 2026-11-03 (decision 28). `recall` in the state machine (READY → WAITING until
+COLLECTED, staff only, no dialog), alert cycles (`orders.ready_cycle`, `recalled_at`,
+`notifications.cycle`, `correction` kind), migrations through drizzle-kit plus a
+backfill of `ready_cycle` for existing orders, the order writer, and metrics helpers
+(READY-to-collected from the last READY, recalls per order).
+
+**Done when:** state machine tests (before and after acknowledge, READY again starts
+cycle 2, refused after COLLECTED, CANCELLED, EXPIRED and on WAITING, staff only) at
+100% coverage; database tests (the transaction, cycle 2 saved, concurrent recall and
+collect, notification keys per cycle, the backfill). The endpoint, worker, customer,
+staff and counter parts are specified in `docs/blueprint.md` §6 and built with them in
+Phase 1.
+
 ### Task 7 — Web: shell, i18n, sign-in and onboarding
 
 Next.js App Router with Tailwind using the token preset; `<Logo>` component in CSS

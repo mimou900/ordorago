@@ -40,6 +40,7 @@ removes one of those three.
 | Middle of the wait | "I'm bored" | Nothing to do | Optional waiting experience (section 5) |
 | Leaves the table or locks the phone | "Will I miss it?" | Buzzer range, or nothing | Alerts on, or pager mode with screen on and chime |
 | READY | "Finally!" | Number shouted into noise | Full lime screen, chime, vibration where possible |
+| READY recalled by staff | "Wait, is it ready or not?" | Walks up to the counter for nothing | The READY screen calmly gives way to Preparing: "Almost! Your order needs a little more time. We'll alert you again when it's ready." No sound. A short correction alert only on channels that already got the READY alert |
 | Walking to the counter | "Do they know I'm coming?" | Staff calling again | "I'm coming" shows on the staff screen |
 | Collected | "Done." | Hand back a buzzer | One calm thank-you, page closes itself |
 | Next visit | "Oh, this again, easy." | — | Page remembers their language on this phone, no account |
@@ -74,15 +75,18 @@ Their real conditions:
 
 Design rules for staff screens:
 
-1. **One action per state.** A waiting card shows only READY; a ready card shows only
-   Collected.
+1. **One main action per state.** A waiting card shows only READY; a ready or On the way
+   card shows Collected as its main button and a smaller "Not ready yet" beside it
+   (still at least 64 px), for the order announced too early.
 2. **Targets of 64 px or more** on the keypad and action buttons, not the 44 px minimum.
 3. **Readable from 1.5 metres:** order numbers at least 48 px, state shown by colour plus
    a word plus an icon.
 4. **Confirm by sound and colour,** never a pop-up that needs another tap.
 5. **Undo instead of "Are you sure?"** READY waits 3 seconds behind an undo bar ("READY in
-   3s · Undo") before anyone is alerted; Collected can be undone for 2 minutes. Cancel is
-   the only action with a confirmation dialog, because the customer is told at once.
+   3s · Undo") before anyone is alerted; Collected can be undone for 2 minutes; "Not ready
+   yet" takes a READY order back to Waiting with a "Recalled" tag, with no dialog, because
+   the next READY simply alerts again. Cancel is the only action with a confirmation
+   dialog, because the customer is told at once.
 6. **Taps never get lost.** Offline taps queue on the device and sync when the connection
    returns, with a visible "Offline, saving your taps" banner.
 7. **No per-person login during service.** A PIN switch only for actions that need a
@@ -211,6 +215,7 @@ meaningful moments, and then goes quiet. That restraint is what makes them memor
 | READY | The lime O grows from its place to fill the whole screen; the check draws; the number lands with a small bounce; then everything is still | The sonic logo: a short rising two-note chime | Pager-style pattern: buzz-buzz ... buzz |
 | Reminder | One lime ring pulses around the screen | The second note of the chime only | Single buzz |
 | I'm coming | The button folds into the confirmation card | Soft upward tick | Light tap |
+| Recalled ("Not ready yet") | The lime screen fades out and Preparing fades in, opacity only; the message appears with it | None | None |
 | Collected | The dots settle and fade to calm | The two notes reversed, falling: "done" | None |
 
 ### Signature moments (staff and counter screen)
@@ -220,6 +225,7 @@ meaningful moments, and then goes quiet. That restraint is what makes them memor
 | Tap READY | The card slides into the Ready column | Short confirm click, different from the customer chime |
 | Customer says "I'm coming" | Card moves to On the way with a small lime walking dot | Optional soft ding, off by default |
 | Undo | The same movement, reversed | None |
+| Not ready yet | The card slides back to Waiting and shows a "Recalled" tag; the number fades off the counter screen | None |
 | New READY on the counter screen | The number pops in, lime | The sonic logo, so the whole room learns the sound |
 | Offline | An amber banner slides down | None |
 

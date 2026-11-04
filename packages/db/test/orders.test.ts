@@ -1,8 +1,11 @@
 import { randomBytes } from "node:crypto";
+import { readFileSync, readdirSync } from "node:fs";
 import {
   READY_UNDO_WINDOW_MS,
+  acknowledge,
   collect,
   commitReady,
+  recall,
   requestReady,
   undoCollect,
   type Actor,
@@ -17,7 +20,15 @@ import {
   purgeExpiredOrderEvents,
   type Database,
 } from "../src/index.ts";
-import { branches, orderEvents, orders, organizations, outbox } from "../src/schema.ts";
+import {
+  branches,
+  notifications,
+  orderEvents,
+  orders,
+  organizations,
+  outbox,
+  subscriptions,
+} from "../src/schema.ts";
 
 const T0 = new Date("2026-11-02T12:00:00.000Z");
 const at = (ms: number) => new Date(T0.getTime() + ms);
@@ -94,6 +105,24 @@ const orderRow = async (orderId: string) =>
 // ---------------------------------------------------------------- migrations
 
 describe("migrations", () => {
+  it("backfill gives orders from before recall their real READY count as ready_cycle", async () => {
+    const { order } = await newOrder(await makeBranch());
+    await applyOrderTransition(db, order.id, (s) => requestReady(s, T0, staff));
+    await applyOrderTransition(db, order.id, (s) => commitReady(s, at(3000), system));
+    const untouched = (await newOrder(await makeBranch())).order;
+    // As an order written before migration 0003 would look
+    await db.update(orders).set({ readyCycle: 0 }).where(eq(orders.id, order.id));
+
+    const dir = new URL("../migrations/", import.meta.url);
+    const file = only(
+      readdirSync(dir).find((f) => f.endsWith("_order_ready_cycle_backfill.sql")),
+      "the backfill migration",
+    );
+    await db.execute(sql.raw(readFileSync(new URL(file, dir), "utf8")));
+
+    expect((await orderRow(order.id)).readyCycle).toBe(1);
+    expect((await orderRow(untouched.id)).readyCycle).toBe(0);
+  });
   it("apply cleanly from an empty database", async () => {
     const tables = await db.execute<{ table_name: string }>(
       sql`select table_name from information_schema.tables where table_schema = 'public' order by 1`,
@@ -328,6 +357,72 @@ describe("applyOrderTransition", () => {
     expect(await outboxFor(order.id)).toHaveLength(1);
   });
 
+  it("recall: WAITING again, acknowledgement cleared, one event and one outbox row", async () => {
+    const { order } = await newOrder(await makeBranch());
+    await applyOrderTransition(db, order.id, (s) => requestReady(s, T0, staff));
+    await applyOrderTransition(db, order.id, (s) => commitReady(s, at(3000), system));
+    await applyOrderTransition(db, order.id, (s) => acknowledge(s, at(5000), customer));
+
+    const result = await applyOrderTransition(db, order.id, (s) => recall(s, at(20_000), staff));
+    expect(result.ok).toBe(true);
+    expect(await orderRow(order.id)).toMatchObject({
+      status: "WAITING",
+      readyAt: null,
+      acknowledgedAt: null,
+      recalledAt: at(20_000),
+      readyCycle: 1,
+    });
+    const recalled = only(
+      (await eventsFor(order.id)).find((e) => e.type === "ready_recalled"),
+      "a 'ready_recalled' event",
+    );
+    expect(recalled).toMatchObject({
+      actorKind: "staff",
+      actorUserId: "staff-1",
+      payload: { cycle: 1 },
+    });
+    expect((await outboxFor(order.id)).at(-1)).toMatchObject({
+      kind: "order.recalled",
+      eventId: recalled.id,
+    });
+  });
+
+  it("recall then READY again: cycle 2 is saved, so the second alert has its own key", async () => {
+    const { order } = await newOrder(await makeBranch());
+    await applyOrderTransition(db, order.id, (s) => requestReady(s, T0, staff));
+    await applyOrderTransition(db, order.id, (s) => commitReady(s, at(3000), system));
+    await applyOrderTransition(db, order.id, (s) => recall(s, at(20_000), staff));
+    await applyOrderTransition(db, order.id, (s) => requestReady(s, at(30_000), staff));
+    await applyOrderTransition(db, order.id, (s) => commitReady(s, at(33_000), system));
+
+    expect(await orderRow(order.id)).toMatchObject({
+      status: "READY",
+      readyAt: at(33_000),
+      recalledAt: null,
+      readyCycle: 2,
+    });
+    const readyEvents = (await eventsFor(order.id)).filter((e) => e.type === "ready");
+    expect(readyEvents.map((e) => e.payload)).toEqual([{ cycle: 1 }, { cycle: 2 }]);
+    expect((await outboxFor(order.id)).map((o) => o.kind)).toEqual([
+      "order.ready",
+      "order.recalled",
+      "order.ready",
+    ]);
+  });
+
+  it("recall and collect at the same moment: exactly one wins", async () => {
+    const { order } = await newOrder(await makeBranch());
+    await applyOrderTransition(db, order.id, (s) => requestReady(s, T0, staff));
+    await applyOrderTransition(db, order.id, (s) => commitReady(s, at(3000), system));
+    const results = await Promise.all([
+      applyOrderTransition(db, order.id, (s) => recall(s, at(20_000), staff)),
+      applyOrderTransition(db2, order.id, (s) => collect(s, at(20_000), otherStaff)),
+    ]);
+    expect(results.filter((r) => r.ok)).toHaveLength(1);
+    const kinds = (await outboxFor(order.id)).map((o) => o.kind);
+    expect(kinds).toHaveLength(2);
+  });
+
   it("undoing COLLECTED clears collected_at and closed_at in the database", async () => {
     const { order } = await newOrder(await makeBranch());
     await applyOrderTransition(db, order.id, (s) => requestReady(s, T0, staff));
@@ -353,6 +448,46 @@ describe("applyOrderTransition", () => {
       requestReady(s, T0, staff),
     );
     expect(result).toEqual({ ok: false, error: { code: "order_not_found" } });
+  });
+});
+
+// ---------------------------------------------------------------- notification idempotency
+
+describe("notifications", () => {
+  async function subscribedOrder() {
+    const { order } = await newOrder(await makeBranch());
+    const [sub] = await db
+      .insert(subscriptions)
+      .values({ orderId: order.id, channel: "webpush", locale: "lt" })
+      .returning();
+    return { orderId: order.id, subscriptionId: only(sub, "a subscription").id };
+  }
+
+  it("one READY alert per subscription, channel and cycle: a replay is refused", async () => {
+    const key = { ...(await subscribedOrder()), channel: "webpush", kind: "ready" } as const;
+    await db.insert(notifications).values({ ...key, cycle: 1 });
+    await expect(db.insert(notifications).values({ ...key, cycle: 1 })).rejects.toMatchObject({
+      cause: { code: "23505" },
+    });
+  });
+
+  it("the READY after a recall (cycle 2) is a new alert, not a duplicate", async () => {
+    const key = { ...(await subscribedOrder()), channel: "webpush", kind: "ready" } as const;
+    await db.insert(notifications).values({ ...key, cycle: 1 });
+    await db.insert(notifications).values({ ...key, cycle: 2 });
+    expect(
+      await db.select().from(notifications).where(eq(notifications.orderId, key.orderId)),
+    ).toHaveLength(2);
+  });
+
+  it("accepts the 'correction' kind and requires a cycle", async () => {
+    const key = { ...(await subscribedOrder()), channel: "webpush" } as const;
+    await db.insert(notifications).values({ ...key, kind: "correction", cycle: 1 });
+    await expect(
+      db.execute(
+        sql`insert into notifications (order_id, channel, kind) values (${key.orderId}, 'webpush', 'ready')`,
+      ),
+    ).rejects.toMatchObject({ cause: { code: "23502" } });
   });
 });
 

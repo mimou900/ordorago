@@ -11,6 +11,7 @@ import {
   customerView,
   expire,
   isOnTheWay,
+  recall,
   requestReady,
   staffView,
   undoCollect,
@@ -87,6 +88,8 @@ describe("createOrder", () => {
       collectedAt: null,
       cancelledAt: null,
       closedAt: null,
+      readyCycle: 0,
+      recalledAt: null,
     });
     expect(result.event).toEqual({
       type: "created",
@@ -220,8 +223,17 @@ describe("commitReady: the delayed job commits after 3 s", () => {
 
   it("writes the event AND the outbox row together, so the worker alerts customers", () => {
     const result = ok(commitReady(pending(), at(3000), system));
-    expect(result.event).toEqual({ type: "ready", actor: system, at: at(3000), payload: {} });
+    expect(result.event).toEqual({
+      type: "ready",
+      actor: system,
+      at: at(3000),
+      payload: { cycle: 1 },
+    });
     expect(result.outbox).toEqual({ kind: "order.ready" });
+  });
+
+  it("starts alert cycle 1: the cycle is part of every alert's idempotency key", () => {
+    expect(ok(commitReady(pending(), at(3000), system)).state.readyCycle).toBe(1);
   });
 
   it("refuses to commit early, at 2.999 s", () => {
@@ -264,12 +276,20 @@ describe("commitReady: the delayed job commits after 3 s", () => {
 
 describe("views", () => {
   it("customers and the counter screen never see the pending READY", () => {
-    expect(customerView(pending())).toEqual({ status: "WAITING", acknowledged: false });
+    expect(customerView(pending())).toEqual({
+      status: "WAITING",
+      acknowledged: false,
+      recalled: false,
+    });
     expect(customerView(pending())).not.toHaveProperty("readyPendingUntil");
   });
 
   it("customers see READY only after the commit", () => {
-    expect(customerView(ready())).toEqual({ status: "READY", acknowledged: false });
+    expect(customerView(ready())).toEqual({
+      status: "READY",
+      acknowledged: false,
+      recalled: false,
+    });
   });
 
   it("staff screens get the server's pending timestamp to draw the countdown", () => {
@@ -277,6 +297,7 @@ describe("views", () => {
       status: "WAITING",
       readyPendingUntil: at(3000),
       onTheWay: false,
+      recalled: false,
     });
   });
 
@@ -507,6 +528,128 @@ describe("expire", () => {
   });
 });
 
+// ---------------------------------------------------------------- recall ("Not ready yet")
+
+describe("recall: READY -> WAITING until COLLECTED", () => {
+  /** READY committed at T0 + 3 s, recalled at T0 + 60 s. */
+  const recalled = (): OrderState => ok(recall(ready(), at(seconds(60)), staff)).state;
+
+  /** Recalled, then READY tapped again at T0 + 90 s and committed 3 s later. */
+  const readyAgain = (): OrderState => {
+    const tapped = ok(requestReady(recalled(), at(seconds(90)), staff)).state;
+    return ok(commitReady(tapped, at(seconds(93)), system)).state;
+  };
+
+  it("takes a READY order back to WAITING and tells customers in the same transaction", () => {
+    const result = ok(recall(ready(), at(seconds(60)), staff));
+    expect(result.state.status).toBe("WAITING");
+    expect(result.state.readyAt).toBeNull();
+    expect(result.state.recalledAt).toEqual(at(seconds(60)));
+    expect(result.event).toEqual({
+      type: "ready_recalled",
+      actor: staff,
+      at: at(seconds(60)),
+      payload: { cycle: 1 },
+    });
+    expect(result.outbox).toEqual({ kind: "order.recalled" });
+  });
+
+  it("works before the customer acknowledged", () => {
+    expect(ok(recall(ready(), at(seconds(10)), staff)).state.acknowledgedAt).toBeNull();
+  });
+
+  it("works on an 'On the way' order and clears acknowledged_at", () => {
+    const acked = ok(acknowledge(ready(), at(seconds(5)), customer)).state;
+    const { state } = ok(recall(acked, at(seconds(20)), staff));
+    expect(state.acknowledgedAt).toBeNull();
+    expect(isOnTheWay(state)).toBe(false);
+  });
+
+  it("is not the 3-second undo: it works long after the window, which stays closed", () => {
+    rejected(undoReady(ready(), at(seconds(600)), staff), "already_sent");
+    expect(ok(recall(ready(), at(seconds(600)), staff)).state.status).toBe("WAITING");
+  });
+
+  it("READY again starts a new alert cycle, so the second alert is not blocked as a duplicate", () => {
+    const tapped = ok(requestReady(recalled(), at(seconds(90)), staff)).state;
+    const result = ok(commitReady(tapped, at(seconds(93)), system));
+    expect(result.state.status).toBe("READY");
+    expect(result.state.readyCycle).toBe(2);
+    expect(result.state.readyAt).toEqual(at(seconds(93)));
+    expect(result.state.recalledAt).toBeNull();
+    expect(result.event.payload).toEqual({ cycle: 2 });
+    expect(result.outbox).toEqual({ kind: "order.ready" });
+  });
+
+  it("the second READY keeps the same 3-second undo window", () => {
+    const tapped = ok(requestReady(recalled(), at(seconds(90)), staff)).state;
+    expect(tapped.status).toBe("WAITING");
+    expect(tapped.readyPendingUntil).toEqual(at(seconds(93)));
+    expect(ok(undoReady(tapped, at(seconds(91)), staff)).state.readyCycle).toBe(1);
+  });
+
+  it("a second recall names the cycle it takes back", () => {
+    expect(ok(recall(readyAgain(), at(seconds(120)), staff)).event.payload).toEqual({ cycle: 2 });
+  });
+
+  it("is rejected on a WAITING order: nothing was announced", () => {
+    rejected(recall(waiting(), at(seconds(10)), staff), "not_ready");
+    rejected(recall(recalled(), at(seconds(70)), staff), "not_ready");
+  });
+
+  it("is rejected during the pending READY window, where undo is the action", () => {
+    rejected(recall(pending(), at(1000), staff), "not_ready");
+    expect(ok(undoReady(pending(), at(1000), staff)).state.readyPendingUntil).toBeNull();
+  });
+
+  it.each([
+    ["COLLECTED", collected],
+    ["CANCELLED", cancelled],
+    ["EXPIRED", expired],
+  ])("is rejected on a %s order", (_status, make) => {
+    rejected(recall(make(), at(seconds(70)), staff), "order_closed");
+  });
+
+  it("works again once COLLECTED is undone, without starting a new cycle", () => {
+    const reopened = ok(undoCollect(collected(), at(seconds(90)), staff)).state;
+    expect(reopened.readyCycle).toBe(1);
+    expect(ok(recall(reopened, at(seconds(100)), staff)).state.status).toBe("WAITING");
+  });
+
+  it.each([
+    ["a customer", customer],
+    ["the system", system],
+    ["a POS", { kind: "pos" } as Actor],
+  ])("can only be done by staff, never %s", (_who, actor) => {
+    rejected(recall(ready(), at(seconds(60)), actor), "staff_only");
+  });
+
+  it("customers see Preparing with the 'needs a little more time' message, until READY again", () => {
+    expect(customerView(recalled())).toEqual({
+      status: "WAITING",
+      acknowledged: false,
+      recalled: true,
+    });
+    expect(customerView(readyAgain()).recalled).toBe(false);
+  });
+
+  it("staff see the card back in Waiting with a 'Recalled' tag", () => {
+    expect(staffView(recalled())).toEqual({
+      status: "WAITING",
+      readyPendingUntil: null,
+      onTheWay: false,
+      recalled: true,
+    });
+  });
+
+  it("a recalled order can still be cancelled or expire", () => {
+    expect(ok(cancel(recalled(), at(seconds(70)), staff, { confirmed: true })).state.status).toBe(
+      "CANCELLED",
+    );
+    expect(ok(expire(recalled(), at(seconds(3600)), system)).state.status).toBe("EXPIRED");
+  });
+});
+
 // ---------------------------------------------------------------- purity
 
 describe("purity", () => {
@@ -517,5 +660,10 @@ describe("purity", () => {
     undoReady(before, at(1000), staff);
     cancel(before, at(1000), staff, { confirmed: true });
     expect(before).toEqual(snapshot);
+
+    const announced = ready();
+    const announcedSnapshot = structuredClone(announced);
+    recall(announced, at(seconds(60)), staff);
+    expect(announced).toEqual(announcedSnapshot);
   });
 });

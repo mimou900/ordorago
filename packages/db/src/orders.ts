@@ -30,6 +30,8 @@ const toState = (row: OrderRow): OrderState => ({
   collectedAt: row.collectedAt,
   cancelledAt: row.cancelledAt,
   closedAt: row.closedAt,
+  readyCycle: row.readyCycle,
+  recalledAt: row.recalledAt,
 });
 
 /** The customer's only credential for an order: 128 random bits, base64url (22 chars). */
@@ -131,6 +133,8 @@ export async function applyOrderTransition(
         collectedAt: state.collectedAt,
         cancelledAt: state.cancelledAt,
         closedAt: state.closedAt,
+        readyCycle: state.readyCycle,
+        recalledAt: state.recalledAt,
       })
       .where(eq(orders.id, orderId));
 

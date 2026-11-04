@@ -114,6 +114,14 @@ Decisions needed before or during the build. When one is answered, move it to
     in the language the owner signed in with, and it sends `Referrer-Policy: same-origin`
     (with `no-referrer` browsers post `Origin: null`, which the origin check refuses). This assumes the API and web app stay on different
     origins; serving both from one origin needs this revisited.
+28. **Recall a READY order** (2026-11-03): "Not ready yet" takes READY back to WAITING
+    until COLLECTED, with no dialog, separate from the 3-second undo. Any member of the
+    order's branch may recall. Each READY commit starts a new alert cycle
+    (`orders.ready_cycle`, `notifications.cycle` in the idempotency key), so the next
+    READY alerts again. `recalled_at` drives the staff "Recalled" tag and the customer's
+    "needs a little more time" message. A `correction` notification goes only to channels
+    that got that cycle's READY alert; a recall before the alert went out sends nothing.
+    READY-to-collected counts from the last READY; recalls are counted per branch.
 
 ### Skills
 

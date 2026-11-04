@@ -176,6 +176,10 @@ export const orders = pgTable(
     cancelledAt: at("cancelled_at"),
     /** COLLECTED, CANCELLED or EXPIRED; the 24 h data cleanup counts from here. */
     closedAt: at("closed_at"),
+    /** Times READY has committed; each commit starts a new alert cycle (recall, Blueprint §6). */
+    readyCycle: integer("ready_cycle").notNull().default(0),
+    /** "Not ready yet": set by a recall, cleared by the next READY. */
+    recalledAt: at("recalled_at"),
     posExternalId: text("pos_external_id"),
   },
   (t) => [
@@ -260,7 +264,13 @@ export const subscriptions = pgTable(
   (t) => [index("subscriptions_order_id_idx").on(t.orderId)],
 );
 
-export const notificationKind = pgEnum("notification_kind", ["ready", "reminder", "cancelled"]);
+export const notificationKind = pgEnum("notification_kind", [
+  "ready",
+  "reminder",
+  "cancelled",
+  // "Small delay": after a recall, only to channels that received that cycle's READY alert
+  "correction",
+]);
 export const notificationStatus = pgEnum("notification_status", [
   "requested",
   "provider_accepted",
@@ -283,6 +293,9 @@ export const notifications = pgTable(
     status: notificationStatus("status").notNull().default("requested"),
     providerRef: text("provider_ref"),
     error: text("error"),
+    /** The order's READY cycle this alert belongs to; a recall then READY is a new cycle. */
+    cycle: integer("cycle").notNull(),
+    /** Provider retries within one cycle. */
     attempt: integer("attempt").notNull().default(1),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -295,6 +308,7 @@ export const notifications = pgTable(
       t.subscriptionId,
       t.channel,
       t.kind,
+      t.cycle,
       t.attempt,
     ),
   ],

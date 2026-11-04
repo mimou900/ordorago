@@ -78,9 +78,9 @@ is minimal: no names, no accounts, phone numbers only when SMS is used.
 | branches | id, org_id, name, slug, timezone, default_locale, pickup_text, logo_url, settings (jsonb) | Settings: reminder delay, max reminders, auto-close hours, order number format (range or prefix) |
 | user, session, account, verification | Better Auth tables; `user`: id, email, name, locale | Staff and owners only. Replace the original `users` table (decided 2026-11-02) |
 | memberships | user_id, org_id, role (owner, manager, staff), branch_ids | Role-based access |
-| orders | id, branch_id, number, service_date, source (customer, staff, pos), status, public_token, created_at, ready_pending_until, ready_at, acknowledged_at, closed_at, collected_at, cancelled_at, pos_external_id | Unique active (branch_id, number, service_date); one order shared by every phone that connects with that number |
+| orders | id, branch_id, number, service_date, source (customer, staff, pos), status, public_token, created_at, ready_pending_until, ready_at, acknowledged_at, closed_at, collected_at, cancelled_at, ready_cycle, recalled_at, pos_external_id | Unique active (branch_id, number, service_date); one order shared by every phone that connects with that number. `ready_cycle` counts READY commits; `recalled_at` is set by a recall and cleared by the next READY (added 2026-11-03) |
 | subscriptions | id, order_id, channel (page, webpush, appclip, liveactivity, sms, wallet), endpoint_encrypted, locale, revoked_at | One row per way to reach the customer |
-| notifications | id, order_id, subscription_id, kind (ready, reminder, cancelled), status (requested, provider_accepted, failed), provider_ref, error, attempt | Never treat provider_accepted as seen |
+| notifications | id, order_id, subscription_id, kind (ready, reminder, cancelled, correction), status (requested, provider_accepted, failed), provider_ref, error, cycle, attempt | Never treat provider_accepted as seen. `cycle` is the order's READY cycle the alert belongs to; `attempt` counts provider retries within it (added 2026-11-03) |
 | order_events | id, order_id, type, actor (staff id, customer, pos, system), payload, created_at | Audit log and metrics source |
 | outbox | id, order_id, event_id, kind, created_at, processed_at, attempts | Written in the same transaction as the order change and its event; only the worker reads it (added 2026-11-02) |
 | qr_codes | id, branch_id, kind (counter, receipt), short_code | Short code resolves to the branch page |
@@ -88,7 +88,8 @@ is minimal: no names, no accounts, phone numbers only when SMS is used.
 | api_keys | id, branch_id, hash, scopes, last_used_at | Integration API |
 
 **Order states:** WAITING → READY → COLLECTED, with CANCELLED from any open state
-and EXPIRED after the branch's auto-close time. "Acknowledged" is a timestamp on a
+and EXPIRED after the branch's auto-close time. READY can go back to WAITING (recall,
+"Not ready yet") until it is COLLECTED. "Acknowledged" is a timestamp on a
 READY order, not a separate status, so staff can still mark it collected either way.
 
 **Undo rules** (decided 2026-11-02):
@@ -99,10 +100,14 @@ READY order, not a separate status, so staff can still mark it collected either 
 - **COLLECTED → READY** can be undone for 2 minutes. The customer page simply reopens.
 - **CANCELLED** has no undo. It is the one staff action with a confirmation dialog, because
   the customer is told immediately.
+- **Recall: READY → WAITING** (decided 2026-11-03), any time before COLLECTED, with no
+  dialog. It is not the 3-second undo: that window stays, and catches a wrong tap before
+  anyone hears about it. Recall is for an order that was announced too early. See §6.
 
 **Order numbers recycle daily.** Match on (branch, number, service date). If staff press
-READY on a number nobody connected to, create the order directly as READY, so a
-customer who connects late still sees it.
+READY on a number nobody connected to, create the order and run the same 3-second
+window and commit (`createOrder`, `requestReady`, `commitReady`), so a customer who
+connects late still sees it, and the order gets alert cycle 1 like any other.
 
 ## 4. Customer web app and the notification cascade
 
@@ -131,6 +136,19 @@ On load, the page detects what the phone can do and offers exactly one option:
 **Live updates:** Server-Sent Events, heartbeat every 25 s. On reconnect, always refetch
 the order status before trusting the stream, because Safari suspends connections on a
 locked phone.
+
+**Recalled order** (decided 2026-11-03): when staff press "Not ready yet", the lime READY
+screen calmly gives way to Preparing (opacity only, no sound, no vibration), with the
+message below. The change is announced through the page's `aria-live="polite"` region.
+The message stays until READY commits again.
+
+| Key | English (source) | French (draft for the founder's review) |
+| --- | --- | --- |
+| Recalled message on Preparing | Almost! Your order needs a little more time. We'll alert you again when it's ready. | Presque ! Votre commande a besoin d'un peu plus de temps. Nous vous préviendrons à nouveau dès qu'elle sera prête. |
+| Correction notification | Small delay on order #{number}, we'll alert you again shortly. | Petit retard pour la commande n° {number}, nous vous préviendrons à nouveau très bientôt. |
+
+`{number}` is an ICU placeholder, never concatenated. Lithuanian goes to the native
+speaker with the other pilot strings.
 
 **SMS fallback:** the button opens the phone's SMS app with a prefilled body such as
 `ORDORAGO K7Q2-034` addressed to ORDORAGO's number. The short code identifies the
@@ -210,6 +228,9 @@ without reading instructions.
   tap never alerts anyone; Collected can be undone for 2 minutes; Cancel has no undo and
   is the only action with a confirmation dialog (§3). Marking the wrong order READY is
   the most likely staff mistake.
+- **Not ready yet:** READY and On the way cards also carry a smaller "Not ready yet"
+  button (recall, §6). No dialog. The card goes back to Waiting with a "Recalled" tag
+  until READY is pressed again.
 - **Shared tablet login:** the owner signs the tablet in once; staff switch with a 4-digit
   PIN. No personal emails needed for part-time staff.
 
@@ -255,13 +276,51 @@ The READY pipeline:
 - Tests: commit after 3 s, undo inside the window, undo arriving late, two tablets tapping
   the same order, worker restart during the window.
 
-**Reminder rules:** a reminder fires only if the order is still READY and not
-acknowledged. Maximum reminders per order comes from branch settings, starting at
-1 reminder after about 2 minutes and 1 more after 5. Acknowledge, collect or cancel
-cancels all pending reminders.
+**Recall ("Not ready yet")** (decided 2026-11-03):
 
-**Idempotency:** each job has a unique key (order, kind, channel, attempt), so a retry or
-a double tap never sends two alerts.
+- Staff call `POST /v1/orders/{id}/recall`. Any member of the order's branch may do it
+  (staff, manager, owner), checked by branch; never a customer, never another branch.
+  The handler takes the branch from the order row in the database, never from the
+  request, and checks it against the caller's memberships (owners and managers with
+  organization-wide access included). An order in another branch answers 404, so order
+  ids are not revealed. The state machine also refuses any actor that is not staff.
+- Allowed only on a READY order (including "On the way", and READY again after an undone
+  COLLECTED). Refused on WAITING, including during the 3-second window, where undo is the
+  action, and on COLLECTED, CANCELLED or EXPIRED orders.
+- One transaction: the order goes back to WAITING, `ready_at` and `acknowledged_at` are
+  cleared, `recalled_at` is set, plus a `ready_recalled` event (actor = the staff user,
+  payload = the cycle it takes back) and an `order.recalled` outbox row.
+- **Alert cycles.** Each READY commit increments `orders.ready_cycle` and records the
+  cycle in its `ready` event. Every notification carries its cycle, so the READY after a
+  recall is cycle 2 and its alerts are new, not duplicates.
+- **The worker on `order.recalled`:** cancels every pending reminder for the order;
+  pushes the change over SSE (customer pages switch to Preparing, the number leaves the
+  counter screen, staff cards move back to Waiting); updates the Live Activity back to
+  preparing (Phase 3); then sends a `correction` notification only to the subscriptions
+  whose `ready` notification for that cycle reached `provider_accepted`. A channel whose
+  READY alert failed, or never went out, gets nothing.
+- **Stale jobs.** Before sending any READY alert or reminder, the worker checks that the
+  order is still READY and that its `ready_cycle` equals the job's cycle. Before sending a
+  correction, it checks that the order is still WAITING with `recalled_at` set and the
+  same `ready_cycle`, so a late or retried correction never lands after the next READY
+  alert. If staff recall before the READY alert went out, nothing is sent: no READY alert
+  and no correction.
+- Tests (state machine and database, Task 4b): recall before and after acknowledge,
+  recall then READY again (cycle 2, second alert key differs), recall refused after
+  COLLECTED, CANCELLED, EXPIRED and on WAITING, concurrent recall and collect.
+  Worker tests (Phase 1): reminders cancelled on recall, correction only to channels
+  that got that cycle's READY alert, stale READY alert dropped after a quick recall,
+  cycle-1 correction dropped once cycle 2 is READY. API tests (Phase 1): recall by a
+  member of another branch answers 404, by a customer token is impossible.
+
+**Reminder rules:** a reminder fires only if the order is still READY, not acknowledged,
+and still in the same cycle. Maximum reminders per order comes from branch settings,
+starting at 1 reminder after about 2 minutes and 1 more after 5. Acknowledge, collect,
+cancel or recall cancels all pending reminders.
+
+**Idempotency:** each job has a unique key (order, subscription, channel, kind, cycle,
+attempt), so a retry or a double tap never sends two alerts, while the READY after a
+recall still does.
 
 **Cleanup:** web push 404/410 and APNs "unregistered" responses revoke the subscription.
 When an order closes, end its Live Activity and delete push endpoints and phone
@@ -295,6 +354,7 @@ integrations use API keys.
 | POST | `/v1/orders/{id}/collected` | Staff | Close the order |
 | POST | `/v1/orders/{id}/cancel` | Staff | Cancel with a reason code (out_of_stock, kitchen_closed, order_problem, other), translated on the customer page |
 | POST | `/v1/orders/{id}/undo` | Staff | Cancel a pending READY (3 s window) or reopen a COLLECTED order (2 min) |
+| POST | `/v1/orders/{id}/recall` | Staff (any member of the order's branch) | "Not ready yet": READY back to WAITING, before COLLECTED. 409 `not_ready` or `order_closed` otherwise |
 | GET | `/v1/branches/{id}/stream` | Staff | SSE for queue and counter screen |
 | GET | `/v1/branches/{id}/history` | Staff, owner | Closed orders, filters |
 | GET | `/v1/branches/{id}/stats` | Owner | Pickup metrics |
@@ -471,7 +531,8 @@ extra tracking code is needed.
 
 | Metric | Why it matters |
 | --- | --- |
-| READY → collected time | The core outcome restaurants pay for |
+| READY → collected time | The core outcome restaurants pay for. Measured from the last READY, so a recalled first READY does not count |
+| Recalls per branch | How often READY is pressed too early; shown to owners so they can coach the team |
 | QR scan → connected rate | Entry friction on the Connect screen |
 | Time to connect | Unnecessary steps |
 | READY → acknowledged rate | Whether customers respond to alerts |
