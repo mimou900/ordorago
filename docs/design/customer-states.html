@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ORDORAGO customer states — mockups</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Tokens: packages/shared/src/tokens.ts */
+:root{
+  --ink:#14161F; --pearl:#F6F4EE; --lime:#C8F031; --amber:#F2B64D; --coral:#FF5A4E;
+  --surface:#1E2130; --border:#3A3E50; --control:#737889; --muted:#4A4E60; --divider:#2A2D3A;
+  --text-2:#A3A6B4; --text-3:#8C90A0;
+  --display:"Outfit",Inter,system-ui,sans-serif; --ui:Inter,system-ui,sans-serif;
+  --r-card:22px; --r-pill:999px;
+}
+*{box-sizing:border-box}
+/* Board around the frames (not part of the product) */
+html{background:#EDEBE5;color:#1f1e1d;font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+body{margin:0;padding:40px 32px 64px}
+.board-head{max-width:1100px;margin:0 0 32px}
+.board-head h1{font:600 22px/1.2 system-ui;margin:0 0 6px}
+.board-head p{margin:0 0 4px;color:#55534e;max-width:90ch}
+.frames{display:flex;flex-wrap:wrap;gap:40px 32px;align-items:flex-start}
+figure{margin:0}
+figcaption{font-size:13px;font-weight:600;color:#55534e;margin:0 0 10px}
+figcaption span{font-weight:400}
+.notes{max-width:390px;margin:12px 0 0;padding:0 0 0 16px;color:#55534e;font-size:12.5px}
+.notes li{margin:0 0 4px}
+
+/* ---------------------------------------------------------------- product (docs/design.md, customer screens) */
+.screen{width:390px;height:844px;background:var(--ink);color:var(--pearl);border-radius:40px;padding:32px 24px 28px;
+  display:flex;flex-direction:column;justify-content:space-between;gap:16px;font:16px/1.45 var(--ui);overflow:hidden;position:relative}
+button{font-family:var(--ui)}
+button:focus-visible,a:focus-visible{outline:3px solid var(--pearl);outline-offset:3px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.rest{display:flex;align-items:center;gap:12px}
+.rest .logo{width:44px;height:44px;border-radius:50%;background:#2B2F40;display:grid;place-items:center;font:700 17px var(--display)}
+.rest b{font:700 18px var(--display)}
+.mute{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:0;background:var(--surface);color:var(--pearl)}
+
+.numblock{text-align:center}
+.numblock small{display:block;color:var(--text-2);font-size:15px}
+.big{font:700 96px/1 var(--display);letter-spacing:.01em;margin:4px 0}
+.mid{font:700 56px/1 var(--display);letter-spacing:.01em;margin:4px 0}
+.link{display:inline-flex;align-items:center;min-height:44px;color:var(--pearl);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+
+.status{display:flex;align-items:center;justify-content:center;gap:12px;font:700 26px var(--display);color:var(--amber)}
+.status .dot{width:16px;height:16px;border-radius:50%;background:var(--amber)}
+.queue{text-align:center;font:600 18px var(--ui);margin:6px 0 0}
+.queue small{display:block;color:var(--text-2);font:400 15px var(--ui);margin-top:2px}
+
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.steps li{display:flex;align-items:center;gap:12px;font-size:15px;color:var(--text-2)}
+.steps i{width:14px;height:14px;border-radius:50%;border:2.5px solid var(--muted);flex:none}
+.steps li.done{color:var(--pearl)} .steps li.done i{background:var(--pearl);border-color:var(--pearl)}
+.steps li.now{color:var(--pearl);font-weight:600} .steps li.now i{background:var(--amber);border-color:var(--amber)}
+.steps em{font-style:normal;margin-inline-start:auto;font-size:13px;color:var(--amber);font-weight:600}
+
+.card{background:var(--surface);border-radius:var(--r-card);padding:18px 20px;display:flex;gap:14px;align-items:flex-start}
+.card p{margin:0}
+.card b{display:block;font:700 19px/1.25 var(--display);margin-bottom:4px}
+.card span{color:var(--text-2);font-size:15px}
+.card .ic{flex:none;width:40px;height:40px;border-radius:50%;background:#2B2F40;display:grid;place-items:center}
+.card.recalled{border:1.5px solid var(--amber)}
+
+.foot{display:flex;flex-direction:column;gap:10px}
+.live{text-align:center;color:var(--text-3);font-size:13.5px;margin:0}
+.primary{width:100%;min-height:58px;border:0;border-radius:var(--r-pill);background:var(--pearl);color:var(--ink);font:600 18px var(--ui)}
+
+.banner{display:flex;align-items:center;gap:10px;padding:12px 16px;border-radius:16px;background:var(--surface);border:1.5px solid var(--control);font:600 15px var(--ui)}
+.banner small{display:block;font-weight:400;color:var(--text-2);font-size:13.5px}
+.dim{opacity:.55}
+
+.end{flex:1;display:flex;flex-direction:column;justify-content:center;gap:20px}
+.end .badge{width:72px;height:72px;border-radius:50%;background:var(--surface);display:grid;place-items:center}
+.end h1{font:700 34px/1.1 var(--display);margin:0}
+.end .lede{margin:0;color:var(--text-2);font-size:17px}
+.end .reason{background:var(--surface);border-radius:var(--r-card);padding:16px 20px}
+.end .reason small{display:block;color:var(--text-3);font-size:13px}
+.end .reason b{font:600 18px var(--ui)}
+.mark{display:inline-flex;align-items:baseline;font:700 15px/1 var(--display);letter-spacing:-0.01em;color:var(--text-2)}
+.mark .o{display:inline-block;width:.72em;height:.72em;border-radius:50%;border:.115em solid var(--text-2);margin:0 .035em}
+.mark .o:first-child{margin-inline-start:0}
+.mark .o.ready{background:var(--lime);border-color:var(--lime)}
+.powered{display:flex;align-items:center;justify-content:center;gap:6px;color:var(--text-3);font-size:13px}
+
+@media (prefers-reduced-motion:no-preference){
+  .status .dot{animation:breathe 3s ease-in-out infinite}
+  @keyframes breathe{50%{transform:scale(.7);opacity:.6}}
+}
+</style>
+</head>
+<body>
+
+<header class="board-head">
+  <h1>Customer states still to design — mockups for approval (Phase 1, Task 9)</h1>
+  <p>Phone width (390 × 844), Ink, from the shared spec in <code>docs/design.md</code> (top bar with the restaurant first, mute button from Preparing on, Pearl primary button pinned within thumb reach). Connect, Preparing, READY and Collected are already specified there; these frames add queue position, the alert choice, and the Recalled, Cancelled, Expired and Reconnecting states.</p>
+  <p><b>No lime on any of these screens:</b> none of them means "ready". Real data only: queue position counts orders still waiting ahead, times come from the branch's settings, nothing is estimated.</p>
+</header>
+
+<div class="frames">
+
+<!-- 1 · Preparing, push available -->
+<figure>
+  <figcaption>1 · Preparing, queue position and "Turn on alerts" <span>/r/[code]</span></figcaption>
+  <main class="screen" aria-labelledby="p1">
+    <div class="top">
+      <div class="rest"><span class="logo" aria-hidden="true">K</span><b>Kepykla</b></div>
+      <button class="mute" type="button" aria-label="Sound on. Mute"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg></button>
+    </div>
+    <div class="numblock">
+      <small id="p1">Your order</small>
+      <div class="big">#034</div>
+      <a class="link" href="#">Change number</a>
+    </div>
+    <div>
+      <p class="status"><span class="dot" aria-hidden="true"></span>Being prepared</p>
+      <p class="queue" aria-live="polite">2 orders before yours</p>
+    </div>
+    <ol class="steps" aria-label="Progress">
+      <li class="done"><i aria-hidden="true"></i>Order received</li>
+      <li class="now" aria-current="step"><i aria-hidden="true"></i>Being prepared<em>Now</em></li>
+      <li><i aria-hidden="true"></i>Ready for collection</li>
+    </ol>
+    <div class="card">
+      <span class="ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg></span>
+      <p><b>Go sit down</b><span>We'll buzz you the moment it's ready.</span></p>
+    </div>
+    <div class="foot">
+      <p class="live">This page updates live.</p>
+      <button class="primary" type="button">Turn on alerts</button>
+    </div>
+  </main>
+  <ul class="notes">
+    <li>Queue position is the number of orders created earlier at this branch today that are still waiting. At 1 it reads "You're next"; at 0 it disappears (nothing to count). It rolls down when an order ahead is collected (ux.md §8).</li>
+    <li>"Usually ready in about N min" stays off in Phase 1: it needs weeks of real orders (decision in the Phase 1 plan).</li>
+    <li>The amber dot breathes (the product's only loop); with reduced motion it is still.</li>
+    <li>Shown when the phone supports push (Android Chrome, Samsung Internet, Firefox, Edge). One permission tap.</li>
+  </ul>
+</figure>
+
+<!-- 2 · Preparing, no push -->
+<figure>
+  <figcaption>2 · Preparing, no push on this phone <span>iPhone Safari tab, in-app browsers</span></figcaption>
+  <main class="screen" aria-labelledby="p2">
+    <div class="top">
+      <div class="rest"><span class="logo" aria-hidden="true">K</span><b>Kepykla</b></div>
+      <button class="mute" type="button" aria-label="Sound on. Mute"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg></button>
+    </div>
+    <div class="numblock">
+      <small id="p2">Your order</small>
+      <div class="big">#034</div>
+      <a class="link" href="#">Change number</a>
+    </div>
+    <div>
+      <p class="status"><span class="dot" aria-hidden="true"></span>Being prepared</p>
+      <p class="queue">You're next</p>
+    </div>
+    <ol class="steps" aria-label="Progress">
+      <li class="done"><i aria-hidden="true"></i>Order received</li>
+      <li class="now" aria-current="step"><i aria-hidden="true"></i>Being prepared<em>Now</em></li>
+      <li><i aria-hidden="true"></i>Ready for collection</li>
+    </ol>
+    <div class="card">
+      <span class="ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg></span>
+      <p><b>Keep this page open</b><span>Your screen stays on and we'll ring when it's ready.</span></p>
+    </div>
+    <div class="foot">
+      <p class="live">This page updates live.</p>
+      <button class="primary" type="button">Keep my phone as pager</button>
+    </div>
+  </main>
+  <ul class="notes">
+    <li>The page offers exactly one option based on what the phone can do (Blueprint §4).</li>
+    <li>This tap unlocks sound and keeps the screen on (Wake Lock, silent video fallback).</li>
+    <li>"Text me when ready" is left out until SMS ships in Phase 2; the card has room for it as a text link under the button.</li>
+  </ul>
+</figure>
+
+<!-- 3 · Recalled -->
+<figure>
+  <figcaption>3 · Recalled ("Not ready yet") <span>after the READY screen</span></figcaption>
+  <main class="screen" aria-labelledby="p3">
+    <div class="top">
+      <div class="rest"><span class="logo" aria-hidden="true">K</span><b>Kepykla</b></div>
+      <button class="mute" type="button" aria-label="Sound on. Mute"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg></button>
+    </div>
+    <div class="numblock">
+      <small id="p3">Your order</small>
+      <div class="big">#034</div>
+    </div>
+    <div>
+      <p class="status"><span class="dot" aria-hidden="true"></span>Being prepared</p>
+    </div>
+    <div class="card recalled" role="status">
+      <span class="ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+      <p><b>Almost!</b><span>Your order needs a little more time. We'll alert you again when it's ready.</span></p>
+    </div>
+    <ol class="steps" aria-label="Progress">
+      <li class="done"><i aria-hidden="true"></i>Order received</li>
+      <li class="now" aria-current="step"><i aria-hidden="true"></i>Being prepared<em>Now</em></li>
+      <li><i aria-hidden="true"></i>Ready for collection</li>
+    </ol>
+    <div class="foot">
+      <p class="live">Alerts are on. Go sit down.</p>
+    </div>
+  </main>
+  <ul class="notes">
+    <li>Decision 28. The lime READY screen fades out and this one fades in (opacity only, no sound, no vibration). The message is read out through <code>aria-live="polite"</code>; READY itself stays assertive.</li>
+    <li>The message sits under the status and stays until READY commits again. Queue position is hidden while it shows, so the screen carries one message (ux.md §6 rule 1).</li>
+    <li>"I'm coming" is cleared on the server, so the customer can tap it again at the next READY.</li>
+    <li>The message is the founder's text, word for word. French draft in Blueprint §4; Lithuanian with the native review.</li>
+  </ul>
+</figure>
+
+<!-- 4 · Cancelled -->
+<figure>
+  <figcaption>4 · Cancelled <span>with the translated reason</span></figcaption>
+  <main class="screen" aria-labelledby="p4">
+    <div class="top">
+      <div class="rest"><span class="logo" aria-hidden="true">K</span><b>Kepykla</b></div>
+      <button class="mute" type="button" aria-label="Sound on. Mute"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg></button>
+    </div>
+    <div class="end">
+      <span class="badge" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 7l10 10M17 7 7 17"/></svg></span>
+      <div>
+        <h1 id="p4" role="alert">Order #043 was cancelled</h1>
+        <p class="lede" style="margin-top:10px">Please talk to the staff at the counter.</p>
+      </div>
+      <div class="reason">
+        <small>Reason given by the restaurant</small>
+        <b>Something is out of stock</b>
+      </div>
+    </div>
+    <div class="foot">
+      <button class="primary" type="button">Track another order</button>
+    </div>
+  </main>
+  <ul class="notes">
+    <li>The reason is one of the four fixed codes, translated (never free text). "Another reason" shows no reason box at all.</li>
+    <li>Announced at once (<code>role="alert"</code>), like READY, because the customer has to act.</li>
+    <li>No Coral: the customer did nothing wrong. A plain icon plus words.</li>
+    <li>The push alert for a cancellation says the same in one line.</li>
+  </ul>
+</figure>
+
+<!-- 5 · Expired -->
+<figure>
+  <figcaption>5 · Expired <span>after the branch's auto-close time</span></figcaption>
+  <main class="screen" aria-labelledby="p5">
+    <div class="top">
+      <div class="rest"><span class="logo" aria-hidden="true">K</span><b>Kepykla</b></div>
+    </div>
+    <div class="end">
+      <span class="badge" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+      <div>
+        <h1 id="p5">Order #034 is no longer tracked</h1>
+        <p class="lede" style="margin-top:10px">Kepykla closes its orders at 22:00. If you're still waiting, ask at the counter.</p>
+      </div>
+    </div>
+    <div class="foot">
+      <button class="primary" type="button">Track another order</button>
+      <p class="powered">Powered by <span class="mark" role="img" aria-label="ORDORAGO"><span class="o" aria-hidden="true"></span><span aria-hidden="true">RD</span><span class="o" aria-hidden="true"></span><span aria-hidden="true">RAG</span><span class="o ready" aria-hidden="true"></span></span></p>
+    </div>
+  </main>
+  <ul class="notes">
+    <li>The time is the branch's real auto-close time, in its time zone. Usually seen when someone reopens an old link.</li>
+    <li>No mute button: nothing will ring here any more.</li>
+    <li>The only lime is the logo's last O in "Powered by", as on Collected.</li>
+  </ul>
+</figure>
+
+<!-- 6 · Reconnecting -->
+<figure>
+  <figcaption>6 · Reconnecting <span>bad signal or just unlocked</span></figcaption>
+  <main class="screen" aria-labelledby="p6">
+    <div class="top">
+      <div class="rest"><span class="logo" aria-hidden="true">K</span><b>Kepykla</b></div>
+      <button class="mute" type="button" aria-label="Sound on. Mute"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg></button>
+    </div>
+    <div class="banner" role="status">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 8.5a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0M12 19h.01"/></svg>
+      <div>Reconnecting…<small>Last update at 14:05. Your order is still tracked.</small></div>
+    </div>
+    <div class="numblock">
+      <small id="p6">Your order</small>
+      <div class="big">#034</div>
+    </div>
+    <div class="dim">
+      <p class="status"><span class="dot" aria-hidden="true"></span>Being prepared</p>
+      <p class="queue">2 orders before yours</p>
+    </div>
+    <ol class="steps dim" aria-label="Progress">
+      <li class="done"><i aria-hidden="true"></i>Order received</li>
+      <li class="now" aria-current="step"><i aria-hidden="true"></i>Being prepared<em>Now</em></li>
+      <li><i aria-hidden="true"></i>Ready for collection</li>
+    </ol>
+    <div class="foot">
+      <p class="live">Alerts are on. Go sit down.</p>
+    </div>
+  </main>
+  <ul class="notes">
+    <li>CLAUDE.md rule 9: on unlock the page refetches status first, then reconnects the stream. Most of the time that takes under a second and this banner never appears; it shows only if the refetch has not answered after 2 seconds.</li>
+    <li>The last known state stays visible but dimmed, with its real time ("Last update at 14:05"), so nothing pretends to be live.</li>
+    <li>Push alerts still arrive while the page reconnects; only the page itself is waiting.</li>
+    <li>When the connection returns, the banner disappears and the page shows the current state, including READY if it happened meanwhile.</li>
+  </ul>
+</figure>
+
+</div>
+</body>
+</html>

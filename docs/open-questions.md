@@ -122,6 +122,14 @@ Decisions needed before or during the build. When one is answered, move it to
     "needs a little more time" message. A `correction` notification goes only to channels
     that got that cycle's READY alert; a recall before the alert went out sends nothing.
     READY-to-collected counts from the last READY; recalls are counted per branch.
+29. **Staff, counter and customer-state mockups** (2026-11-04): approved as drawn in
+    `docs/design/staff-and-counter.html` and `docs/design/customer-states.html`. On staff
+    screens lime marks only the READY state (the dot on Ready cards, the walking dot on
+    "On the way"); staff buttons are never lime. The 3-second window is drawn on the card
+    with the server's countdown and an Undo. Ready cards stack Collected over a full-width
+    "Not ready yet". Cancel sits behind "More", asks for a PIN only when the tablet does not
+    know who is working, then the four fixed reasons. Counter-screen numbers sit on
+    separate tiles, oldest first. "Text me when ready" waits for SMS (Phase 2).
 
 ### Skills
 
