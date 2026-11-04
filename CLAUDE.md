@@ -148,7 +148,7 @@ At the start of each task, name the skills you'll use in one line.
 
 Roadmap and gates: `docs/blueprint.md` §14.
 
-- [ ] Phase 0 Foundations (weeks 1–2): monorepo, CI, Docker, database schema, state machine, auth, branch setup, i18n + tokens
+- [x] Phase 0 Foundations (weeks 1–2): monorepo, CI, Docker, database schema, state machine, auth, branch setup, i18n + tokens. Done 2026-11-04 (PRs #1–#11); moved later: the 10 draft language files (with native review) and a light-theme logo
 - [ ] Phase 1 MVP (weeks 3–8): customer app, staff queue, SSE, worker + web push, pager mode, counter screen
 - [ ] Gate "pilot-ready": full flow works on every device in the test matrix
 - [ ] Phase 2 Pilot (weeks 9–12): 3–5 restaurants in LT and FR, before/after data, Stripe, SMS
