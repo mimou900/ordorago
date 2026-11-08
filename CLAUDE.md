@@ -141,6 +141,7 @@ At the start of each task, name the skills you'll use in one line.
 - `pnpm --filter @ordorago/db db:migrate` — apply migrations to the database in `DATABASE_URL`
 - Database tests create and drop their own throwaway database; they need `docker compose up -d`
 - `pnpm --filter @ordorago/api dev` — run the API on http://localhost:4000 (magic links are printed to its log in development)
+- `pnpm --filter @ordorago/worker dev` — run the worker (READY commits, pending sweep, outbox reader); needs Postgres and Redis
 - `pnpm --filter @ordorago/web dev` — run the web app on http://localhost:3000 (needs the API running; sign in at `/sign-in`)
 - `pnpm format` / `pnpm format:check` — Prettier (Markdown is excluded)
 

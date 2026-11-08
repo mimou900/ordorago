@@ -275,6 +275,16 @@ The READY pipeline:
   receives it.
 - Tests: commit after 3 s, undo inside the window, undo arriving late, two tablets tapping
   the same order, worker restart during the window.
+- **Safety net** (built 2026-11-05): every 10 s a sweep job commits any pending READY whose
+  window ended more than 5 s ago. Normally it finds nothing; it covers a job lost by Redis.
+  A job that runs early (clock skew) is put back until the window ends.
+
+**The outbox reader** (built 2026-11-05): each row is handled inside the transaction that
+marks it processed, so a crash before the commit means it is handled again. Delivery is at
+least once, so every handler is idempotent (deterministic job ids). Rows of one order are
+handled oldest first, one at a time (a READY never overtakes its recall); different orders
+run in parallel across workers (`FOR UPDATE SKIP LOCKED`). A failing row is retried with
+doubling waits up to 5 minutes and holds back only its own order's later rows.
 
 **Recall ("Not ready yet")** (decided 2026-11-03):
 
