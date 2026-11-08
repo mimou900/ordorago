@@ -372,6 +372,23 @@ integrations use API keys.
 | POST | `/v1/webhooks/stripe` | Stripe | Billing events |
 | POST | `/v1/webhooks/sms/{provider}` | SMS provider | Inbound "text me" messages |
 
+**Staff order endpoints, as built (2026-11-09):**
+
+- Access is checked by branch from the order's own row (owners on every branch of their
+  organization, managers and staff on their assigned branches). Another branch's order, or
+  one that does not exist, answers 404.
+- Responses carry the staff view of an order (status, `readyPendingUntil`, `onTheWay`,
+  `recalled`, times) and never the customer's `public_token`.
+- Create by number: the number is checked against the branch's format (400
+  `number_out_of_format`) and belongs to the branch's local day; an open order with the same
+  number is returned as is (200), a new one is 201.
+- `ready` answers 202 with `readyPendingUntil` and schedules the commit job. A second tap
+  inside the window is 409 `ready_already_pending` with the same `readyPendingUntil`. If
+  Redis is unreachable the tap still stands and the sweep commits it a few seconds late.
+- `undo` undoes a pending READY, or a COLLECTED order within 2 minutes; late is 409
+  `already_sent` or `undo_window_closed`. `cancel` requires `{ confirmed: true, reason }`
+  with one of the four reason codes. Every refusal by the state machine is 409 with its code.
+
 Rules for every endpoint: rate limits per IP and per token, validation with a shared
 schema library, consistent error format `{code, message}`, and every write emits an
 `order_events` row.

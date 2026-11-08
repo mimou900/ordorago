@@ -3,6 +3,7 @@ import { parseEnv } from "./env.ts";
 
 const base = {
   DATABASE_URL: "postgres://u:p@127.0.0.1:5432/db",
+  REDIS_URL: "redis://127.0.0.1:6379",
   BETTER_AUTH_SECRET: "a".repeat(43),
   BETTER_AUTH_URL: "http://localhost:4000",
   WEB_URL: "http://localhost:3000",
@@ -67,6 +68,12 @@ describe("parseEnv", () => {
   });
 
   it("names every missing variable in one error", () => {
-    expect(() => parseEnv({})).toThrow(/DATABASE_URL[\s\S]*BETTER_AUTH_SECRET/);
+    expect(() => parseEnv({})).toThrow(/DATABASE_URL[\s\S]*REDIS_URL[\s\S]*BETTER_AUTH_SECRET/);
+  });
+
+  it("refuses a Redis URL that is not redis:// or rediss://", () => {
+    expect(() => parseEnv({ ...base, REDIS_URL: "http://127.0.0.1:6379" })).toThrow(
+      /REDIS_URL must be redis:\/\/ or rediss:\/\//,
+    );
   });
 });

@@ -1,4 +1,7 @@
+import { randomBytes } from "node:crypto";
 import { connect, type Database } from "@ordorago/db";
+import { createOrdersQueue, type OrdersQueue } from "@ordorago/worker/queue";
+import { Redis } from "ioredis";
 import type { FastifyInstance, LightMyRequestResponse } from "fastify";
 import { inject } from "vitest";
 import { buildApp } from "../src/app.ts";
@@ -19,20 +22,36 @@ let ipCounter = 0;
 /** A fresh client IP per call, so each test starts with its own rate-limit budget. */
 export const freshIp = () => `10.0.${Math.floor(++ipCounter / 250)}.${(ipCounter % 250) + 1}`;
 
-export async function buildTestApp() {
+export interface TestContext {
+  app: FastifyInstance;
+  db: Database;
+  sent: SentEmail[];
+  queue: OrdersQueue;
+  redis: Redis;
+  prefix: string;
+  close(): Promise<void>;
+}
+
+export async function buildTestApp(): Promise<TestContext> {
   const env = parseEnv({
     NODE_ENV: "test",
     DATABASE_URL: inject("databaseUrl"),
+    REDIS_URL: inject("redisUrl"),
     BETTER_AUTH_SECRET: "test-secret-that-is-long-enough-for-better-auth",
     BETTER_AUTH_URL: API_URL,
     WEB_URL,
   });
   const { db, close } = connect(env.DATABASE_URL);
+  // Each test app has its own key prefix, so parallel test files never share jobs
+  const redis = new Redis(env.REDIS_URL, { maxRetriesPerRequest: null });
+  const prefix = `test-${randomBytes(6).toString("hex")}`;
+  const queue = createOrdersQueue(redis, prefix);
   const sent: SentEmail[] = [];
   const app = await buildApp({
     env,
     db,
     logger: false,
+    queue,
     mailer: {
       async sendMagicLink(email) {
         sent.push(email);
@@ -43,14 +62,18 @@ export async function buildTestApp() {
     app,
     db,
     sent,
+    queue,
+    redis,
+    prefix,
     async close() {
       await app.close();
+      await queue.obliterate({ force: true });
+      await queue.close();
+      redis.disconnect();
       await close();
     },
   };
 }
-
-export type TestContext = Awaited<ReturnType<typeof buildTestApp>>;
 
 /** Requests a magic link, returns the inject() response and the emailed URL (if any). */
 export async function requestLink(

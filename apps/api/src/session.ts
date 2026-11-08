@@ -16,12 +16,22 @@ declare module "fastify" {
   }
 }
 
+const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+
 /**
  * onRequest hook for every signed-in route. Runs before body validation, so an anonymous
  * request gets 401 and learns nothing about what the endpoint expects.
+ *
+ * Writes must come from the web app itself (Origin header). Several staff actions have no
+ * body, so no CORS preflight protects them; this check does, even if the web app and the
+ * API ever share a parent domain, where SameSite cookies would no longer help.
  */
-export function requireSignIn(auth: Auth, db: Database) {
+export function requireSignIn(auth: Auth, db: Database, webUrl: string) {
+  const webOrigin = new URL(webUrl).origin;
   return async function signedIn(request: FastifyRequest) {
+    if (!SAFE_METHODS.has(request.method) && request.headers.origin !== webOrigin) {
+      throw new ApiError(403, "forbidden", "This request must come from the ORDORAGO app.");
+    }
     const session = await auth.api.getSession({ headers: fromNodeHeaders(request.headers) });
     if (!session) throw new ApiError(401, "unauthorized", "Sign in to continue.");
     const rows = await db

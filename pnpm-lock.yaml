@@ -32,6 +32,9 @@ importers:
       '@ordorago/shared':
         specifier: workspace:^
         version: link:../../packages/shared
+      '@ordorago/worker':
+        specifier: workspace:^
+        version: link:../worker
       better-auth:
         specifier: 1.7.15
         version: 1.7.15(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(kysely@0.29.8)(postgres@4.0.0))(next@16.4.4(@types/node@22.20.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.0.5)
@@ -41,6 +44,9 @@ importers:
       fastify-type-provider-zod:
         specifier: 7.0.0
         version: 7.0.0(@fastify/swagger@9.9.3)(fastify@5.12.8)(openapi-types@12.1.3)(zod@4.6.7)
+      ioredis:
+        specifier: 6.0.0
+        version: 6.0.0
       resend:
         specifier: 6.37.0
         version: 6.37.0

@@ -10,7 +10,8 @@
     "./schemas": "./src/schemas.ts",
     "./locales": "./src/locales.ts",
     "./tokens": "./src/tokens.ts",
-    "./auth": "./src/auth.ts"
+    "./auth": "./src/auth.ts",
+    "./service-date": "./src/service-date.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

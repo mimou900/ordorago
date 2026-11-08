@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import cors from "@fastify/cors";
 import rateLimit from "@fastify/rate-limit";
 import type { Database } from "@ordorago/db";
+import type { OrdersQueue } from "@ordorago/worker/queue";
 import Fastify, {
   type FastifyReply,
   type FastifyRequest,
@@ -21,6 +22,7 @@ import { ApiError } from "./errors.ts";
 import { magicLinkConfirmRoutes } from "./magic-link-confirm.ts";
 import { createMailer, type Mailer } from "./mailer.ts";
 import { branchRoutes } from "./routes/branches.ts";
+import { orderRoutes } from "./routes/orders.ts";
 import { organizationRoutes } from "./routes/organizations.ts";
 import { requireSignIn } from "./session.ts";
 
@@ -31,6 +33,8 @@ export async function buildApp(options: {
   env: Env;
   db: Database;
   logger: NonNullable<FastifyServerOptions["logger"]>;
+  /** Where READY commits are scheduled (the worker runs them). */
+  queue: OrdersQueue;
   mailer?: Mailer;
 }) {
   const { env, db } = options;
@@ -67,7 +71,9 @@ export async function buildApp(options: {
 
   app.setErrorHandler((error, request, reply) => {
     if (error instanceof ApiError) {
-      return reply.status(error.statusCode).send({ code: error.code, message: error.message });
+      return reply
+        .status(error.statusCode)
+        .send({ ...error.extra, code: error.code, message: error.message });
     }
     if (hasZodFastifySchemaValidationErrors(error)) {
       const details = error.validation.map((v) => v.instancePath || "body").join(", ");
@@ -129,9 +135,10 @@ export async function buildApp(options: {
   magicLinkConfirmRoutes(app, { env, auth });
 
   app.decorateRequest("caller", null);
-  const signedIn = requireSignIn(auth, db);
+  const signedIn = requireSignIn(auth, db, env.WEB_URL);
   organizationRoutes(app, { db, signedIn });
   branchRoutes(app, { db, signedIn });
+  orderRoutes(app, { db, signedIn, queue: options.queue });
 
   return app;
 }
