@@ -20,7 +20,13 @@ export async function runCommitReady(
   data: CommitReadyData,
   now: Date = new Date(),
 ): Promise<CommitOutcome> {
-  const outcome = await applyOrderTransition(db, data.orderId, (s) => commitReady(s, now, system));
+  const outcome = await applyOrderTransition(db, data.orderId, (s) =>
+    // A job from an earlier window (undo, then READY again) is not this window's job: the
+    // new window has its own, so this one stops here instead of waiting for it
+    s.readyPendingUntil !== null && s.readyPendingUntil.getTime() !== data.pendingUntil
+      ? { ok: false, error: { code: "not_pending" } }
+      : commitReady(s, now, system),
+  );
   if (outcome.ok) return { result: "committed" };
   if (outcome.error.code === "window_open")
     return { result: "too_early", retryAt: data.pendingUntil };

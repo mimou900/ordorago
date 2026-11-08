@@ -13,7 +13,7 @@ export function createLogger(write: (line: string) => void = (l) => process.stdo
   const line =
     (level: string) =>
     (msg: string, fields: Fields = {}) =>
-      write(`${JSON.stringify({ time: new Date().toISOString(), level, msg, ...fields })}\n`);
+      write(`${JSON.stringify({ ...fields, time: new Date().toISOString(), level, msg })}\n`);
   return { info: line("info"), warn: line("warn"), error: line("error") } satisfies Logger;
 }
 

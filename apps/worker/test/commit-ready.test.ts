@@ -166,6 +166,21 @@ describe("READY commit job", () => {
     expect(await waitFor(isReady(order.id))).toBe(true);
   });
 
+  it("after undo and READY again, the old window's job stops and the new one commits", async () => {
+    const order = await newOrder(db);
+    const oldWindow = await tapReady(order.id, 0);
+    await applyOrderTransition(db, order.id, (s) => undoReady(s, new Date(oldWindow - 1), staff));
+    const newWindow = await tapReady(order.id, 1_000);
+    expect(await runCommitReady(db, { orderId: order.id, pendingUntil: oldWindow })).toEqual({
+      result: "skipped",
+      reason: "not_pending",
+    });
+    expect((await orderRow(db, order.id)).readyPendingUntil?.getTime()).toBe(newWindow);
+    expect(
+      await runCommitReady(db, { orderId: order.id, pendingUntil: newWindow }, new Date(newWindow)),
+    ).toEqual({ result: "committed" });
+  });
+
   it("does not resurrect a cancelled order", async () => {
     const order = await newOrder(db);
     const pendingUntil = await tapReady(order.id, 0);

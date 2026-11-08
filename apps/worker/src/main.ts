@@ -4,7 +4,7 @@ import { connect } from "@ordorago/db";
 import { Redis } from "ioredis";
 import { parseEnv } from "./env.ts";
 import { createOrdersWorker } from "./jobs.ts";
-import { createLogger } from "./log.ts";
+import { createLogger, describeError } from "./log.ts";
 import { startOutboxLoop, type Dispatch } from "./outbox.ts";
 import { JOB, createOrdersQueue } from "./queue.ts";
 
@@ -16,6 +16,7 @@ const log = createLogger();
 const { db, close: closeDb } = connect(env.DATABASE_URL);
 // BullMQ workers block on Redis, so commands must wait for a reconnect instead of failing
 const redis = new Redis(env.REDIS_URL, { maxRetriesPerRequest: null });
+redis.on("error", (error) => log.error("redis", { error: describeError(error) }));
 
 const queue = createOrdersQueue(redis);
 await queue.upsertJobScheduler(JOB.sweepPending, { every: 10_000 }, { name: JOB.sweepPending });
