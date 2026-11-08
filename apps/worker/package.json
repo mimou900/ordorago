@@ -5,7 +5,9 @@
   "type": "module",
   "description": "ORDORAGO background jobs: READY commits, the outbox reader; alerts and reminders later",
   "exports": {
-    "./queue": "./src/queue.ts"
+    "./queue": "./src/queue.ts",
+    "./jobs": "./src/jobs.ts",
+    "./log": "./src/log.ts"
   },
   "scripts": {
     "dev": "node --watch src/main.ts",

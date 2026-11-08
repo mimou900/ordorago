@@ -24,13 +24,16 @@ export function createOrdersQueue(connection: ConnectionOptions, prefix?: string
   return new Queue(ORDERS_QUEUE, { connection, ...(prefix ? { prefix } : {}) });
 }
 
+/** The queue type, so callers need no direct BullMQ dependency. */
+export type OrdersQueue = ReturnType<typeof createOrdersQueue>;
+
 /**
  * Schedules the commit for one READY tap. The job id is derived from the order and its
  * window, so a retried request schedules nothing new, while a tap after an undo (a new
  * window) gets its own job.
  */
 export async function scheduleReadyCommit(
-  queue: Queue,
+  queue: OrdersQueue,
   data: CommitReadyData,
   now: Date = new Date(),
 ) {

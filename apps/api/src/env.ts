@@ -8,6 +8,10 @@ const schema = z
     HOST: z.string().default("127.0.0.1"),
     PORT: z.coerce.number().int().min(1).max(65535).default(4000),
     DATABASE_URL: z.url(),
+    /** Queues (the READY commit job) live in Redis. */
+    REDIS_URL: z
+      .url()
+      .refine((u) => /^rediss?:\/\//.test(u), "REDIS_URL must be redis:// or rediss://"),
     /** Signs sessions. At least 32 characters of randomness. */
     BETTER_AUTH_SECRET: z.string().min(32, "BETTER_AUTH_SECRET must be at least 32 characters"),
     /** Public URL of this API, used in magic links. */

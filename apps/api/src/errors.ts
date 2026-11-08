@@ -1,4 +1,6 @@
-// One error format for every endpoint (Blueprint §7): { code, message }.
+// One error format for every endpoint (Blueprint §7): { code, message }, plus a few
+// machine-readable fields where the client needs them (e.g. readyPendingUntil).
+import type { TransitionErrorCode } from "@ordorago/shared/orders";
 
 export type ErrorCode =
   | "invalid_request"
@@ -8,16 +10,26 @@ export type ErrorCode =
   | "slug_taken"
   | "default_locale_not_offered"
   | "rate_limited"
-  | "internal_error";
+  | "internal_error"
+  | "number_out_of_format"
+  // Refusals from the order state machine (409), passed through as they are
+  | TransitionErrorCode;
 
 export class ApiError extends Error {
   readonly statusCode: number;
   readonly code: ErrorCode;
+  readonly extra: Record<string, unknown>;
 
-  constructor(statusCode: number, code: ErrorCode, message: string) {
+  constructor(
+    statusCode: number,
+    code: ErrorCode,
+    message: string,
+    extra: Record<string, unknown> = {},
+  ) {
     super(message);
     this.statusCode = statusCode;
     this.code = code;
+    this.extra = extra;
   }
 }
 

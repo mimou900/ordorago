@@ -1,0 +1,254 @@
+// Staff order endpoints (Blueprint §7). Every change goes through applyOrderTransition (one
+// transaction with its event and outbox row). Access is checked by branch, from the order's
+// own row: an order in a branch the caller cannot see answers 404, as if it did not exist.
+import {
+  applyOrderTransition,
+  eq,
+  inArray,
+  insertOrder,
+  schema,
+  sql,
+  type Database,
+} from "@ordorago/db";
+import { parseOrderNumber } from "@ordorago/shared/number-format";
+import {
+  CANCEL_REASONS,
+  cancel,
+  collect,
+  recall,
+  requestReady,
+  undoCollect,
+  undoReady,
+  type Actor,
+  type OrderState,
+  type TransitionError,
+  type TransitionResult,
+} from "@ordorago/shared/orders";
+import { branchSettingsSchema } from "@ordorago/shared/schemas";
+import { serviceDateFor } from "@ordorago/shared/service-date";
+import { scheduleReadyCommit, type OrdersQueue } from "@ordorago/worker/queue";
+import type { FastifyBaseLogger, FastifyInstance, onRequestHookHandler } from "fastify";
+import type { ZodTypeProvider } from "fastify-type-provider-zod";
+import { z } from "zod";
+import { canSeeBranch } from "../authz.ts";
+import { ApiError, notFound } from "../errors.ts";
+import { callerOf, type Caller } from "../session.ts";
+
+type OrderRow = typeof schema.orders.$inferSelect;
+
+/**
+ * What staff screens get. Never the public token: it is the customer's only credential,
+ * and staff have no use for it.
+ */
+export const toStaffOrderDto = (o: OrderRow) => ({
+  id: o.id,
+  number: o.number,
+  serviceDate: o.serviceDate,
+  source: o.source,
+  status: o.status,
+  createdAt: o.createdAt,
+  readyPendingUntil: o.readyPendingUntil,
+  readyAt: o.readyAt,
+  acknowledgedAt: o.acknowledgedAt,
+  collectedAt: o.collectedAt,
+  // "On the way" = READY with acknowledged_at set (CLAUDE.md rule 1)
+  onTheWay: o.status === "READY" && o.acknowledgedAt !== null,
+  recalled: o.recalledAt !== null,
+});
+
+const branchParams = z.object({ branchId: z.uuid() });
+const orderParams = z.object({ orderId: z.uuid() });
+const createBody = z.strictObject({
+  number: z.string().max(64),
+  /** Staff typed a number nobody connected to and pressed READY: same 3-second window. */
+  ready: z.boolean().optional(),
+});
+const cancelBody = z.strictObject({
+  /** The tablet's confirmation dialog was answered "Cancel order" (CLAUDE.md rule 12). */
+  confirmed: z.literal(true),
+  reason: z.enum(CANCEL_REASONS),
+});
+
+/** A refusal from the state machine, as the API's 409. */
+function refused(error: TransitionError): ApiError {
+  const { code, pendingUntil } = error;
+  return new ApiError(409, code, `This order cannot do that now (${code}).`, {
+    ...(pendingUntil ? { readyPendingUntil: pendingUntil.toISOString() } : {}),
+  });
+}
+
+export function orderRoutes(
+  app: FastifyInstance,
+  deps: { db: Database; signedIn: onRequestHookHandler; queue: OrdersQueue },
+) {
+  const { db, signedIn, queue } = deps;
+  const r = app.withTypeProvider<ZodTypeProvider>();
+
+  const actorOf = (caller: Caller): Actor => ({ kind: "staff", userId: caller.userId });
+
+  async function visibleBranch(caller: Caller, branchId: string) {
+    const [branch] = await db
+      .select()
+      .from(schema.branches)
+      .where(eq(schema.branches.id, branchId));
+    if (!branch || !canSeeBranch(caller.memberships, branch)) throw notFound("Branch not found.");
+    return branch;
+  }
+
+  /** Loads the order and checks the caller may act on its branch; 404 otherwise. */
+  async function visibleOrder(caller: Caller, orderId: string) {
+    const [row] = await db
+      .select({ order: schema.orders, branch: schema.branches })
+      .from(schema.orders)
+      .innerJoin(schema.branches, eq(schema.branches.id, schema.orders.branchId))
+      .where(eq(schema.orders.id, orderId));
+    if (!row || !canSeeBranch(caller.memberships, row.branch)) throw notFound("Order not found.");
+    return row.order;
+  }
+
+  const loadOrder = async (orderId: string) =>
+    (await db.select().from(schema.orders).where(eq(schema.orders.id, orderId)))[0] as OrderRow;
+
+  /** Runs one transition on a visible order and returns the saved order. */
+  async function transition(
+    caller: Caller,
+    orderId: string,
+    fn: (state: OrderState, now: Date, actor: Actor) => TransitionResult,
+  ) {
+    await visibleOrder(caller, orderId);
+    const now = new Date();
+    const result = await applyOrderTransition(db, orderId, (state) =>
+      fn(state, now, actorOf(caller)),
+    );
+    if (!result.ok) {
+      const { error } = result;
+      if (error.code === "order_not_found") throw notFound("Order not found.");
+      throw refused(error);
+    }
+    return loadOrder(orderId);
+  }
+
+  /**
+   * Schedules the commit at the end of the window. If Redis is unreachable the tap still
+   * stands: the worker's sweep commits it a few seconds late (Blueprint §6, safety net).
+   */
+  async function schedule(order: OrderRow, log: FastifyBaseLogger) {
+    if (!order.readyPendingUntil) return;
+    try {
+      await scheduleReadyCommit(queue, {
+        orderId: order.id,
+        pendingUntil: order.readyPendingUntil.getTime(),
+      });
+    } catch (error) {
+      log.error({ err: error, orderId: order.id }, "could not schedule the READY commit");
+    }
+  }
+
+  async function startReady(caller: Caller, orderId: string, log: FastifyBaseLogger) {
+    const order = await transition(caller, orderId, requestReady);
+    await schedule(order, log);
+    return order;
+  }
+
+  /** The branch's open orders, oldest first. */
+  r.get(
+    "/v1/branches/:branchId/orders",
+    { onRequest: signedIn, schema: { params: branchParams } },
+    async (request) => {
+      const branch = await visibleBranch(callerOf(request), request.params.branchId);
+      const rows = await db
+        .select()
+        .from(schema.orders)
+        .where(
+          sql`${schema.orders.branchId} = ${branch.id} and ${inArray(schema.orders.status, ["WAITING", "READY"])}`,
+        )
+        .orderBy(schema.orders.createdAt, schema.orders.id);
+      return rows.map(toStaffOrderDto);
+    },
+  );
+
+  /** The keypad: open (or find) today's order for this number, optionally straight to READY. */
+  r.post(
+    "/v1/branches/:branchId/orders",
+    { onRequest: signedIn, schema: { params: branchParams, body: createBody } },
+    async (request, reply) => {
+      const caller = callerOf(request);
+      const branch = await visibleBranch(caller, request.params.branchId);
+      const settings = branchSettingsSchema.parse(branch.settings);
+      const parsed = parseOrderNumber(request.body.number, settings.numberFormat);
+      if (!parsed.ok) {
+        throw new ApiError(
+          400,
+          "number_out_of_format",
+          "This number does not match the location's order numbers.",
+          { reason: parsed.error },
+        );
+      }
+      const now = new Date();
+      const { order, created } = await insertOrder(db, {
+        branchId: branch.id,
+        number: parsed.number,
+        serviceDate: serviceDateFor(branch.timezone, now),
+        source: "staff",
+        actor: actorOf(caller),
+        now,
+      });
+      const result =
+        request.body.ready && order.status === "WAITING" && !order.readyPendingUntil
+          ? await startReady(caller, order.id, request.log)
+          : order;
+      return reply.status(created ? 201 : 200).send(toStaffOrderDto(result));
+    },
+  );
+
+  r.post(
+    "/v1/orders/:orderId/ready",
+    { onRequest: signedIn, schema: { params: orderParams } },
+    async (request, reply) => {
+      const order = await startReady(callerOf(request), request.params.orderId, request.log);
+      return reply.status(202).send(toStaffOrderDto(order));
+    },
+  );
+
+  /** Undo: a pending READY inside its window, or a COLLECTED order within 2 minutes. */
+  r.post(
+    "/v1/orders/:orderId/undo",
+    { onRequest: signedIn, schema: { params: orderParams } },
+    async (request) =>
+      toStaffOrderDto(
+        await transition(callerOf(request), request.params.orderId, (state, now, actor) =>
+          state.status === "COLLECTED"
+            ? undoCollect(state, now, actor)
+            : undoReady(state, now, actor),
+        ),
+      ),
+  );
+
+  r.post(
+    "/v1/orders/:orderId/collected",
+    { onRequest: signedIn, schema: { params: orderParams } },
+    async (request) =>
+      toStaffOrderDto(await transition(callerOf(request), request.params.orderId, collect)),
+  );
+
+  /** "Not ready yet": READY back to WAITING, no dialog (decision 28). */
+  r.post(
+    "/v1/orders/:orderId/recall",
+    { onRequest: signedIn, schema: { params: orderParams } },
+    async (request) =>
+      toStaffOrderDto(await transition(callerOf(request), request.params.orderId, recall)),
+  );
+
+  r.post(
+    "/v1/orders/:orderId/cancel",
+    { onRequest: signedIn, schema: { params: orderParams, body: cancelBody } },
+    async (request) => {
+      const { reason } = request.body;
+      return toStaffOrderDto(
+        await transition(callerOf(request), request.params.orderId, (state, now, actor) =>
+          cancel(state, now, actor, { confirmed: true, reason }),
+        ),
+      );
+    },
+  );
+}
