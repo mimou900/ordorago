@@ -135,7 +135,7 @@ export async function buildApp(options: {
   magicLinkConfirmRoutes(app, { env, auth });
 
   app.decorateRequest("caller", null);
-  const signedIn = requireSignIn(auth, db);
+  const signedIn = requireSignIn(auth, db, env.WEB_URL);
   organizationRoutes(app, { db, signedIn });
   branchRoutes(app, { db, signedIn });
   orderRoutes(app, { db, signedIn, queue: options.queue });

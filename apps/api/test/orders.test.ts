@@ -106,6 +106,35 @@ describe("signed out", () => {
   });
 });
 
+describe("writes only from the web app", () => {
+  it.each([
+    ["another site", "https://evil.example"],
+    ["no origin at all", undefined],
+  ])("refuses a signed-in write from %s, and changes nothing", async (_label, origin) => {
+    const order = await createOrder();
+    const res = await ctx.app.inject({
+      method: "POST",
+      url: `/v1/orders/${order.id}/ready`,
+      remoteAddress: freshIp(),
+      headers: { cookie: s.staff.cookie, ...(origin ? { origin } : {}) },
+    });
+    expect(res.statusCode).toBe(403);
+    expect(res.json().code).toBe("forbidden");
+    const [row] = await ctx.db.select().from(schema.orders).where(eq(schema.orders.id, order.id));
+    expect(row?.readyPendingUntil).toBeNull();
+  });
+
+  it("still lets the web app read from anywhere it runs (GET needs no origin)", async () => {
+    const res = await ctx.app.inject({
+      method: "GET",
+      url: `/v1/branches/${s.branchA.id}/orders`,
+      remoteAddress: freshIp(),
+      headers: { cookie: s.staff.cookie },
+    });
+    expect(res.statusCode).toBe(200);
+  });
+});
+
 describe("who may act on a branch's orders", () => {
   it.each(["owner", "manager", "staff"] as const)("%s of the branch can", async (who) => {
     const order = await createOrder({ cookie: s[who].cookie });
