@@ -1,0 +1,54 @@
+// The BullMQ worker for the "orders" queue: runs READY commits and the pending sweep.
+import type { Database } from "@ordorago/db";
+import { DelayedError, Worker, type ConnectionOptions, type Job } from "bullmq";
+import { runCommitReady, sweepPendingReady } from "./commit-ready.ts";
+import { describeError, type Logger } from "./log.ts";
+import { JOB, ORDERS_QUEUE, commitReadyData } from "./queue.ts";
+
+export function createOrdersWorker(
+  db: Database,
+  connection: ConnectionOptions,
+  options: { log: Logger; prefix?: string; now?: () => Date },
+) {
+  const now = options.now ?? (() => new Date());
+
+  async function process(job: Job, token?: string) {
+    if (job.name === JOB.commitReady) {
+      const data = commitReadyData.parse(job.data);
+      const outcome = await runCommitReady(db, data, now());
+      if (outcome.result === "too_early") {
+        // Ran before the window ended (clock skew): put it back until then, without
+        // counting it as a failed attempt.
+        await job.moveToDelayed(outcome.retryAt, token);
+        throw new DelayedError();
+      }
+      options.log.info("commit-ready", {
+        orderId: data.orderId,
+        result: outcome.result,
+        ...(outcome.result === "skipped" ? { reason: outcome.reason } : {}),
+      });
+      return outcome.result;
+    }
+    if (job.name === JOB.sweepPending) {
+      const committed = await sweepPendingReady(db, now());
+      if (committed > 0) options.log.warn("sweep committed lost READY jobs", { committed });
+      return committed;
+    }
+    throw new Error(`unknown job ${job.name}`);
+  }
+
+  const worker = new Worker(ORDERS_QUEUE, process, {
+    connection,
+    concurrency: 16,
+    ...(options.prefix ? { prefix: options.prefix } : {}),
+  });
+  worker.on("failed", (job, error) => {
+    options.log.error("job failed", {
+      job: job?.name,
+      jobId: job?.id,
+      attempts: job?.attemptsMade,
+      error: describeError(error),
+    });
+  });
+  return worker;
+}
