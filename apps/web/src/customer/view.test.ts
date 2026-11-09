@@ -1,0 +1,301 @@
+import { createTranslator } from "next-intl";
+import { describe, expect, it } from "vitest";
+import { axe } from "vitest-axe";
+import en from "../../messages/en.json";
+import fr from "../../messages/fr.json";
+import lt from "../../messages/lt.json";
+import {
+  createTranslate,
+  escapeHtml,
+  exampleNumber,
+  formatMessage,
+  queueText,
+  renderNotFound,
+  renderScreen,
+  safeImageUrl,
+  screenKey,
+  type BranchInfo,
+  type Messages,
+  type OrderView,
+  type RenderContext,
+  type Screen,
+} from "./view";
+
+const ALL = { en, fr, lt } as const;
+
+function leaves(obj: Messages, prefix = ""): [string, string][] {
+  return Object.entries(obj).flatMap(([k, v]) =>
+    typeof v === "string"
+      ? [[`${prefix}${k}`, v] as [string, string]]
+      : leaves(v, `${prefix}${k}.`),
+  );
+}
+
+describe("formatMessage: the ICU subset the page uses", () => {
+  // The page formats in the browser without next-intl; it must say exactly what next-intl says
+  it.each(Object.keys(ALL) as (keyof typeof ALL)[])(
+    "matches next-intl for every customer message in %s",
+    (locale) => {
+      const messages = ALL[locale].customer as unknown as Messages;
+      const reference = createTranslator({ locale, messages: ALL[locale], namespace: "customer" });
+      for (const [key, template] of leaves(messages)) {
+        for (const count of [0, 1, 2, 3, 5, 11, 12, 21, 22, 25, 101]) {
+          const values = { count, number: "034", time: "14:05", example: "A034" };
+          expect(formatMessage(locale, template, values), `${locale} ${key} ${count}`).toBe(
+            reference(key as never, values as never),
+          );
+        }
+      }
+    },
+  );
+
+  it("keeps a doubled apostrophe as one, and leaves unknown values visible", () => {
+    expect(formatMessage("en", "It''s {x}", {})).toBe("It's {x}");
+  });
+
+  it("refuses ICU it does not support, rather than guessing", () => {
+    expect(() => formatMessage("en", "{x, select, a {A} other {B}}", { x: "a" })).toThrow();
+  });
+});
+
+describe("helpers", () => {
+  it("escapes HTML", () => {
+    expect(escapeHtml(`<b a="1">'&'</b>`)).toBe(
+      "&lt;b a=&quot;1&quot;&gt;&#39;&amp;&#39;&lt;/b&gt;",
+    );
+  });
+
+  it.each([
+    ["https://cdn.example/logo.png", "https://cdn.example/logo.png"],
+    ["http://localhost:4000/l.png", "http://localhost:4000/l.png"],
+    ["http://evil.example/l.png", null],
+    ["javascript:alert(1)", null],
+    ["not a url", null],
+    [null, null],
+  ])("logo %j → %j", (url, expected) => {
+    expect(safeImageUrl(url)).toBe(expected);
+  });
+
+  it.each([
+    [{ kind: "range", min: 1, max: 999 }, "034"],
+    [{ kind: "range", min: 1, max: 20 }, "20"],
+    [{ kind: "range", min: 100, max: 999 }, "100"],
+    [{ kind: "prefix", prefix: "A", digits: 3 }, "A034"],
+    [{ kind: "prefix", prefix: "B", digits: 1 }, "B4"],
+  ] as const)("example number for %j is %s", (format, expected) => {
+    expect(exampleNumber(format)).toBe(expected);
+  });
+});
+
+// ---------------------------------------------------------------- screens
+
+const branch: BranchInfo = {
+  code: "demqr234",
+  name: "Kepykla",
+  logoUrl: null,
+  pickupText: "Collect it at the counter",
+  numberFormat: { kind: "range", min: 1, max: 999 },
+};
+const t = createTranslate("en", en.customer as unknown as Messages);
+const ctx = (over: Partial<RenderContext> = {}): RenderContext => ({
+  t,
+  branch,
+  languages: [
+    { locale: "lt", name: "Lietuvių", current: false },
+    { locale: "en", name: "English", current: true },
+  ],
+  muted: false,
+  reconnectingSince: null,
+  ...over,
+});
+const order = (over: Partial<OrderView> = {}): OrderView => ({
+  number: "034",
+  status: "WAITING",
+  acknowledged: false,
+  recalled: false,
+  queuePosition: 2,
+  cancelReason: null,
+  ...over,
+});
+const of = (o: OrderView): Screen => ({
+  kind: "order",
+  order: o,
+  comingError: false,
+  sending: false,
+});
+
+function mount(html: string) {
+  document.body.innerHTML = `<main id="app">${html}</main>`;
+  return document.body;
+}
+
+const STATES: [string, Screen, Partial<RenderContext>?][] = [
+  ["connect", { kind: "connect", number: "", error: null, sending: false }],
+  ["connect with an error", { kind: "connect", number: "1250", error: "format", sending: false }],
+  ["loading", { kind: "loading" }],
+  ["preparing", of(order())],
+  ["preparing, reconnecting", of(order()), { reconnectingSince: "14:05" }],
+  ["recalled", of(order({ recalled: true, queuePosition: null }))],
+  ["ready", of(order({ status: "READY", queuePosition: null }))],
+  ["on the way", of(order({ status: "READY", acknowledged: true, queuePosition: null }))],
+  ["collected", of(order({ status: "COLLECTED", queuePosition: null }))],
+  [
+    "cancelled",
+    of(order({ status: "CANCELLED", queuePosition: null, cancelReason: "out_of_stock" })),
+  ],
+  ["expired", of(order({ status: "EXPIRED", queuePosition: null }))],
+];
+
+describe("every state", () => {
+  it.each(STATES)("%s has no axe violations", async (_name, screen, over) => {
+    const container = mount(renderScreen(screen, ctx(over)));
+    expect((await axe(container)).violations).toEqual([]);
+  });
+
+  it.each(STATES)(
+    "%s has exactly one heading, focusable for screen changes",
+    (_n, screen, over) => {
+      const container = mount(renderScreen(screen, ctx(over)));
+      const headings = container.querySelectorAll("h1");
+      expect(headings).toHaveLength(1);
+      expect(headings[0]?.getAttribute("tabindex")).toBe("-1");
+    },
+  );
+
+  it("not found and unavailable pages have no axe violations", async () => {
+    expect((await axe(mount(renderNotFound(t)))).violations).toEqual([]);
+    expect((await axe(mount(renderNotFound(t, "unavailable")))).violations).toEqual([]);
+  });
+});
+
+describe("what each screen says", () => {
+  it("connect: the field, a placeholder in the branch's own format, and the error tied to it", () => {
+    const container = mount(
+      renderScreen({ kind: "connect", number: "1250", error: "format", sending: false }, ctx()),
+    );
+    const input = container.querySelector("input") as HTMLInputElement;
+    expect(input.placeholder).toBe("e.g. 034");
+    expect(input.value).toBe("1250");
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+    const error = container.querySelector(`#${input.getAttribute("aria-describedby")}`);
+    expect(error?.textContent).toContain("isn't one of this restaurant's order numbers");
+    // Coral text always comes with an icon and words
+    expect(error?.querySelector("svg")).not.toBeNull();
+  });
+
+  it("connect: the language links name each language in its own words", () => {
+    const container = mount(renderScreen(STATES[0]?.[1] as Screen, ctx()));
+    const links = [...container.querySelectorAll("a.lang")] as HTMLAnchorElement[];
+    expect(links.map((a) => a.getAttribute("href"))).toEqual(["?lang=lt", "?lang=en"]);
+    // WCAG 2.5.3: the accessible name starts with the visible code, then the language's name
+    expect(links[0]?.textContent).toBe("LT Lietuvių");
+    expect(links[1]?.getAttribute("aria-current")).toBe("true");
+  });
+
+  it.each([
+    [3, "3 orders before yours"],
+    [2, "2 orders before yours"],
+    [1, "You're next"],
+    [0, ""],
+    [null, ""],
+  ])("preparing: %j ahead reads %j (real data only)", (ahead, text) => {
+    expect(queueText(t, order({ queuePosition: ahead }))).toBe(text);
+  });
+
+  it("recalled: the founder's message, and no queue position (one message per screen)", () => {
+    const container = mount(renderScreen(of(order({ recalled: true, queuePosition: 4 })), ctx()));
+    expect(container.textContent).toContain(
+      "Almost!Your order needs a little more time. We'll alert you again when it's ready.",
+    );
+    expect(container.textContent).not.toContain("before yours");
+    expect(container.querySelector('[data-action="change"]')).toBeNull();
+  });
+
+  it("ready: lime screen, the number, the pickup text and the I'm coming button", () => {
+    const container = mount(renderScreen(of(order({ status: "READY" })), ctx()));
+    expect(container.querySelector(".screen.ready")).not.toBeNull();
+    expect(container.querySelector(".ready-number")?.textContent).toBe("#034");
+    expect(container.textContent).toContain("Collect it at the counter");
+    expect(container.querySelector('[data-action="coming"]')?.textContent).toBe("I'm coming");
+  });
+
+  it("on the way: the button has become the confirmation card", () => {
+    const container = mount(
+      renderScreen(of(order({ status: "READY", acknowledged: true })), ctx()),
+    );
+    expect(container.querySelector('[data-action="coming"]')).toBeNull();
+    expect(container.textContent).toContain("You're on your way!");
+  });
+
+  it.each([
+    ["out_of_stock", "Something is out of stock"],
+    ["kitchen_closed", "The kitchen has closed"],
+    ["order_problem", "There's a problem with the order"],
+  ])("cancelled: the %s reason is translated", (reason, text) => {
+    const container = mount(
+      renderScreen(of(order({ status: "CANCELLED", cancelReason: reason })), ctx()),
+    );
+    expect(container.querySelector(".reason")?.textContent).toContain(text);
+  });
+
+  it.each(["other", null, "made_up"])("cancelled: %j shows no reason box at all", (reason) => {
+    const container = mount(
+      renderScreen(of(order({ status: "CANCELLED", cancelReason: reason })), ctx()),
+    );
+    expect(container.querySelector(".reason")).toBeNull();
+  });
+
+  it("only the READY moment, I'm coming and the logo dot use lime", () => {
+    for (const [name, screen, over] of STATES) {
+      const html = renderScreen(screen, ctx(over));
+      const lime = /class="[^"]*\b(?:ready|coming)\b/.test(html);
+      const key = screenKey(screen);
+      if (!["ready", "onTheWay"].includes(key)) {
+        expect(/class="screen ready"/.test(html), name).toBe(false);
+      } else {
+        expect(lime, name).toBe(true);
+      }
+    }
+  });
+
+  it("mute button from Preparing on, labelled by what it does", () => {
+    expect(
+      mount(renderScreen(of(order()), ctx()))
+        .querySelector('[data-action="mute"]')
+        ?.getAttribute("aria-label"),
+    ).toBe("Sound on. Mute");
+    expect(
+      mount(renderScreen(of(order()), ctx({ muted: true })))
+        .querySelector('[data-action="mute"]')
+        ?.getAttribute("aria-label"),
+    ).toBe("Sound off. Unmute");
+    expect(
+      mount(renderScreen(STATES[0]?.[1] as Screen, ctx())).querySelector('[data-action="mute"]'),
+    ).toBeNull();
+    expect(
+      mount(renderScreen(of(order({ status: "EXPIRED" })), ctx())).querySelector(
+        '[data-action="mute"]',
+      ),
+    ).toBeNull();
+  });
+
+  it("escapes everything the restaurant typed", () => {
+    const hostile = `<img src=x onerror="alert(1)">`;
+    const html = renderScreen(
+      of(order({ status: "READY", number: hostile })),
+      ctx({
+        branch: { ...branch, name: hostile, pickupText: hostile, logoUrl: `https://x/"><script>` },
+      }),
+    );
+    const container = mount(html);
+    expect(container.querySelector("script")).toBeNull();
+    expect(container.querySelector("img[onerror]")).toBeNull();
+    expect(container.textContent).toContain(hostile);
+  });
+
+  it("never emits a style attribute (the page's CSP allows none)", () => {
+    for (const [, screen, over] of STATES) {
+      expect(renderScreen(screen, ctx(over))).not.toMatch(/\sstyle=/);
+    }
+  });
+});

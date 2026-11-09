@@ -1,0 +1,174 @@
+// Styles of the customer page (docs/design.md "Customer screens"), inlined in the page. Colours
+// come from the shared tokens as CSS variables. Lime appears only on the READY screen, the
+// "I'm coming" button and the logo's last O (CLAUDE.md rule 8). Logical properties only, so
+// Arabic works (rule 5). Motion: transform and opacity only, off with reduced motion (rule 7).
+import { colors, fonts, motion } from "@ordorago/shared/tokens";
+
+const stack = (list: readonly string[]) =>
+  list.map((f) => (f.includes(" ") ? `"${f}"` : f)).join(", ");
+
+const fontFaces = [
+  [
+    "Inter",
+    "inter-latin",
+    "100 900",
+    "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+  ],
+  [
+    "Inter",
+    "inter-latin-ext",
+    "100 900",
+    "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+  ],
+  ["Inter", "inter-cyrillic", "100 900", "U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116"],
+  [
+    "Inter",
+    "inter-cyrillic-ext",
+    "100 900",
+    "U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F",
+  ],
+  [
+    "Inter",
+    "inter-greek",
+    "100 900",
+    "U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF",
+  ],
+  [
+    "Outfit",
+    "outfit-latin",
+    "500 700",
+    "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+  ],
+  [
+    "Outfit",
+    "outfit-latin-ext",
+    "500 700",
+    "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF",
+  ],
+]
+  .map(
+    ([family, file, weight, range]) =>
+      `@font-face{font-family:${family};font-style:normal;font-weight:${weight};font-display:swap;src:url(/fonts/${file}.woff2) format("woff2");unicode-range:${range}}`,
+  )
+  .join("\n");
+
+/** The fonts preloaded on every customer page: the ones Latin-script languages need first. */
+export const PRELOAD_FONTS = ["/fonts/inter-latin.woff2", "/fonts/outfit-latin.woff2"];
+
+export const CUSTOMER_CSS = `${fontFaces}
+:root{
+--ink:${colors.ink};--pearl:${colors.pearl};--signal-lime:${colors.signalLime};--amber:${colors.amber};--coral:${colors.coral};
+--surface:${colors.surface};--control:${colors.controlBorder};--muted:${colors.mutedLine};--divider:${colors.divider};
+--text-2:${colors.textSecondary};--text-3:${colors.textTertiary};--text-card:${colors.textOnInkCard};
+--display:${stack(fonts.display)};--ui:${stack(fonts.ui)};
+--r-card:22px;--r-pill:999px;color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box}
+html{background:var(--ink);color:var(--pearl);font:16px/1.45 var(--ui);-webkit-text-size-adjust:100%}
+html[lang=ar]{--ui:${stack(fonts.arabic)};--display:${stack(fonts.arabic)}}
+body{margin:0;min-height:100dvh}
+button,input{font:inherit;color:inherit}
+:where(a,button,input,[tabindex]):focus-visible{outline:3px solid var(--pearl);outline-offset:3px}
+h1:focus{outline:none}
+h1:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+#app{min-height:100dvh}
+.screen{min-height:100dvh;max-width:480px;margin-inline:auto;padding:32px 24px 28px;display:flex;flex-direction:column;gap:20px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
+.rest{display:flex;align-items:center;gap:12px;min-width:0}
+.rest b{font:700 18px/1.2 var(--display);overflow-wrap:anywhere}
+.logo{flex:none;width:44px;height:44px;border-radius:50%;background:#2b2f40;display:grid;place-items:center;font:700 17px var(--display);object-fit:cover}
+.icon-btn{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:0;background:var(--surface);color:var(--pearl);cursor:pointer}
+.langs{display:flex;align-items:center;gap:6px;color:var(--text-2)}
+.lang{display:grid;place-items:center;min-width:44px;height:44px;padding-inline:10px;border-radius:var(--r-pill);border:1.5px solid var(--control);color:var(--pearl);text-decoration:none;font:600 13px/1 var(--ui);letter-spacing:.04em}
+.lang[aria-current]{background:var(--pearl);color:var(--ink);border-color:var(--pearl)}
+.body{flex:1;display:flex;flex-direction:column;gap:20px;justify-content:center}
+.body.spread{justify-content:space-between}
+.body.center{align-items:center;text-align:center}
+.foot{display:flex;flex-direction:column;gap:12px}
+.title{margin:0;font:700 38px/1.08 var(--display);letter-spacing:-.01em;overflow-wrap:anywhere}
+.lede{margin:0;color:var(--text-2);font-size:17px}
+.connect{display:flex;flex-direction:column;gap:12px;margin-top:8px}
+.connect label{font-weight:600;font-size:15px}
+.number-input{width:100%;height:76px;border-radius:18px;border:1.5px solid var(--control);background:var(--surface);text-align:center;font:700 38px/1 var(--display);letter-spacing:.02em}
+.number-input::placeholder{color:var(--text-3);font-weight:500}
+.number-input[aria-invalid=true]{border-color:var(--coral)}
+.error{margin:0;display:flex;gap:8px;align-items:flex-start;color:var(--coral);font-weight:500;font-size:15px}
+.error svg{flex:none;margin-top:2px}
+.primary{width:100%;min-height:58px;border:0;border-radius:var(--r-pill);background:var(--pearl);color:var(--ink);font-weight:600;font-size:18px;cursor:pointer}
+.primary:disabled{background:var(--muted);color:var(--text-2);cursor:progress}
+.link{align-self:center;min-height:44px;border:0;background:none;padding:0 8px;color:var(--pearl);font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.numblock{text-align:center;display:flex;flex-direction:column;align-items:center}
+.numblock small{color:var(--text-2);font-size:15px}
+.big{font:700 clamp(64px,26vw,96px)/1 var(--display);letter-spacing:.01em;margin:4px 0;overflow-wrap:anywhere}
+.status{margin:0;display:flex;align-items:center;justify-content:center;gap:12px;font:700 26px/1.2 var(--display);color:var(--amber)}
+.status::before{content:"";width:16px;height:16px;border-radius:50%;background:var(--amber);flex:none}
+.queue{margin:6px 0 0;text-align:center;font-weight:600;font-size:18px}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.steps li{display:flex;align-items:center;gap:12px;font-size:15px;color:var(--text-2)}
+.steps i{width:14px;height:14px;border-radius:50%;border:2.5px solid var(--muted);flex:none}
+.steps .done{color:var(--pearl)}
+.steps .done i{background:var(--pearl);border-color:var(--pearl)}
+.steps .now{color:var(--pearl);font-weight:600}
+.steps .now i{background:var(--amber);border-color:var(--amber)}
+.steps em{font-style:normal;margin-inline-start:auto;font-size:13px;color:var(--amber);font-weight:600}
+.card{background:var(--surface);border-radius:var(--r-card);padding:18px 20px;display:flex;gap:14px;align-items:flex-start}
+.card p{margin:0}
+.card b{display:block;font:700 19px/1.25 var(--display);margin-bottom:4px}
+.card span{color:var(--text-2);font-size:15px}
+.card.recalled{border:1.5px solid var(--amber)}
+.ic{flex:none;width:40px;height:40px;border-radius:50%;background:#2b2f40;display:grid;place-items:center}
+.ic.amber{color:var(--amber)}
+.ic span,.card .ic svg{color:inherit}
+.live{margin:0;text-align:center;color:var(--text-3);font-size:13.5px}
+.banner{display:flex;align-items:center;gap:10px;padding:12px 16px;border-radius:16px;background:var(--surface);border:1.5px solid var(--control);font-weight:600;font-size:15px}
+.banner small{display:block;font-weight:400;color:var(--text-2);font-size:13.5px}
+.banner svg{flex:none}
+/* Visibly older but still readable: every dimmed text stays >= 4.5:1 on Ink (WCAG 1.4.3) */
+.dim{opacity:.75}
+.loading{margin:0;display:flex;align-items:center;gap:12px;color:var(--text-2);font:400 17px/1.4 var(--ui)}
+.loading .dot{width:12px;height:12px;border-radius:50%;background:var(--text-2)}
+.end{justify-content:center}
+.badge{width:72px;height:72px;border-radius:50%;background:var(--surface);display:grid;place-items:center}
+.end-title{margin:0;font:700 34px/1.1 var(--display);overflow-wrap:anywhere}
+.end-sub{margin:4px 0 0;font:700 34px/1.1 var(--display);color:var(--text-2)}
+.end .lede{margin-top:10px}
+.reason{background:var(--surface);border-radius:var(--r-card);padding:16px 20px}
+.reason small{display:block;color:var(--text-3);font-size:13px}
+.reason b{font-weight:600;font-size:18px}
+.dots{display:flex;gap:10px}
+.dots i{width:28px;height:28px;border-radius:50%;background:var(--pearl)}
+.dots .ready{background:var(--signal-lime);box-shadow:0 0 .4em rgb(200 240 49/.4)}
+.powered{margin:0;display:flex;align-items:center;justify-content:center;gap:6px;color:var(--text-3);font-size:13px}
+.mark{display:inline-flex;align-items:baseline;font:700 15px/1 var(--display);letter-spacing:-.01em;color:var(--text-2)}
+.mark .o{display:inline-block;width:.72em;height:.72em;border-radius:50%;border:.115em solid var(--text-2);margin:0 .035em}
+.mark .o:first-child{margin-inline-start:0}
+.mark .o.ready{background:var(--signal-lime);border-color:var(--signal-lime)}
+/* READY: the whole screen is lime (the only meaning lime ever has) */
+.screen.ready{background:var(--signal-lime);color:var(--ink);max-width:none}
+.screen.ready>*{width:100%;max-width:432px;margin-inline:auto}
+.ready .icon-btn{background:rgb(20 22 31/.1);color:var(--ink)}
+.ready .logo{background:rgb(20 22 31/.12);color:var(--ink)}
+.ready .banner{background:var(--ink);color:var(--pearl)}
+.check-circle{width:112px;height:112px;border-radius:50%;background:var(--ink);color:var(--signal-lime);display:grid;place-items:center}
+.ready-title{margin:0;font:700 40px/1.1 var(--display);overflow-wrap:anywhere}
+.ready-number{font:700 clamp(72px,29vw,112px)/1 var(--display);letter-spacing:.01em;overflow-wrap:anywhere}
+.pickup{margin:0;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:600;font-size:18px}
+.pickup svg{flex:none}
+.coming{width:100%;min-height:64px;border:0;border-radius:var(--r-pill);background:var(--ink);color:var(--signal-lime);font:700 20px var(--display);cursor:pointer}
+.coming:disabled{opacity:.7;cursor:progress}
+.ready :where(button):focus-visible{outline-color:var(--ink)}
+.error.on-lime{color:var(--ink);justify-content:center}
+.ink-card{display:flex;gap:14px;align-items:center;background:var(--ink);color:var(--pearl);border-radius:var(--r-card);padding:18px 20px}
+.ink-card svg{flex:none;color:var(--signal-lime)}
+.ink-card p{margin:0}
+.ink-card b{display:block;font:700 19px/1.25 var(--display)}
+.ink-card span{color:var(--text-card);font-size:15px}
+.takeover{position:fixed;top:50%;inset-inline-start:50%;width:300vmax;height:300vmax;border-radius:50%;background:var(--signal-lime);z-index:10;pointer-events:none}
+[data-resume] .when-new,:root:not([data-resume]) .when-resume{display:none}
+@media (prefers-reduced-motion:no-preference){
+.status::before{animation:breathe ${motion.breathe.durationMs}ms ${motion.breathe.easing} infinite}
+.ready-number.land{animation:land ${motion.bounce.durationMs}ms ${motion.bounce.easing} 120ms both}
+}
+@keyframes breathe{50%{transform:scale(.7);opacity:.6}}
+@keyframes land{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
+`;

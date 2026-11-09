@@ -208,6 +208,17 @@ What this changes in the build:
 **Performance budget:** first load under 100 KB of JavaScript, usable on a slow 4G
 connection inside a food court.
 
+**Customer page, as built (2026-11-09):** `/r/[code]` is a route handler that sends
+server-rendered HTML with one inline script, without the Next.js runtime (decision 31).
+The server only reads the branch's public details, cached for a minute; the phone itself
+connects, reads its order and opens the live stream, so the API's limits apply per phone.
+The order token is kept in the phone's local storage for a day (no cookie, nothing in the
+address), so reopening the page resumes the order. Languages are the branch's languages
+that are live; the choice is remembered in the same cookie as the rest of the site. The
+Expired screen does not name the branch's closing time yet: the public API does not
+expose it (Task 19). The alert card ("Turn on alerts", "Keep my phone as pager") arrives
+with Tasks 15 and 16; until then the page says "This page updates live. Keep it open."
+
 ## 5. Staff dashboard and owner settings
 
 The staff test: mark an order READY in under 3 seconds, while doing something else,
