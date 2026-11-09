@@ -346,6 +346,8 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
       });
       if (res.ok) {
         const body = (await res.json()) as { token: string; order: OrderView };
+        // The same check as a saved token: it goes into request paths
+        if (typeof body.token !== "string" || !TOKEN.test(body.token)) throw new Error("token");
         token = body.token;
         safeSet(storageKey(branch.code), JSON.stringify({ token, at: env.now() }));
         apply(body.order);
