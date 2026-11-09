@@ -8,13 +8,20 @@ if (existsSync(envFile)) process.loadEnvFile(envFile);
 
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
+const apiUrl = process.env.API_URL ?? "http://localhost:4000";
+// A hosted build (Vercel sets VERCEL=1) must know its API: falling back to localhost would
+// ship a site that cannot load a single order
+if (process.env.VERCEL && !apiUrl.startsWith("https://")) {
+  throw new Error("API_URL must be set to the API's https address in the Vercel project");
+}
+
 const config: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   // Shared package ships TypeScript source
   transpilePackages: ["@ordorago/shared"],
   env: {
-    NEXT_PUBLIC_API_URL: process.env.API_URL ?? "http://localhost:4000",
+    NEXT_PUBLIC_API_URL: apiUrl,
   },
   async headers() {
     return [
