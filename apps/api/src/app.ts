@@ -23,6 +23,7 @@ import { magicLinkConfirmRoutes } from "./magic-link-confirm.ts";
 import { createMailer, type Mailer } from "./mailer.ts";
 import { branchRoutes } from "./routes/branches.ts";
 import { orderRoutes } from "./routes/orders.ts";
+import { publicRoutes } from "./routes/public.ts";
 import { organizationRoutes } from "./routes/organizations.ts";
 import { requireSignIn } from "./session.ts";
 
@@ -139,6 +140,7 @@ export async function buildApp(options: {
   organizationRoutes(app, { db, signedIn });
   branchRoutes(app, { db, signedIn });
   orderRoutes(app, { db, signedIn, queue: options.queue });
+  publicRoutes(app, { db });
 
   return app;
 }

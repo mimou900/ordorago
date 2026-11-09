@@ -5,7 +5,11 @@ Decisions needed before or during the build. When one is answered, move it to
 
 ## Open
 
-(none)
+1. **Spam on the staff queue** (raised by the Task 12 security review, 2026-11-09): every
+   number a customer connects with appears in Waiting. Someone with several addresses
+   could open every number in a branch's format (30 connects a minute per address).
+   Options: a per-branch cap on new customer-created orders per minute, a staff "clear
+   untouched orders" action, or both. Decide before the pilot (Task 17 or 18).
 
 ## Decided
 

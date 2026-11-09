@@ -3,7 +3,7 @@ import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import { connect } from "../src/client.ts";
 import { DEV_SEED, assertResettable, resetDatabase } from "../src/reset.ts";
-import { branches, memberships, organizations, user } from "../src/schema.ts";
+import { branches, memberships, organizations, qrCodes, user } from "../src/schema.ts";
 
 // Its own throwaway database, so wiping it cannot disturb the other test file
 let url: string;
@@ -64,6 +64,13 @@ describe("resetDatabase", () => {
       expect(owner?.email).toBe(DEV_SEED.ownerEmail);
       const [branch] = await db.select().from(branches);
       expect(branch).toMatchObject({ slug: DEV_SEED.branchSlug, orgId: orgs[0]?.id });
+      expect(await db.select().from(qrCodes)).toEqual([
+        expect.objectContaining({
+          branchId: branch?.id,
+          kind: "counter",
+          shortCode: DEV_SEED.counterCode,
+        }),
+      ]);
       expect(await db.select().from(memberships)).toEqual([
         expect.objectContaining({ userId: owner?.id, orgId: orgs[0]?.id, role: "owner" }),
       ]);

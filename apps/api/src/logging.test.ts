@@ -15,6 +15,14 @@ describe("redactUrl", () => {
     ["/x?TOKEN=abc", "/x?TOKEN=[redacted]"],
     ["/v1/branches", "/v1/branches"],
     ["/x?tokenish=1", "/x?tokenish=1"],
+    // The customer's order token travels in the path of the public order endpoints
+    ["/v1/public/orders/AbCdEfGhIjKlMnOpQrStUv", "/v1/public/orders/[redacted]"],
+    [
+      "/v1/public/orders/AbCdEfGhIjKlMnOpQrStUv/acknowledge",
+      "/v1/public/orders/[redacted]/acknowledge",
+    ],
+    ["/v1/public/orders/AbCd?x=1", "/v1/public/orders/[redacted]?x=1"],
+    ["/v1/orders/0f9c/ready", "/v1/orders/0f9c/ready"],
   ])("%s", (url, expected) => {
     expect(redactUrl(url)).toBe(expected);
   });

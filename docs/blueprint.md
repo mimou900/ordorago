@@ -351,9 +351,9 @@ integrations use API keys.
 
 | Method | Path | Who | Purpose |
 | --- | --- | --- | --- |
-| GET | `/r/{short_code}` | Customer | QR entry, resolves to the branch page |
-| GET | `/v1/public/branches/{slug}` | Customer | Branding, languages, pickup text |
-| POST | `/v1/public/branches/{slug}/connect` | Customer | Body: number. Returns order token and status |
+| GET | `/r/{short_code}` | Customer | QR entry: the web app's customer page (`apps/web`), which calls the public API |
+| GET | `/v1/public/branches/{code}` | Customer | Branding, languages, pickup text, number format (`code` = the counter QR short code) |
+| POST | `/v1/public/branches/{code}/connect` | Customer | Body: number. Returns order token and status |
 | GET | `/v1/public/orders/{token}` | Customer | Current status |
 | GET | `/v1/public/orders/{token}/stream` | Customer | SSE live updates |
 | POST | `/v1/public/orders/{token}/subscriptions` | Customer, App Clip | Register web push, APNs or Live Activity token |
@@ -388,6 +388,26 @@ integrations use API keys.
 - `undo` undoes a pending READY, or a COLLECTED order within 2 minutes; late is 409
   `already_sent` or `undo_window_closed`. `cancel` requires `{ confirmed: true, reason }`
   with one of the four reason codes. Every refusal by the state machine is 409 with its code.
+
+**Public customer endpoints, as built (2026-11-09):**
+
+- Branches are reached by their counter QR short code (8 characters, no 0/o or 1/l/i),
+  created with the branch. The slug is internal. A malformed or unknown code or token
+  answers 404, with no lookup for a malformed one.
+- The customer view is `number`, `status`, `acknowledged`, `recalled`, `queuePosition`
+  (orders opened earlier today at the branch that are still waiting; null when not waiting
+  or while the recall message shows), `cancelReason` (the code, translated on the page)
+  and the branch's public details. Never the pending READY, ids, the token or anything
+  about staff.
+- Limits, per client address: connect 30 a minute (a room on one Wi-Fi can still
+  connect), status 300 a minute, "I'm coming" 60 a minute. Not per token: the token in the
+  path is chosen by the caller, so cycling made-up tokens would escape a per-token limit. A second "I'm coming" from
+  another phone on the same shared order is accepted and changes nothing.
+- The order token is redacted from request paths in the logs.
+- By design (rule 11), anyone who types an open number gets that shared order and can tap
+  "I'm coming". Staff screens show "On the way" as a hint, never as proof of who is coming.
+- Rate limits use the in-memory store. Move them to the Redis store before the API runs
+  on more than one instance (§12).
 
 Rules for every endpoint: rate limits per IP and per token, validation with a shared
 schema library, consistent error format `{code, message}`, and every write emits an
