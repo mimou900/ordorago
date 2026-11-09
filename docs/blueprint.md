@@ -403,6 +403,10 @@ integrations use API keys.
   120 a minute per token, "I'm coming" 20 a minute per token. A second "I'm coming" from
   another phone on the same shared order is accepted and changes nothing.
 - The order token is redacted from request paths in the logs.
+- By design (rule 11), anyone who types an open number gets that shared order and can tap
+  "I'm coming". Staff screens show "On the way" as a hint, never as proof of who is coming.
+- Rate limits use the in-memory store. Move them to the Redis store before the API runs
+  on more than one instance (§12).
 
 Rules for every endpoint: rate limits per IP and per token, validation with a shared
 schema library, consistent error format `{code, message}`, and every write emits an
