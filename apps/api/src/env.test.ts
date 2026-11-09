@@ -89,6 +89,9 @@ describe("parseEnv", () => {
 
     it.each([
       ["a sibling the web app is not under", "api.staging.ordorago.com"],
+      // A parent would also send the cookie to every other host under it (www, other
+      // environments): the cookie domain is exactly the web app's host
+      ["a parent of the web app's host", "ordorago.com"],
       ["a domain neither is under", "example.com"],
       ["a mere suffix of a label", "ging.ordorago.com"],
       ["a public suffix", "com"],

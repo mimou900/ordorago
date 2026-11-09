@@ -160,8 +160,9 @@ Decisions needed before or during the build. When one is answered, move it to
     the four accounts; the configuration is the next small task, before the device run.
 33. **Staging layout** (2026-11-09): the founder's own domain. The web app is
     `staging.<domain>` (Vercel) and the API `api.staging.<domain>` (Fly.io), so the API's
-    sign-in cookie is shared with the web app through `COOKIE_DOMAIN` (still HttpOnly,
-    SameSite=Lax); free `*.vercel.app` and `*.fly.dev` addresses would be different sites
+    sign-in cookie is shared with the web app through `COOKIE_DOMAIN`, which must be exactly
+    the web app's host (still HttpOnly, SameSite=Lax). Production will follow the same
+    shape (`app.<domain>` and `api.app.<domain>`), never the bare domain; free `*.vercel.app` and `*.fly.dev` addresses would be different sites
     and the staff sign-in would break. One Fly app runs the API and the worker as two
     processes from one image; migrations run as Fly's release step; the API and the worker
     deploy after CI passes on `main`, the web app through Vercel's Git integration. One API

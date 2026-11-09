@@ -58,10 +58,13 @@ const schema = z
         const host = new URL(url).hostname;
         return host === domain || host.endsWith(`.${domain}`);
       };
-      if (!under(env.BETTER_AUTH_URL) || !under(env.WEB_URL)) {
+      // Exactly the web app's host, with the API on a subdomain of it: a parent domain would
+      // also hand the session to every other host under it (www, other environments)
+      if (new URL(env.WEB_URL).hostname !== domain || !under(env.BETTER_AUTH_URL)) {
         ctx.addIssue({
           code: "custom",
-          message: "COOKIE_DOMAIN must be a domain that both BETTER_AUTH_URL and WEB_URL are under",
+          message:
+            "COOKIE_DOMAIN must be WEB_URL's host, with BETTER_AUTH_URL on it or a subdomain of it",
         });
       }
     }

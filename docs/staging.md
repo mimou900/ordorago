@@ -15,6 +15,10 @@ Frankfurt.
 sign-in cookie for `staging.<domain>` (`COOKIE_DOMAIN`), and the web app's server forwards
 it. On free `*.vercel.app` and `*.fly.dev` addresses the staff sign-in cannot work.
 
+Every host under `staging.<domain>` receives the sign-in cookie. Point nothing else there:
+no other site, no third-party service, no Vercel branch domains. Email is sent from the
+sibling `mail.<domain>` for that reason.
+
 ## How deploys happen
 
 - **API and worker:** after CI passes on `main`, the `Deploy staging` workflow runs
@@ -54,11 +58,11 @@ Neon's paid plan.
 
 ### 3. Resend (email)
 
-1. Add the domain `staging.<domain>` in the **EU (Ireland)** region and create the DNS
+1. Add the domain `mail.<domain>` in the **EU (Ireland)** region and create the DNS
    records it shows.
 2. Create an API key that can only send from that domain.
 3. In `.env.staging`: `RESEND_API_KEY=re_...` and
-   `EMAIL_FROM=ORDORAGO Staging <login@staging.<domain>>`.
+   `EMAIL_FROM=ORDORAGO Staging <login@mail.<domain>>`.
 
 ### 4. The rest of `.env.staging`
 
@@ -98,12 +102,17 @@ memory, so a second machine would double them. The worker also runs on one machi
 ### 6. GitHub (automatic deploys)
 
 ```bash
-fly tokens create deploy --config fly.staging.toml --expiry 8760h
+fly tokens create deploy --config fly.staging.toml --expiry 2160h
 ```
 
-In the repo's Settings → Environments, create **staging**. Add the token as the secret
-`FLY_API_TOKEN` in that environment. The token can only deploy this one app, and it
-expires after a year.
+In the repo's Settings → Environments, create **staging**:
+
+- Under **Deployment branches**, choose "Selected branches" and allow only `main`.
+- Add the token as the secret `FLY_API_TOKEN` in that environment.
+
+The token works only for this app, and it expires after 90 days, so renew it then. It can
+deploy the app and also reach its machines, which hold the secrets. Rotate it whenever you
+rotate `BETTER_AUTH_SECRET`.
 
 ### 7. Vercel (web app)
 
