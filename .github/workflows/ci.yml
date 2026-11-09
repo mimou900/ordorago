@@ -82,6 +82,23 @@ jobs:
       - name: Build web app
         run: pnpm --filter @ordorago/web build
 
+  image:
+    name: Docker image
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The image staging deploys (API + worker) must build, and must start: a broken
+      # Dockerfile or a missing production dependency shows up here, not on deploy
+      - name: Build
+        run: docker build -t ordorago-api:ci .
+      - name: Load the API and the worker
+        run: |
+          docker run --rm ordorago-api:ci node --input-type=module -e "await import('/app/apps/api/src/app.ts'); await import('/app/apps/worker/src/jobs.ts'); console.log('imports ok')"
+
   audit:
     name: Dependency audit
     runs-on: ubuntu-latest

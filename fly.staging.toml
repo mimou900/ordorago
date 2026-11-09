@@ -1,0 +1,55 @@
+# Staging on Fly.io: the API and the worker, one image (Dockerfile), Frankfurt.
+# Secrets (DATABASE_URL, REDIS_URL, BETTER_AUTH_SECRET, ...) are set with `fly secrets set`,
+# never here. Setup steps: docs/staging.md.
+app = "ordorago-staging"
+primary_region = "fra"
+# The API ends live streams and the worker finishes its job before stopping
+kill_signal = "SIGTERM"
+kill_timeout = "30s"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[deploy]
+  # Runs once per deploy, before any new machine starts; a failure stops the deploy
+  release_command = "node packages/db/src/cli/migrate.ts"
+  strategy = "rolling"
+
+[env]
+  NODE_ENV = "production"
+  HOST = "0.0.0.0"
+  PORT = "4000"
+  # Fly's proxy is the one hop in front of the API; it appends the client IP
+  TRUST_PROXY = "1"
+  OUTBOX_POLL_MS = "500"
+
+[processes]
+  app = "node apps/api/src/server.ts"
+  worker = "node apps/worker/src/main.ts"
+
+[http_service]
+  internal_port = 4000
+  force_https = true
+  # Always on: live streams and READY alerts must not wait for a cold start
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+  processes = ["app"]
+
+  [http_service.concurrency]
+    # Live streams hold a connection each, so count connections, not requests
+    type = "connections"
+    soft_limit = 800
+    hard_limit = 1000
+
+  [[http_service.checks]]
+    grace_period = "10s"
+    interval = "15s"
+    timeout = "5s"
+    method = "GET"
+    path = "/health"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
+  processes = ["app", "worker"]
