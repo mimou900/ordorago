@@ -89,14 +89,14 @@ If the name is taken, pick another one and change `app` in `fly.staging.toml` to
 
 ```bash
 fly secrets import --config fly.staging.toml --stage < .env.staging
-fly deploy --config fly.staging.toml
+fly deploy --config fly.staging.toml --ha=false
 fly certs add api.staging.<domain> --config fly.staging.toml
 ```
 
 `fly certs add` prints the DNS records to create for `api.staging.<domain>`. The
 certificate is issued once they resolve (`fly certs check api.staging.<domain>`).
 
-Run one API machine only, which is what the first deploy creates. Rate limits are kept in
+Run one API machine only: `--ha=false` stops Fly from adding a second one (the deploy workflow passes it too). Rate limits are kept in
 memory, so a second machine would double them. The worker also runs on one machine.
 
 ### 6. GitHub (automatic deploys)
