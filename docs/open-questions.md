@@ -158,6 +158,14 @@ Decisions needed before or during the build. When one is answered, move it to
     environment, set up now rather than at the end of Phase 1: Vercel (web), Fly.io (API
     and worker), Neon (Postgres), Upstash (Redis), all in EU regions. The founder creates
     the four accounts; the configuration is the next small task, before the device run.
+33. **Staging layout** (2026-11-09): the founder's own domain. The web app is
+    `staging.<domain>` (Vercel) and the API `api.staging.<domain>` (Fly.io), so the API's
+    sign-in cookie is shared with the web app through `COOKIE_DOMAIN` (still HttpOnly,
+    SameSite=Lax); free `*.vercel.app` and `*.fly.dev` addresses would be different sites
+    and the staff sign-in would break. One Fly app runs the API and the worker as two
+    processes from one image; migrations run as Fly's release step; the API and the worker
+    deploy after CI passes on `main`, the web app through Vercel's Git integration. One API
+    machine only: rate limits are kept in memory. Steps: `docs/staging.md`.
 
 ### Skills
 
