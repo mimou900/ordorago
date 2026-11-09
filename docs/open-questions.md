@@ -134,6 +134,15 @@ Decisions needed before or during the build. When one is answered, move it to
     "Not ready yet". Cancel sits behind "More", asks for a PIN only when the tablet does not
     know who is working, then the four fixed reasons. Counter-screen numbers sit on
     separate tiles, oldest first. "Text me when ready" waits for SMS (Phase 2).
+30. **Live updates** (2026-11-09): a live message names only the order that changed; the
+    API re-reads it and sends each stream its own view, so a customer stream can only
+    ever carry the customer view. Changes customers see come from the outbox (the worker
+    publishes each row). Changes only staff see (a new order, the pending READY, its undo)
+    still write no outbox row, as before; the API publishes them itself after its
+    transaction, marked for staff, and customer streams drop them before any read. If
+    such a publish is lost, tablets catch up at their next snapshot (on reconnect, at the
+    latest after the 15-minute stream lifetime). Every stream sends the current state
+    first; a finished order answers 204 so the browser stops reconnecting.
 
 ### Skills
 

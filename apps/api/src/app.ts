@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import cors from "@fastify/cors";
 import rateLimit from "@fastify/rate-limit";
 import type { Database } from "@ordorago/db";
+import { DEFAULT_LIVE_PREFIX } from "@ordorago/shared/live";
 import type { OrdersQueue } from "@ordorago/worker/queue";
 import Fastify, {
   type FastifyReply,
@@ -15,10 +16,12 @@ import {
   serializerCompiler,
   validatorCompiler,
 } from "fastify-type-provider-zod";
+import type { Redis } from "ioredis";
 import { forwardToAuth } from "./auth-forward.ts";
 import { createAuth } from "./auth.ts";
 import type { Env } from "./env.ts";
 import { ApiError } from "./errors.ts";
+import { createLive, type LiveOptions } from "./live/index.ts";
 import { magicLinkConfirmRoutes } from "./magic-link-confirm.ts";
 import { createMailer, type Mailer } from "./mailer.ts";
 import { branchRoutes } from "./routes/branches.ts";
@@ -36,6 +39,9 @@ export async function buildApp(options: {
   logger: NonNullable<FastifyServerOptions["logger"]>;
   /** Where READY commits are scheduled (the worker runs them). */
   queue: OrdersQueue;
+  /** Publishes live updates; the app opens its own subscriber connection from it. */
+  redis: Redis;
+  live?: Partial<LiveOptions>;
   mailer?: Mailer;
 }) {
   const { env, db } = options;
@@ -139,8 +145,18 @@ export async function buildApp(options: {
   const signedIn = requireSignIn(auth, db, env.WEB_URL);
   organizationRoutes(app, { db, signedIn });
   branchRoutes(app, { db, signedIn });
-  orderRoutes(app, { db, signedIn, queue: options.queue });
-  publicRoutes(app, { db });
+  const live = createLive({
+    db,
+    redis: options.redis,
+    log: app.log,
+    options: { prefix: DEFAULT_LIVE_PREFIX, ...options.live },
+  });
+  // Open streams would otherwise hold the server open; browsers reconnect elsewhere
+  app.addHook("preClose", async () => live.endStreams());
+  app.addHook("onClose", async () => live.close());
+
+  orderRoutes(app, { db, signedIn, queue: options.queue, live });
+  publicRoutes(app, { db, live });
 
   return app;
 }

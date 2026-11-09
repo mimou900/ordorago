@@ -11,7 +11,8 @@
     "./locales": "./src/locales.ts",
     "./tokens": "./src/tokens.ts",
     "./auth": "./src/auth.ts",
-    "./service-date": "./src/service-date.ts"
+    "./service-date": "./src/service-date.ts",
+    "./live": "./src/live.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

@@ -5,6 +5,7 @@ import { Redis } from "ioredis";
 import type { FastifyInstance, LightMyRequestResponse } from "fastify";
 import { inject } from "vitest";
 import { buildApp } from "../src/app.ts";
+import type { LiveOptions } from "../src/live/index.ts";
 import { parseEnv } from "../src/env.ts";
 import type { EmailLocale } from "../src/mailer.ts";
 
@@ -32,8 +33,11 @@ export interface TestContext {
   close(): Promise<void>;
 }
 
-export async function buildTestApp(): Promise<TestContext> {
+export async function buildTestApp(
+  options: { env?: Record<string, string>; live?: Omit<Partial<LiveOptions>, "prefix"> } = {},
+): Promise<TestContext> {
   const env = parseEnv({
+    ...options.env,
     NODE_ENV: "test",
     DATABASE_URL: inject("databaseUrl"),
     REDIS_URL: inject("redisUrl"),
@@ -52,6 +56,9 @@ export async function buildTestApp(): Promise<TestContext> {
     db,
     logger: false,
     queue,
+    redis,
+    // The same prefix for live channels: tests publish as the worker would
+    live: { ...options.live, prefix },
     mailer: {
       async sendMagicLink(email) {
         sent.push(email);
