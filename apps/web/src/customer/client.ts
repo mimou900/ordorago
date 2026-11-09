@@ -1,0 +1,530 @@
+// The customer page in the browser: connect, live updates, recovery after the phone wakes
+// (CLAUDE.md rule 9: refetch the status first, then reconnect the stream), the READY moment
+// (docs/ux.md §8: one takeover, the chime, a vibration) and the mute button. No framework:
+// the page must stay under 100 KB of JavaScript. Screens come from view.ts.
+//
+// Inlined by scripts/build-customer-client.mjs: imports only ./view.ts (and types).
+import {
+  createTranslate,
+  isFinal,
+  queueText,
+  renderScreen,
+  screenKey,
+  screenTitle,
+  type BranchInfo,
+  type ConnectError,
+  type LanguageLink,
+  type Messages,
+  type OrderView,
+  type Screen,
+  type ScreenKey,
+} from "./view.ts";
+
+export interface PageConfig {
+  apiUrl: string;
+  locale: string;
+  branch: BranchInfo;
+  languages: LanguageLink[];
+  messages: Messages;
+}
+
+export interface Chime {
+  /** Called on the first tap: browsers only allow sound after one. */
+  unlock(): void;
+  play(): void;
+}
+
+/** Everything the page touches in the browser, so tests can stand in for it. */
+export interface Env {
+  fetch: typeof fetch;
+  EventSource: new (url: string) => EventSource;
+  storage: Pick<Storage, "getItem" | "setItem" | "removeItem"> | null;
+  now: () => number;
+  setTimeout: (fn: () => void, ms: number) => number;
+  clearTimeout: (id: number) => void;
+  chime: Chime;
+  vibrate: (pattern: number[]) => void;
+  reducedMotion: () => boolean;
+}
+
+/** How long a saved order is resumed: data is minimal and kept a day at most (rule 4). */
+const KEEP_MS = 24 * 60 * 60 * 1000;
+/** "Reconnecting…" shows only if the server has not answered within this (customer-states 6). */
+const RECONNECTING_AFTER_MS = 2_000;
+const TOKEN = /^[A-Za-z0-9_-]{22}$/;
+/** docs/ux.md §8: pager-style, buzz-buzz … buzz. */
+const READY_VIBRATION = [200, 100, 200, 400, 500];
+
+const storageKey = (code: string) => `ordorago:order:${code}`;
+const MUTE_KEY = "ordorago:muted";
+
+export function readSavedToken(env: Pick<Env, "storage" | "now">, code: string): string | null {
+  try {
+    const raw = env.storage?.getItem(storageKey(code));
+    if (!raw) return null;
+    const saved = JSON.parse(raw) as { token?: unknown; at?: unknown };
+    if (typeof saved.token !== "string" || !TOKEN.test(saved.token)) return null;
+    if (typeof saved.at !== "number" || env.now() - saved.at > KEEP_MS) return null;
+    return saved.token;
+  } catch {
+    return null;
+  }
+}
+
+export function startCustomerPage(root: HTMLElement, config: PageConfig, env: Env) {
+  const doc = root.ownerDocument;
+  const t = createTranslate(config.locale, config.messages);
+  const { branch } = config;
+  const api = config.apiUrl.replace(/\/$/, "");
+
+  let screen: Screen = { kind: "loading" };
+  let token: string | null = readSavedToken(env, branch.code);
+  let stream: EventSource | null = null;
+  let lastUpdate: number | null = null;
+  let reconnecting = false;
+  let reconnectTimer: number | null = null;
+  let muted = safeGet(MUTE_KEY) === "1";
+
+  function safeGet(key: string) {
+    try {
+      return env.storage?.getItem(key) ?? null;
+    } catch {
+      return null;
+    }
+  }
+  function safeSet(key: string, value: string | null) {
+    try {
+      if (value === null) env.storage?.removeItem(key);
+      else env.storage?.setItem(key, value);
+    } catch {
+      // Private mode or full storage: the page still works, it just won't resume
+    }
+  }
+
+  const announcer = (politeness: "polite" | "assertive") =>
+    doc.getElementById(`announce-${politeness}`);
+  function announce(text: string, politeness: "polite" | "assertive") {
+    const region = announcer(politeness);
+    if (!region || !text) return;
+    // Clearing first makes screen readers read the same words again if they repeat
+    region.textContent = "";
+    env.setTimeout(() => {
+      region.textContent = text;
+    }, 50);
+  }
+
+  function timeLabel(at: number) {
+    return new Intl.DateTimeFormat(config.locale, { hour: "2-digit", minute: "2-digit" }).format(
+      at,
+    );
+  }
+
+  function render() {
+    const hadFocus = root.contains(doc.activeElement) && doc.activeElement !== root;
+    root.innerHTML = renderScreen(screen, {
+      t,
+      branch,
+      languages: config.languages,
+      muted,
+      reconnectingSince: reconnecting && lastUpdate !== null ? timeLabel(lastUpdate) : null,
+    });
+    doc.title = screenTitle(screen, t, branch);
+    // The element that had focus is gone: put it on the new screen's heading
+    if (hadFocus) (root.querySelector("[data-focus]") as HTMLElement | null)?.focus();
+  }
+
+  // ------------------------------------------------------------ state changes
+
+  function show(next: Screen) {
+    const before = screenKey(screen);
+    const previousOrder = screen.kind === "order" ? screen.order : null;
+    screen = next;
+    const after = screenKey(next);
+    if (before === after) {
+      render();
+      // The queue moving is the only news on an unchanged screen
+      if (next.kind === "order" && previousOrder && after === "preparing") {
+        const was = queueText(t, previousOrder);
+        const now = queueText(t, next.order);
+        if (now && now !== was) announce(now, "polite");
+      }
+      return;
+    }
+    moment(before, after);
+  }
+
+  /** One moment per change (docs/ux.md §8), then stillness. */
+  function moment(before: ScreenKey, after: ScreenKey) {
+    const order = screen.kind === "order" ? screen.order : null;
+    const live = before === "preparing" || before === "recalled";
+    if (after === "ready" && order) {
+      announce(`${t("ready.title")} ${t("order.number", { number: order.number })}`, "assertive");
+      if (live) {
+        if (!muted) env.chime.play();
+        env.vibrate(READY_VIBRATION);
+        takeover(() => {
+          render();
+          // The number lands once, at this moment only (motion token "bounce")
+          root.querySelector(".ready-number")?.classList.add("land");
+        });
+        return;
+      }
+    } else if (after === "recalled" && before !== "loading") {
+      announce(`${t("recalled.title")} ${t("recalled.body")}`, "polite");
+      render();
+      fadeIn();
+      return;
+    } else if (after === "cancelled" && order) {
+      announce(t("cancelled.title", { number: order.number }), "assertive");
+    } else if (after === "collected" && order) {
+      announce(`${t("collected.title")} ${t("collected.subtitle")}`, "polite");
+    }
+    render();
+  }
+
+  /** READY: a lime circle grows from the middle and becomes the READY screen. */
+  function takeover(then: () => void) {
+    if (env.reducedMotion() || typeof root.animate !== "function") {
+      then();
+      return;
+    }
+    const circle = doc.createElement("div");
+    circle.className = "takeover";
+    circle.setAttribute("aria-hidden", "true");
+    doc.body.appendChild(circle);
+    const animation = circle.animate(
+      [
+        { transform: "translate(-50%, -50%) scale(0.02)", opacity: 1 },
+        { transform: "translate(-50%, -50%) scale(1)", opacity: 1 },
+      ],
+      { duration: 450, easing: "ease-out", fill: "forwards" },
+    );
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      then();
+      circle.remove();
+    };
+    animation.onfinish = finish;
+    // Never leave the page under the circle (a background tab may not run the animation)
+    env.setTimeout(finish, 700);
+  }
+
+  function fadeIn() {
+    if (env.reducedMotion() || typeof root.animate !== "function") return;
+    root.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250, easing: "ease-in-out" });
+  }
+
+  function apply(order: OrderView) {
+    lastUpdate = env.now();
+    setReconnecting(false);
+    const sameOrder = screen.kind === "order" ? screen : null;
+    show({ kind: "order", order, comingError: false, sending: sameOrder?.sending ?? false });
+    if (isFinal(order)) closeStream();
+  }
+
+  function setReconnecting(value: boolean) {
+    if (reconnectTimer !== null) {
+      env.clearTimeout(reconnectTimer);
+      reconnectTimer = null;
+    }
+    if (reconnecting === value) return;
+    reconnecting = value;
+    if (screen.kind === "order") render();
+  }
+
+  /** Shows "Reconnecting…" only if nothing answers within 2 seconds. */
+  function reconnectingSoon() {
+    if (reconnectTimer !== null || reconnecting) return;
+    reconnectTimer = env.setTimeout(() => {
+      reconnectTimer = null;
+      reconnecting = true;
+      if (screen.kind === "order") render();
+    }, RECONNECTING_AFTER_MS);
+  }
+
+  // ------------------------------------------------------------ server
+
+  function forget() {
+    closeStream();
+    token = null;
+    safeSet(storageKey(branch.code), null);
+  }
+
+  async function request(path: string, init?: RequestInit) {
+    return env.fetch(`${api}${path}`, {
+      ...init,
+      headers: {
+        "accept-language": config.locale,
+        ...(init?.body ? { "content-type": "application/json" } : {}),
+      },
+    });
+  }
+
+  /** The status from the server. Returns false if the page should keep waiting. */
+  async function refresh(): Promise<boolean> {
+    if (!token) return false;
+    try {
+      const res = await request(`/v1/public/orders/${token}`);
+      if (res.status === 404) {
+        forget();
+        show({ kind: "connect", number: "", error: null, sending: false });
+        return false;
+      }
+      if (!res.ok) throw new Error(String(res.status));
+      apply((await res.json()) as OrderView);
+      return true;
+    } catch {
+      reconnectingSoon();
+      return false;
+    }
+  }
+
+  /** Read through a function: `screen` changes while a request is in flight. */
+  const followingOpenOrder = () =>
+    token !== null && screen.kind === "order" && !isFinal(screen.order);
+
+  function closeStream() {
+    stream?.close();
+    stream = null;
+  }
+
+  function openStream() {
+    closeStream();
+    if (!token || (screen.kind === "order" && isFinal(screen.order))) return;
+    const source = new env.EventSource(`${api}/v1/public/orders/${token}/stream`);
+    stream = source;
+    source.addEventListener("order", (event) => {
+      if (stream !== source) return;
+      try {
+        apply(JSON.parse((event as MessageEvent<string>).data) as OrderView);
+      } catch {
+        // A malformed event is ignored; the next one or a refetch puts things right
+      }
+    });
+    source.addEventListener("end", () => {
+      if (stream === source) closeStream();
+    });
+    source.onopen = () => {
+      if (stream === source) setReconnecting(false);
+    };
+    source.onerror = () => {
+      if (stream !== source) return;
+      if (source.readyState === 2) {
+        // Closed for good (the order is finished: 204): show its final state
+        closeStream();
+        void refresh();
+      } else {
+        // The browser retries by itself; say so only if it takes a while
+        reconnectingSoon();
+      }
+    };
+  }
+
+  /** Rule 9: after the phone wakes up, the status first, then the stream. */
+  async function resume() {
+    if (!token) return;
+    closeStream();
+    reconnectingSoon();
+    await refresh();
+    if (followingOpenOrder()) openStream();
+  }
+
+  async function connect(number: string) {
+    if (!number.trim()) {
+      show({ kind: "connect", number, error: "empty", sending: false });
+      focusInput();
+      return;
+    }
+    show({ kind: "connect", number, error: null, sending: true });
+    let error: ConnectError = "generic";
+    try {
+      const res = await request(`/v1/public/branches/${encodeURIComponent(branch.code)}/connect`, {
+        method: "POST",
+        body: JSON.stringify({ number }),
+      });
+      if (res.ok) {
+        const body = (await res.json()) as { token: string; order: OrderView };
+        token = body.token;
+        safeSet(storageKey(branch.code), JSON.stringify({ token, at: env.now() }));
+        apply(body.order);
+        openStream();
+        return;
+      }
+      if (res.status === 400) error = "format";
+      else if (res.status === 429) error = "rateLimited";
+    } catch {
+      // network: generic
+    }
+    show({ kind: "connect", number, error, sending: false });
+    focusInput();
+  }
+
+  function focusInput() {
+    (root.querySelector("#number") as HTMLInputElement | null)?.focus();
+  }
+
+  async function coming() {
+    if (screen.kind !== "order" || !token) return;
+    const current = screen;
+    screen = { ...current, sending: true, comingError: false };
+    render();
+    try {
+      const res = await request(`/v1/public/orders/${token}/acknowledge`, { method: "POST" });
+      if (res.ok) {
+        screen = { ...current, sending: false };
+        apply((await res.json()) as OrderView);
+        return;
+      }
+      if (res.status === 409) {
+        // No longer READY (recalled meanwhile): show what is true now
+        screen = { ...current, sending: false };
+        await refresh();
+        return;
+      }
+      throw new Error(String(res.status));
+    } catch {
+      if (screen.kind === "order") {
+        screen = { ...screen, sending: false, comingError: true };
+        render();
+      }
+    }
+  }
+
+  function startOver() {
+    forget();
+    show({ kind: "connect", number: "", error: null, sending: false });
+    focusInput();
+  }
+
+  // ------------------------------------------------------------ events
+
+  root.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const input = root.querySelector("#number") as HTMLInputElement | null;
+    env.chime.unlock();
+    void connect(input?.value ?? "");
+  });
+
+  root.addEventListener("click", (event) => {
+    const target = (event.target as Element | null)?.closest("[data-action]");
+    if (!target || target.tagName === "FORM") return;
+    env.chime.unlock();
+    switch (target.getAttribute("data-action")) {
+      case "mute":
+        muted = !muted;
+        safeSet(MUTE_KEY, muted ? "1" : null);
+        render();
+        (root.querySelector('[data-action="mute"]') as HTMLElement | null)?.focus();
+        break;
+      case "coming":
+        void coming();
+        break;
+      case "change":
+      case "again":
+        startOver();
+        break;
+    }
+  });
+
+  const onVisibility = () => {
+    if (doc.visibilityState === "visible") void resume();
+  };
+  doc.addEventListener("visibilitychange", onVisibility);
+
+  // ------------------------------------------------------------ start
+
+  if (token) {
+    render();
+    void (async () => {
+      await refresh();
+      if (followingOpenOrder()) openStream();
+    })();
+  } else {
+    show({ kind: "connect", number: "", error: null, sending: false });
+  }
+
+  return {
+    get screen() {
+      return screen;
+    },
+    get reconnecting() {
+      return reconnecting;
+    },
+    /** Stops listening (tests; the real page lives as long as the tab). */
+    stop() {
+      doc.removeEventListener("visibilitychange", onVisibility);
+      closeStream();
+      setReconnecting(false);
+    },
+  };
+}
+
+// ---------------------------------------------------------------- the real browser
+
+/** The placeholder chime (Phase 1 plan, decision 4): two rising notes from Web Audio. */
+export function webAudioChime(win: Window): Chime {
+  type AudioCtor = typeof AudioContext;
+  const Ctor =
+    (win as unknown as { AudioContext?: AudioCtor; webkitAudioContext?: AudioCtor }).AudioContext ??
+    (win as unknown as { webkitAudioContext?: AudioCtor }).webkitAudioContext;
+  let context: AudioContext | null = null;
+  return {
+    unlock() {
+      if (!Ctor) return;
+      context ??= new Ctor();
+      if (context.state === "suspended") void context.resume();
+    },
+    play() {
+      if (!context) return;
+      const start = context.currentTime + 0.02;
+      // A bright attack and a short bell-like decay, about 0.9 s in all
+      [659.25, 987.77].forEach((frequency, index) => {
+        const ctx = context as AudioContext;
+        const at = start + index * 0.18;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(frequency, at);
+        gain.gain.setValueAtTime(0.0001, at);
+        gain.gain.exponentialRampToValueAtTime(0.35, at + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.7);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(at);
+        osc.stop(at + 0.72);
+      });
+    },
+  };
+}
+
+export function boot() {
+  const root = document.getElementById("app");
+  const configElement = document.getElementById("ordorago-config");
+  if (!root || !configElement?.textContent) return;
+  const config = JSON.parse(configElement.textContent) as PageConfig;
+  let storage: Env["storage"];
+  try {
+    storage = window.localStorage;
+  } catch {
+    // Blocked storage (some private modes): the page works, it just won't resume
+    storage = null;
+  }
+  startCustomerPage(root, config, {
+    fetch: window.fetch.bind(window),
+    EventSource: window.EventSource,
+    storage,
+    now: () => Date.now(),
+    setTimeout: (fn, ms) => window.setTimeout(fn, ms),
+    clearTimeout: (id) => window.clearTimeout(id),
+    chime: webAudioChime(window),
+    vibrate: (pattern) => {
+      try {
+        navigator.vibrate?.(pattern);
+      } catch {
+        // not allowed here
+      }
+    },
+    reducedMotion: () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+  });
+}

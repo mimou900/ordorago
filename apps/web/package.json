@@ -3,14 +3,14 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "ORDORAGO web app: owner sign-in and onboarding (Phase 0); customer and staff pages later",
+  "description": "ORDORAGO web app: customer page /r/[code], owner sign-in and onboarding; staff pages later",
   "scripts": {
-    "dev": "next dev --port 3000",
-    "build": "next build",
+    "dev": "node scripts/build-customer-client.mjs && node scripts/dev.mjs",
+    "build": "node scripts/build-customer-client.mjs && next build",
     "start": "next start --port 3000",
-    "typecheck": "tsc --noEmit",
-    "lint": "eslint .",
-    "test": "vitest run"
+    "typecheck": "node scripts/build-customer-client.mjs && tsc --noEmit",
+    "lint": "node scripts/build-customer-client.mjs && eslint .",
+    "test": "node scripts/build-customer-client.mjs && vitest run"
   },
   "dependencies": {
     "@ordorago/shared": "workspace:^",

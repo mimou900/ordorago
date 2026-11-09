@@ -1,0 +1,477 @@
+// The customer page's screens as HTML strings (docs/design.md "Customer screens",
+// docs/design/customer-states.html). Pure functions with no DOM and no imports: the server
+// renders the first paint with them, and the browser script (client.ts) re-renders with the
+// same functions on every change, so each screen exists once.
+//
+// This file and client.ts are inlined into the page by scripts/build-customer-client.mjs:
+// they may import only each other, and types.
+
+export type OrderStatus = "WAITING" | "READY" | "COLLECTED" | "CANCELLED" | "EXPIRED";
+
+/** The customer view from the API (GET /v1/public/orders/:token and its stream). */
+export interface OrderView {
+  number: string;
+  status: OrderStatus;
+  acknowledged: boolean;
+  recalled: boolean;
+  queuePosition: number | null;
+  cancelReason: string | null;
+}
+
+export interface BranchInfo {
+  code: string;
+  name: string;
+  logoUrl: string | null;
+  pickupText: string;
+  numberFormat:
+    | { kind: "range"; min: number; max: number }
+    | { kind: "prefix"; prefix: string; digits: number };
+}
+
+export interface LanguageLink {
+  locale: string;
+  /** Its own name, e.g. "Lietuvių". */
+  name: string;
+  current: boolean;
+}
+
+export type Screen =
+  | { kind: "connect"; number: string; error: ConnectError | null; sending: boolean }
+  | { kind: "loading" }
+  | { kind: "order"; order: OrderView; comingError: boolean; sending: boolean };
+
+export type ConnectError = "empty" | "format" | "rateLimited" | "generic";
+
+/** What a screen shows, by name: the page reacts when it changes (motion, sound, focus). */
+export type ScreenKey =
+  | "connect"
+  | "loading"
+  | "preparing"
+  | "recalled"
+  | "ready"
+  | "onTheWay"
+  | "collected"
+  | "cancelled"
+  | "expired";
+
+export function screenKey(screen: Screen): ScreenKey {
+  if (screen.kind !== "order") return screen.kind;
+  const o = screen.order;
+  switch (o.status) {
+    case "WAITING":
+      return o.recalled ? "recalled" : "preparing";
+    case "READY":
+      return o.acknowledged ? "onTheWay" : "ready";
+    case "COLLECTED":
+      return "collected";
+    case "CANCELLED":
+      return "cancelled";
+    case "EXPIRED":
+      return "expired";
+  }
+}
+
+/** Finished for good: nothing more will happen to this order. */
+export const isFinal = (o: OrderView) => o.status === "CANCELLED" || o.status === "EXPIRED";
+
+// ---------------------------------------------------------------- messages (ICU subset)
+
+export type Messages = { [key: string]: string | Messages };
+export type Values = Record<string, string | number>;
+export type Translate = (key: string, values?: Values) => string;
+
+/**
+ * Formats the ICU we use: {name} and {name, plural, =N {…} one {…} … other {…}} with #.
+ * Tested against next-intl on every customer message, in every language.
+ */
+export function formatMessage(locale: string, template: string, values: Values = {}): string {
+  let i = 0;
+  const rules = new Intl.PluralRules(locale);
+  const numbers = new Intl.NumberFormat(locale);
+
+  function text(stopAtBrace: boolean, count: number | null): string {
+    let out = "";
+    while (i < template.length) {
+      const c = template[i] as string;
+      if (c === "}" && stopAtBrace) return out;
+      if (c === "{") {
+        out += argument();
+        continue;
+      }
+      if (c === "#" && count !== null) {
+        out += numbers.format(count);
+        i += 1;
+        continue;
+      }
+      if (c === "'" && template[i + 1] === "'") {
+        out += "'";
+        i += 2;
+        continue;
+      }
+      out += c;
+      i += 1;
+    }
+    return out;
+  }
+
+  function word(): string {
+    const start = i;
+    while (i < template.length && !/[\s,{}]/.test(template[i] as string)) i += 1;
+    return template.slice(start, i);
+  }
+  function spaces() {
+    while (/\s/.test(template[i] ?? "")) i += 1;
+  }
+
+  function argument(): string {
+    i += 1; // {
+    spaces();
+    const name = word();
+    spaces();
+    if (template[i] === "}") {
+      i += 1;
+      return String(values[name] ?? `{${name}}`);
+    }
+    i += 1; // ,
+    spaces();
+    const type = word();
+    spaces();
+    if (type !== "plural") throw new Error(`Unsupported ICU type "${type}" in ${template}`);
+    i += 1; // ,
+    const n = Number(values[name] ?? 0);
+    const category = rules.select(n);
+    let chosen: string | null = null;
+    let other = "";
+    for (;;) {
+      spaces();
+      if (template[i] === "}") {
+        i += 1;
+        break;
+      }
+      const selector = word();
+      spaces();
+      i += 1; // {
+      const branch = text(true, n);
+      i += 1; // }
+      if (selector === "other") other = branch;
+      if (chosen === null && (selector === `=${n}` || selector === category)) chosen = branch;
+    }
+    return chosen ?? other;
+  }
+
+  return text(false, null);
+}
+
+export function createTranslate(locale: string, messages: Messages): Translate {
+  return (key, values) => {
+    let node: string | Messages | undefined = messages;
+    for (const part of key.split(".")) {
+      node = typeof node === "object" ? node[part] : undefined;
+    }
+    if (typeof node !== "string") return key;
+    return formatMessage(locale, node, values);
+  };
+}
+
+// ---------------------------------------------------------------- HTML helpers
+
+const ESCAPES: Record<string, string> = {
+  "&": "&amp;",
+  "<": "&lt;",
+  ">": "&gt;",
+  '"': "&quot;",
+  "'": "&#39;",
+};
+export const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (c) => ESCAPES[c] as string);
+
+/** Only https images (and http on a local machine) may be shown as the restaurant logo. */
+export function safeImageUrl(url: string | null): string | null {
+  if (!url) return null;
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol === "https:") return parsed.href;
+    if (parsed.protocol === "http:" && parsed.hostname === "localhost") return parsed.href;
+  } catch {
+    // not a URL
+  }
+  return null;
+}
+
+/** A sample order number in the branch's own format, for the input's placeholder. */
+export function exampleNumber(format: BranchInfo["numberFormat"]): string {
+  if (format.kind === "prefix")
+    return `${format.prefix}${"34".padStart(format.digits, "0").slice(-format.digits)}`;
+  const value = Math.min(format.max, Math.max(format.min, 34));
+  return String(value).padStart(String(format.max).length, "0");
+}
+
+const svg = (body: string, size = 20, extra = "") =>
+  `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"${extra}>${body}</svg>`;
+
+const ICONS = {
+  soundOn: svg('<path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/>'),
+  soundOff: svg('<path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l5 5M22 9l-5 5"/>'),
+  clock: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', 30),
+  clockSmall: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', 20),
+  cross: svg('<path d="M7 7l10 10M17 7 7 17"/>', 30),
+  check: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 56, ' class="check"'),
+  pin: svg(
+    '<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+  ),
+  signal: svg(
+    '<path d="M2 8.5a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0M12 19h.01"/>',
+  ),
+  globe: svg(
+    '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>',
+    18,
+  ),
+  error: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.5"/>', 18),
+  walk: svg(
+    '<circle cx="13" cy="4.5" r="1.8"/><path d="M10 21l2-6 3 3v3M9 11l3-3 3 2 2 3M12 8l-2 6"/>',
+    22,
+  ),
+};
+
+/** The ORDORAGO mark, small, for "Powered by". Its last O is lime: the brand's READY dot. */
+function poweredBy(t: Translate) {
+  const o = (cls = "") => `<span class="o${cls}" aria-hidden="true"></span>`;
+  return `<p class="powered">${escapeHtml(t("poweredBy"))} <span class="mark" role="img" aria-label="ORDORAGO" dir="ltr">${o()}<span aria-hidden="true">RD</span>${o()}<span aria-hidden="true">RAG</span>${o(" ready")}</span></p>`;
+}
+
+export interface RenderContext {
+  t: Translate;
+  branch: BranchInfo;
+  languages: LanguageLink[];
+  muted: boolean;
+  /** Set while the page is waiting for the server: "Last update at …". */
+  reconnectingSince: string | null;
+}
+
+function restaurant(branch: BranchInfo) {
+  const logo = safeImageUrl(branch.logoUrl);
+  const mark = logo
+    ? `<img class="logo" src="${escapeHtml(logo)}" alt="" width="44" height="44">`
+    : `<span class="logo" aria-hidden="true">${escapeHtml(Array.from(branch.name.trim())[0] ?? "")}</span>`;
+  return `<div class="rest">${mark}<b>${escapeHtml(branch.name)}</b></div>`;
+}
+
+function muteButton(ctx: RenderContext) {
+  const label = ctx.t(ctx.muted ? "sound.unmute" : "sound.mute");
+  // The label says the state and the action ("Sound on. Mute"), so no aria-pressed as well
+  return `<button class="icon-btn" type="button" data-action="mute" aria-label="${escapeHtml(label)}">${ctx.muted ? ICONS.soundOff : ICONS.soundOn}</button>`;
+}
+
+function languagePicker(ctx: RenderContext) {
+  if (ctx.languages.length < 2) return "";
+  const links = ctx.languages
+    .map(
+      (l) =>
+        `<a class="lang" href="?lang=${encodeURIComponent(l.locale)}" lang="${escapeHtml(l.locale)}" hreflang="${escapeHtml(l.locale)}"${l.current ? ' aria-current="true"' : ""}>${escapeHtml(l.locale.toUpperCase())}<span class="sr-only"> ${escapeHtml(l.name)}</span></a>`,
+    )
+    .join("");
+  return `<nav class="langs" aria-label="${escapeHtml(ctx.t("languages"))}">${ICONS.globe}${links}</nav>`;
+}
+
+const top = (ctx: RenderContext, end: string) =>
+  `<div class="top">${restaurant(ctx.branch)}${end}</div>`;
+
+function steps(t: Translate, dim: boolean) {
+  return `<ol class="steps${dim ? " dim" : ""}" aria-label="${escapeHtml(t("steps.label"))}">
+<li class="done"><i aria-hidden="true"></i>${escapeHtml(t("steps.received"))}</li>
+<li class="now" aria-current="step"><i aria-hidden="true"></i>${escapeHtml(t("steps.preparing"))}<em>${escapeHtml(t("steps.now"))}</em></li>
+<li><i aria-hidden="true"></i>${escapeHtml(t("steps.ready"))}</li>
+</ol>`;
+}
+
+/** The queue line, or "" when there is nothing to count (real data only). */
+export function queueText(t: Translate, order: OrderView): string {
+  const ahead = order.queuePosition;
+  if (ahead === null || ahead <= 0) return "";
+  // "You're next" when exactly one order is still ahead of this one (docs/design.md)
+  return ahead === 1 ? t("preparing.next") : t("preparing.queue", { count: ahead });
+}
+
+function reconnectBanner(ctx: RenderContext) {
+  if (!ctx.reconnectingSince) return "";
+  return `<div class="banner" role="status">${ICONS.signal}<div>${escapeHtml(ctx.t("reconnecting.title"))}<small>${escapeHtml(ctx.t("reconnecting.detail", { time: ctx.reconnectingSince }))}</small></div></div>`;
+}
+
+const numberBlock = (t: Translate, number: string, changeLink: boolean, cls = "big") =>
+  `<div class="numblock"><small>${escapeHtml(t("order.yourOrder"))}</small><div class="${cls}">${escapeHtml(t("order.number", { number }))}</div>${
+    changeLink
+      ? `<button class="link" type="button" data-action="change">${escapeHtml(t("order.changeNumber"))}</button>`
+      : ""
+  }</div>`;
+
+const heading = (text: string, cls = "") =>
+  `<h1 class="${cls}" tabindex="-1" data-focus>${escapeHtml(text)}</h1>`;
+
+// ---------------------------------------------------------------- screens
+
+function connectScreen(ctx: RenderContext, s: Extract<Screen, { kind: "connect" }>) {
+  const { t } = ctx;
+  const errorId = "number-error";
+  const error = s.error
+    ? `<p class="error" id="${errorId}">${ICONS.error}<span>${escapeHtml(t(`connect.errors.${s.error}`))}</span></p>`
+    : "";
+  return `<div class="screen">
+${top(ctx, languagePicker(ctx))}
+<div class="body">
+${heading(t("connect.title"), "title")}
+<p class="lede">${escapeHtml(t("connect.lede"))}</p>
+<form class="connect" data-action="connect" novalidate>
+<label for="number">${escapeHtml(t("connect.label"))}</label>
+<input id="number" name="number" class="number-input" inputmode="numeric" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="64" enterkeyhint="go" placeholder="${escapeHtml(t("connect.placeholder", { example: exampleNumber(ctx.branch.numberFormat) }))}" value="${escapeHtml(s.number)}"${s.error ? ` aria-invalid="true" aria-describedby="${errorId}"` : ""}>
+${error}
+<button class="primary" type="submit"${s.sending ? " disabled" : ""}>${escapeHtml(t(s.sending ? "connect.sending" : "connect.submit"))}</button>
+</form>
+</div>
+<div class="foot">${poweredBy(t)}</div>
+</div>`;
+}
+
+function loadingScreen(ctx: RenderContext) {
+  return `<div class="screen">
+${top(ctx, "")}
+<div class="body center" role="status"><h1 class="loading" tabindex="-1" data-focus><span class="dot" aria-hidden="true"></span>${escapeHtml(ctx.t("loading"))}</h1></div>
+<div class="foot">${poweredBy(ctx.t)}</div>
+</div>`;
+}
+
+function preparingScreen(ctx: RenderContext, o: OrderView, recalled: boolean) {
+  const { t } = ctx;
+  const dim = ctx.reconnectingSince !== null;
+  const queue = recalled ? "" : queueText(t, o);
+  const message = recalled
+    ? `<div class="card recalled">${`<span class="ic amber" aria-hidden="true">${ICONS.clockSmall}</span>`}<p><b>${escapeHtml(t("recalled.title"))}</b><span>${escapeHtml(t("recalled.body"))}</span></p></div>`
+    : "";
+  return `<div class="screen">
+${top(ctx, muteButton(ctx))}
+${reconnectBanner(ctx)}
+<div class="body spread">
+${numberBlock(t, o.number, !recalled)}
+<div class="${dim ? "dim" : ""}">
+${heading(t("preparing.status"), "status")}
+${queue ? `<p class="queue">${escapeHtml(queue)}</p>` : ""}
+</div>
+${message}
+${steps(t, dim)}
+</div>
+<div class="foot"><p class="live">${escapeHtml(t("preparing.live"))}</p></div>
+</div>`;
+}
+
+function readyScreen(ctx: RenderContext, s: Extract<Screen, { kind: "order" }>) {
+  const { t } = ctx;
+  const o = s.order;
+  const action = o.acknowledged
+    ? `<div class="ink-card" role="status">${ICONS.walk}<p><b>${escapeHtml(t("ready.onTheWayTitle"))}</b><span>${escapeHtml(t("ready.onTheWayBody"))}</span></p></div>`
+    : `${s.comingError ? `<p class="error on-lime">${ICONS.error}<span>${escapeHtml(t("ready.comingError"))}</span></p>` : ""}<button class="coming" type="button" data-action="coming"${s.sending ? " disabled" : ""}>${escapeHtml(t("ready.coming"))}</button>`;
+  return `<div class="screen ready">
+${top(ctx, muteButton(ctx))}
+${reconnectBanner(ctx)}
+<div class="body center">
+<span class="check-circle" aria-hidden="true">${ICONS.check}</span>
+${heading(t("ready.title"), "ready-title")}
+<div class="ready-number">${escapeHtml(t("order.number", { number: o.number }))}</div>
+<p class="pickup">${ICONS.pin}<span>${escapeHtml(ctx.branch.pickupText)}</span></p>
+</div>
+<div class="foot">${action}</div>
+</div>`;
+}
+
+function collectedScreen(ctx: RenderContext, o: OrderView) {
+  const { t } = ctx;
+  return `<div class="screen">
+${top(ctx, "")}
+<div class="body end">
+<span class="dots" aria-hidden="true"><i></i><i></i><i class="ready"></i></span>
+<div>${heading(t("collected.title"), "end-title")}<p class="end-sub">${escapeHtml(t("collected.subtitle"))}</p></div>
+<p class="lede">${escapeHtml(t("collected.note", { number: o.number }))}</p>
+</div>
+<div class="foot">${poweredBy(t)}</div>
+</div>`;
+}
+
+const KNOWN_REASONS = new Set(["out_of_stock", "kitchen_closed", "order_problem"]);
+
+function cancelledScreen(ctx: RenderContext, o: OrderView) {
+  const { t } = ctx;
+  // "other" (or anything unknown) shows no reason box at all: never free text
+  const reason =
+    o.cancelReason && KNOWN_REASONS.has(o.cancelReason)
+      ? `<div class="reason"><small>${escapeHtml(t("cancelled.reasonLabel"))}</small><b>${escapeHtml(t(`cancelled.reasons.${o.cancelReason}`))}</b></div>`
+      : "";
+  return `<div class="screen">
+${top(ctx, "")}
+<div class="body end">
+<span class="badge" aria-hidden="true">${ICONS.cross}</span>
+<div>${heading(t("cancelled.title", { number: o.number }), "end-title")}<p class="lede">${escapeHtml(t("cancelled.lede"))}</p></div>
+${reason}
+</div>
+<div class="foot"><button class="primary" type="button" data-action="again">${escapeHtml(t("trackAnother"))}</button></div>
+</div>`;
+}
+
+function expiredScreen(ctx: RenderContext, o: OrderView) {
+  const { t } = ctx;
+  return `<div class="screen">
+${top(ctx, "")}
+<div class="body end">
+<span class="badge" aria-hidden="true">${ICONS.clock}</span>
+<div>${heading(t("expired.title", { number: o.number }), "end-title")}<p class="lede">${escapeHtml(t("expired.lede"))}</p></div>
+</div>
+<div class="foot"><button class="primary" type="button" data-action="again">${escapeHtml(t("trackAnother"))}</button>${poweredBy(t)}</div>
+</div>`;
+}
+
+export function renderScreen(screen: Screen, ctx: RenderContext): string {
+  switch (screen.kind) {
+    case "connect":
+      return connectScreen(ctx, screen);
+    case "loading":
+      return loadingScreen(ctx);
+    case "order": {
+      const o = screen.order;
+      switch (screenKey(screen)) {
+        case "preparing":
+          return preparingScreen(ctx, o, false);
+        case "recalled":
+          return preparingScreen(ctx, o, true);
+        case "ready":
+        case "onTheWay":
+          return readyScreen(ctx, screen);
+        case "collected":
+          return collectedScreen(ctx, o);
+        case "cancelled":
+          return cancelledScreen(ctx, o);
+        default:
+          return expiredScreen(ctx, o);
+      }
+    }
+  }
+}
+
+/** Shown when the code on the stand leads nowhere, or the page could not load. */
+export function renderNotFound(
+  t: Translate,
+  kind: "notFound" | "unavailable" = "notFound",
+): string {
+  return `<div class="screen">
+<div class="top"></div>
+<div class="body end">
+<span class="badge" aria-hidden="true">${ICONS.cross}</span>
+<div>${heading(t(`${kind}.title`), "end-title")}<p class="lede">${escapeHtml(t(`${kind}.lede`))}</p></div>
+</div>
+<div class="foot">${poweredBy(t)}</div>
+</div>`;
+}
+
+/** The document title for a screen. */
+export function screenTitle(screen: Screen, t: Translate, branch: BranchInfo): string {
+  const page =
+    screen.kind === "order"
+      ? t("titles.order", { number: screen.order.number })
+      : t("titles.connect");
+  return `${page} · ${branch.name}`;
+}

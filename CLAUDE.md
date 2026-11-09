@@ -18,6 +18,8 @@ This project does not use Lovable. Ignore the Lovable note in the parent folder'
 - pnpm + Turborepo monorepo, TypeScript strict everywhere
 - `apps/web`: Next.js App Router, Tailwind, next-intl (ICU messages)
   - customer app `/r/[code]`, staff dashboard `/staff`, owner settings `/owner`
+  - the customer page is a route handler with one small inline script, no React in the
+    browser (100 KB budget; decision 31). Its screens live in `apps/web/src/customer/`
 - `apps/api`: Fastify + Zod, REST under `/v1`, Server-Sent Events for live updates
 - `apps/worker`: BullMQ jobs for notifications and reminders
 - `packages/db`: Drizzle ORM + PostgreSQL, migrations only through drizzle-kit
@@ -142,7 +144,7 @@ At the start of each task, name the skills you'll use in one line.
 - Database tests create and drop their own throwaway database; they need `docker compose up -d`
 - `pnpm --filter @ordorago/api dev` — run the API on http://localhost:4000 (magic links are printed to its log in development); needs Postgres and Redis
 - `pnpm --filter @ordorago/worker dev` — run the worker (READY commits, pending sweep, outbox reader and live updates); needs Postgres and Redis
-- `pnpm --filter @ordorago/web dev` — run the web app on http://localhost:3000 (needs the API running; sign in at `/sign-in`)
+- `pnpm --filter @ordorago/web dev` — run the web app on http://localhost:3000 (needs the API running; sign in at `/sign-in`). It also rebuilds the customer page's inline script when `src/customer/view.ts` or `client.ts` change; the customer page is `/r/<counter code>` (`/r/demqr234` after `pnpm db:reset`)
 - `pnpm format` / `pnpm format:check` — Prettier (Markdown is excluded)
 
 ## Progress

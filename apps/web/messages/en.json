@@ -116,5 +116,94 @@
     "location": "Your first location",
     "ready": "Location ready",
     "owner": "Your locations"
+  },
+  "customer": {
+    "titles": {
+      "connect": "Track your order",
+      "order": "Order #{number}",
+      "notFound": "Restaurant not found"
+    },
+    "connect": {
+      "title": "Track your order",
+      "lede": "Enter the number on your receipt. No app, no account.",
+      "label": "Order number",
+      "placeholder": "e.g. {example}",
+      "submit": "Track my order",
+      "sending": "Connecting…",
+      "errors": {
+        "empty": "Enter the number on your receipt.",
+        "format": "That isn't one of this restaurant's order numbers. Check your receipt.",
+        "rateLimited": "Too many tries from this network. Wait a minute, then try again.",
+        "generic": "We couldn't connect. Check your signal and try again."
+      }
+    },
+    "loading": "Loading your order…",
+    "order": {
+      "yourOrder": "Your order",
+      "number": "#{number}",
+      "changeNumber": "Change number"
+    },
+    "preparing": {
+      "status": "Being prepared",
+      "queue": "{count, plural, one {# order before yours} other {# orders before yours}}",
+      "next": "You're next",
+      "live": "This page updates live. Keep it open."
+    },
+    "steps": {
+      "label": "Progress",
+      "received": "Order received",
+      "preparing": "Being prepared",
+      "ready": "Ready for collection",
+      "now": "Now"
+    },
+    "recalled": {
+      "title": "Almost!",
+      "body": "Your order needs a little more time. We'll alert you again when it's ready."
+    },
+    "ready": {
+      "title": "Your order is ready!",
+      "coming": "I'm coming",
+      "onTheWayTitle": "You're on your way!",
+      "onTheWayBody": "The restaurant knows you're coming.",
+      "comingError": "That didn't go through. Tap again."
+    },
+    "collected": {
+      "title": "Collected.",
+      "subtitle": "Enjoy your meal!",
+      "note": "Order #{number} · You can close this page."
+    },
+    "cancelled": {
+      "title": "Order #{number} was cancelled",
+      "lede": "Please talk to the staff at the counter.",
+      "reasonLabel": "Reason given by the restaurant",
+      "reasons": {
+        "out_of_stock": "Something is out of stock",
+        "kitchen_closed": "The kitchen has closed",
+        "order_problem": "There's a problem with the order"
+      }
+    },
+    "expired": {
+      "title": "Order #{number} is no longer tracked",
+      "lede": "If you're still waiting, ask at the counter."
+    },
+    "trackAnother": "Track another order",
+    "reconnecting": {
+      "title": "Reconnecting…",
+      "detail": "Last update at {time}. Your order is still tracked."
+    },
+    "sound": {
+      "mute": "Sound on. Mute",
+      "unmute": "Sound off. Unmute"
+    },
+    "poweredBy": "Powered by",
+    "notFound": {
+      "title": "We can't find this restaurant",
+      "lede": "Check the code on the stand, or ask at the counter."
+    },
+    "languages": "Language",
+    "unavailable": {
+      "title": "This page didn't load",
+      "lede": "Check your signal and try again in a moment."
+    }
   }
 }

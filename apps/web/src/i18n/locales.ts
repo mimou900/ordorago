@@ -35,18 +35,22 @@ export function enabledLocales(flags = process.env.LANGUAGE_FLAGS ?? ""): Locale
   return liveLocales(drafts).filter((l) => MESSAGE_LOCALES.includes(l));
 }
 
-/** The saved choice if it is live, else the first live language the browser asks for. */
+/**
+ * The saved choice if it is live, else the first live language the browser asks for, else
+ * `fallback` (a branch's main language on the customer page).
+ */
 export function pickLocale(
   saved: string | undefined,
   acceptLanguage: string | null,
   enabled: readonly Locale[],
+  fallback: Locale = DEFAULT_LOCALE,
 ): Locale {
   if (saved && isLocale(saved) && enabled.includes(saved)) return saved;
   for (const part of (acceptLanguage ?? "").split(",")) {
     const code = part.trim().slice(0, 2).toLowerCase();
     if (isLocale(code) && enabled.includes(code)) return code;
   }
-  return DEFAULT_LOCALE;
+  return fallback;
 }
 
 export const directionOf = (locale: Locale) => (isRtl(locale) ? "rtl" : "ltr");

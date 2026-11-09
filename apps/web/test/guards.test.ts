@@ -24,8 +24,9 @@ function filesUnder(dir: string, ext: RegExp): string[] {
 const source = filesUnder("src", /\.(tsx?|css)$/).filter((f) => !/\.test\.tsx?$/.test(f));
 
 describe("rule 8: lime only ever means READY", () => {
-  // Components allowed to use lime: the logo's last O and the ready state
-  const allowed = ["src/components/Wordmark.tsx", "src/app/globals.css"];
+  // Files allowed to use lime: the logo's last O and the READY state (the customer page's
+  // stylesheet holds its READY screen and "I'm coming" button)
+  const allowed = ["src/components/Wordmark.tsx", "src/app/globals.css", "src/customer/styles.ts"];
 
   it("no other file uses the lime colour", () => {
     const offenders = source.filter(
@@ -72,7 +73,16 @@ describe("rule 5: every string goes through next-intl", () => {
 
   it.each(["en", "fr", "lt"] as const)("every %s message is valid ICU and renders", (locale) => {
     const t = createTranslator({ locale, messages: messages[locale] });
-    const values = { language: "X", minutes: 15, email: "a@b.c", name: "N" };
+    const values = {
+      language: "X",
+      minutes: 15,
+      email: "a@b.c",
+      name: "N",
+      number: "034",
+      count: 2,
+      time: "14:05",
+      example: "034",
+    };
     for (const key of enKeys) {
       const text =
         key === "checkEmail.lede"

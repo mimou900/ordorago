@@ -143,6 +143,21 @@ Decisions needed before or during the build. When one is answered, move it to
     such a publish is lost, tablets catch up at their next snapshot (on reconnect, at the
     latest after the 15-minute stream lifetime). Every stream sends the current state
     first; a finished order answers 204 so the browser stops reconnecting.
+31. **Light customer page** (2026-11-09): Next.js and React's own runtime is 128 KB of
+    gzipped JavaScript, so no React page can meet the 100 KB budget. The founder chose a
+    light page: `/r/[code]` is a Next.js route handler that sends server-rendered HTML and
+    one inline script (about 8 KB gzipped) instead of React. The screens are written once,
+    as functions used by the server for the first paint and by the browser for every
+    change. next-intl messages stay the only source of text: the browser gets the
+    `customer` messages of its language and a small ICU formatter that tests check
+    against next-intl, message by message. The page carries a Content-Security-Policy
+    that allows only its own script and style, by hash. Fonts are the same Outfit and
+    Inter files `next/font` self-hosts, served from `/fonts`. Staff and owner screens
+    keep React.
+32. **Staging now** (2026-11-09): HTTPS for the real-phone checks comes from a staging
+    environment, set up now rather than at the end of Phase 1: Vercel (web), Fly.io (API
+    and worker), Neon (Postgres), Upstash (Redis), all in EU regions. The founder creates
+    the four accounts; the configuration is the next small task, before the device run.
 
 ### Skills
 

@@ -116,5 +116,94 @@
     "location": "Jūsų pirmasis padalinys",
     "ready": "Padalinys paruoštas",
     "owner": "Jūsų padaliniai"
+  },
+  "customer": {
+    "titles": {
+      "connect": "Sekite užsakymą",
+      "order": "Užsakymas Nr. {number}",
+      "notFound": "Restoranas nerastas"
+    },
+    "connect": {
+      "title": "Sekite savo užsakymą",
+      "lede": "Įveskite numerį iš čekio. Be programėlės, be paskyros.",
+      "label": "Užsakymo numeris",
+      "placeholder": "pvz., {example}",
+      "submit": "Sekti užsakymą",
+      "sending": "Jungiamasi…",
+      "errors": {
+        "empty": "Įveskite numerį iš čekio.",
+        "format": "Tai ne šio restorano užsakymo numeris. Patikrinkite čekį.",
+        "rateLimited": "Per daug bandymų iš šio tinklo. Palaukite minutę ir bandykite dar kartą.",
+        "generic": "Nepavyko prisijungti. Patikrinkite ryšį ir bandykite dar kartą."
+      }
+    },
+    "loading": "Įkeliamas jūsų užsakymas…",
+    "order": {
+      "yourOrder": "Jūsų užsakymas",
+      "number": "Nr. {number}",
+      "changeNumber": "Keisti numerį"
+    },
+    "preparing": {
+      "status": "Ruošiamas",
+      "queue": "{count, plural, one {Prieš jūsų užsakymą yra # užsakymas} few {Prieš jūsų užsakymą yra # užsakymai} other {Prieš jūsų užsakymą yra # užsakymų}}",
+      "next": "Jūs – kitas",
+      "live": "Šis puslapis atsinaujina pats. Laikykite jį atidarytą."
+    },
+    "steps": {
+      "label": "Eiga",
+      "received": "Užsakymas gautas",
+      "preparing": "Ruošiamas",
+      "ready": "Paruoštas atsiimti",
+      "now": "Dabar"
+    },
+    "recalled": {
+      "title": "Beveik!",
+      "body": "Jūsų užsakymui reikia šiek tiek daugiau laiko. Pranešime dar kartą, kai jis bus paruoštas."
+    },
+    "ready": {
+      "title": "Jūsų užsakymas paruoštas!",
+      "coming": "Jau einu",
+      "onTheWayTitle": "Jūs jau pakeliui!",
+      "onTheWayBody": "Restoranas žino, kad ateinate.",
+      "comingError": "Nepavyko. Bakstelėkite dar kartą."
+    },
+    "collected": {
+      "title": "Atsiimta.",
+      "subtitle": "Skanaus!",
+      "note": "Užsakymas Nr. {number} · Galite uždaryti šį puslapį."
+    },
+    "cancelled": {
+      "title": "Užsakymas Nr. {number} atšauktas",
+      "lede": "Kreipkitės į darbuotojus prie prekystalio.",
+      "reasonLabel": "Restorano nurodyta priežastis",
+      "reasons": {
+        "out_of_stock": "Kažko neliko",
+        "kitchen_closed": "Virtuvė uždaryta",
+        "order_problem": "Su užsakymu kilo problema"
+      }
+    },
+    "expired": {
+      "title": "Užsakymas Nr. {number} nebesekamas",
+      "lede": "Jei vis dar laukiate, paklauskite prie prekystalio."
+    },
+    "trackAnother": "Sekti kitą užsakymą",
+    "reconnecting": {
+      "title": "Jungiamasi iš naujo…",
+      "detail": "Paskutinis atnaujinimas {time}. Jūsų užsakymas vis dar sekamas."
+    },
+    "sound": {
+      "mute": "Garsas įjungtas. Išjungti",
+      "unmute": "Garsas išjungtas. Įjungti"
+    },
+    "poweredBy": "Veikia su",
+    "notFound": {
+      "title": "Restorano rasti nepavyko",
+      "lede": "Patikrinkite kodą ant stovelio arba paklauskite prie prekystalio."
+    },
+    "languages": "Kalba",
+    "unavailable": {
+      "title": "Puslapis neįsikėlė",
+      "lede": "Patikrinkite ryšį ir po akimirkos bandykite dar kartą."
+    }
   }
 }

@@ -25,6 +25,8 @@ describe("pickLocale", () => {
   it("falls back to English", () => {
     expect(pickLocale(undefined, "ja,zh;q=0.8", live)).toBe("en");
     expect(pickLocale(undefined, null, live)).toBe("en");
+    // The customer page passes the branch's main language as the fallback
+    expect(pickLocale(undefined, "ja", live, "lt")).toBe("lt");
   });
 });
 

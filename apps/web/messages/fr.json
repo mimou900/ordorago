@@ -116,5 +116,94 @@
     "location": "Votre premier établissement",
     "ready": "Établissement prêt",
     "owner": "Vos établissements"
+  },
+  "customer": {
+    "titles": {
+      "connect": "Suivre ma commande",
+      "order": "Commande n° {number}",
+      "notFound": "Restaurant introuvable"
+    },
+    "connect": {
+      "title": "Suivez votre commande",
+      "lede": "Saisissez le numéro de votre ticket. Sans application, sans compte.",
+      "label": "Numéro de commande",
+      "placeholder": "ex. {example}",
+      "submit": "Suivre ma commande",
+      "sending": "Connexion…",
+      "errors": {
+        "empty": "Saisissez le numéro de votre ticket.",
+        "format": "Ce n'est pas un numéro de commande de ce restaurant. Vérifiez votre ticket.",
+        "rateLimited": "Trop d'essais depuis ce réseau. Patientez une minute, puis réessayez.",
+        "generic": "La connexion a échoué. Vérifiez votre réseau et réessayez."
+      }
+    },
+    "loading": "Chargement de votre commande…",
+    "order": {
+      "yourOrder": "Votre commande",
+      "number": "n° {number}",
+      "changeNumber": "Changer de numéro"
+    },
+    "preparing": {
+      "status": "En préparation",
+      "queue": "{count, plural, one {# commande avant la vôtre} other {# commandes avant la vôtre}}",
+      "next": "Vous êtes le prochain",
+      "live": "Cette page se met à jour toute seule. Gardez-la ouverte."
+    },
+    "steps": {
+      "label": "Avancement",
+      "received": "Commande reçue",
+      "preparing": "En préparation",
+      "ready": "Prête à récupérer",
+      "now": "En cours"
+    },
+    "recalled": {
+      "title": "Presque !",
+      "body": "Votre commande a besoin d'un peu plus de temps. Nous vous préviendrons à nouveau dès qu'elle sera prête."
+    },
+    "ready": {
+      "title": "Votre commande est prête !",
+      "coming": "J'arrive",
+      "onTheWayTitle": "Vous êtes en route !",
+      "onTheWayBody": "Le restaurant sait que vous arrivez.",
+      "comingError": "Ça n'est pas passé. Touchez à nouveau."
+    },
+    "collected": {
+      "title": "Récupérée.",
+      "subtitle": "Bon appétit !",
+      "note": "Commande n° {number} · Vous pouvez fermer cette page."
+    },
+    "cancelled": {
+      "title": "La commande n° {number} a été annulée",
+      "lede": "Adressez-vous au personnel au comptoir.",
+      "reasonLabel": "Raison donnée par le restaurant",
+      "reasons": {
+        "out_of_stock": "Un produit est en rupture",
+        "kitchen_closed": "La cuisine est fermée",
+        "order_problem": "Il y a un problème avec la commande"
+      }
+    },
+    "expired": {
+      "title": "La commande n° {number} n'est plus suivie",
+      "lede": "Si vous attendez encore, demandez au comptoir."
+    },
+    "trackAnother": "Suivre une autre commande",
+    "reconnecting": {
+      "title": "Reconnexion…",
+      "detail": "Dernière mise à jour à {time}. Votre commande est toujours suivie."
+    },
+    "sound": {
+      "mute": "Son activé. Couper le son",
+      "unmute": "Son coupé. Activer le son"
+    },
+    "poweredBy": "Propulsé par",
+    "notFound": {
+      "title": "Restaurant introuvable",
+      "lede": "Vérifiez le code sur le présentoir ou demandez au comptoir."
+    },
+    "languages": "Langue",
+    "unavailable": {
+      "title": "La page ne s'est pas chargée",
+      "lede": "Vérifiez votre réseau et réessayez dans un instant."
+    }
   }
 }
