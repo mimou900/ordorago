@@ -15,7 +15,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run --coverage",
-    "db:reset": "node src/cli/reset.ts"
+    "db:reset": "node src/cli/reset.ts",
+    "db:migrate:deploy": "node src/cli/migrate.ts"
   },
   "dependencies": {
     "@ordorago/shared": "workspace:^",

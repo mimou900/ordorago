@@ -59,6 +59,11 @@ export function createAuth(options: { env: Env; db: Database; mailer: Mailer }) 
     advanced: {
       ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] },
       useSecureCookies: env.BETTER_AUTH_URL.startsWith("https://"),
+      // Staging and production: the web app (staging.example.com) reads the cookie the API
+      // (api.staging.example.com) sets, so its server can forward it. Still HttpOnly and Lax.
+      ...(env.COOKIE_DOMAIN
+        ? { crossSubDomainCookies: { enabled: true, domain: env.COOKIE_DOMAIN } }
+        : {}),
       // Better Auth skips these when NODE_ENV is "test". Set them explicitly so the checks
       // always run, in tests and wherever NODE_ENV might be misconfigured.
       disableOriginCheck: false,

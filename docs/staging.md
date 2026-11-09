@@ -1,0 +1,152 @@
+# Staging
+
+Staging gives real phones an HTTPS address (decisions 32 and 33). Everything runs in
+Frankfurt.
+
+| Part | Where | Address |
+| --- | --- | --- |
+| Web app | Vercel, region `fra1` | `https://staging.<domain>` |
+| API + worker | Fly.io app `ordorago-staging`, region `fra` | `https://api.staging.<domain>` |
+| Postgres 17 | Neon, AWS Europe Central 1 (Frankfurt) | private |
+| Redis | Upstash, eu-central-1 (Frankfurt) | private |
+| Email | Resend, EU region | sends from a subdomain of `<domain>` |
+
+`<domain>` is your own domain. The web app and the API must share it: the API sets the
+sign-in cookie for `staging.<domain>` (`COOKIE_DOMAIN`), and the web app's server forwards
+it. On free `*.vercel.app` and `*.fly.dev` addresses the staff sign-in cannot work.
+
+Every host under `staging.<domain>` receives the sign-in cookie. Point nothing else there:
+no other site, no third-party service, no Vercel branch domains. Email is sent from the
+sibling `mail.<domain>` for that reason.
+
+## How deploys happen
+
+- **API and worker:** after CI passes on `main`, the `Deploy staging` workflow runs
+  `flyctl deploy`. Fly builds the `Dockerfile`, runs the migrations once
+  (`release_command`), then replaces the two processes. A failed migration stops the
+  deploy and the old version keeps running. You can also start it by hand from the
+  Actions tab (`Run workflow`, branch `main`).
+- **Web app:** Vercel builds `main` itself through its Git integration. It does not wait
+  for CI, so a broken commit can reach the web app for a few minutes. CI still has to
+  pass before anything merges.
+
+## One-time setup
+
+You create the accounts and sign in. Claude can run the commands once you're signed in
+on this computer. Secrets never go in the repo or in a chat. Keep them in `.env.staging`
+at the repo root: git ignores every `.env.*` file except `.env.example`.
+
+### 1. Neon (Postgres)
+
+1. Create a project: Postgres 17, region **AWS Europe Central 1 (Frankfurt)**.
+2. Copy the connection string **without** "Connection pooling" (the host has no
+   `-pooler`). The API and the worker keep a few long-lived connections, and the pooler
+   is not needed. Keep `?sslmode=require&channel_binding=require` as Neon gives it.
+3. Put it in `.env.staging` as `DATABASE_URL=...`.
+
+The worker checks the outbox every half second, so Neon's compute never pauses. On the
+free plan the monthly compute hours run out after about three weeks. Stop the worker
+when you're not testing (`fly scale count worker=0 --config fly.staging.toml`), or move to
+Neon's paid plan.
+
+### 2. Upstash (Redis)
+
+1. Create a Redis database in **eu-central-1 (Frankfurt)**, TLS on.
+2. Leave **eviction off**: the READY jobs live in Redis and must never be evicted.
+3. Copy the `rediss://default:...@....upstash.io:6379` address into `.env.staging` as
+   `REDIS_URL=...`.
+
+### 3. Resend (email)
+
+1. Add the domain `mail.<domain>` in the **EU (Ireland)** region and create the DNS
+   records it shows.
+2. Create an API key that can only send from that domain.
+3. In `.env.staging`: `RESEND_API_KEY=re_...` and
+   `EMAIL_FROM=ORDORAGO Staging <login@mail.<domain>>`.
+
+### 4. The rest of `.env.staging`
+
+```
+BETTER_AUTH_SECRET=<run: node -e "console.log(crypto.randomBytes(32).toString('base64url'))">
+BETTER_AUTH_URL=https://api.staging.<domain>
+WEB_URL=https://staging.<domain>
+COOKIE_DOMAIN=staging.<domain>
+```
+
+`NODE_ENV`, `HOST`, `PORT`, `TRUST_PROXY` and `OUTBOX_POLL_MS` are already in
+`fly.staging.toml`. They are not secrets.
+
+### 5. Fly.io (API + worker)
+
+Install flyctl (PowerShell): `iwr https://fly.io/install.ps1 -useb | iex`, then:
+
+```bash
+fly auth login
+fly apps create ordorago-staging
+```
+
+If the name is taken, pick another one and change `app` in `fly.staging.toml` to match.
+
+```bash
+fly secrets import --config fly.staging.toml --stage < .env.staging
+fly deploy --config fly.staging.toml
+fly certs add api.staging.<domain> --config fly.staging.toml
+```
+
+`fly certs add` prints the DNS records to create for `api.staging.<domain>`. The
+certificate is issued once they resolve (`fly certs check api.staging.<domain>`).
+
+Run one API machine only, which is what the first deploy creates. Rate limits are kept in
+memory, so a second machine would double them. The worker also runs on one machine.
+
+### 6. GitHub (automatic deploys)
+
+```bash
+fly tokens create deploy --config fly.staging.toml --expiry 2160h
+```
+
+In the repo's Settings → Environments, create **staging**:
+
+- Under **Deployment branches**, choose "Selected branches" and allow only `main`.
+- Add the token as the secret `FLY_API_TOKEN` in that environment.
+
+The token works only for this app, and it expires after 90 days, so renew it then. It can
+deploy the app and also reach its machines, which hold the secrets. Rotate it whenever you
+rotate `BETTER_AUTH_SECRET`.
+
+### 7. Vercel (web app)
+
+1. Import the GitHub repo. Set **Root Directory** to `apps/web`; Vercel detects Next.js and
+   pnpm. Keep **Production Branch** as `main`.
+2. Environment variable for Production: `API_URL=https://api.staging.<domain>`. If it's
+   missing, the build stops with a message. `LANGUAGE_FLAGS` stays empty for the pilot.
+3. Domains: add `staging.<domain>` and create the DNS record Vercel shows.
+4. Preview deployments get `*.vercel.app` addresses, which the API does not accept (CORS
+   and cookies). Ignore them, or turn them off under Git settings, until previews get their
+   own API.
+
+### 8. First sign-in
+
+Open `https://staging.<domain>/sign-in` and sign in with your email. Create the
+organization and a branch, then print or open its QR code (`/r/<counter code>`) on a
+phone.
+
+## Everyday commands
+
+```bash
+fly logs --config fly.staging.toml
+fly status --config fly.staging.toml
+fly scale count worker=0 --config fly.staging.toml
+fly scale count worker=1 --config fly.staging.toml
+fly secrets import --config fly.staging.toml < .env.staging
+```
+
+`fly scale count worker=0` pauses the worker, and `worker=1` starts it again. After
+editing `.env.staging`, the last command updates the secrets and restarts the machines.
+
+## Costs (November 2026, roughly)
+
+- Fly.io: two `shared-cpu-1x` machines with 512 MB, about $4–6 a month.
+- Neon: free plan with the limit above, or the paid plan from about $5 a month.
+- Upstash: free plan, or a few cents a day while testing.
+- Vercel and Resend: free plans.

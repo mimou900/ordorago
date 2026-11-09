@@ -141,6 +141,8 @@ At the start of each task, name the skills you'll use in one line.
 - `pnpm db:reset` — wipe the local dev database, re-apply migrations and seed a demo owner (`owner@ordorago.test`), organization and branch; refuses non-local databases and production
 - `pnpm --filter @ordorago/db db:generate` — create a migration after editing `packages/db/src/schema.ts` (never write schema SQL by hand; custom SQL such as triggers uses `drizzle-kit generate --custom`)
 - `pnpm --filter @ordorago/db db:migrate` — apply migrations to the database in `DATABASE_URL`
+- `pnpm --filter @ordorago/db db:migrate:deploy` — the same without drizzle-kit (Fly's release step runs it from the image)
+- `docker build -t ordorago-api .` — the API + worker image staging runs; staging setup and deploys: `docs/staging.md`
 - Database tests create and drop their own throwaway database; they need `docker compose up -d`
 - `pnpm --filter @ordorago/api dev` — run the API on http://localhost:4000 (magic links are printed to its log in development); needs Postgres and Redis
 - `pnpm --filter @ordorago/worker dev` — run the worker (READY commits, pending sweep, outbox reader and live updates); needs Postgres and Redis

@@ -67,6 +67,42 @@ describe("parseEnv", () => {
     expect(env.TRUST_PROXY).toBe(1);
   });
 
+  describe("COOKIE_DOMAIN (one sign-in shared by the web app and the API's subdomain)", () => {
+    const staging = {
+      ...base,
+      BETTER_AUTH_URL: "https://api.staging.ordorago.com",
+      WEB_URL: "https://staging.ordorago.com",
+      RESEND_API_KEY: "re_x",
+      EMAIL_FROM: "a@b.eu",
+    };
+
+    it("is off unless set", () => {
+      expect(parseEnv(base).COOKIE_DOMAIN).toBeUndefined();
+      expect(parseEnv({ ...base, COOKIE_DOMAIN: "" }).COOKIE_DOMAIN).toBeUndefined();
+    });
+
+    it("accepts the domain both the web app and the API sit under, in lower case", () => {
+      expect(parseEnv({ ...staging, COOKIE_DOMAIN: "Staging.Ordorago.com" }).COOKIE_DOMAIN).toBe(
+        "staging.ordorago.com",
+      );
+    });
+
+    it.each([
+      ["a sibling the web app is not under", "api.staging.ordorago.com"],
+      // A parent would also send the cookie to every other host under it (www, other
+      // environments): the cookie domain is exactly the web app's host
+      ["a parent of the web app's host", "ordorago.com"],
+      ["a domain neither is under", "example.com"],
+      ["a mere suffix of a label", "ging.ordorago.com"],
+      ["a public suffix", "com"],
+      ["a leading dot", ".staging.ordorago.com"],
+      ["a URL", "https://staging.ordorago.com"],
+      ["a port", "staging.ordorago.com:443"],
+    ])("refuses %s", (_name, domain) => {
+      expect(() => parseEnv({ ...staging, COOKIE_DOMAIN: domain })).toThrow(/COOKIE_DOMAIN/);
+    });
+  });
+
   it("names every missing variable in one error", () => {
     expect(() => parseEnv({})).toThrow(/DATABASE_URL[\s\S]*REDIS_URL[\s\S]*BETTER_AUTH_SECRET/);
   });
