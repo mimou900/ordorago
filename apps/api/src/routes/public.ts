@@ -181,18 +181,16 @@ export function publicRoutes(app: FastifyInstance, deps: { db: Database }) {
     },
   );
 
-  /** Status, polled by the page on load and after the phone wakes up. Limited per token. */
+  // Status and "I'm coming" are limited per client address, not per token: the token in
+  // the path is chosen by the caller, so keying on it would let someone cycling made-up
+  // tokens go unthrottled. The limits leave room for a dining room sharing one Wi-Fi.
+
+  /** Status, read by the page on load and after the phone wakes up. */
   r.get(
     "/v1/public/orders/:token",
     {
       schema: { params: tokenParams },
-      config: {
-        rateLimit: {
-          max: 120,
-          timeWindow: "1 minute",
-          keyGenerator: (request) => `order:${(request.params as { token?: string }).token}`,
-        },
-      },
+      config: { rateLimit: { max: 300, timeWindow: "1 minute" } },
     },
     async (request) => {
       const { order, branch } = await orderByToken(request.params.token);
@@ -205,13 +203,7 @@ export function publicRoutes(app: FastifyInstance, deps: { db: Database }) {
     "/v1/public/orders/:token/acknowledge",
     {
       schema: { params: tokenParams },
-      config: {
-        rateLimit: {
-          max: 20,
-          timeWindow: "1 minute",
-          keyGenerator: (request) => `ack:${(request.params as { token?: string }).token}`,
-        },
-      },
+      config: { rateLimit: { max: 60, timeWindow: "1 minute" } },
     },
     async (request) => {
       const { order, branch } = await orderByToken(request.params.token);

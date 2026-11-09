@@ -273,12 +273,18 @@ describe("order status", () => {
     },
   );
 
-  it("limits polling per token", async () => {
+  it("limits status reads per address, even when the token changes every time", async () => {
     const { token } = await connect();
+    const ip = freshIp();
     const codes: number[] = [];
-    for (let i = 0; i < 125; i += 1) codes.push((await status(token)).statusCode);
-    expect(codes.slice(0, 120).every((c) => c === 200)).toBe(true);
-    expect(codes.slice(120)).toContain(429);
+    for (let i = 0; i < 305; i += 1) {
+      // Mostly made-up tokens, as someone guessing would send
+      const t = i % 10 === 0 ? token : `${String(i).padStart(4, "0")}AAAAAAAAAAAAAAAAAA`;
+      const res = await call("GET", `/v1/public/orders/${t}`, { ip });
+      codes.push(res.statusCode);
+    }
+    expect(codes.slice(0, 300).every((c) => c === 200 || c === 404)).toBe(true);
+    expect(codes.slice(300)).toEqual([429, 429, 429, 429, 429]);
   });
 });
 

@@ -399,8 +399,9 @@ integrations use API keys.
   or while the recall message shows), `cancelReason` (the code, translated on the page)
   and the branch's public details. Never the pending READY, ids, the token or anything
   about staff.
-- Limits: connect 30 a minute per address (a room on one Wi-Fi can still connect), status
-  120 a minute per token, "I'm coming" 20 a minute per token. A second "I'm coming" from
+- Limits, per client address: connect 30 a minute (a room on one Wi-Fi can still
+  connect), status 300 a minute, "I'm coming" 60 a minute. Not per token: the token in the
+  path is chosen by the caller, so cycling made-up tokens would escape a per-token limit. A second "I'm coming" from
   another phone on the same shared order is accepted and changes nothing.
 - The order token is redacted from request paths in the logs.
 - By design (rule 11), anyone who types an open number gets that shared order and can tap
