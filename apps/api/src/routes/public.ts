@@ -1,27 +1,25 @@
 // Public customer endpoints (Blueprint §7). No account and no cookie: the order's 128-bit
 // public token is the customer's only credential. Customers see their order's state, a real
 // queue position and the branch's public details, never the pending READY window, staff,
-// ids or other orders.
+// ids or other orders (the view lives in customer-view.ts, for REST and SSE alike).
 import {
   applyOrderTransition,
   findBranchByCode,
   insertOrder,
   schema,
-  sql,
   eq,
   type Database,
 } from "@ordorago/db";
 import { parseOrderNumber } from "@ordorago/shared/number-format";
-import { acknowledge, customerView, type Actor } from "@ordorago/shared/orders";
+import { acknowledge, type Actor } from "@ordorago/shared/orders";
 import { branchSettingsSchema } from "@ordorago/shared/schemas";
 import { serviceDateFor } from "@ordorago/shared/service-date";
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
+import { loadCustomerView, type CustomerViewResult } from "../customer-view.ts";
 import { ApiError, notFound } from "../errors.ts";
-
-type BranchRow = typeof schema.branches.$inferSelect;
-type OrderRow = typeof schema.orders.$inferSelect;
+import type { Live } from "../live/index.ts";
 
 const customer: Actor = { kind: "customer" };
 
@@ -36,8 +34,8 @@ const connectBody = z.strictObject({ number: z.string().max(64) });
 
 const notFoundOrder = () => notFound("Order not found.");
 
-export function publicRoutes(app: FastifyInstance, deps: { db: Database }) {
-  const { db } = deps;
+export function publicRoutes(app: FastifyInstance, deps: { db: Database; live: Live }) {
+  const { db, live } = deps;
   const r = app.withTypeProvider<ZodTypeProvider>();
 
   async function branchByCode(code: string) {
@@ -49,84 +47,19 @@ export function publicRoutes(app: FastifyInstance, deps: { db: Database }) {
 
   async function orderByToken(token: string) {
     if (!TOKEN.test(token)) throw notFoundOrder();
-    const [row] = await db
-      .select({ order: schema.orders, branch: schema.branches })
+    const [order] = await db
+      .select()
       .from(schema.orders)
-      .innerJoin(schema.branches, eq(schema.branches.id, schema.orders.branchId))
       .where(eq(schema.orders.publicToken, token));
-    if (!row) throw notFoundOrder();
-    return row;
+    if (!order) throw notFoundOrder();
+    return order;
   }
 
-  async function counterCodeOf(branchId: string) {
-    const [qr] = await db
-      .select({ code: schema.qrCodes.shortCode })
-      .from(schema.qrCodes)
-      .where(sql`${schema.qrCodes.branchId} = ${branchId} and ${schema.qrCodes.kind} = 'counter'`)
-      .orderBy(schema.qrCodes.createdAt)
-      .limit(1);
-    return qr?.code ?? null;
-  }
-
-  /** Orders opened earlier today at this branch that are still waiting. Real data only. */
-  async function queuePosition(order: OrderRow) {
-    const [row] = await db
-      .select({ ahead: sql<number>`count(*)::int` })
-      .from(schema.orders)
-      .where(
-        sql`${schema.orders.branchId} = ${order.branchId}
-          and ${schema.orders.serviceDate} = ${order.serviceDate}
-          and ${schema.orders.status} = 'WAITING'
-          and (${schema.orders.createdAt}, ${schema.orders.id}) < (${order.createdAt.toISOString()}::timestamptz, ${order.id}::uuid)`,
-      );
-    return row?.ahead ?? 0;
-  }
-
-  async function cancelReasonOf(order: OrderRow) {
-    const [event] = await db
-      .select({ payload: schema.orderEvents.payload })
-      .from(schema.orderEvents)
-      .where(
-        sql`${schema.orderEvents.orderId} = ${order.id} and ${schema.orderEvents.type} = 'cancelled'`,
-      )
-      .orderBy(sql`${schema.orderEvents.id} desc`)
-      .limit(1);
-    const reason = event?.payload.reason;
-    return typeof reason === "string" ? reason : null;
-  }
-
-  /** The only shape of an order a customer ever receives. */
-  async function toCustomerDto(order: OrderRow, branch: BranchRow) {
-    const view = customerView({
-      number: order.number,
-      source: order.source,
-      status: order.status,
-      createdAt: order.createdAt,
-      readyPendingUntil: order.readyPendingUntil,
-      readyAt: order.readyAt,
-      acknowledgedAt: order.acknowledgedAt,
-      collectedAt: order.collectedAt,
-      cancelledAt: order.cancelledAt,
-      closedAt: order.closedAt,
-      readyCycle: order.readyCycle,
-      recalledAt: order.recalledAt,
-    });
-    // Hidden while the recall message shows: one message per screen (decision 29)
-    const waitingInLine = view.status === "WAITING" && !view.recalled;
-    return {
-      number: order.number,
-      status: view.status,
-      acknowledged: view.acknowledged,
-      recalled: view.recalled,
-      queuePosition: waitingInLine ? await queuePosition(order) : null,
-      cancelReason: view.status === "CANCELLED" ? await cancelReasonOf(order) : null,
-      branch: {
-        code: await counterCodeOf(branch.id),
-        name: branch.name,
-        logoUrl: branch.logoUrl,
-        pickupText: branch.pickupText,
-      },
-    };
+  /** The customer view of an order that was just read or written. */
+  async function viewOf(orderId: string) {
+    const result = await loadCustomerView(db, orderId);
+    if (!result) throw notFoundOrder();
+    return result.view;
   }
 
   r.get("/v1/public/branches/:code", { schema: { params: codeParams } }, async (request) => {
@@ -175,9 +108,11 @@ export function publicRoutes(app: FastifyInstance, deps: { db: Database }) {
         actor: customer,
         now,
       });
+      // A new order appears on the staff queue at once (customers never see this change)
+      if (created) await live.publishStaff(order, "created");
       return reply
         .status(created ? 201 : 200)
-        .send({ token: order.publicToken, order: await toCustomerDto(order, branch) });
+        .send({ token: order.publicToken, order: await viewOf(order.id) });
     },
   );
 
@@ -192,10 +127,7 @@ export function publicRoutes(app: FastifyInstance, deps: { db: Database }) {
       schema: { params: tokenParams },
       config: { rateLimit: { max: 300, timeWindow: "1 minute" } },
     },
-    async (request) => {
-      const { order, branch } = await orderByToken(request.params.token);
-      return toCustomerDto(order, branch);
-    },
+    async (request) => viewOf((await orderByToken(request.params.token)).id),
   );
 
   /** "I'm coming". Any phone following the order may tap it; the first time counts. */
@@ -206,7 +138,7 @@ export function publicRoutes(app: FastifyInstance, deps: { db: Database }) {
       config: { rateLimit: { max: 60, timeWindow: "1 minute" } },
     },
     async (request) => {
-      const { order, branch } = await orderByToken(request.params.token);
+      const order = await orderByToken(request.params.token);
       const result = await applyOrderTransition(db, order.id, (s) =>
         acknowledge(s, new Date(), customer),
       );
@@ -214,8 +146,66 @@ export function publicRoutes(app: FastifyInstance, deps: { db: Database }) {
         if (result.error.code === "order_not_found") throw notFoundOrder();
         throw new ApiError(409, result.error.code, `This order cannot do that now.`);
       }
-      const [saved] = await db.select().from(schema.orders).where(eq(schema.orders.id, order.id));
-      return toCustomerDto(saved ?? order, branch);
+      return viewOf(order.id);
+    },
+  );
+
+  /**
+   * Live updates for one order: the current view first, then each change. Pages refetch the
+   * status before trusting the stream after a wake-up (CLAUDE.md rule 9); the first event
+   * also covers a change between that refetch and the connection. A finished order answers
+   * 204, which tells the browser to stop reconnecting.
+   */
+  r.get(
+    "/v1/public/orders/:token/stream",
+    {
+      schema: { params: tokenParams },
+      config: { rateLimit: { max: 60, timeWindow: "1 minute" } },
+    },
+    async (request, reply) => {
+      const order = await orderByToken(request.params.token);
+      const now = Date.now();
+      const first = await loadCustomerView(db, order.id);
+      if (!first || isOver(first, now)) return reply.status(204).send();
+
+      const stream = live.openStream(reply);
+      let last = "";
+      let endTimer: NodeJS.Timeout | undefined;
+      const show = (result: CustomerViewResult | undefined) => {
+        if (!result || stream.closed) return;
+        const json = JSON.stringify(result.view);
+        // At least once from the outbox, and queue changes reach everyone: send only news
+        if (json !== last) {
+          last = json;
+          stream.send("order", result.view);
+        }
+        clearTimeout(endTimer);
+        endTimer = undefined;
+        if (result.endsAt) {
+          // Closed for good (or once the undo after COLLECTED runs out): the page stops here
+          const wait = Math.max(0, result.endsAt.getTime() - Date.now());
+          endTimer = setTimeout(() => stream.finish("end"), wait);
+        }
+      };
+
+      let stop: (() => Promise<void>) | undefined;
+      stream.onClose(() => {
+        clearTimeout(endTimer);
+        void stop?.();
+      });
+      try {
+        const stopWatching = await live.customers.watch(order, show);
+        if (stream.closed) await stopWatching();
+        else stop = stopWatching;
+      } catch (error) {
+        request.log.error({ err: error }, "could not start a customer stream");
+        stream.close();
+      }
+      return reply;
     },
   );
 }
+
+/** Nothing can change for the customer any more (cancelled, expired, or collected > 2 min ago). */
+const isOver = (result: CustomerViewResult, now: number) =>
+  result.endsAt !== null && result.endsAt.getTime() <= now;

@@ -1,9 +1,11 @@
 // Worker process: READY commits (BullMQ), the pending sweep and the outbox reader.
 import { existsSync } from "node:fs";
 import { connect } from "@ordorago/db";
+import { DEFAULT_LIVE_PREFIX } from "@ordorago/shared/live";
 import { Redis } from "ioredis";
 import { parseEnv } from "./env.ts";
 import { createOrdersWorker } from "./jobs.ts";
+import { createLivePublisher } from "./live.ts";
 import { createLogger, describeError } from "./log.ts";
 import { startOutboxLoop, type Dispatch } from "./outbox.ts";
 import { JOB, createOrdersQueue } from "./queue.ts";
@@ -22,9 +24,11 @@ const queue = createOrdersQueue(redis);
 await queue.upsertJobScheduler(JOB.sweepPending, { every: 10_000 }, { name: JOB.sweepPending });
 const worker = createOrdersWorker(db, redis, { log });
 
-// Live updates (Task 13) and alerts (Task 15) plug in here. Until then the reader marks each
-// row handled, so nothing piles up, and logs it.
+// Every outbox row updates open pages and staff screens (live updates). Alerts plug in here
+// in Task 15. A failing publish throws, so the row is retried with its backoff.
+const publishLive = createLivePublisher(db, redis, DEFAULT_LIVE_PREFIX);
 const dispatch: Dispatch = async (row) => {
+  await publishLive(row);
   log.info("outbox", { outboxId: row.id, orderId: row.orderId, kind: row.kind });
 };
 const outbox = startOutboxLoop(db, dispatch, { pollMs: env.OUTBOX_POLL_MS, log });

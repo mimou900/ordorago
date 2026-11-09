@@ -32,6 +32,8 @@ import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { canSeeBranch } from "../authz.ts";
 import { ApiError, notFound } from "../errors.ts";
+import type { LiveSignal } from "../live/hub.ts";
+import type { Live } from "../live/index.ts";
 import { callerOf, type Caller } from "../session.ts";
 
 type OrderRow = typeof schema.orders.$inferSelect;
@@ -79,9 +81,9 @@ function refused(error: TransitionError): ApiError {
 
 export function orderRoutes(
   app: FastifyInstance,
-  deps: { db: Database; signedIn: onRequestHookHandler; queue: OrdersQueue },
+  deps: { db: Database; signedIn: onRequestHookHandler; queue: OrdersQueue; live: Live },
 ) {
-  const { db, signedIn, queue } = deps;
+  const { db, signedIn, queue, live } = deps;
   const r = app.withTypeProvider<ZodTypeProvider>();
 
   const actorOf = (caller: Caller): Actor => ({ kind: "staff", userId: caller.userId });
@@ -146,24 +148,72 @@ export function orderRoutes(
 
   async function startReady(caller: Caller, orderId: string, log: FastifyBaseLogger) {
     const order = await transition(caller, orderId, requestReady);
+    // Other tablets show the countdown at once; customers never hear of it
+    await live.publishStaff(order, "ready_requested");
     await schedule(order, log);
     return order;
   }
 
   /** The branch's open orders, oldest first. */
+  async function openQueue(branchId: string) {
+    const rows = await db
+      .select()
+      .from(schema.orders)
+      .where(
+        sql`${schema.orders.branchId} = ${branchId} and ${inArray(schema.orders.status, ["WAITING", "READY"])}`,
+      )
+      .orderBy(schema.orders.createdAt, schema.orders.id);
+    return rows.map(toStaffOrderDto);
+  }
+
   r.get(
     "/v1/branches/:branchId/orders",
     { onRequest: signedIn, schema: { params: branchParams } },
-    async (request) => {
+    async (request) =>
+      openQueue((await visibleBranch(callerOf(request), request.params.branchId)).id),
+  );
+
+  /**
+   * Live queue for staff tablets: the open queue first (`queue`), then every change to one
+   * of the branch's orders (`order`), the pending READY and closed orders included, so a
+   * tablet can show the countdown and drop finished cards. The stream ends after its
+   * maximum lifetime; the reconnect checks sign-in and branch access again.
+   */
+  r.get(
+    "/v1/branches/:branchId/stream",
+    { onRequest: signedIn, schema: { params: branchParams } },
+    async (request, reply) => {
       const branch = await visibleBranch(callerOf(request), request.params.branchId);
-      const rows = await db
-        .select()
-        .from(schema.orders)
-        .where(
-          sql`${schema.orders.branchId} = ${branch.id} and ${inArray(schema.orders.status, ["WAITING", "READY"])}`,
-        )
-        .orderBy(schema.orders.createdAt, schema.orders.id);
-      return rows.map(toStaffOrderDto);
+      const stream = live.openStream(reply);
+      const sendQueue = async () => {
+        const orders = await openQueue(branch.id);
+        if (!stream.closed) stream.send("queue", { orders });
+      };
+      const onSignal = async (signal: LiveSignal) => {
+        if (stream.closed) return;
+        if ("resync" in signal) return sendQueue();
+        const [row] = await db
+          .select()
+          .from(schema.orders)
+          .where(
+            sql`${schema.orders.id} = ${signal.orderId} and ${schema.orders.branchId} = ${branch.id}`,
+          );
+        if (row && !stream.closed) stream.send("order", toStaffOrderDto(row));
+      };
+
+      let stop: (() => Promise<void>) | undefined;
+      stream.onClose(() => void stop?.());
+      try {
+        const stopWatching = await live.hub.watch(branch.id, onSignal);
+        if (stream.closed) await stopWatching();
+        else stop = stopWatching;
+        // Through the branch's queue, so no change handled before it can arrive after it
+        await live.hub.run(branch.id, sendQueue);
+      } catch (error) {
+        request.log.error({ err: error }, "could not start a staff stream");
+        stream.close();
+      }
+      return reply;
     },
   );
 
@@ -193,6 +243,7 @@ export function orderRoutes(
         actor: actorOf(caller),
         now,
       });
+      if (created) await live.publishStaff(order, "created");
       const result =
         request.body.ready && order.status === "WAITING" && !order.readyPendingUntil
           ? await startReady(caller, order.id, request.log)
@@ -214,14 +265,21 @@ export function orderRoutes(
   r.post(
     "/v1/orders/:orderId/undo",
     { onRequest: signedIn, schema: { params: orderParams } },
-    async (request) =>
-      toStaffOrderDto(
-        await transition(callerOf(request), request.params.orderId, (state, now, actor) =>
-          state.status === "COLLECTED"
-            ? undoCollect(state, now, actor)
-            : undoReady(state, now, actor),
-        ),
-      ),
+    async (request) => {
+      let undidPending = false;
+      const order = await transition(
+        callerOf(request),
+        request.params.orderId,
+        (state, now, actor) => {
+          undidPending = state.status !== "COLLECTED";
+          return undidPending ? undoReady(state, now, actor) : undoCollect(state, now, actor);
+        },
+      );
+      // A reopened COLLECTED order reaches everyone through the outbox; the undone
+      // pending READY only ever showed on staff screens
+      if (undidPending) await live.publishStaff(order, "ready_undone");
+      return toStaffOrderDto(order);
+    },
   );
 
   r.post(

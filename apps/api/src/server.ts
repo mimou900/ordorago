@@ -18,6 +18,7 @@ const app = await buildApp({
   env,
   db,
   queue,
+  redis,
   logger: loggerOptions(env.NODE_ENV === "production" ? "info" : "debug"),
 });
 

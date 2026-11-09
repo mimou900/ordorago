@@ -21,6 +21,7 @@ describe("redactUrl", () => {
       "/v1/public/orders/AbCdEfGhIjKlMnOpQrStUv/acknowledge",
       "/v1/public/orders/[redacted]/acknowledge",
     ],
+    ["/v1/public/orders/AbCdEfGhIjKlMnOpQrStUv/stream", "/v1/public/orders/[redacted]/stream"],
     ["/v1/public/orders/AbCd?x=1", "/v1/public/orders/[redacted]?x=1"],
     ["/v1/orders/0f9c/ready", "/v1/orders/0f9c/ready"],
   ])("%s", (url, expected) => {

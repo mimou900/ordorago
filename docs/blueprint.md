@@ -340,6 +340,30 @@ numbers within 24 hours.
 `tracking_page_opened`, `customer_acknowledged`, `order_collected`. A provider
 accepting a push is not proof anyone saw it.
 
+**Live updates, as built (2026-11-09):**
+
+- One Redis channel per branch. A message names the order and the kind of change, never
+  order data; the API re-reads the order and builds each stream's own view.
+- Changes customers see come from the outbox: the worker publishes each row it handles.
+  Changes only staff see (a new order, the pending READY, its undo) write no outbox row;
+  the API publishes them after its transaction, marked for staff, and customer streams
+  drop them before reading anything (decision 30).
+- Every stream sends the current state first, then changes; a heartbeat comment every
+  25 s; a 15-minute lifetime, after which the browser reconnects (and staff sign-in is
+  checked again). If the API's Redis subscriber reconnects, every stream rebuilds its
+  view from the database, since messages may have been lost meanwhile.
+- Customer stream (`event: order`): the same view as `GET /v1/public/orders/{token}`,
+  sent only when it changed. A queue change (an order becomes READY, is recalled,
+  cancelled or expires) refreshes the queue position of every open phone at the branch,
+  loaded in one pass. A cancelled or expired order sends `event: end` and closes; a
+  collected one stays open for its 2-minute undo, then ends. Opening the stream of a
+  finished order answers 204, which stops the browser from reconnecting. 60 opens a
+  minute per client address.
+- Staff stream: `event: queue` with the open queue, then `event: order` with the staff
+  view of each changed order (the pending countdown and closed orders included). Signed
+  in, branch access checked like the other staff endpoints (404 otherwise). The counter
+  screen will get its own view without the pending state (Task 18).
+
 **Targets:** alert requested within 2 s after the undo window ends, at the 95th
 percentile; open pages updated within 1 s after the undo window ends.
 
