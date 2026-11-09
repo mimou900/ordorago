@@ -18,6 +18,19 @@ const schema = z
     BETTER_AUTH_URL: z.url(),
     /** The web app's origin: the only origin allowed to call the API with cookies. */
     WEB_URL: z.url(),
+    /**
+     * Shares the sign-in cookie between the web app and the API when they sit on sibling
+     * subdomains (staging.example.com and api.staging.example.com). Leave unset when both
+     * run on one host, as in local development.
+     */
+    COOKIE_DOMAIN: z
+      .string()
+      .transform((d) => d.toLowerCase())
+      .refine(
+        (d) => d === "localhost" || /^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/.test(d),
+        "COOKIE_DOMAIN must be a bare domain such as staging.example.com",
+      )
+      .optional(),
     RESEND_API_KEY: z.string().min(1).optional(),
     EMAIL_FROM: z.string().min(3).optional(),
     /**
@@ -38,6 +51,19 @@ const schema = z
         code: "custom",
         message: "RESEND_API_KEY and EMAIL_FROM are required when BETTER_AUTH_URL is https",
       });
+    }
+    if (env.COOKIE_DOMAIN) {
+      const domain = env.COOKIE_DOMAIN;
+      const under = (url: string) => {
+        const host = new URL(url).hostname;
+        return host === domain || host.endsWith(`.${domain}`);
+      };
+      if (!under(env.BETTER_AUTH_URL) || !under(env.WEB_URL)) {
+        ctx.addIssue({
+          code: "custom",
+          message: "COOKIE_DOMAIN must be a domain that both BETTER_AUTH_URL and WEB_URL are under",
+        });
+      }
     }
     if (env.NODE_ENV !== "production") return;
     if (!env.RESEND_API_KEY || !env.EMAIL_FROM) {

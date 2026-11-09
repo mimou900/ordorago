@@ -74,6 +74,26 @@ describe("magic link sign-in", () => {
     expect(raw).toMatch(/SameSite=Lax/i);
   });
 
+  it("without COOKIE_DOMAIN the cookie stays on the API's own host", async () => {
+    const { link } = await requestLink(ctx, email());
+    expect(String((await confirmLink(ctx, link as string)).headers["set-cookie"])).not.toMatch(
+      /Domain=/i,
+    );
+  });
+
+  it("with COOKIE_DOMAIN the cookie is shared with the web app's host under that domain", async () => {
+    const shared = await buildTestApp({ env: { COOKIE_DOMAIN: "localhost" } });
+    try {
+      const { link } = await requestLink(shared, email());
+      const raw = String((await confirmLink(shared, link as string)).headers["set-cookie"]);
+      expect(raw).toMatch(/session_token=[^;]+;[^,]*Domain=localhost/i);
+      expect(raw).toMatch(/HttpOnly/i);
+      expect(raw).toMatch(/SameSite=Lax/i);
+    } finally {
+      await shared.close();
+    }
+  });
+
   it("a link works only once", async () => {
     const { link } = await requestLink(ctx, email());
     const page = await openLink(ctx, link as string);
