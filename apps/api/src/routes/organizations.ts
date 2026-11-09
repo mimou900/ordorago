@@ -1,4 +1,4 @@
-import { inArray, schema, type Database } from "@ordorago/db";
+import { ensureCounterCode, inArray, schema, type Database } from "@ordorago/db";
 import { branchCreateSchema, organizationCreateSchema } from "@ordorago/shared/schemas";
 import type { FastifyInstance, onRequestHookHandler } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
@@ -68,10 +68,15 @@ export function organizationRoutes(
       }
       if (!canCreateBranch(caller.memberships, orgId)) throw forbidden();
       try {
-        const [branch] = (await db
-          .insert(schema.branches)
-          .values({ ...request.body, orgId })
-          .returning()) as [typeof schema.branches.$inferSelect];
+        // The branch and its counter QR code exist together, so every branch can be reached
+        const branch = await db.transaction(async (tx) => {
+          const [created] = (await tx
+            .insert(schema.branches)
+            .values({ ...request.body, orgId })
+            .returning()) as [typeof schema.branches.$inferSelect];
+          await ensureCounterCode(tx, created.id);
+          return created;
+        });
         return reply.status(201).send(toBranchDto(branch));
       } catch (error) {
         if (isUniqueViolation(error)) {

@@ -16,6 +16,7 @@ export default mergeConfig(
         thresholds: {
           "src/orders.ts": { lines: 100, branches: 100, functions: 100, statements: 100 },
           "src/retention.ts": { lines: 100, branches: 100, functions: 100, statements: 100 },
+          "src/qr.ts": { lines: 100, branches: 100, functions: 100, statements: 100 },
         },
       },
     },

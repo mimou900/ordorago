@@ -5,13 +5,15 @@ import { randomUUID } from "node:crypto";
 import postgres from "postgres";
 import { connect } from "./client.ts";
 import { runMigrations } from "./migrate.ts";
-import { branches, memberships, organizations, user } from "./schema.ts";
+import { branches, memberships, organizations, qrCodes, user } from "./schema.ts";
 
 /** Sign in as DEV_SEED.ownerEmail after a reset (the link is printed to the API log). */
 export const DEV_SEED = {
   ownerEmail: "owner@ordorago.test",
   organization: "Demo restaurant",
   branchSlug: "demo",
+  /** The demo branch's customer page: http://localhost:3000/r/demqr234 */
+  counterCode: "demqr234",
 } as const;
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
@@ -55,21 +57,27 @@ export async function resetDatabase(url: string, nodeEnv: string | undefined) {
         .values({ name: DEV_SEED.organization, country: "LT" })
         .returning()) as [typeof organizations.$inferSelect];
       await tx.insert(memberships).values({ userId: ownerId, orgId: org.id, role: "owner" });
-      await tx.insert(branches).values({
-        orgId: org.id,
-        name: "Demo branch",
-        slug: DEV_SEED.branchSlug,
-        timezone: "Europe/Vilnius",
-        defaultLocale: "lt",
-        pickupText: "Atsiimkite prie prekystalio",
-        settings: {
-          reminderDelaySeconds: 120,
-          maxReminders: 2,
-          autoCloseHours: 4,
-          numberFormat: { kind: "range", min: 1, max: 999 },
-          languages: ["lt", "en", "fr"],
-        },
-      });
+      const [branch] = (await tx
+        .insert(branches)
+        .values({
+          orgId: org.id,
+          name: "Demo branch",
+          slug: DEV_SEED.branchSlug,
+          timezone: "Europe/Vilnius",
+          defaultLocale: "lt",
+          pickupText: "Atsiimkite prie prekystalio",
+          settings: {
+            reminderDelaySeconds: 120,
+            maxReminders: 2,
+            autoCloseHours: 4,
+            numberFormat: { kind: "range", min: 1, max: 999 },
+            languages: ["lt", "en", "fr"],
+          },
+        })
+        .returning()) as [typeof branches.$inferSelect];
+      await tx
+        .insert(qrCodes)
+        .values({ branchId: branch.id, kind: "counter", shortCode: DEV_SEED.counterCode });
     });
   } finally {
     await close();

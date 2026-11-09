@@ -1,9 +1,13 @@
 // Logger settings. Sign-in tokens travel in URLs (the confirmation page) and stay valid
-// until the button is pressed, so they must never reach a log line.
+// until the button is pressed, and a customer's order token is in the path of the public
+// order endpoints; neither may ever reach a log line.
 import type { FastifyServerOptions } from "fastify";
 
-/** Replaces the value of any `token` query parameter with [redacted]. */
-export const redactUrl = (url: string) => url.replace(/([?&]token=)[^&#]*/gi, "$1[redacted]");
+/** Replaces any `token` query parameter, and the order token in public paths, with [redacted]. */
+export const redactUrl = (url: string) =>
+  url
+    .replace(/([?&]token=)[^&#]*/gi, "$1[redacted]")
+    .replace(/(\/v1\/public\/orders\/)[^/?#]+/g, "$1[redacted]");
 
 export function loggerOptions(level: string) {
   return {
