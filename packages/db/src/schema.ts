@@ -297,6 +297,11 @@ export const notifications = pgTable(
     cycle: integer("cycle").notNull(),
     /** Provider retries within one cycle. */
     attempt: integer("attempt").notNull().default(1),
+    /**
+     * Which alert of the cycle this is: 0 for the first, then 1, 2, … for each re-alert
+     * sent until "I'm coming" (decision 35). Added 2026-11-11.
+     */
+    seq: integer("seq").notNull().default(0),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -309,6 +314,7 @@ export const notifications = pgTable(
       t.channel,
       t.kind,
       t.cycle,
+      t.seq,
       t.attempt,
     ),
   ],

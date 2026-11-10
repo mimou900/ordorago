@@ -1,0 +1,46 @@
+// Encryption for customer reach data (CLAUDE.md rule 4): push subscriptions are sealed with
+// AES-256-GCM before they reach the database, so a leaked table gives no usable endpoint.
+// Format: "v1.<12-byte nonce>.<ciphertext + 16-byte tag>", both base64url.
+import {
+  createCipheriv,
+  createDecipheriv,
+  randomBytes,
+  type KeyObject,
+  createSecretKey,
+} from "node:crypto";
+
+const VERSION = "v1";
+const NONCE_BYTES = 12;
+const TAG_BYTES = 16;
+
+/** The key from the environment: 32 random bytes in base64url. */
+export function secretKey(base64url: string): KeyObject {
+  const bytes = Buffer.from(base64url, "base64url");
+  if (bytes.length !== 32) throw new Error("The encryption key must be 32 bytes in base64url");
+  return createSecretKey(bytes);
+}
+
+export function sealSecret(key: KeyObject, plain: string): string {
+  const nonce = randomBytes(NONCE_BYTES);
+  const cipher = createCipheriv("aes-256-gcm", key, nonce);
+  const body = Buffer.concat([cipher.update(plain, "utf8"), cipher.final(), cipher.getAuthTag()]);
+  return `${VERSION}.${nonce.toString("base64url")}.${body.toString("base64url")}`;
+}
+
+/** Throws if the value was changed, sealed with another key or is not in this format. */
+export function openSecret(key: KeyObject, sealed: string): string {
+  const [version, nonceText, bodyText, extra] = sealed.split(".");
+  if (version !== VERSION || !nonceText || !bodyText || extra !== undefined) {
+    throw new Error("Not a sealed value");
+  }
+  const nonce = Buffer.from(nonceText, "base64url");
+  const body = Buffer.from(bodyText, "base64url");
+  if (nonce.length !== NONCE_BYTES || body.length < TAG_BYTES)
+    throw new Error("Not a sealed value");
+  const decipher = createDecipheriv("aes-256-gcm", key, nonce);
+  decipher.setAuthTag(body.subarray(body.length - TAG_BYTES));
+  return Buffer.concat([
+    decipher.update(body.subarray(0, body.length - TAG_BYTES)),
+    decipher.final(),
+  ]).toString("utf8");
+}
