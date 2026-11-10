@@ -1,0 +1,325 @@
+<!doctype html>
+<!--
+  ORDORAGO iPhone lab (decision 35). A temporary test page for staging: it tries each way a
+  web page might alert an iPhone, so the founder can report what really happens on a real
+  phone. Not product UI, English only, deleted once Tasks 15 and 16 are re-planned.
+  The pager stream needs LAB_PAGES=1 on the server (staging only).
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>iPhone lab · ORDORAGO</title>
+    <style>
+      :root {
+        --ink: #14161f;
+        --pearl: #f6f4ee;
+        --amber: #f2b64d;
+        --coral: #ff5a4e;
+        --line: #2a2d3a;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--ink);
+        color: var(--pearl);
+        font:
+          16px/1.45 -apple-system,
+          system-ui,
+          sans-serif;
+        padding: 16px 16px 48px;
+      }
+      h1 {
+        font-size: 22px;
+        margin: 4px 0 4px;
+      }
+      h2 {
+        font-size: 17px;
+        margin: 0 0 4px;
+      }
+      p {
+        margin: 0 0 10px;
+        color: #c9c6bd;
+        font-size: 14px;
+      }
+      section {
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 14px;
+        margin: 14px 0;
+      }
+      button {
+        display: block;
+        width: 100%;
+        min-height: 48px;
+        margin: 8px 0 0;
+        border: 0;
+        border-radius: 12px;
+        background: var(--pearl);
+        color: var(--ink);
+        font:
+          600 16px/1.2 -apple-system,
+          system-ui,
+          sans-serif;
+      }
+      button.ghost {
+        background: transparent;
+        color: var(--pearl);
+        border: 1px solid #555a6b;
+      }
+      .step {
+        color: var(--amber);
+        font-weight: 600;
+      }
+      #log {
+        font:
+          13px/1.4 ui-monospace,
+          Menlo,
+          monospace;
+        white-space: pre-wrap;
+        background: #0c0d13;
+        border-radius: 10px;
+        padding: 10px;
+        min-height: 120px;
+      }
+      .switch-holder {
+        position: absolute;
+        opacity: 0.01;
+        pointer-events: none;
+      }
+      audio {
+        width: 100%;
+        margin-top: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>iPhone lab</h1>
+    <p>
+      Five tests. For each one, do the steps, then tell Claude what you heard, felt and saw. Take a
+      screenshot of the log at the bottom when you're done.
+    </p>
+
+    <section>
+      <h2>1 · Locked phone: pager stream</h2>
+      <p>
+        <span class="step">Steps:</span> ring/silent switch on silent, volume up. Tap Start, then
+        lock the phone right away. Wait. After 30 seconds it should start beeping like a pager, with
+        the phone locked. Unlock and tap Stop (or pause on the lock screen).
+      </p>
+      <button id="stream-start">Start: ring in 30 seconds</button>
+      <button id="stream-stop" class="ghost">Stop</button>
+      <audio id="stream" controls playsinline></audio>
+    </section>
+
+    <section>
+      <h2>2 · Page open: haptic taps</h2>
+      <p>
+        <span class="step">Steps:</span> tap the first button and feel the phone. Then tap the
+        second, put the phone down and wait 5 seconds.
+      </p>
+      <button id="haptic-now">Haptic taps now</button>
+      <button id="haptic-later" class="ghost">Haptic taps in 5 seconds</button>
+      <label class="switch-holder" id="haptic-label"
+        ><input type="checkbox" switch id="haptic-switch" tabindex="-1" aria-hidden="true"
+      /></label>
+    </section>
+
+    <section>
+      <h2>3 · Page open: beeps with the silent switch on</h2>
+      <p>
+        <span class="step">Steps:</span> switch on silent. Tap Beep now. Then tap Beep in 10 seconds
+        and leave the page open on screen.
+      </p>
+      <button id="beep-now">Beep now</button>
+      <button id="beep-later" class="ghost">Beep in 10 seconds</button>
+    </section>
+
+    <section>
+      <h2>4 · Screen stays on</h2>
+      <p>
+        <span class="step">Steps:</span> tap Keep screen on and leave the phone untouched for 2
+        minutes. Does the screen stay on?
+      </p>
+      <button id="wake">Keep screen on</button>
+    </section>
+
+    <section>
+      <h2>5 · What runs in the background</h2>
+      <p>
+        <span class="step">Steps:</span> tap Start counting, switch to another app for a minute,
+        come back. The log shows how long the page was stopped.
+      </p>
+      <button id="count">Start counting</button>
+    </section>
+
+    <section>
+      <h2>Log</h2>
+      <div id="log" role="log" aria-live="polite"></div>
+    </section>
+
+    <script>
+      "use strict";
+      const $ = (id) => document.getElementById(id);
+      const started = Date.now();
+      function log(text) {
+        const t = new Date();
+        const stamp = t.toTimeString().slice(0, 8);
+        $("log").textContent = `${stamp}  ${text}\n` + $("log").textContent;
+      }
+      log(`opened · ${navigator.userAgent.replace(/^Mozilla\/5\.0 /, "").slice(0, 90)}`);
+      log(`standalone (Home Screen app): ${navigator.standalone === true}`);
+
+      // 1 · pager stream ------------------------------------------------------------
+      const audio = $("stream");
+      $("stream-start").addEventListener("click", () => {
+        const now = Date.now();
+        const url = `/lab/pager.m3u8?start=${now}&ringAt=${now + 30000}`;
+        if (!audio.canPlayType("application/vnd.apple.mpegurl")) {
+          log("1: this browser can't play live streams natively (iPhone Safari can)");
+        }
+        audio.src = url;
+        audio
+          .play()
+          .then(() => log("1: stream playing; lock the phone now"))
+          .catch((e) => log(`1: play failed: ${e.name}`));
+        if ("mediaSession" in navigator) {
+          navigator.mediaSession.metadata = new MediaMetadata({
+            title: "Order #012 · Being prepared",
+            artist: "ORDORAGO",
+          });
+          navigator.mediaSession.setActionHandler("pause", () => {
+            audio.pause();
+            log("1: paused from the lock screen (would count as I'm coming)");
+          });
+        }
+      });
+      $("stream-stop").addEventListener("click", () => {
+        audio.pause();
+        audio.removeAttribute("src");
+        audio.load();
+        log("1: stopped");
+      });
+      audio.addEventListener("playing", () => log("1: audio playing"));
+      audio.addEventListener("pause", () => log("1: audio paused"));
+      audio.addEventListener("stalled", () => log("1: audio stalled"));
+      audio.addEventListener("error", () =>
+        log(`1: audio error ${audio.error && audio.error.code}`),
+      );
+
+      // 2 · haptics (iOS 18+: toggling a switch control taps the Taptic Engine) ------
+      function taps(count) {
+        let i = 0;
+        const tick = () => {
+          $("haptic-label").click();
+          i += 1;
+          if (i < count) setTimeout(tick, 140);
+        };
+        tick();
+      }
+      $("haptic-now").addEventListener("click", () => {
+        taps(6);
+        log("2: 6 taps sent (inside a tap)");
+      });
+      $("haptic-later").addEventListener("click", () => {
+        log("2: taps in 5 s (outside a tap)");
+        setTimeout(() => {
+          taps(6);
+          log("2: 6 taps sent (outside a tap)");
+        }, 5000);
+      });
+
+      // 3 · Web Audio beeps with playback audio session ------------------------------
+      let ctx = null;
+      function unlock() {
+        if (navigator.audioSession) {
+          try {
+            navigator.audioSession.type = "playback";
+          } catch (e) {
+            log(`3: audioSession not settable: ${e.name}`);
+          }
+        }
+        if (!ctx) {
+          const C = window.AudioContext || window.webkitAudioContext;
+          ctx = new C();
+          const s = ctx.createBufferSource();
+          s.buffer = ctx.createBuffer(1, 1, 22050);
+          s.connect(ctx.destination);
+          s.start(0);
+        }
+        if (ctx.state !== "running") ctx.resume();
+      }
+      function beeps() {
+        const go = () => {
+          const start = ctx.currentTime + 0.02;
+          for (let b = 0; b < 2; b += 1) {
+            for (let k = 0; k < 4; k += 1) {
+              const at = start + b * 0.9 + k * 0.15;
+              const o = ctx.createOscillator();
+              const g = ctx.createGain();
+              o.type = "square";
+              o.frequency.setValueAtTime(2900, at);
+              g.gain.setValueAtTime(0, at);
+              g.gain.linearRampToValueAtTime(0.5, at + 0.004);
+              g.gain.setValueAtTime(0.5, at + 0.086);
+              g.gain.linearRampToValueAtTime(0, at + 0.09);
+              o.connect(g).connect(ctx.destination);
+              o.start(at);
+              o.stop(at + 0.09);
+            }
+          }
+        };
+        if (ctx.state === "running") go();
+        else ctx.resume().then(go);
+        log(
+          `3: beeps (audio state was ${ctx.state}, session ${navigator.audioSession ? navigator.audioSession.type : "n/a"})`,
+        );
+      }
+      document.addEventListener("click", unlock, true);
+      $("beep-now").addEventListener("click", beeps);
+      $("beep-later").addEventListener("click", () => {
+        log("3: beeps in 10 s");
+        setTimeout(beeps, 10000);
+      });
+
+      // 4 · wake lock --------------------------------------------------------------
+      let lock = null;
+      $("wake").addEventListener("click", async () => {
+        if (!("wakeLock" in navigator)) return log("4: Wake Lock not supported here");
+        try {
+          lock = await navigator.wakeLock.request("screen");
+          log("4: screen kept on");
+          lock.addEventListener("release", () => log("4: screen lock released"));
+        } catch (e) {
+          log(`4: refused: ${e.name}`);
+        }
+      });
+
+      // 5 · background --------------------------------------------------------------
+      let last = Date.now();
+      let counting = false;
+      $("count").addEventListener("click", () => {
+        counting = true;
+        last = Date.now();
+        log("5: counting; switch apps now");
+        setInterval(() => {
+          const now = Date.now();
+          if (counting && now - last > 3000)
+            log(`5: page was stopped for ${Math.round((now - last) / 1000)} s`);
+          last = now;
+        }, 1000);
+      });
+      document.addEventListener("visibilitychange", () => {
+        log(
+          `page ${document.visibilityState} (${Math.round((Date.now() - started) / 1000)} s since open)`,
+        );
+        if (document.visibilityState === "visible" && lock && lock.released) {
+          log("4: screen lock was released while away");
+        }
+      });
+    </script>
+  </body>
+</html>
