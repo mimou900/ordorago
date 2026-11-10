@@ -259,6 +259,7 @@
 
       // 3 · Web Audio beeps with playback audio session ------------------------------
       let ctx = null;
+      let noAudioLogged = false;
       function unlock() {
         if (navigator.audioSession) {
           try {
@@ -269,6 +270,12 @@
         }
         if (!ctx) {
           const C = window.AudioContext || window.webkitAudioContext;
+          // Lockdown Mode on iPhone and some hardened browsers have no Web Audio at all
+          if (!C) {
+            if (!noAudioLogged) log("3: no Web Audio in this browser: no beeps possible here");
+            noAudioLogged = true;
+            return;
+          }
           ctx = new C();
           const s = ctx.createBufferSource();
           s.buffer = ctx.createBuffer(1, 1, 22050);
@@ -278,6 +285,7 @@
         if (ctx.state !== "running") ctx.resume();
       }
       function beeps() {
+        if (!ctx) return log("3: beeps skipped: no Web Audio");
         const go = () => {
           const start = ctx.currentTime + 0.02;
           for (let b = 0; b < 2; b += 1) {
@@ -403,6 +411,7 @@
       let lastSound = "A";
       function playSound(name) {
         unlock();
+        if (!ctx) return log(`6: ${name} skipped: no Web Audio`);
         const go = () => SOUNDS[name](ctx.currentTime + 0.03);
         if (ctx.state === "running") go();
         else ctx.resume().then(go);

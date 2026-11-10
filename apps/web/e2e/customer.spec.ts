@@ -1,0 +1,142 @@
+// The customer page in Chromium, WebKit and Firefox, against the fake API (decision 35).
+// Sound and vibration can't be heard here, so the page's calls are counted instead: every
+// oscillator the alarm starts, and every navigator.vibrate call.
+import { expect, test, type Page } from "@playwright/test";
+
+const API = "http://127.0.0.1:4199";
+const PAGE = "/r/e2etest1";
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as {
+      __beeps: number;
+      __vibrations: number;
+      AudioContext?: typeof AudioContext;
+      webkitAudioContext?: typeof AudioContext;
+    };
+    w.__beeps = 0;
+    w.__vibrations = 0;
+    const Ctor = w.AudioContext ?? w.webkitAudioContext;
+    if (Ctor) {
+      const create = Ctor.prototype.createOscillator;
+      Ctor.prototype.createOscillator = function (this: AudioContext) {
+        w.__beeps += 1;
+        return create.call(this);
+      };
+    }
+    Object.defineProperty(navigator, "vibrate", {
+      configurable: true,
+      value: () => {
+        w.__vibrations += 1;
+        return true;
+      },
+    });
+  });
+});
+
+const beeps = (page: Page) =>
+  page.evaluate(() => (window as unknown as { __beeps: number }).__beeps);
+/**
+ * Whether this engine can actually play sound here. Playwright's WebKit for Windows has no
+ * Web Audio (real Safari does), nor does an iPhone in Lockdown Mode, and a CI machine has
+ * no sound card, so Firefox there never starts its audio. Without sound the alarm still
+ * rings through the screen and the vibration calls, and the page must not break.
+ */
+async function audioOrNote(page: Page) {
+  const can = await page.evaluate(async () => {
+    const C =
+      (window as unknown as { AudioContext?: typeof AudioContext }).AudioContext ??
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!C) return false;
+    const probe = new C();
+    await Promise.race([probe.resume(), new Promise((r) => setTimeout(r, 1_000))]);
+    const running = probe.state === "running";
+    void probe.close();
+    return running;
+  });
+  if (!can) {
+    test.info().annotations.push({
+      type: "note",
+      description:
+        "this engine can't play sound here: beeps not checked, rings counted by vibration calls",
+    });
+  }
+  return can;
+}
+
+const vibrations = (page: Page) =>
+  page.evaluate(() => (window as unknown as { __vibrations: number }).__vibrations);
+
+async function connect(page: Page, number: string) {
+  await page.goto(PAGE);
+  await page.getByLabel("Order number").fill(number);
+  await page.getByRole("button", { name: "Track my order" }).click();
+  await expect(page.getByText(`#${number.padStart(3, "0")}`)).toBeVisible();
+  const token = await page.evaluate(
+    () => JSON.parse(localStorage.getItem("ordorago:order:e2etest1") ?? "{}").token as string,
+  );
+  expect(token).toMatch(/^[A-Za-z0-9_-]{22}$/);
+  return token;
+}
+
+async function staffPressesReady(page: Page, token: string) {
+  const res = await page.request.post(`${API}/__test/${token}/ready`);
+  expect(res.ok()).toBe(true);
+}
+
+test("READY rings like a pager, again and again, until I'm coming", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  const token = await connect(page, "21");
+  await expect(page.getByText("Being prepared").first()).toBeVisible();
+
+  await staffPressesReady(page, token);
+  await expect(page.getByRole("heading", { name: "Your order is ready!" })).toBeVisible();
+  await expect(page.locator(".screen.ready")).toBeVisible();
+
+  // It rings every 3 seconds: 3 rings within about 7 s (one vibration each)
+  await expect.poll(() => vibrations(page), { timeout: 10_000 }).toBeGreaterThanOrEqual(3);
+  // With sound, each ring is a burst of 8 beeps
+  if (await audioOrNote(page)) expect(await beeps(page)).toBeGreaterThanOrEqual(16);
+
+  await page.getByRole("button", { name: "I'm coming" }).click();
+  await expect(page.getByText("You're on your way!")).toBeVisible();
+  const rings = await vibrations(page);
+  const after = await beeps(page);
+  await page.waitForTimeout(4_000);
+  expect(await vibrations(page)).toBe(rings);
+  expect(await beeps(page)).toBe(after);
+  expect(errors).toEqual([]);
+});
+
+test("a stream held back on the way: READY still arrives, by checking the status", async ({
+  page,
+}) => {
+  // 900+ gets a silent stream from the fake API, like the founder's iPhone got
+  const token = await connect(page, "901");
+  await staffPressesReady(page, token);
+  // The page waits 6 s for a first event, then checks every 5 s
+  await expect(page.locator(".screen.ready")).toBeVisible({ timeout: 15_000 });
+  // The full alarm, not just the screen
+  await expect.poll(() => vibrations(page), { timeout: 8_000 }).toBeGreaterThan(0);
+  if (await audioOrNote(page)) {
+    await expect.poll(() => beeps(page), { timeout: 8_000 }).toBeGreaterThan(0);
+  }
+});
+
+test("the mute button silences the alarm; the screen and the vibration stay", async ({ page }) => {
+  const token = await connect(page, "33");
+  await page.getByRole("button", { name: "Sound on. Mute" }).click();
+  await staffPressesReady(page, token);
+  await expect(page.locator(".screen.ready")).toBeVisible();
+  await page.waitForTimeout(4_000);
+  expect(await beeps(page)).toBe(0);
+  expect(await vibrations(page)).toBeGreaterThanOrEqual(2);
+});
+
+test("the page comes back with the same order after a reload", async ({ page }) => {
+  await connect(page, "44");
+  await page.reload();
+  await expect(page.getByText("#044")).toBeVisible();
+  await expect(page.getByText("Being prepared").first()).toBeVisible();
+});

@@ -99,6 +99,32 @@ jobs:
         run: |
           docker run --rm ordorago-api:ci node --input-type=module -e "await import('/app/apps/api/src/app.ts'); await import('/app/apps/worker/src/jobs.ts'); console.log('imports ok')"
 
+  browsers:
+    name: Browsers (Chromium, WebKit, Firefox)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # The three engines behind every common browser (decision 35), with their system libraries
+      - name: Install test browsers
+        run: pnpm --filter @ordorago/web exec playwright install --with-deps chromium firefox webkit
+
+      # The customer page as a phone in each engine, against a fake API (apps/web/e2e)
+      - name: Browser tests
+        run: pnpm --filter @ordorago/web test:e2e
+
   audit:
     name: Dependency audit
     runs-on: ubuntu-latest

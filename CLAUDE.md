@@ -148,6 +148,7 @@ At the start of each task, name the skills you'll use in one line.
 - `pnpm --filter @ordorago/worker dev` — run the worker (READY commits, pending sweep, outbox reader and live updates); needs Postgres and Redis
 - `pnpm --filter @ordorago/web dev` — run the web app on http://localhost:3000 (needs the API running; sign in at `/sign-in`). It also rebuilds the customer page's inline script when `src/customer/view.ts` or `client.ts` change; the customer page is `/r/<counter code>` (`/r/demqr234` after `pnpm db:reset`)
 - `pnpm format` / `pnpm format:check` — Prettier (Markdown is excluded)
+- `pnpm --filter @ordorago/web test:e2e` — the customer page and the lab as a phone in Chromium (Chrome, Brave, Edge, Samsung), WebKit (Safari, every iPhone browser) and Firefox, against a fake API; first time: `pnpm --filter @ordorago/web exec playwright install chromium firefox webkit`
 
 ## Progress
 
