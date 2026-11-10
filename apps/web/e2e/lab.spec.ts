@@ -14,6 +14,18 @@ test("every lab button runs without an error", async ({ page }) => {
   await expect(page.locator("#log")).toContainText("4: ");
   await page.getByRole("button", { name: "Start counting" }).click();
   await expect(page.locator("#log")).toContainText("5: counting");
+  // 6 · the five alarm candidates
+  for (const name of ["A", "B", "C", "D", "E"]) {
+    await page.getByRole("button", { name: new RegExp(`^${name} ·`) }).click();
+    await expect(page.locator("#log")).toContainText(`6: played ${name}`);
+  }
+  await page.getByRole("button", { name: /^Loop the last one/ }).click();
+  await expect(page.locator("#log")).toContainText("6: looping E");
+  // 7 · vibration: the log reports what the browser answered (iPhone: not supported)
+  await page.getByRole("button", { name: "Vibrate now" }).click();
+  await expect(page.locator("#log")).toContainText(
+    /7: (vibrate inside a tap: accepted=|vibration not supported)/,
+  );
   expect(errors).toEqual([]);
 });
 

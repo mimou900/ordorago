@@ -411,6 +411,7 @@
       let lastSound = "A";
       function playSound(name) {
         unlock();
+        if (!ctx) return log(`6: ${name} skipped: no Web Audio`);
         const go = () => SOUNDS[name](ctx.currentTime + 0.03);
         if (ctx.state === "running") go();
         else ctx.resume().then(go);
