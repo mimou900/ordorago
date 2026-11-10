@@ -64,6 +64,8 @@ const FIRST_EVENT_WAIT_MS = 6_000;
 const STALE_AFTER_MS = 40_000;
 /** While the stream can't be trusted, the page checks the status itself this often. */
 const CHECK_EVERY_MS = 5_000;
+/** After a refused or failed check (e.g. 429 on a crowded shared network), wait longer. */
+const CHECK_AFTER_FAILURE_MS = 15_000;
 
 const storageKey = (code: string) => `ordorago:order:${code}`;
 const MUTE_KEY = "ordorago:muted";
@@ -99,6 +101,7 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
   /** Set while the page checks the status itself because the stream can't be trusted. */
   let checkTimer: number | null = null;
   let checking = false;
+  let checkGeneration = 0;
   let alarmTimer: number | null = null;
 
   function clear(timer: number | null) {
@@ -353,16 +356,22 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
   function startChecking() {
     if (checking) return;
     checking = true;
+    // A check still waiting for its answer when checking stops (phone locked mid-request)
+    // must not carry on as a second loop: each loop knows its generation
+    const generation = ++checkGeneration;
     const check = async () => {
       checkTimer = null;
-      await refresh();
-      if (checking && followingOpenOrder()) checkTimer = env.setTimeout(check, CHECK_EVERY_MS);
+      const ok = await refresh();
+      if (generation !== checkGeneration || !followingOpenOrder()) return;
+      // A refused or failed check (429, network) waits longer before the next one
+      checkTimer = env.setTimeout(check, ok ? CHECK_EVERY_MS : CHECK_AFTER_FAILURE_MS);
     };
     void check();
   }
 
   function stopChecking() {
     checking = false;
+    checkGeneration += 1;
     checkTimer = clear(checkTimer);
   }
 

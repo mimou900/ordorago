@@ -480,6 +480,37 @@ describe("decision 35: the page never relies on the live stream alone", () => {
     expect(calls.filter((c) => c === status)).toHaveLength(checks);
   });
 
+  it("a check still in flight when checking stops and starts again never makes two loops", async () => {
+    // Security review: phone locked during a check, unlocked later
+    await connected();
+    let release!: (a: { status: number; body?: unknown }) => void;
+    answer(status, new Promise((r) => (release = r)));
+    await vi.advanceTimersByTimeAsync(6_100); // first check starts and hangs
+    lastStream().emit("order", view()); // stream delivers: checking stops
+    for (let i = 0; i < 10; i += 1) answer(status, { status: 200, body: view() });
+    await vi.advanceTimersByTimeAsync(40_100); // stream goes quiet: checking starts again
+    release({ status: 200, body: view() }); // the old check finally answers
+    await flush();
+    const before = calls.filter((c) => c === status).length;
+    await vi.advanceTimersByTimeAsync(10_000);
+    await flush();
+    // One loop: two more checks in 10 s, not four
+    expect(calls.filter((c) => c === status).length - before).toBe(2);
+  });
+
+  it("a failed check (e.g. 429) slows down to every 15 seconds", async () => {
+    await connected();
+    for (let i = 0; i < 5; i += 1) answer(status, { status: 429 });
+    await vi.advanceTimersByTimeAsync(6_100);
+    await flush();
+    expect(calls.filter((c) => c === status)).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(14_000);
+    expect(calls.filter((c) => c === status)).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(1_100);
+    await flush();
+    expect(calls.filter((c) => c === status)).toHaveLength(2);
+  });
+
   it("no checks once the order is finished", async () => {
     await connected();
     lastStream().emit("order", view({ status: "CANCELLED", cancelReason: "other" }));
