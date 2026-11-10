@@ -1,4 +1,4 @@
-// A Server-Sent Events response: named events with JSON data, a comment heartbeat, and a
+// A Server-Sent Events response: named events with JSON data, a ping-event heartbeat, and a
 // maximum lifetime after which the browser reconnects (and staff streams re-check sign-in).
 import { PassThrough } from "node:stream";
 import type { FastifyReply } from "fastify";
@@ -14,6 +14,11 @@ export interface EventStream {
 
 /** How long the browser waits before reconnecting after the stream drops. */
 const RETRY_MS = 3_000;
+/**
+ * Some proxies hold a response back until a few kilobytes have arrived, which would hold the
+ * first event back too. A 2 KB comment at the start fills that buffer; browsers ignore it.
+ */
+const PADDING = `:${" ".repeat(2048)}\n\n`;
 
 export function openEventStream(
   reply: FastifyReply,
@@ -43,10 +48,12 @@ export function openEventStream(
     for (const callback of callbacks.splice(0)) callback();
   };
 
-  const heartbeat = setInterval(() => write(": heartbeat\n\n"), options.heartbeatMs);
+  // An event, not a comment: the page sees it and knows the stream still works (decision 35)
+  const heartbeat = setInterval(() => write("event: ping\ndata: {}\n\n"), options.heartbeatMs);
   const lifetime = setTimeout(close, options.maxMs);
   reply.raw.on("close", close);
   write(`retry: ${RETRY_MS}\n\n`);
+  write(PADDING);
 
   return {
     get closed() {

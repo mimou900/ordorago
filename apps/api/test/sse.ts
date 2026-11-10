@@ -1,6 +1,6 @@
 // A minimal EventSource for tests: opens a real HTTP stream and reads its events one by one.
 export interface SseEvent {
-  /** The event name, or "comment" for a `:` line (the heartbeat). */
+  /** The event name ("ping" for the heartbeat), or "comment" for a `:` line (padding). */
   event: string;
   data: unknown;
 }
@@ -8,12 +8,12 @@ export interface SseEvent {
 export interface SseClient {
   status: number;
   headers: Headers;
-  /** Every event so far, comments included. */
+  /** Every event so far, pings and comments included. */
   events: SseEvent[];
-  /** The next event that is not a comment, or null if none comes in time or the stream ends. */
+  /** The next event that is not a ping or a comment, or null if none comes in time. */
   next(timeoutMs?: number): Promise<SseEvent | null>;
-  /** The next comment line. */
-  nextComment(timeoutMs?: number): Promise<SseEvent | null>;
+  /** The next heartbeat (ping event). */
+  nextPing(timeoutMs?: number): Promise<SseEvent | null>;
   /** Resolves when the server ends the stream. */
   ended: Promise<void>;
   close(): void;
@@ -27,7 +27,7 @@ export async function openSse(
   const res = await fetch(url, { headers, signal: abort.signal });
   const events: SseEvent[] = [];
   let read = 0;
-  let readComments = 0;
+  let readPings = 0;
   let wake: (() => void) | undefined;
   let done = false;
 
@@ -89,14 +89,14 @@ export async function openSse(
       waitFor(() => {
         while (read < events.length) {
           const e = events[read++] as SseEvent;
-          if (e.event !== "comment") return e;
+          if (e.event !== "comment" && e.event !== "ping") return e;
         }
         return undefined;
       }, timeoutMs),
-    nextComment: (timeoutMs = 3_000) =>
+    nextPing: (timeoutMs = 3_000) =>
       waitFor(() => {
-        const comments = events.filter((e) => e.event === "comment");
-        return comments[readComments] ? (comments[readComments++] as SseEvent) : undefined;
+        const pings = events.filter((e) => e.event === "ping");
+        return pings[readPings] ? (pings[readPings++] as SseEvent) : undefined;
       }, timeoutMs),
     ended,
     close: () => abort.abort(),
