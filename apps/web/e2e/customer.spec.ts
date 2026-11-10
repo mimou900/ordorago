@@ -37,20 +37,31 @@ test.beforeEach(async ({ page }) => {
 const beeps = (page: Page) =>
   page.evaluate(() => (window as unknown as { __beeps: number }).__beeps);
 /**
- * Whether this engine build has Web Audio. Playwright's WebKit for Windows has none (real
- * Safari does), and neither does an iPhone in Lockdown Mode. Without it the alarm still
- * rings through the screen and vibration calls, and the page must not break.
+ * Whether this engine can actually play sound here. Playwright's WebKit for Windows has no
+ * Web Audio (real Safari does), nor does an iPhone in Lockdown Mode, and a CI machine has
+ * no sound card, so Firefox there never starts its audio. Without sound the alarm still
+ * rings through the screen and the vibration calls, and the page must not break.
  */
 async function audioOrNote(page: Page) {
-  const has = await page.evaluate(() => "AudioContext" in window || "webkitAudioContext" in window);
-  if (!has) {
+  const can = await page.evaluate(async () => {
+    const C =
+      (window as unknown as { AudioContext?: typeof AudioContext }).AudioContext ??
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!C) return false;
+    const probe = new C();
+    await Promise.race([probe.resume(), new Promise((r) => setTimeout(r, 1_000))]);
+    const running = probe.state === "running";
+    void probe.close();
+    return running;
+  });
+  if (!can) {
     test.info().annotations.push({
       type: "note",
       description:
-        "no Web Audio in this engine build: beeps not checked, rings counted by vibration calls",
+        "this engine can't play sound here: beeps not checked, rings counted by vibration calls",
     });
   }
-  return has;
+  return can;
 }
 
 const vibrations = (page: Page) =>
