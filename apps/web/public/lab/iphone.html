@@ -85,6 +85,19 @@
         padding: 10px;
         min-height: 120px;
       }
+      .spaced {
+        margin-top: 14px;
+      }
+      .real-switch {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 48px;
+        font-size: 16px;
+      }
+      .real-switch input {
+        transform: scale(1.4);
+      }
       .switch-holder {
         position: absolute;
         opacity: 0.01;
@@ -126,6 +139,14 @@
       <label class="switch-holder" id="haptic-label"
         ><input type="checkbox" switch id="haptic-switch" tabindex="-1" aria-hidden="true"
       /></label>
+      <p class="spaced">
+        <span class="step">2a:</span> flip this switch with your finger. Do you feel a tap?
+      </p>
+      <label class="real-switch"
+        ><input type="checkbox" switch id="real-switch" /> Flip me with your finger</label
+      >
+      <button id="haptic-b">2b · Taps, ios-haptics method</button>
+      <button id="haptic-c" class="ghost">2c · Taps, script flips the switch above</button>
     </section>
 
     <section>
@@ -256,6 +277,39 @@
           log("2: 6 taps sent (outside a tap)");
         }, 5000);
       });
+
+      // 2a/2b/2c · haptic variants
+      $("real-switch").addEventListener("change", (e) =>
+        log(`2a: switch flipped by finger (${e.target.checked ? "on" : "off"})`),
+      );
+      // 2b: the published ios-haptics approach: a fresh hidden label + switch in <head>,
+      // clicked, then removed
+      function iosHapticsTap() {
+        const label = document.createElement("label");
+        label.ariaHidden = "true";
+        label.style.display = "none";
+        const input = document.createElement("input");
+        input.type = "checkbox";
+        input.setAttribute("switch", "");
+        label.appendChild(input);
+        document.head.appendChild(label);
+        label.click();
+        document.head.removeChild(label);
+      }
+      function repeat(fn, count, label) {
+        let i = 0;
+        const tick = () => {
+          fn();
+          i += 1;
+          if (i < count) setTimeout(tick, 160);
+        };
+        tick();
+        log(`${label}: ${count} taps sent`);
+      }
+      $("haptic-b").addEventListener("click", () => repeat(iosHapticsTap, 6, "2b"));
+      $("haptic-c").addEventListener("click", () =>
+        repeat(() => $("real-switch").click(), 6, "2c"),
+      );
 
       // 3 · Web Audio beeps with playback audio session ------------------------------
       let ctx = null;
