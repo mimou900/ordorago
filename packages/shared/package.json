@@ -12,7 +12,8 @@
     "./tokens": "./src/tokens.ts",
     "./auth": "./src/auth.ts",
     "./service-date": "./src/service-date.ts",
-    "./live": "./src/live.ts"
+    "./live": "./src/live.ts",
+    "./push": "./src/push.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
