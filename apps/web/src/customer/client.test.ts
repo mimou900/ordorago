@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "../../messages/en.json";
-import { readSavedToken, startCustomerPage, type Env, type PageConfig } from "./client";
+import {
+  readSavedToken,
+  startCustomerPage,
+  webAudioChime,
+  type Env,
+  type PageConfig,
+} from "./client";
 import type { Messages, OrderView } from "./view";
 
 // ---------------------------------------------------------------- fakes
@@ -413,5 +419,261 @@ describe("resuming on this phone", () => {
     expect(root.querySelector("form")).not.toBeNull();
     expect(store.has("ordorago:order:demqr234")).toBe(false);
     expect(source.closed).toBe(true);
+  });
+});
+
+describe("decision 35: the page never relies on the live stream alone", () => {
+  const status = `GET /v1/public/orders/${TOKEN}`;
+
+  it("a stream that delivers nothing within 6 seconds: the page checks the status every 5 seconds", async () => {
+    // e.g. a proxy on the phone's network path that holds the stream back
+    await connected();
+    answer(status, { status: 200, body: view() }, { status: 200, body: view({ status: "READY" }) });
+    await vi.advanceTimersByTimeAsync(5_900);
+    expect(calls).not.toContain(status);
+    await vi.advanceTimersByTimeAsync(200);
+    await flush();
+    expect(calls.filter((c) => c === status)).toHaveLength(1);
+    expect(root.querySelector(".screen.ready")).toBeNull();
+    await vi.advanceTimersByTimeAsync(5_000);
+    await flush();
+    expect(calls.filter((c) => c === status)).toHaveLength(2);
+    // READY found by the check: the full moment, sound included
+    expect(root.querySelector(".screen.ready")).not.toBeNull();
+    expect(chime.play).toHaveBeenCalled();
+  });
+
+  it("a stream that delivers needs no checks, pings keep it trusted", async () => {
+    await connected();
+    lastStream().emit("order", view());
+    for (let i = 0; i < 6; i += 1) {
+      await vi.advanceTimersByTimeAsync(25_000);
+      lastStream().emit("ping", {});
+    }
+    await flush();
+    expect(calls).not.toContain(status);
+  });
+
+  it("a stream that goes quiet for 40 seconds: the page checks the status and reopens it", async () => {
+    await connected();
+    const first = lastStream();
+    first.emit("order", view());
+    answer(status, { status: 200, body: view() });
+    await vi.advanceTimersByTimeAsync(39_000);
+    expect(calls).not.toContain(status);
+    await vi.advanceTimersByTimeAsync(2_000);
+    await flush();
+    expect(calls).toContain(status);
+    expect(first.closed).toBe(true);
+    expect(FakeEventSource.all).toHaveLength(2);
+  });
+
+  it("checks stop once the stream delivers again", async () => {
+    await connected();
+    answer(status, { status: 200, body: view() }, { status: 200, body: view() });
+    await vi.advanceTimersByTimeAsync(6_100);
+    await flush();
+    const checks = calls.filter((c) => c === status).length;
+    lastStream().emit("order", view());
+    await vi.advanceTimersByTimeAsync(20_000);
+    await flush();
+    expect(calls.filter((c) => c === status)).toHaveLength(checks);
+  });
+
+  it("no checks once the order is finished", async () => {
+    await connected();
+    lastStream().emit("order", view({ status: "CANCELLED", cancelReason: "other" }));
+    await vi.advanceTimersByTimeAsync(60_000);
+    await flush();
+    expect(calls).not.toContain(status);
+  });
+});
+
+describe("the READY alarm: pager-style, until I'm coming (decision 35)", () => {
+  async function ready() {
+    await connected();
+    lastStream().emit("order", view({ status: "READY", queuePosition: null }));
+    await flush();
+  }
+
+  it("repeats the pager beeps and the vibration every 3 seconds", async () => {
+    await ready();
+    expect(chime.play).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(chime.play).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(chime.play).toHaveBeenCalledTimes(3);
+    expect(vibrate).toHaveBeenCalledTimes(3);
+  });
+
+  it("stops when the customer taps I'm coming", async () => {
+    await ready();
+    answer(`POST /v1/public/orders/${TOKEN}/acknowledge`, {
+      status: 200,
+      body: view({ status: "READY", acknowledged: true }),
+    });
+    (root.querySelector('[data-action="coming"]') as HTMLElement).click();
+    await flush();
+    chime.play.mockClear();
+    vibrate.mockClear();
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(chime.play).not.toHaveBeenCalled();
+    expect(vibrate).not.toHaveBeenCalled();
+  });
+
+  it("the mute button silences it at once; the vibration and the screen stay", async () => {
+    await ready();
+    (root.querySelector('[data-action="mute"]') as HTMLElement).click();
+    chime.play.mockClear();
+    await vi.advanceTimersByTimeAsync(9_000);
+    expect(chime.play).not.toHaveBeenCalled();
+    expect(vibrate.mock.calls.length).toBeGreaterThan(1);
+    expect(root.querySelector(".screen.ready")).not.toBeNull();
+  });
+
+  it.each([
+    ["a recall", view({ recalled: true, queuePosition: null })],
+    ["Collected", view({ status: "COLLECTED" })],
+    ["a cancellation", view({ status: "CANCELLED", cancelReason: "other" })],
+  ])("stops on %s", async (_name, next) => {
+    await ready();
+    lastStream().emit("order", next);
+    await flush();
+    chime.play.mockClear();
+    vibrate.mockClear();
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(chime.play).not.toHaveBeenCalled();
+    expect(vibrate).not.toHaveBeenCalled();
+  });
+
+  it("does not ring for a READY found when the page is reopened (no tap yet, no surprise)", async () => {
+    answer(`GET /v1/public/orders/${TOKEN}`, { status: 200, body: view({ status: "READY" }) });
+    start(true);
+    await flush();
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(root.querySelector(".screen.ready")).not.toBeNull();
+    expect(chime.play).not.toHaveBeenCalled();
+  });
+});
+
+describe("sound unlocking", () => {
+  it("any tap on the page switches the sound on, not only the buttons", async () => {
+    await connected();
+    chime.unlock.mockClear();
+    root.querySelector("h1")?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    document.body.dispatchEvent(new Event("touchend", { bubbles: true }));
+    expect(chime.unlock).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("webAudioChime: the pager sound in a real browser", () => {
+  class FakeAudioContext {
+    static made: FakeAudioContext[] = [];
+    state: "suspended" | "running" | "interrupted" = "suspended";
+    currentTime = 10;
+    destination = {};
+    resumed = 0;
+    oscillators: { type: string; frequency: number; start: number; stop: number }[] = [];
+    buffersPlayed = 0;
+    constructor() {
+      FakeAudioContext.made.push(this);
+    }
+    resume() {
+      this.resumed += 1;
+      this.state = "running";
+      return Promise.resolve();
+    }
+    createOscillator() {
+      const osc = { type: "", frequency: 0, start: 0, stop: 0 };
+      this.oscillators.push(osc);
+      return {
+        set type(v: string) {
+          osc.type = v;
+        },
+        frequency: { setValueAtTime: (f: number) => void (osc.frequency = f) },
+        connect: (n: unknown) => n,
+        start: (at: number) => void (osc.start = at),
+        stop: (at: number) => void (osc.stop = at),
+      };
+    }
+    createGain() {
+      return {
+        gain: {
+          setValueAtTime: () => undefined,
+          linearRampToValueAtTime: () => undefined,
+          exponentialRampToValueAtTime: () => undefined,
+        },
+        connect: (n: unknown) => n,
+      };
+    }
+    createBuffer() {
+      return {};
+    }
+    createBufferSource() {
+      return {
+        buffer: null,
+        connect: (n: unknown) => n,
+        start: () => void (this.buffersPlayed += 1),
+      };
+    }
+  }
+
+  function fakeWindow(audioSession?: { type: string }) {
+    FakeAudioContext.made = [];
+    return {
+      AudioContext: FakeAudioContext,
+      navigator: audioSession ? { audioSession } : {},
+    } as unknown as Window;
+  }
+
+  it("the first tap creates the sound, wakes it and plays a silent sound (iPhone unlock)", async () => {
+    const chimeIn = webAudioChime(fakeWindow());
+    chimeIn.unlock();
+    const ctx = FakeAudioContext.made[0] as FakeAudioContext;
+    expect(ctx.resumed).toBe(1);
+    expect(ctx.buffersPlayed).toBe(1);
+  });
+
+  it("asks the iPhone for playback audio, so the silent switch does not mute the alarm", () => {
+    const session = { type: "auto" };
+    webAudioChime(fakeWindow(session)).unlock();
+    expect(session.type).toBe("playback");
+  });
+
+  it("wakes the sound again before ringing (iOS pauses it in the background)", async () => {
+    const chimeIn = webAudioChime(fakeWindow());
+    chimeIn.unlock();
+    const ctx = FakeAudioContext.made[0] as FakeAudioContext;
+    await Promise.resolve();
+    ctx.state = "interrupted";
+    chimeIn.play();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(ctx.resumed).toBe(2);
+    expect(ctx.oscillators.length).toBeGreaterThan(0);
+  });
+
+  it("sounds like a pager: two bursts of four sharp beeps, high and square", async () => {
+    const chimeIn = webAudioChime(fakeWindow());
+    chimeIn.unlock();
+    const ctx = FakeAudioContext.made[0] as FakeAudioContext;
+    chimeIn.play();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(ctx.oscillators).toHaveLength(8);
+    for (const osc of ctx.oscillators) {
+      expect(osc.type).toBe("square");
+      expect(osc.frequency).toBeGreaterThanOrEqual(2_500);
+      expect(osc.stop - osc.start).toBeLessThanOrEqual(0.12);
+    }
+    // Shorter than the 3-second repeat, so bursts never overlap
+    const last = Math.max(...ctx.oscillators.map((o) => o.stop));
+    expect(last - ctx.currentTime).toBeLessThan(3);
+  });
+
+  it("does nothing before the first tap (browsers would block it anyway)", () => {
+    const chimeIn = webAudioChime(fakeWindow());
+    chimeIn.play();
+    expect(FakeAudioContext.made).toHaveLength(0);
   });
 });
