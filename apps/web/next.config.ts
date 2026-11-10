@@ -34,6 +34,12 @@ const config: NextConfig = {
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
         ],
       },
+      {
+        // iPhone lab (decision 35): audio segments of the pager stream. iOS checks the type
+        // (nosniff is on), and a .ts name would be mistaken for TypeScript in the repo
+        source: "/lab/:name.m2t",
+        headers: [{ key: "Content-Type", value: "video/mp2t" }],
+      },
     ];
   },
 };

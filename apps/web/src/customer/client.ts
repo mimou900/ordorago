@@ -1,7 +1,9 @@
 // The customer page in the browser: connect, live updates, recovery after the phone wakes
 // (CLAUDE.md rule 9: refetch the status first, then reconnect the stream), the READY moment
-// (docs/ux.md §8: one takeover, the chime, a vibration) and the mute button. No framework:
-// the page must stay under 100 KB of JavaScript. Screens come from view.ts.
+// (docs/ux.md §8: one takeover; decision 35: pager beeps and a vibration that repeat until
+// "I'm coming"), a status check whenever the stream can't be trusted (decision 35) and the
+// mute button. No framework: the page must stay under 100 KB of JavaScript. Screens come
+// from view.ts.
 //
 // Inlined by scripts/build-customer-client.mjs: imports only ./view.ts (and types).
 import {
@@ -54,6 +56,16 @@ const RECONNECTING_AFTER_MS = 2_000;
 const TOKEN = /^[A-Za-z0-9_-]{22}$/;
 /** docs/ux.md §8: pager-style, buzz-buzz … buzz. */
 const READY_VIBRATION = [200, 100, 200, 400, 500];
+/** Decision 35: the READY alarm repeats, like a pager, until "I'm coming" or mute. */
+const ALARM_EVERY_MS = 3_000;
+/** The server sends a snapshot at once: nothing after this means the stream is held back. */
+const FIRST_EVENT_WAIT_MS = 6_000;
+/** The server pings every 25 s: silence this long means the stream is stuck. */
+const STALE_AFTER_MS = 40_000;
+/** While the stream can't be trusted, the page checks the status itself this often. */
+const CHECK_EVERY_MS = 5_000;
+/** After a refused or failed check (e.g. 429 on a crowded shared network), wait longer. */
+const CHECK_AFTER_FAILURE_MS = 15_000;
 
 const storageKey = (code: string) => `ordorago:order:${code}`;
 const MUTE_KEY = "ordorago:muted";
@@ -84,6 +96,18 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
   let reconnecting = false;
   let reconnectTimer: number | null = null;
   let muted = safeGet(MUTE_KEY) === "1";
+  /** Fires when the stream has said nothing for too long (first event, then pings). */
+  let watchdog: number | null = null;
+  /** Set while the page checks the status itself because the stream can't be trusted. */
+  let checkTimer: number | null = null;
+  let checking = false;
+  let checkGeneration = 0;
+  let alarmTimer: number | null = null;
+
+  function clear(timer: number | null) {
+    if (timer !== null) env.clearTimeout(timer);
+    return null;
+  }
 
   function safeGet(key: string) {
     try {
@@ -140,6 +164,7 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
     const previousOrder = screen.kind === "order" ? screen.order : null;
     screen = next;
     const after = screenKey(next);
+    if (after !== "ready") stopAlarm();
     if (before === after) {
       render();
       // The queue moving is the only news on an unchanged screen
@@ -160,8 +185,7 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
     if (after === "ready" && order) {
       announce(`${t("ready.title")} ${t("order.number", { number: order.number })}`, "assertive");
       if (live) {
-        if (!muted) env.chime.play();
-        env.vibrate(READY_VIBRATION);
+        startAlarm();
         takeover(() => {
           render();
           // The number lands once, at this moment only (motion token "bounce")
@@ -180,6 +204,21 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
       announce(`${t("collected.title")} ${t("collected.subtitle")}`, "polite");
     }
     render();
+  }
+
+  /** Pager beeps and a vibration now and every few seconds, until the READY screen ends. */
+  function startAlarm() {
+    stopAlarm();
+    const ring = () => {
+      if (!muted) env.chime.play();
+      env.vibrate(READY_VIBRATION);
+      alarmTimer = env.setTimeout(ring, ALARM_EVERY_MS);
+    };
+    ring();
+  }
+
+  function stopAlarm() {
+    alarmTimer = clear(alarmTimer);
   }
 
   /** READY: a lime circle grows from the middle and becomes the READY screen. */
@@ -288,6 +327,52 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
   function closeStream() {
     stream?.close();
     stream = null;
+    watchdog = clear(watchdog);
+    stopChecking();
+  }
+
+  // Decision 35: the stream alone is never trusted. A stream that delivers nothing (held
+  // back by a proxy on the phone's network path, or silently dead) is replaced by checking
+  // the status every few seconds, until the stream proves itself again.
+  function watch(ms: number, source: EventSource) {
+    watchdog = clear(watchdog);
+    watchdog = env.setTimeout(() => {
+      watchdog = null;
+      if (stream !== source || !followingOpenOrder()) return;
+      if (ms === STALE_AFTER_MS) {
+        // Silent for too long: start a fresh stream as well
+        openStream();
+      }
+      startChecking();
+    }, ms);
+  }
+
+  function delivered(source: EventSource) {
+    if (stream !== source) return;
+    stopChecking();
+    watch(STALE_AFTER_MS, source);
+  }
+
+  function startChecking() {
+    if (checking) return;
+    checking = true;
+    // A check still waiting for its answer when checking stops (phone locked mid-request)
+    // must not carry on as a second loop: each loop knows its generation
+    const generation = ++checkGeneration;
+    const check = async () => {
+      checkTimer = null;
+      const ok = await refresh();
+      if (generation !== checkGeneration || !followingOpenOrder()) return;
+      // A refused or failed check (429, network) waits longer before the next one
+      checkTimer = env.setTimeout(check, ok ? CHECK_EVERY_MS : CHECK_AFTER_FAILURE_MS);
+    };
+    void check();
+  }
+
+  function stopChecking() {
+    checking = false;
+    checkGeneration += 1;
+    checkTimer = clear(checkTimer);
   }
 
   function openStream() {
@@ -295,14 +380,17 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
     if (!token || (screen.kind === "order" && isFinal(screen.order))) return;
     const source = new env.EventSource(`${api}/v1/public/orders/${token}/stream`);
     stream = source;
+    watch(FIRST_EVENT_WAIT_MS, source);
     source.addEventListener("order", (event) => {
       if (stream !== source) return;
+      delivered(source);
       try {
         apply(JSON.parse((event as MessageEvent<string>).data) as OrderView);
       } catch {
         // A malformed event is ignored; the next one or a refetch puts things right
       }
     });
+    source.addEventListener("ping", () => delivered(source));
     source.addEventListener("end", () => {
       if (stream === source) closeStream();
     });
@@ -435,6 +523,12 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
   };
   doc.addEventListener("visibilitychange", onVisibility);
 
+  // Browsers allow sound only after a tap. Any tap anywhere counts, so a page reopened from
+  // the saved order (no Connect tap this time) can still ring when READY comes.
+  const unlockSound = () => env.chime.unlock();
+  const UNLOCK_EVENTS = ["click", "touchend", "keydown"] as const;
+  for (const type of UNLOCK_EVENTS) doc.addEventListener(type, unlockSound, true);
+
   // ------------------------------------------------------------ start
 
   if (token) {
@@ -457,7 +551,9 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
     /** Stops listening (tests; the real page lives as long as the tab). */
     stop() {
       doc.removeEventListener("visibilitychange", onVisibility);
+      for (const type of UNLOCK_EVENTS) doc.removeEventListener(type, unlockSound, true);
       closeStream();
+      stopAlarm();
       setReconnecting(false);
     },
   };
@@ -465,37 +561,79 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
 
 // ---------------------------------------------------------------- the real browser
 
-/** The placeholder chime (Phase 1 plan, decision 4): two rising notes from Web Audio. */
+/** A pager's pitch: high enough to cut through a noisy room. */
+const BEEP_HZ = 2_900;
+const BEEP_S = 0.09;
+const BEEP_GAP_S = 0.06;
+const BURST_GAP_S = 0.3;
+
+/**
+ * The READY alarm (decision 35): pager beeps from Web Audio, two bursts of four, about
+ * 1.5 s in all. Rung again every few seconds by the page until "I'm coming".
+ */
 export function webAudioChime(win: Window): Chime {
   type AudioCtor = typeof AudioContext;
   const Ctor =
     (win as unknown as { AudioContext?: AudioCtor; webkitAudioContext?: AudioCtor }).AudioContext ??
     (win as unknown as { webkitAudioContext?: AudioCtor }).webkitAudioContext;
   let context: AudioContext | null = null;
+
+  function beeps(ctx: AudioContext) {
+    const start = ctx.currentTime + 0.02;
+    for (let burst = 0; burst < 2; burst += 1) {
+      for (let beep = 0; beep < 4; beep += 1) {
+        const at =
+          start + burst * (4 * (BEEP_S + BEEP_GAP_S) + BURST_GAP_S) + beep * (BEEP_S + BEEP_GAP_S);
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "square";
+        osc.frequency.setValueAtTime(BEEP_HZ, at);
+        // A hard edge like a pager, with a few milliseconds of ramp so it doesn't click
+        gain.gain.setValueAtTime(0, at);
+        gain.gain.linearRampToValueAtTime(0.5, at + 0.004);
+        gain.gain.setValueAtTime(0.5, at + BEEP_S - 0.004);
+        gain.gain.linearRampToValueAtTime(0, at + BEEP_S);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(at);
+        osc.stop(at + BEEP_S);
+      }
+    }
+  }
+
   return {
     unlock() {
       if (!Ctor) return;
-      context ??= new Ctor();
-      if (context.state === "suspended") void context.resume();
+      // iPhone: play as media, so the ring/silent switch does not mute the alarm
+      const session = (win.navigator as { audioSession?: { type: string } } | undefined)
+        ?.audioSession;
+      if (session) {
+        try {
+          session.type = "playback";
+        } catch {
+          // older Safari: Web Audio follows the silent switch
+        }
+      }
+      if (!context) {
+        context = new Ctor();
+        // iPhone only unlocks sound once something has played inside the tap
+        const silence = context.createBufferSource();
+        silence.buffer = context.createBuffer(1, 1, 22_050);
+        silence.connect(context.destination);
+        silence.start(0);
+      }
+      if (context.state !== "running") void context.resume().catch(() => undefined);
     },
     play() {
-      if (!context) return;
-      const start = context.currentTime + 0.02;
-      // A bright attack and a short bell-like decay, about 0.9 s in all
-      [659.25, 987.77].forEach((frequency, index) => {
-        const ctx = context as AudioContext;
-        const at = start + index * 0.18;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = "triangle";
-        osc.frequency.setValueAtTime(frequency, at);
-        gain.gain.setValueAtTime(0.0001, at);
-        gain.gain.exponentialRampToValueAtTime(0.35, at + 0.01);
-        gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.7);
-        osc.connect(gain).connect(ctx.destination);
-        osc.start(at);
-        osc.stop(at + 0.72);
-      });
+      const ctx = context;
+      if (!ctx) return;
+      // iOS pauses sound while the page is in the background ("suspended" or "interrupted"):
+      // wake it first, or the beeps go nowhere
+      if (ctx.state === "running") beeps(ctx);
+      else
+        void ctx
+          .resume()
+          .then(() => beeps(ctx))
+          .catch(() => undefined);
     },
   };
 }

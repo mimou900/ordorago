@@ -268,10 +268,31 @@ describe("customer stream", () => {
     expect((await customerStream(token)).status).toBe(204);
   });
 
-  it("sends a heartbeat comment", async () => {
+  it("sends a heartbeat the page can see: a ping event, not a comment", async () => {
+    // A comment never reaches the page's code, so it could not tell a quiet stream from a
+    // stuck one (decision 35: the page falls back to checking the status itself)
     const { token } = await connect();
     const s = await customerStream(token);
-    expect((await s.nextComment(2_000))?.event).toBe("comment");
+    expect(await s.nextPing(2_000)).toEqual({ event: "ping", data: {} });
+  });
+
+  it("opens with 2 KB of padding, so proxies that hold back small responses pass it on", async () => {
+    const { token } = await connect();
+    const res = await fetch(`${base}/v1/public/orders/${token}/stream`, {
+      headers: { "x-forwarded-for": freshIp() },
+    });
+    const reader = (res.body as ReadableStream<Uint8Array>).getReader();
+    let received = "";
+    while (!received.includes("event: order")) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      received += new TextDecoder().decode(value);
+    }
+    await reader.cancel();
+    const padding = received.split("\n").find((line) => line.startsWith(":")) ?? "";
+    expect(padding.length).toBeGreaterThanOrEqual(2048);
+    // The padding comes before the first event
+    expect(received.indexOf(padding)).toBeLessThan(received.indexOf("event: order"));
   });
 
   it("rebuilds the view from the database after the Redis subscriber reconnects", async () => {

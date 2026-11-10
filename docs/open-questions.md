@@ -167,6 +167,22 @@ Decisions needed before or during the build. When one is answered, move it to
     processes from one image; migrations run as Fly's release step; the API and the worker
     deploy after CI passes on `main`, the web app through Vercel's Git integration. One API
     machine only: rate limits are kept in memory. Steps: `docs/staging.md`.
+34. **No SMS, ever** (2026-11-10): the founder rules out SMS in every phase: no "Text me
+    when ready", no SMS fallback, no SMS billing. Wherever the blueprint, the UX doc or the
+    pricing mention SMS, that is superseded; the docs are cleaned up when Tasks 15 and 16
+    are re-planned. Phone numbers are therefore never collected.
+35. **READY must reach iPhones** (2026-11-10): the first staging test on an iPhone got
+    no update, no sound and nothing when locked. The founder's direction: every case counts,
+    and the iPhone must sound, vibrate where possible and alert on the lock screen until the
+    customer presses "I'm coming". Consequences:
+    - On the page, the READY chime repeats until "I'm coming", Collected, a recall or the
+      mute button, instead of playing once (supersedes "one READY alert" for the page).
+    - The page never relies on the live stream alone: when the stream goes quiet it checks
+      the status itself.
+    - Tricks for a locked iPhone without an install (a server audio stream that switches to
+      the alarm, Home Screen web push repeated until "I'm coming", haptic taps) are proven
+      on the founder's iPhone with a lab page on staging before Tasks 15 and 16 are
+      re-planned. A voice call ("Call me") and an earlier App Clip stay open options.
 
 ### Skills
 
