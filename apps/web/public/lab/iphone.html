@@ -112,7 +112,7 @@
   <body>
     <h1>iPhone lab</h1>
     <p>
-      Seven tests. For each one, do the steps, then tell Claude what you heard, felt and saw. Take a
+      Eight tests. For each one, do the steps, then tell Claude what you heard, felt and saw. Take a
       screenshot of the log at the bottom when you're done.
     </p>
 
@@ -200,6 +200,17 @@
       </p>
       <button id="vibrate-now">Vibrate now</button>
       <button id="vibrate-later" class="ghost">Vibrate in 5 seconds</button>
+    </section>
+
+    <section>
+      <h2>8 · Push notifications, step by step</h2>
+      <p>
+        <span class="step">Steps:</span> tap the button and answer the browser's question. Each step
+        of turning on alerts is written in the log, with the exact error if one fails. Then take a
+        screenshot of the log.
+      </p>
+      <button id="push-check">Check push on this phone</button>
+      <button id="push-test" class="ghost">Show a test notification now</button>
     </section>
 
     <section>
@@ -480,6 +491,84 @@
       $("sound-loop").addEventListener("click", () => {
         log(`6: looping ${lastSound}`);
         [0, 3000, 6000].forEach((ms) => setTimeout(() => playSound(lastSound), ms));
+      });
+
+      // 8 · push, step by step: the same steps as the customer page, each one logged ------
+      const err = (e) => `${(e && e.name) || "Error"}: ${(e && e.message) || e}`;
+      async function pushKey() {
+        const res = await fetch("/r/gbd7byn4");
+        const html = await res.text();
+        const m = /"pushKey":"([A-Za-z0-9_-]+)"/.exec(html);
+        return m ? m[1] : null;
+      }
+      function toBytes(base64url) {
+        const raw = atob(base64url.replace(/-/g, "+").replace(/_/g, "/"));
+        return Uint8Array.from(raw, (c) => c.charCodeAt(0));
+      }
+      $("push-check").addEventListener("click", async () => {
+        log(
+          `8: serviceWorker ${"serviceWorker" in navigator}, PushManager ${"PushManager" in window}, Notification ${"Notification" in window}`,
+        );
+        if (!("Notification" in window)) return;
+        log(`8: permission before: ${Notification.permission}`);
+        let permission;
+        try {
+          permission = await Notification.requestPermission();
+          log(`8: permission answer: ${permission}`);
+        } catch (e) {
+          return log(`8: requestPermission failed: ${err(e)}`);
+        }
+        if (permission !== "granted") return;
+        let registration;
+        try {
+          await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+          log("8: service worker registered, waiting until active");
+          registration = await Promise.race([
+            navigator.serviceWorker.ready,
+            new Promise((_, no) => setTimeout(() => no(new Error("not active after 10 s")), 10000)),
+          ]);
+          log(`8: service worker active: ${!!registration.active}`);
+        } catch (e) {
+          return log(`8: service worker failed: ${err(e)}`);
+        }
+        let key;
+        try {
+          key = await pushKey();
+          log(
+            `8: server key: ${key ? key.slice(0, 8) + "…" + " (" + toBytes(key).length + " bytes)" : "MISSING"}`,
+          );
+        } catch (e) {
+          return log(`8: server key failed: ${err(e)}`);
+        }
+        if (!key) return;
+        try {
+          const existing = await registration.pushManager.getSubscription();
+          log(`8: existing subscription: ${!!existing}`);
+          const sub =
+            existing ||
+            (await registration.pushManager.subscribe({
+              userVisibleOnly: true,
+              applicationServerKey: toBytes(key),
+            }));
+          const host = new URL(sub.endpoint).hostname;
+          log(`8: subscribed OK via ${host}`);
+        } catch (e) {
+          log(`8: subscribe failed: ${err(e)}`);
+        }
+      });
+      $("push-test").addEventListener("click", async () => {
+        try {
+          const registration = await navigator.serviceWorker.ready;
+          await registration.showNotification("ORDORAGO test", {
+            body: "If you see and feel this, notifications work on this phone.",
+            vibrate: [200, 100, 200, 400, 500],
+            tag: "ordorago-lab",
+            renotify: true,
+          });
+          log("8: test notification shown");
+        } catch (e) {
+          log(`8: test notification failed: ${err(e)}`);
+        }
       });
 
       // 7 · vibration --------------------------------------------------------------
