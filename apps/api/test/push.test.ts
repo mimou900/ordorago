@@ -2,7 +2,7 @@
 // subscription. It is stored encrypted (rule 4), only for real push services, a few per
 // order, and never for a closed order.
 import { randomBytes } from "node:crypto";
-import { eq, openSecret, schema, secretKey } from "@ordorago/db";
+import { eq, openSecret, schema, sealSecret, secretKey } from "@ordorago/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { WEB_URL, buildTestApp, freshIp, signIn, type TestContext } from "./helpers.ts";
 
@@ -119,23 +119,44 @@ describe("subscribing a phone to web push", () => {
     expect(await stored(orderId)).toHaveLength(1);
   });
 
-  it("up to 10 phones per order; an 11th pushes out the oldest, so squatting can't lock a phone out", async () => {
-    // Security review: anyone can open an order and fill its slots with made-up
-    // subscriptions. The real phone renews its subscription on every page load, so evicting
-    // the oldest always lets it back in.
+  it("a burst: at most 3 new phones per order every 10 minutes; renewals always pass", async () => {
+    // Security review: flooding one order with made-up subscriptions is slowed down
     const { token, orderId } = await connect();
-    const first = sub();
-    expect((await subscribe(token, first)).statusCode).toBe(201);
-    for (let i = 0; i < 9; i += 1) expect((await subscribe(token, sub())).statusCode).toBe(201);
+    const phones = [sub(), sub(), sub()];
+    for (const p of phones) expect((await subscribe(token, p)).statusCode).toBe(201);
+    const fourth = await subscribe(token, sub());
+    expect(fourth.statusCode).toBe(429);
+    expect(fourth.json().code).toBe("rate_limited");
+    // A phone renewing its subscription is not a new phone
+    expect((await subscribe(token, phones[0])).statusCode).toBe(201);
+    expect(await stored(orderId)).toHaveLength(3);
+  });
+
+  it("a pre-filled order: the real phone still gets in, pushing out the oldest", async () => {
+    // Security review: someone filled the order's 10 slots before the customer arrived
+    const { token, orderId } = await connect();
+    const anHourAgo = new Date(Date.now() - 3600_000);
+    const fakes = Array.from({ length: 10 }, () => sub());
+    await ctx.db.insert(schema.subscriptions).values(
+      fakes.map((f, i) => ({
+        orderId,
+        channel: "webpush" as const,
+        locale: "lt",
+        endpointEncrypted: sealSecret(
+          secretKey(KEY),
+          JSON.stringify({ endpoint: f.endpoint, keys }),
+        ),
+        createdAt: new Date(anHourAgo.getTime() + i * 1000),
+      })),
+    );
     const real = sub();
     expect((await subscribe(token, real)).statusCode).toBe(201);
-    const rows = await stored(orderId);
-    expect(rows).toHaveLength(10);
-    const endpoints = rows.map(
+    const endpoints = (await stored(orderId)).map(
       (r) => JSON.parse(openSecret(secretKey(KEY), r.endpointEncrypted as string)).endpoint,
     );
+    expect(endpoints).toHaveLength(10);
     expect(endpoints).toContain(real.endpoint);
-    expect(endpoints).not.toContain(first.endpoint);
+    expect(endpoints).not.toContain(fakes[0]?.endpoint);
   });
 
   it.each([

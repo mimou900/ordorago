@@ -11,6 +11,8 @@ const API = "https://api.example.test";
 
 type Listener = (event: Record<string, unknown>) => void;
 
+const clock = { now: Date.parse("2026-11-11T12:00:00Z") };
+
 function worker() {
   const listeners = new Map<string, Listener>();
   const store = new Map<string, string>();
@@ -50,8 +52,10 @@ function worker() {
     URL,
     JSON,
     String,
-    fetch: async (url: string, init: { method: string }) => {
-      fetches.push({ url, method: init.method });
+    Date: { now: () => clock.now },
+    fetch: async (url: string, init?: { method?: string }) => {
+      if (url === "/sw-config.json") return new Response(JSON.stringify({ api: API }));
+      fetches.push({ url, method: init?.method ?? "GET" });
       return new Response(null, { status: fetchOk ? 200 : 503 });
     },
   });
@@ -156,7 +160,7 @@ describe("push: the notification", () => {
 
 describe("the I'm coming button", () => {
   function follow() {
-    w.dispatch("message", { data: { type: "order", code: CODE, token: TOKEN, api: API } });
+    w.dispatch("message", { data: { type: "order", code: CODE, token: TOKEN } });
   }
   const click = (action: string) =>
     w.dispatch("notificationclick", {
@@ -191,13 +195,34 @@ describe("the I'm coming button", () => {
     expect(w.fetches).toEqual([]);
   });
 
-  it("refuses to store an order with a bad token or a plain-http API", async () => {
-    w.dispatch("message", { data: { type: "order", code: CODE, token: "x", api: API } });
-    w.dispatch("message", {
-      data: { type: "order", code: CODE, token: TOKEN, api: "http://evil.example" },
-    });
+  it("refuses to store an order with a bad token or code", async () => {
+    w.dispatch("message", { data: { type: "order", code: CODE, token: "x" } });
+    w.dispatch("message", { data: { type: "order", code: "../x", token: TOKEN } });
     await w.settle();
     expect(w.store.size).toBe(0);
+  });
+
+  it("calls only the API the server names, whatever a page says (security review)", async () => {
+    w.dispatch("message", {
+      data: { type: "order", code: CODE, token: TOKEN, api: "https://evil.example" },
+    });
+    await w.settle();
+    click("coming");
+    await w.settle();
+    expect(w.fetches.map((f) => f.url)).toEqual([`${API}/v1/public/orders/${TOKEN}/acknowledge`]);
+  });
+
+  it("forgets an order after 24 hours, like the page does", async () => {
+    follow();
+    await w.settle();
+    clock.now += 24 * 3600_000 + 1;
+    click("coming");
+    await w.settle();
+    expect(w.fetches).toEqual([]);
+    // Can't acknowledge any more: the page opens instead
+    expect(w.opened).toEqual([`https://ordorago-staging.vercel.app/r/${CODE}`]);
+    expect(w.store.size).toBe(0);
+    clock.now -= 24 * 3600_000 + 1;
   });
 
   it("forgets an order when the page says so", async () => {

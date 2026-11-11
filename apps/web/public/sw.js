@@ -3,14 +3,17 @@
 // locked; the phone vibrates through its notification settings, on by default. The
 // notification's "I'm coming" button acknowledges the order without opening the page.
 //
-// The page tells it which order this phone follows (the branch code, the order's public
-// token and the API's address); pushes carry only the branch code, never the token.
+// The page tells it which order this phone follows (the branch code and the order's public
+// token), kept for 24 hours like the page's own copy; pushes carry only the branch code. The
+// API it calls comes from the server (/sw-config.json), never from a page (security review).
 "use strict";
 
 const STORE = "ordorago-orders-v1";
 const keyFor = (code) => `/__ordorago/order/${code}`;
 const CODE = /^[a-z0-9]{8}$/;
 const TOKEN = /^[A-Za-z0-9_-]{22}$/;
+/** How long a followed order is kept: data is minimal and kept a day at most (rule 4). */
+const KEEP_MS = 24 * 60 * 60 * 1000;
 /** Pager-style, like the page: buzz-buzz … buzz. Android may use its own pattern instead. */
 const VIBRATION = [200, 100, 200, 400, 500];
 
@@ -29,19 +32,14 @@ function validApi(url) {
 // Only pages of this site can talk to their service worker
 self.addEventListener("message", (event) => {
   const data = event.data || {};
-  if (
-    data.type === "order" &&
-    CODE.test(data.code) &&
-    TOKEN.test(data.token) &&
-    validApi(data.api)
-  ) {
+  if (data.type === "order" && CODE.test(data.code) && TOKEN.test(data.token)) {
     event.waitUntil(
       caches
         .open(STORE)
         .then((cache) =>
           cache.put(
             keyFor(data.code),
-            new Response(JSON.stringify({ token: data.token, api: data.api })),
+            new Response(JSON.stringify({ token: data.token, at: Date.now() })),
           ),
         ),
     );
@@ -76,13 +74,25 @@ self.addEventListener("push", (event) => {
   );
 });
 
-async function acknowledge(code) {
+/** The order this phone follows at the branch, or null (unknown or older than a day). */
+async function followed(code) {
   const cache = await caches.open(STORE);
   const saved = await cache.match(keyFor(code));
-  if (!saved) return false;
-  const { token, api } = await saved.json();
-  if (!TOKEN.test(token) || !validApi(api)) return false;
-  const res = await fetch(`${api.replace(/\/$/, "")}/v1/public/orders/${token}/acknowledge`, {
+  if (!saved) return null;
+  const { token, at } = await saved.json();
+  if (!TOKEN.test(token) || typeof at !== "number" || Date.now() - at > KEEP_MS) {
+    await cache.delete(keyFor(code));
+    return null;
+  }
+  return token;
+}
+
+async function acknowledge(code) {
+  const token = await followed(code);
+  if (!token) return false;
+  const config = await (await fetch("/sw-config.json")).json();
+  if (!validApi(config.api)) return false;
+  const res = await fetch(`${config.api}/v1/public/orders/${token}/acknowledge`, {
     method: "POST",
   });
   return res.ok;

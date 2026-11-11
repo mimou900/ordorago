@@ -721,7 +721,9 @@ export function browserPush(win: Window): PushBridge | null {
     async subscribe(publicKey, order) {
       await nav.serviceWorker.register("/sw.js", { scope: "/" });
       const registration = await nav.serviceWorker.ready;
-      registration.active?.postMessage({ type: "order", ...order });
+      // The worker learns only which order to acknowledge; the API address comes from the
+      // server (/sw-config.json), never from the page
+      registration.active?.postMessage({ type: "order", code: order.code, token: order.token });
       const existing = await registration.pushManager.getSubscription();
       const subscription =
         existing ??
@@ -732,7 +734,10 @@ export function browserPush(win: Window): PushBridge | null {
       return subscription.toJSON();
     },
     forget(code) {
-      nav.serviceWorker.controller?.postMessage({ type: "forget", code });
+      // The registration, not the controller: on a first visit no worker controls the page yet
+      void nav.serviceWorker
+        .getRegistration("/")
+        .then((registration) => registration?.active?.postMessage({ type: "forget", code }));
     },
   };
 }
