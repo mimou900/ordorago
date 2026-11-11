@@ -19,7 +19,10 @@ afterAll(async () => {
 });
 
 const unique = () => Math.random().toString(36).slice(2, 10);
-const keys = { p256dh: `B${"x".repeat(86)}`, auth: "a".repeat(22) };
+const keys = {
+  p256dh: Buffer.concat([Buffer.from([4]), Buffer.alloc(64, 7)]).toString("base64url"),
+  auth: Buffer.alloc(16, 9).toString("base64url"),
+};
 const sub = (id = unique()) => ({
   endpoint: `https://fcm.googleapis.com/fcm/send/${id}`,
   expirationTime: null,
@@ -116,13 +119,23 @@ describe("subscribing a phone to web push", () => {
     expect(await stored(orderId)).toHaveLength(1);
   });
 
-  it("several phones may follow one order, up to 10", async () => {
+  it("up to 10 phones per order; an 11th pushes out the oldest, so squatting can't lock a phone out", async () => {
+    // Security review: anyone can open an order and fill its slots with made-up
+    // subscriptions. The real phone renews its subscription on every page load, so evicting
+    // the oldest always lets it back in.
     const { token, orderId } = await connect();
-    for (let i = 0; i < 10; i += 1) expect((await subscribe(token, sub())).statusCode).toBe(201);
-    const res = await subscribe(token, sub());
-    expect(res.statusCode).toBe(409);
-    expect(res.json().code).toBe("too_many_subscriptions");
-    expect(await stored(orderId)).toHaveLength(10);
+    const first = sub();
+    expect((await subscribe(token, first)).statusCode).toBe(201);
+    for (let i = 0; i < 9; i += 1) expect((await subscribe(token, sub())).statusCode).toBe(201);
+    const real = sub();
+    expect((await subscribe(token, real)).statusCode).toBe(201);
+    const rows = await stored(orderId);
+    expect(rows).toHaveLength(10);
+    const endpoints = rows.map(
+      (r) => JSON.parse(openSecret(secretKey(KEY), r.endpointEncrypted as string)).endpoint,
+    );
+    expect(endpoints).toContain(real.endpoint);
+    expect(endpoints).not.toContain(first.endpoint);
   });
 
   it.each([

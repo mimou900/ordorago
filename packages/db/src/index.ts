@@ -11,4 +11,4 @@ export {
 export { openSecret, sealSecret, secretKey } from "./secret-box.ts";
 export * as schema from "./schema.ts";
 // Query helpers from the same drizzle-orm copy as the schema, so apps never import their own
-export { and, eq, inArray, isNull, sql } from "drizzle-orm";
+export { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";

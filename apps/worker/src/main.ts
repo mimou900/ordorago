@@ -10,7 +10,7 @@ import { createLivePublisher } from "./live.ts";
 import { createLogger, describeError } from "./log.ts";
 import { startOutboxLoop, type Dispatch } from "./outbox.ts";
 import { createPushAlerts, createPushJobs, webPushSender } from "./push.ts";
-import { JOB, createOrdersQueue, schedulePushRealert } from "./queue.ts";
+import { JOB, createOrdersQueue, schedulePushAlert } from "./queue.ts";
 
 const envFile = new URL("../../../.env", import.meta.url);
 if (existsSync(envFile)) process.loadEnvFile(envFile);
@@ -40,15 +40,15 @@ const push = env.push
         send: webPushSender(env.push.vapid),
         log,
       }),
-      (data, delayMs) => schedulePushRealert(queue, data, delayMs),
+      (job, delayMs) => schedulePushAlert(queue, job, delayMs),
     )
   : null;
 if (!push) log.warn("web push is off: PUSH_ENCRYPTION_KEY and VAPID keys are not set");
 const worker = createOrdersWorker(db, redis, { log, push });
 
-// Every outbox row updates open pages and staff screens (live updates), then sends its web
-// push alerts. A failure throws, so the row is retried with its backoff; push sends are
-// claimed per phone first (rule 3), so a retried row never alerts a phone twice.
+// Every outbox row updates open pages and staff screens (live updates), then queues its web
+// push alert as a job: the sending happens outside this transaction, so a slow push service
+// never holds up live updates. A failure throws, so the row is retried with its backoff.
 const publishLive = createLivePublisher(db, redis, DEFAULT_LIVE_PREFIX);
 const dispatch: Dispatch = async (row) => {
   await publishLive(row);

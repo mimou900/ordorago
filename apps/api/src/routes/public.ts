@@ -7,6 +7,7 @@ import {
   and,
   applyOrderTransition,
   findBranchByCode,
+  inArray,
   insertOrder,
   isNull,
   openSecret,
@@ -197,8 +198,19 @@ export function publicRoutes(
           }
           return;
         }
+        // Full: the oldest makes room. A real phone renews its subscription on every page
+        // load, so made-up subscriptions filling the slots can never lock it out (security
+        // review); refusing would let anyone with the QR code switch alerts off for others.
         if (existing.length >= MAX_PUSH_SUBSCRIPTIONS) {
-          throw new ApiError(409, "too_many_subscriptions", "Too many phones follow this order.");
+          const oldest = [...existing]
+            .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
+            .slice(0, existing.length - MAX_PUSH_SUBSCRIPTIONS + 1);
+          await tx.delete(schema.subscriptions).where(
+            inArray(
+              schema.subscriptions.id,
+              oldest.map((row) => row.id),
+            ),
+          );
         }
         await tx.insert(schema.subscriptions).values({
           orderId: order.id,

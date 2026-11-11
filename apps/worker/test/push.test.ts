@@ -18,6 +18,8 @@ import {
   PushSendError,
   createPushAlerts,
   createPushJobs,
+  PushRetryLater,
+  type PushAlertJob,
   type PushSend,
   type PushTarget,
 } from "../src/push.ts";
@@ -37,11 +39,19 @@ const send: PushSend = async (target: PushTarget, payload) => {
   if (refuse.has(target.endpoint)) throw new PushSendError(refuse.get(target.endpoint) ?? null);
   sent.push({ endpoint: target.endpoint, payload: pushPayloadSchema.parse(JSON.parse(payload)) });
 };
-let scheduled: { data: { orderId: string; cycle: number; seq: number }; delayMs: number }[];
+let scheduled: { data: PushAlertJob; delayMs: number }[];
 const alerts = createPushAlerts(db, { key, send, log });
 const jobs = createPushJobs(db, alerts, async (data, delayMs) => {
   scheduled.push({ data, delayMs });
 });
+
+/** Runs the queued jobs that are due now (delay 0), as the queue would; returns them. */
+async function drain() {
+  const due = scheduled.filter((s) => s.delayMs === 0);
+  scheduled = scheduled.filter((s) => s.delayMs !== 0);
+  for (const { data } of due) await jobs.run(data);
+  return due.map((d) => d.data);
+}
 
 beforeEach(() => {
   sent = [];
@@ -92,6 +102,7 @@ describe("READY", () => {
   it("each phone gets one READY push in its language, recorded as provider_accepted", async () => {
     const { order, subs } = await readyOrder(2, "lt");
     await jobs.onOutbox({ orderId: order.id, kind: "order.ready" });
+    await drain();
     expect(sent.map((s) => s.endpoint).sort()).toEqual(subs.map((s) => s.endpoint).sort());
     expect(sent[0]?.payload).toMatchObject({ kind: "ready", coming: "Jau einu" });
     expect(sent[0]?.payload.title).toContain(order.number);
@@ -105,15 +116,21 @@ describe("READY", () => {
   it("books the first re-alert 30 seconds later", async () => {
     const { order } = await readyOrder();
     await jobs.onOutbox({ orderId: order.id, kind: "order.ready" });
+    await drain();
     expect(scheduled).toEqual([
-      { data: { orderId: order.id, cycle: 1, seq: 1 }, delayMs: REALERT_EVERY_MS },
+      {
+        data: { orderId: order.id, kind: "reminder", cycle: 1, seq: 1 },
+        delayMs: REALERT_EVERY_MS,
+      },
     ]);
   });
 
   it("a replayed outbox row sends nothing twice (rule 3)", async () => {
     const { order } = await readyOrder();
     await jobs.onOutbox({ orderId: order.id, kind: "order.ready" });
+    await drain();
     await jobs.onOutbox({ orderId: order.id, kind: "order.ready" });
+    await drain();
     expect(sent).toHaveLength(1);
     expect(await notes(order.id)).toHaveLength(1);
   });
@@ -121,15 +138,29 @@ describe("READY", () => {
   it("ignores rows that are not alerts", async () => {
     const { order } = await readyOrder();
     await jobs.onOutbox({ orderId: order.id, kind: "order.acknowledged" });
+    await drain();
     expect(sent).toHaveLength(0);
+  });
+});
+
+describe("sends run in their own jobs, outside the outbox (security review)", () => {
+  it("an outbox row only queues the alert; nothing is sent until the job runs", async () => {
+    const { order } = await readyOrder();
+    await jobs.onOutbox({ orderId: order.id, kind: "order.ready" });
+    expect(sent).toHaveLength(0);
+    expect(scheduled).toEqual([
+      { data: { orderId: order.id, kind: "ready", cycle: 1, seq: 0 }, delayMs: 0 },
+    ]);
+    await drain();
+    expect(sent).toHaveLength(1);
   });
 });
 
 describe("re-alerts until I'm coming (decision 35)", () => {
   it("each re-alert is a reminder push with its own number, and books the next", async () => {
     const { order } = await readyOrder();
-    await jobs.onRealert({ orderId: order.id, cycle: 1, seq: 1 });
-    await jobs.onRealert({ orderId: order.id, cycle: 1, seq: 2 });
+    await jobs.run({ orderId: order.id, kind: "reminder", cycle: 1, seq: 1 });
+    await jobs.run({ orderId: order.id, kind: "reminder", cycle: 1, seq: 2 });
     expect(sent.map((s) => s.payload.kind)).toEqual(["reminder", "reminder"]);
     expect((await notes(order.id)).map((n) => n.seq).sort()).toEqual([1, 2]);
     expect(scheduled.map((s) => s.data.seq)).toEqual([2, 3]);
@@ -137,8 +168,8 @@ describe("re-alerts until I'm coming (decision 35)", () => {
 
   it("a re-alert job run twice sends once", async () => {
     const { order } = await readyOrder();
-    await jobs.onRealert({ orderId: order.id, cycle: 1, seq: 4 });
-    await jobs.onRealert({ orderId: order.id, cycle: 1, seq: 4 });
+    await jobs.run({ orderId: order.id, kind: "reminder", cycle: 1, seq: 4 });
+    await jobs.run({ orderId: order.id, kind: "reminder", cycle: 1, seq: 4 });
     expect(sent).toHaveLength(1);
   });
 
@@ -147,14 +178,16 @@ describe("re-alerts until I'm coming (decision 35)", () => {
     await applyOrderTransition(db, order.id, (s) =>
       acknowledge(s, new Date(), { kind: "customer" }),
     );
-    expect((await jobs.onRealert({ orderId: order.id, cycle: 1, seq: 1 })).result).toBe("stale");
+    expect((await jobs.run({ orderId: order.id, kind: "reminder", cycle: 1, seq: 1 })).result).toBe(
+      "stale",
+    );
     expect(sent).toHaveLength(0);
     expect(scheduled).toHaveLength(0);
   });
 
   it("stops after the last re-alert", async () => {
     const { order } = await readyOrder();
-    await jobs.onRealert({ orderId: order.id, cycle: 1, seq: MAX_REALERTS });
+    await jobs.run({ orderId: order.id, kind: "reminder", cycle: 1, seq: MAX_REALERTS });
     expect(sent).toHaveLength(1);
     expect(scheduled).toHaveLength(0);
   });
@@ -166,7 +199,9 @@ describe("re-alerts until I'm coming (decision 35)", () => {
       requestReady(s, new Date(Date.now() - 10_000), staff),
     );
     await applyOrderTransition(db, order.id, (s) => commitReady(s, new Date(), system));
-    expect((await jobs.onRealert({ orderId: order.id, cycle: 1, seq: 3 })).result).toBe("stale");
+    expect((await jobs.run({ orderId: order.id, kind: "reminder", cycle: 1, seq: 3 })).result).toBe(
+      "stale",
+    );
     expect(sent).toHaveLength(0);
   });
 });
@@ -175,10 +210,12 @@ describe("recall and cancel", () => {
   it("the recall correction goes only to phones that were told READY in that cycle", async () => {
     const { order, subs } = await readyOrder(1);
     await jobs.onOutbox({ orderId: order.id, kind: "order.ready" });
+    await drain();
     const late = await phone(order.id); // subscribed after READY was sent
     sent = [];
     await applyOrderTransition(db, order.id, (s) => recall(s, new Date(), staff));
     await jobs.onOutbox({ orderId: order.id, kind: "order.recalled" });
+    await drain();
     expect(sent.map((s) => s.endpoint)).toEqual([subs[0]?.endpoint]);
     expect(sent.map((s) => s.endpoint)).not.toContain(late.endpoint);
     expect(sent[0]?.payload).toMatchObject({ kind: "correction" });
@@ -193,15 +230,77 @@ describe("recall and cancel", () => {
       cancel(s, new Date(), staff, { confirmed: true, reason: "other" }),
     );
     await jobs.onOutbox({ orderId: order.id, kind: "order.cancelled" });
+    await drain();
     expect(sent.map((s) => s.payload.kind)).toEqual(["cancelled"]);
   });
 });
 
 describe("failures", () => {
+  it("a claim left at requested by a crash is taken over after 30 s, never sooner", async () => {
+    const { order, subs } = await readyOrder();
+    const claim = {
+      orderId: order.id,
+      subscriptionId: subs[0]?.id as string,
+      channel: "webpush" as const,
+      kind: "ready" as const,
+      cycle: 1,
+      seq: 0,
+      attempt: 1,
+      status: "requested" as const,
+    };
+    const [stuck] = await db.insert(schema.notifications).values(claim).returning();
+    // Just claimed by another worker: left alone
+    await jobs.run({ orderId: order.id, kind: "ready", cycle: 1, seq: 0 });
+    expect(sent).toHaveLength(0);
+    // Abandoned: taken over and sent
+    await db
+      .update(schema.notifications)
+      .set({ updatedAt: new Date(Date.now() - 60_000) })
+      .where(eq(schema.notifications.id, (stuck as { id: string }).id));
+    await jobs.run({ orderId: order.id, kind: "ready", cycle: 1, seq: 0 });
+    expect(sent).toHaveLength(1);
+    expect((await notes(order.id))[0]).toMatchObject({ status: "provider_accepted", attempt: 1 });
+  });
+
+  it("a temporary failure (500) is tried again as the next attempt, up to 3", async () => {
+    const { order, subs } = await readyOrder();
+    const job: PushAlertJob = { orderId: order.id, kind: "ready", cycle: 1, seq: 0 };
+    refuse.set(subs[0]?.endpoint as string, 500);
+    await expect(jobs.run(job)).rejects.toBeInstanceOf(PushRetryLater);
+    refuse.clear();
+    await jobs.run(job); // the queue's retry
+    const rows = (await notes(order.id)).sort((a, b) => a.attempt - b.attempt);
+    expect(rows.map((r) => [r.attempt, r.status, r.error])).toEqual([
+      [1, "failed", "http_500"],
+      [2, "provider_accepted", null],
+    ]);
+    expect(sent).toHaveLength(1);
+  });
+
+  it("after 3 temporary failures it stops asking for retries", async () => {
+    const { order, subs } = await readyOrder();
+    const job: PushAlertJob = { orderId: order.id, kind: "ready", cycle: 1, seq: 0 };
+    refuse.set(subs[0]?.endpoint as string, 503);
+    await expect(jobs.run(job)).rejects.toBeInstanceOf(PushRetryLater);
+    await expect(jobs.run(job)).rejects.toBeInstanceOf(PushRetryLater);
+    await expect(jobs.run(job)).resolves.toMatchObject({ result: "done", retry: 0 });
+    expect(await notes(order.id)).toHaveLength(3);
+  });
+
+  it("a failing READY still books the first re-alert (the chain never stops)", async () => {
+    const { order, subs } = await readyOrder();
+    refuse.set(subs[0]?.endpoint as string, 500);
+    await jobs.run({ orderId: order.id, kind: "ready", cycle: 1, seq: 0 }).catch(() => undefined);
+    expect(scheduled.map((s) => s.data)).toEqual([
+      { orderId: order.id, kind: "reminder", cycle: 1, seq: 1 },
+    ]);
+  });
+
   it("410 Gone revokes the subscription: it is never tried again", async () => {
     const { order, subs } = await readyOrder();
     refuse.set(subs[0]?.endpoint as string, 410);
     await jobs.onOutbox({ orderId: order.id, kind: "order.ready" });
+    await drain();
     const [note] = await notes(order.id);
     expect(note).toMatchObject({ status: "failed", error: "http_410" });
     const [sub] = await db
@@ -209,15 +308,17 @@ describe("failures", () => {
       .from(schema.subscriptions)
       .where(eq(schema.subscriptions.id, subs[0]?.id as string));
     expect(sub?.revokedAt).not.toBeNull();
+    expect(sub?.endpointEncrypted).toBeNull(); // nothing kept of a dead phone (rule 4)
     refuse.clear();
-    await jobs.onRealert({ orderId: order.id, cycle: 1, seq: 1 });
+    await jobs.run({ orderId: order.id, kind: "reminder", cycle: 1, seq: 1 });
     expect(sent).toHaveLength(0);
   });
 
-  it("a network failure is recorded as failed with a code only, and the phone stays", async () => {
+  it("a network failure is recorded as failed with a code only, asks for a retry, and the phone stays", async () => {
     const { order, subs } = await readyOrder();
     refuse.set(subs[0]?.endpoint as string, null);
     await jobs.onOutbox({ orderId: order.id, kind: "order.ready" });
+    await expect(drain()).rejects.toBeInstanceOf(PushRetryLater);
     const [note] = await notes(order.id);
     expect(note).toMatchObject({ status: "failed", error: "network" });
     const [sub] = await db
@@ -241,6 +342,7 @@ describe("failures", () => {
     );
     await applyOrderTransition(db, order.id, (s) => commitReady(s, new Date(), system));
     await jobs.onOutbox({ orderId: order.id, kind: "order.ready" });
+    await drain();
     expect(sent).toHaveLength(0);
     expect((await notes(order.id))[0]).toMatchObject({
       status: "failed",

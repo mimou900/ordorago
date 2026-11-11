@@ -9,7 +9,11 @@ import {
   webPushSubscriptionSchema,
 } from "./push.ts";
 
-const keys = { p256dh: "B".repeat(87), auth: "a".repeat(22) };
+// A real-shaped P-256 public point (65 bytes, 0x04 first) and a 16-byte auth secret
+const keys = {
+  p256dh: Buffer.concat([Buffer.from([4]), Buffer.alloc(64, 7)]).toString("base64url"),
+  auth: Buffer.alloc(16, 9).toString("base64url"),
+};
 
 describe("push endpoints: only real push services (no requests sent anywhere else)", () => {
   it.each([
@@ -54,6 +58,25 @@ describe("the subscription a browser sends", () => {
     ],
   ])("refuses %j (%s)", (sub) => {
     expect(() => webPushSubscriptionSchema.parse(sub)).toThrow();
+  });
+
+  it.each([
+    ["a 65-byte key not starting with 0x04", Buffer.alloc(65, 7).toString("base64url")],
+    [
+      "a key of the wrong length",
+      Buffer.concat([Buffer.from([4]), Buffer.alloc(40)]).toString("base64url"),
+    ],
+  ])("refuses %s (made-up subscriptions)", (_name, p256dh) => {
+    const endpoint = "https://fcm.googleapis.com/x";
+    expect(() =>
+      webPushSubscriptionSchema.parse({ endpoint, keys: { ...keys, p256dh } }),
+    ).toThrow();
+  });
+
+  it("refuses an auth secret that is not 16 bytes", () => {
+    const endpoint = "https://fcm.googleapis.com/x";
+    const auth = Buffer.alloc(12).toString("base64url");
+    expect(() => webPushSubscriptionSchema.parse({ endpoint, keys: { ...keys, auth } })).toThrow();
   });
 
   it("refuses an unknown language and unknown fields", () => {

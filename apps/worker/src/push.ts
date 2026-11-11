@@ -2,11 +2,16 @@
 // READY, the re-alerts every 30 s until "I'm coming", the recall correction and cancelled.
 //
 // Every send is recorded first (rule 3): one notifications row per subscription, kind, READY
-// cycle, re-alert number (seq) and attempt, inserted before the request goes out. A row that
-// already exists means this alert was handled, so a retried job or a replayed outbox row
-// never sends twice. requested → provider_accepted or failed; accepted is not "seen".
+// cycle, re-alert number (seq) and attempt, inserted before the request goes out, so a
+// retried job or a replayed outbox row never sends twice. requested → provider_accepted or
+// failed; accepted is not "seen". A claim left at "requested" by a crash is taken over after
+// 30 s, and a temporary failure (network, 429, 5xx) is tried again as the next attempt, up to
+// 3 (security review).
+//
+// Sends run in their own "push-alert" jobs, never inside the outbox transaction: a slow push
+// service must not hold up live updates for every branch (security review).
 import type { KeyObject } from "node:crypto";
-import { and, eq, isNull, openSecret, schema, sql, type Database } from "@ordorago/db";
+import { and, desc, eq, isNull, openSecret, schema, sql, type Database } from "@ordorago/db";
 import { isAlertCurrent, type AlertKind, type OrderState } from "@ordorago/shared/orders";
 import { MAX_REALERTS, REALERT_EVERY_MS, pushMessage } from "@ordorago/shared/push";
 import webpush from "web-push";
@@ -62,7 +67,14 @@ export function webPushSender(vapid: Vapid): PushSend {
 }
 
 export type AlertResult =
-  { result: "stale" } | { result: "done"; sent: number; failed: number; skipped: number };
+  | { result: "stale" }
+  | { result: "done"; sent: number; failed: number; skipped: number; retry: number };
+
+/** Attempts per alert and phone, counting the first. */
+export const MAX_ATTEMPTS = 3;
+/** A claim still "requested" after this long was left behind by a crash. */
+const ABANDONED_AFTER_S = 30;
+const transient = (status: number | null) => status === null || status === 429 || status >= 500;
 
 /** How long a push is worth delivering: a READY alert an hour late helps no one. */
 const TTL_SECONDS = { ready: 900, reminder: 60, correction: 900, cancelled: 3600 } as const;
@@ -137,22 +149,9 @@ export function createPushAlerts(
     let sent = 0;
     let failed = 0;
     let skipped = 0;
+    let retry = 0;
     for (const subscription of await recipients(orderId, kind, cycle)) {
-      // Claim this alert for this phone first; an existing row means it was handled
-      const [claimed] = await db
-        .insert(schema.notifications)
-        .values({
-          orderId,
-          subscriptionId: subscription.id,
-          channel: "webpush",
-          kind,
-          cycle,
-          seq,
-          attempt: 1,
-          status: "requested",
-        })
-        .onConflictDoNothing()
-        .returning({ id: schema.notifications.id });
+      const claimed = await claim(orderId, subscription.id, kind, cycle, seq);
       if (!claimed) {
         skipped += 1;
         continue;
@@ -183,24 +182,90 @@ export function createPushAlerts(
         sent += 1;
       } catch (error) {
         const status = error instanceof PushSendError ? error.statusCode : null;
-        await mark(claimed.id, "failed", status === null ? "network" : `http_${status}`);
+        const code = status === null ? "network" : `http_${status}`;
+        await mark(claimed.id, "failed", code);
         failed += 1;
-        // Gone for good (the phone unsubscribed or the browser was reset): stop trying it
+        if (transient(status) && claimed.attempt < MAX_ATTEMPTS) retry += 1;
+        // Gone for good (the phone unsubscribed or the browser was reset): stop trying it,
+        // and keep no more of it than needed (rule 4)
         if (status === 404 || status === 410) {
           await db
             .update(schema.subscriptions)
-            .set({ revokedAt: new Date() })
+            .set({ revokedAt: new Date(), endpointEncrypted: null })
             .where(eq(schema.subscriptions.id, subscription.id));
         }
-        log.warn("push failed", {
-          orderId,
-          kind,
-          seq,
-          error: status === null ? "network" : `http_${status}`,
-        });
+        log.warn("push failed", { orderId, kind, seq, attempt: claimed.attempt, error: code });
       }
     }
-    return { result: "done", sent, failed, skipped };
+    return { result: "done", sent, failed, skipped, retry };
+  }
+
+  /**
+   * Claims one alert for one phone, or returns null when it is handled or in flight. Each
+   * write is a single conditional statement, so two workers never claim the same send.
+   */
+  async function claim(
+    orderId: string,
+    subscriptionId: string,
+    kind: AlertKind,
+    cycle: number,
+    seq: number,
+  ) {
+    const returning = { id: schema.notifications.id, attempt: schema.notifications.attempt };
+    const fresh = (attempt: number) =>
+      db
+        .insert(schema.notifications)
+        .values({
+          orderId,
+          subscriptionId,
+          channel: "webpush",
+          kind,
+          cycle,
+          seq,
+          attempt,
+          status: "requested",
+        })
+        .onConflictDoNothing()
+        .returning(returning);
+
+    const [latest] = await db
+      .select()
+      .from(schema.notifications)
+      .where(
+        and(
+          eq(schema.notifications.orderId, orderId),
+          eq(schema.notifications.subscriptionId, subscriptionId),
+          eq(schema.notifications.channel, "webpush"),
+          eq(schema.notifications.kind, kind),
+          eq(schema.notifications.cycle, cycle),
+          eq(schema.notifications.seq, seq),
+        ),
+      )
+      .orderBy(desc(schema.notifications.attempt))
+      .limit(1);
+
+    if (!latest) return (await fresh(1))[0] ?? null;
+    if (latest.status === "requested") {
+      // Left behind by a crash between the claim and the send: take it over
+      const [row] = await db
+        .update(schema.notifications)
+        .set({ updatedAt: new Date() })
+        .where(
+          and(
+            eq(schema.notifications.id, latest.id),
+            eq(schema.notifications.status, "requested"),
+            sql`${schema.notifications.updatedAt} < now() - make_interval(secs => ${ABANDONED_AFTER_S})`,
+          ),
+        )
+        .returning(returning);
+      return row ?? null;
+    }
+    const temporary =
+      latest.status === "failed" &&
+      (latest.error === "network" || /^http_(429|5[0-9][0-9])$/.test(latest.error ?? ""));
+    if (temporary && latest.attempt < MAX_ATTEMPTS)
+      return (await fresh(latest.attempt + 1))[0] ?? null;
+    return null;
   }
 
   async function mark(id: string, status: "provider_accepted" | "failed", error: string | null) {
@@ -215,29 +280,34 @@ export function createPushAlerts(
 
 export type PushAlerts = ReturnType<typeof createPushAlerts>;
 
+/** One alert to send: what kind, for which READY cycle, and which re-alert (0 = the first). */
+export interface PushAlertJob {
+  orderId: string;
+  kind: AlertKind;
+  cycle: number;
+  seq: number;
+}
+
+/** Thrown so the queue tries the job again: some phones had a temporary failure. */
+export class PushRetryLater extends Error {
+  constructor(count: number) {
+    super(`${count} push(es) to try again`);
+  }
+}
+
 /**
- * What the worker does with web push for each outbox row and each re-alert job. READY sends
- * the first alert and books the first re-alert; each re-alert books the next until "I'm
- * coming" (or the order moves on) makes it stale, or MAX_REALERTS is reached.
+ * Web push in the worker. An outbox row only queues a "push-alert" job (fast, inside the
+ * outbox transaction); the job sends. READY then books the first re-alert, and each re-alert
+ * books the next, until "I'm coming" (or the order moving on) makes it stale, or
+ * MAX_REALERTS is reached.
  */
 export function createPushJobs(
   db: Database,
   alerts: PushAlerts,
-  schedule: (
-    data: { orderId: string; cycle: number; seq: number },
-    delayMs: number,
-  ) => Promise<void>,
+  schedule: (job: PushAlertJob, delayMs: number) => Promise<void>,
 ) {
-  async function currentCycle(orderId: string) {
-    const [row] = await db
-      .select({ cycle: schema.orders.readyCycle })
-      .from(schema.orders)
-      .where(eq(schema.orders.id, orderId));
-    return row?.cycle ?? null;
-  }
-
   async function onOutbox(row: { orderId: string; kind: string }) {
-    const kind =
+    const kind: AlertKind | null =
       row.kind === "order.ready"
         ? "ready"
         : row.kind === "order.recalled"
@@ -246,23 +316,28 @@ export function createPushJobs(
             ? "cancelled"
             : null;
     if (!kind) return;
-    const cycle = await currentCycle(row.orderId);
-    if (cycle === null) return;
-    const outcome = await alerts.alert(row.orderId, kind, cycle, 0);
-    if (kind === "ready" && outcome.result === "done") {
-      await schedule({ orderId: row.orderId, cycle, seq: 1 }, REALERT_EVERY_MS);
-    }
+    const [order] = await db
+      .select({ cycle: schema.orders.readyCycle })
+      .from(schema.orders)
+      .where(eq(schema.orders.id, row.orderId));
+    if (!order) return;
+    await schedule({ orderId: row.orderId, kind, cycle: order.cycle, seq: 0 }, 0);
   }
 
-  async function onRealert(data: { orderId: string; cycle: number; seq: number }) {
-    const outcome = await alerts.alert(data.orderId, "reminder", data.cycle, data.seq);
-    if (outcome.result === "done" && data.seq < MAX_REALERTS) {
-      await schedule({ ...data, seq: data.seq + 1 }, REALERT_EVERY_MS);
+  async function run(job: PushAlertJob) {
+    const outcome = await alerts.alert(job.orderId, job.kind, job.cycle, job.seq);
+    if (outcome.result !== "done") return outcome;
+    // Book the next re-alert first, so a failing send never stops the chain
+    if (job.kind === "ready") {
+      await schedule({ ...job, kind: "reminder", seq: 1 }, REALERT_EVERY_MS);
+    } else if (job.kind === "reminder" && job.seq < MAX_REALERTS) {
+      await schedule({ ...job, seq: job.seq + 1 }, REALERT_EVERY_MS);
     }
+    if (outcome.retry > 0) throw new PushRetryLater(outcome.retry);
     return outcome;
   }
 
-  return { onOutbox, onRealert };
+  return { onOutbox, run };
 }
 
 export type PushJobs = ReturnType<typeof createPushJobs>;

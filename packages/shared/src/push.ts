@@ -43,14 +43,28 @@ const base64url = (min: number, max: number) =>
     .max(max)
     .regex(/^[A-Za-z0-9_-]+=*$/);
 
+/** base64url to bytes, in Node and in browsers alike. */
+function decode(text: string): Uint8Array {
+  const b64 = text.replace(/=+$/, "").replace(/-/g, "+").replace(/_/g, "/");
+  try {
+    return Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+  } catch {
+    return new Uint8Array();
+  }
+}
+
 /** `PushSubscription.toJSON()` from the browser, checked. */
 export const webPushSubscriptionSchema = z.object({
   endpoint: z.string().max(1024).refine(isPushEndpoint, "not a known push service"),
   expirationTime: z.number().nullable().optional(),
   keys: z.strictObject({
-    // An uncompressed P-256 point (65 bytes) and a 16-byte secret
-    p256dh: base64url(80, 100),
-    auth: base64url(20, 30),
+    // An uncompressed P-256 point (65 bytes, 0x04 first) and a 16-byte secret: anything
+    // else can't be a browser's subscription (security review: made-up subscriptions)
+    p256dh: base64url(80, 100).refine((k) => {
+      const bytes = decode(k);
+      return bytes.length === 65 && bytes[0] === 4;
+    }, "not a P-256 public key"),
+    auth: base64url(20, 30).refine((k) => decode(k).length === 16, "not a 16-byte secret"),
   }),
 });
 export type WebPushSubscription = z.infer<typeof webPushSubscriptionSchema>;
