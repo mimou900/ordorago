@@ -146,6 +146,11 @@ const server = createServer(async (req, res) => {
     return;
   }
 
+  if (req.method === "GET" && path === "/__test/subscriptions") {
+    send(res, 200, { count: subscriptions });
+    return;
+  }
+
   const control = /^\/__test\/([A-Za-z0-9_-]{22})\/ready$/.exec(path);
   if (control && req.method === "POST") {
     const target = orders.get(control[1] as string);

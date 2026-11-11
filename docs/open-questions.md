@@ -183,6 +183,16 @@ Decisions needed before or during the build. When one is answered, move it to
       the alarm, Home Screen web push repeated until "I'm coming", haptic taps) are proven
       on the founder's iPhone with a lab page on staging before Tasks 15 and 16 are
       re-planned. A voice call ("Call me") and an earlier App Clip stay open options.
+36. **Out-of-the-box alerts** (2026-11-11): the founder's Samsung accepted the vibration
+    call (`accepted=true`) and still did not vibrate, and Safari has no web vibration at
+    all, so no web page can be relied on to buzz a phone. The founder chose:
+    - **Android: web push now (Task 15).** One "Allow" tap at Connect; notifications
+      vibrate through the phone's notification settings, on by default; they repeat
+      every 30 s until "I'm coming", at most 10 (`notifications.seq`, migration 0006).
+    - **iPhone: the App Clip, brought forward** from Phase 3: the only zero-effort way to
+      vibrate and alert a locked iPhone. Needs the domain, an Apple Developer account and
+      a Mac; it starts once the founder has them.
+    - **No voice calls** for now.
 
 ### Skills
 

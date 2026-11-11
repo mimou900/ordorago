@@ -44,7 +44,7 @@ describe("the subscription a browser sends", () => {
     expect(subscribeBodySchema.parse({ subscription: sub, locale: "lt" }).locale).toBe("lt");
   });
 
-  it.each([
+  it.each<[unknown, string]>([
     [{ keys }, "no endpoint"],
     [{ endpoint: "https://fcm.googleapis.com/x", keys: { p256dh: "x", auth: "y" } }, "short keys"],
     [{ endpoint: "https://fcm.googleapis.com/x", keys: { ...keys, extra: "1" } }, "extra key"],

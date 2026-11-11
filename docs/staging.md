@@ -99,6 +99,22 @@ certificate is issued once they resolve (`fly certs check api.staging.<domain>`)
 Run one API machine only: `--ha=false` stops Fly from adding a second one (the deploy workflow passes it too). Rate limits are kept in
 memory, so a second machine would double them. The worker also runs on one machine.
 
+### 5b. Web push keys (Task 15)
+
+Push alerts need an encryption key and a VAPID key pair. Generate them on this computer
+and send them straight to Fly and Vercel, without showing them:
+
+```bash
+node -e "console.log('PUSH_ENCRYPTION_KEY=' + require('crypto').randomBytes(32).toString('base64url'))" >> .env.staging
+pnpm --filter @ordorago/worker exec web-push generate-vapid-keys --json | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const k=JSON.parse(s);console.log('VAPID_PUBLIC_KEY='+k.publicKey+'
+VAPID_PRIVATE_KEY='+k.privateKey)})" >> .env.staging
+echo "VAPID_SUBJECT=mailto:<your email>" >> .env.staging
+fly secrets import --config fly.staging.toml < .env.staging
+```
+
+Then set `VAPID_PUBLIC_KEY` (the public half only) in Vercel's Production variables. It
+is public by design: browsers need it to subscribe.
+
 ### 6. GitHub (automatic deploys)
 
 ```bash
