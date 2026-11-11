@@ -589,7 +589,7 @@ operate zero servers by hand.
 
 **Staging, as built (2026-11-09):** web on Vercel (`fra1`), API and worker on one Fly.io
 app in Frankfurt (two processes, one image from the repo's `Dockerfile`), Postgres on Neon
-and Redis on Upstash, both in Frankfurt. Web and API share the founder's domain so the
+and our own Redis on Fly.io (decision 37), both in Frankfurt. Web and API share the founder's domain so the
 sign-in cookie works (decision 33). Setup: `docs/staging.md`.
 
 **Environments:** local, staging, production. Every pull request gets a preview deploy of

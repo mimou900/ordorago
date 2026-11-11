@@ -193,6 +193,13 @@ Decisions needed before or during the build. When one is answered, move it to
       vibrate and alert a locked iPhone. Needs the domain, an Apple Developer account and
       a Mac; it starts once the founder has them.
     - **No voice calls** for now.
+37. **Redis on Fly.io** (2026-11-11): Upstash's free plan (500,000 commands a month) ran
+    out after a day and a half of staging: BullMQ polls Redis all the time (waiting for jobs,
+    the READY safety sweep every 10 s, stalled-job checks), and per-command billing punishes
+    exactly that. The worker stopped and READY could not commit. The founder chose our own
+    Redis 7.4 on Fly.io instead (`ordorago-staging-redis`, Frankfurt, 1 GB volume, append-only,
+    `noeviction`, private network only, password from a Fly secret), about $2–3 a month flat.
+    It replaces Upstash in the hosting shortlist. Setup: `docs/staging.md` §2.
 
 ### Skills
 

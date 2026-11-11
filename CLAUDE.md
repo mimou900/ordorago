@@ -28,7 +28,7 @@ This project does not use Lovable. Ignore the Lovable note in the parent folder'
 - Auth: Better Auth (magic-link plugin, Drizzle adapter; sessions in our database).
   Email: Resend. Web push: `web-push` (VAPID).
 - All hosting and vendors in EU regions. Hosting shortlist (decide at the end of
-  Phase 1): Vercel (web), Fly.io (API + worker), Neon (Postgres), Upstash (Redis).
+  Phase 1): Vercel (web), Fly.io (API + worker + Redis, decision 37), Neon (Postgres).
 
 ## Non-negotiable rules
 

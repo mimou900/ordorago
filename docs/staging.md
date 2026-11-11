@@ -8,7 +8,7 @@ Frankfurt.
 | Web app | Vercel, region `fra1` | `https://staging.<domain>` |
 | API + worker | Fly.io app `ordorago-staging`, region `fra` | `https://api.staging.<domain>` |
 | Postgres 17 | Neon, AWS Europe Central 1 (Frankfurt) | private |
-| Redis | Upstash, eu-central-1 (Frankfurt) | private |
+| Redis | Fly.io app `ordorago-staging-redis`, region `fra`, 1 GB volume | private network only |
 | Email | Resend, EU region | sends from a subdomain of `<domain>` |
 
 `<domain>` is your own domain. The web app and the API must share it: the API sets the
@@ -49,12 +49,24 @@ free plan the monthly compute hours run out after about three weeks. Stop the wo
 when you're not testing (`fly scale count worker=0 --config fly.staging.toml`), or move to
 Neon's paid plan.
 
-### 2. Upstash (Redis)
+### 2. Redis on Fly.io (decision 37)
 
-1. Create a Redis database in **eu-central-1 (Frankfurt)**, TLS on.
-2. Leave **eviction off**: the READY jobs live in Redis and must never be evicted.
-3. Copy the `rediss://default:...@....upstash.io:6379` address into `.env.staging` as
-   `REDIS_URL=...`.
+Our own Redis 7.4, next to the API in Frankfurt, reachable only over Fly's private
+network. (Upstash's free plan ran out in a day and a half: the job system polls Redis all
+the time, and per-command billing punishes that.) After step 5's `fly auth login`:
+
+```bash
+fly apps create ordorago-staging-redis
+fly volumes create redis_data --app ordorago-staging-redis --region fra --size 1
+node -e "console.log('REDIS_PASSWORD=' + require('crypto').randomBytes(32).toString('base64url'))" >> .env.staging
+grep '^REDIS_PASSWORD=' .env.staging | fly secrets import --app ordorago-staging-redis --stage
+fly deploy --config fly.staging-redis.toml --ha=false
+```
+
+Then, in `.env.staging`, set
+`REDIS_URL=redis://default:<the REDIS_PASSWORD>@ordorago-staging-redis.internal:6379?family=6`
+(`family=6`: Fly's private network is IPv6). The image (`infra/redis/Dockerfile`) keeps
+data on the volume (append-only) and never evicts: the READY jobs live in Redis.
 
 ### 3. Resend (email)
 
@@ -164,5 +176,5 @@ editing `.env.staging`, the last command updates the secrets and restarts the ma
 
 - Fly.io: two `shared-cpu-1x` machines with 512 MB, about $4–6 a month.
 - Neon: free plan with the limit above, or the paid plan from about $5 a month.
-- Upstash: free plan, or a few cents a day while testing.
+- Redis on Fly.io: one `shared-cpu-1x` machine with 256 MB and a 1 GB volume, about $2–3 a month.
 - Vercel and Resend: free plans.
