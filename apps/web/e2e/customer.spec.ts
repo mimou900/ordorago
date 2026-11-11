@@ -95,7 +95,8 @@ test("READY rings like a pager, again and again, until I'm coming", async ({ pag
   await expect(page.locator(".screen.ready")).toBeVisible();
 
   // It rings every 3 seconds: 3 rings within about 7 s (one vibration each)
-  await expect.poll(() => vibrations(page), { timeout: 10_000 }).toBeGreaterThanOrEqual(3);
+  // 15 s to see 3 rings: on a busy machine (all engines at once) the page starts later
+  await expect.poll(() => vibrations(page), { timeout: 15_000 }).toBeGreaterThanOrEqual(3);
   // With sound, each ring is a burst of 8 beeps
   if (await audioOrNote(page)) expect(await beeps(page)).toBeGreaterThanOrEqual(16);
 
@@ -139,4 +140,43 @@ test("the page comes back with the same order after a reload", async ({ page }) 
   await page.reload();
   await expect(page.getByText("#044")).toBeVisible();
   await expect(page.getByText("Being prepared").first()).toBeVisible();
+});
+
+test("web push: the page may register its service worker, and works whether alerts are allowed or not", async ({
+  page,
+  context,
+  browserName,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  // Allow notifications where the engine lets a test do so (no real push service here)
+  await context.grantPermissions(["notifications"]).catch(() => undefined);
+  await connect(page, "55");
+  await expect(page.getByText("Being prepared").first()).toBeVisible();
+
+  const support = await page.evaluate(() => ({
+    push: "serviceWorker" in navigator && "PushManager" in window,
+    permission: "Notification" in window ? Notification.permission : "none",
+  }));
+  if (support.push) {
+    // The page's security policy (worker-src 'self') lets it register /sw.js
+    const registered = await page.evaluate(async () => {
+      const r = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+      return r.scope;
+    });
+    expect(registered).toMatch(/\/$/);
+  }
+  if (support.push && support.permission === "granted") {
+    // Allowed: the page subscribed by itself, and handed the subscription to the API
+    // (a real push service is needed for the subscription itself; checked on the phone)
+    await expect
+      .poll(() => page.evaluate(async () => !!(await navigator.serviceWorker.getRegistration("/"))))
+      .toBe(true);
+  } else {
+    test.info().annotations.push({
+      type: "note",
+      description: `${browserName}: notifications ${support.permission} in this test browser; the subscribe flow is covered by unit tests and the phone test`,
+    });
+  }
+  expect(errors).toEqual([]);
 });

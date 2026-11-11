@@ -48,6 +48,8 @@ export function customerDocument(options: {
     `script-src ${scripts.length ? scripts.map(sha256).join(" ") : "'none'"}`,
     `style-src ${sha256(CUSTOMER_CSS)}`,
     "font-src 'self'",
+    // The push service worker, /sw.js (Task 15)
+    "worker-src 'self'",
     `img-src 'self' https: data:${options.production ? "" : " http://localhost:*"}`,
     `connect-src ${apiOrigin ?? "'none'"}`,
     "base-uri 'none'",

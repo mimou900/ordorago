@@ -103,6 +103,15 @@ describe("parseEnv", () => {
     });
   });
 
+  it("PUSH_ENCRYPTION_KEY is optional (push off) but must be 32 bytes when set", () => {
+    expect(parseEnv(base).PUSH_ENCRYPTION_KEY).toBeUndefined();
+    const key = Buffer.alloc(32, 7).toString("base64url");
+    expect(parseEnv({ ...base, PUSH_ENCRYPTION_KEY: key }).PUSH_ENCRYPTION_KEY).toBe(key);
+    expect(() =>
+      parseEnv({ ...base, PUSH_ENCRYPTION_KEY: Buffer.alloc(16).toString("base64url") }),
+    ).toThrow(/PUSH_ENCRYPTION_KEY/);
+  });
+
   it("names every missing variable in one error", () => {
     expect(() => parseEnv({})).toThrow(/DATABASE_URL[\s\S]*REDIS_URL[\s\S]*BETTER_AUTH_SECRET/);
   });

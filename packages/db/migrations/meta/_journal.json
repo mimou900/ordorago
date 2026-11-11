@@ -43,6 +43,13 @@
       "when": 1794181909089,
       "tag": "0005_branch_counter_codes",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1794354747958,
+      "tag": "0006_notification_seq",
+      "breakpoints": true
     }
   ]
 }

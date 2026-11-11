@@ -2,14 +2,22 @@
 // public token is the customer's only credential. Customers see their order's state, a real
 // queue position and the branch's public details, never the pending READY window, staff,
 // ids or other orders (the view lives in customer-view.ts, for REST and SSE alike).
+import type { KeyObject } from "node:crypto";
 import {
+  and,
   applyOrderTransition,
   findBranchByCode,
+  inArray,
   insertOrder,
+  isNull,
+  openSecret,
   schema,
+  sealSecret,
+  sql,
   eq,
   type Database,
 } from "@ordorago/db";
+import { subscribeBodySchema } from "@ordorago/shared/push";
 import { parseOrderNumber } from "@ordorago/shared/number-format";
 import { acknowledge, type Actor } from "@ordorago/shared/orders";
 import { branchSettingsSchema } from "@ordorago/shared/schemas";
@@ -34,8 +42,14 @@ const connectBody = z.strictObject({ number: z.string().max(64) });
 
 const notFoundOrder = () => notFound("Order not found.");
 
-export function publicRoutes(app: FastifyInstance, deps: { db: Database; live: Live }) {
-  const { db, live } = deps;
+/** Phones following one order that may each get web push (a shared order, rule 11). */
+const MAX_PUSH_SUBSCRIPTIONS = 10;
+
+export function publicRoutes(
+  app: FastifyInstance,
+  deps: { db: Database; live: Live; pushKey: KeyObject | null },
+) {
+  const { db, live, pushKey } = deps;
   const r = app.withTypeProvider<ZodTypeProvider>();
 
   async function branchByCode(code: string) {
@@ -128,6 +142,85 @@ export function publicRoutes(app: FastifyInstance, deps: { db: Database; live: L
       config: { rateLimit: { max: 300, timeWindow: "1 minute" } },
     },
     async (request) => viewOf((await orderByToken(request.params.token)).id),
+  );
+
+  /**
+   * Web push (Task 15): a phone hands over its subscription so READY reaches it with the
+   * page closed or the phone locked. Stored encrypted (rule 4); only real push services are
+   * accepted (the server will send requests to that address). Same phone again: nothing new.
+   */
+  r.post(
+    "/v1/public/orders/:token/subscriptions",
+    {
+      schema: { params: tokenParams, body: subscribeBodySchema },
+      config: { rateLimit: { max: 20, timeWindow: "1 minute" } },
+    },
+    async (request, reply) => {
+      if (!pushKey) throw new ApiError(503, "push_unavailable", "Alerts are not available.");
+      const order = await orderByToken(request.params.token);
+      if (order.status !== "WAITING" && order.status !== "READY") {
+        throw new ApiError(409, "order_closed", "This order is no longer followed.");
+      }
+      const { subscription, locale } = request.body;
+      const sealed = sealSecret(
+        pushKey,
+        JSON.stringify({ endpoint: subscription.endpoint, keys: subscription.keys }),
+      );
+      await db.transaction(async (tx) => {
+        // One at a time per order, so two phones subscribing together count right
+        await tx.execute(sql`select id from orders where id = ${order.id} for update`);
+        const existing = await tx
+          .select()
+          .from(schema.subscriptions)
+          .where(
+            and(
+              eq(schema.subscriptions.orderId, order.id),
+              eq(schema.subscriptions.channel, "webpush"),
+              isNull(schema.subscriptions.revokedAt),
+            ),
+          );
+        const same = existing.find((row) => {
+          try {
+            const stored = JSON.parse(openSecret(pushKey, row.endpointEncrypted ?? "")) as {
+              endpoint?: string;
+            };
+            return stored.endpoint === subscription.endpoint;
+          } catch {
+            return false;
+          }
+        });
+        if (same) {
+          if (same.locale !== locale) {
+            await tx
+              .update(schema.subscriptions)
+              .set({ locale })
+              .where(eq(schema.subscriptions.id, same.id));
+          }
+          return;
+        }
+        // Full: the oldest makes room. A real phone renews its subscription on every page
+        // load, so made-up subscriptions filling the slots can never lock it out (security
+        // review); refusing would let anyone with the QR code switch alerts off for others.
+        if (existing.length >= MAX_PUSH_SUBSCRIPTIONS) {
+          const oldest = [...existing]
+            .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
+            .slice(0, existing.length - MAX_PUSH_SUBSCRIPTIONS + 1);
+          await tx.delete(schema.subscriptions).where(
+            inArray(
+              schema.subscriptions.id,
+              oldest.map((row) => row.id),
+            ),
+          );
+        }
+        await tx.insert(schema.subscriptions).values({
+          orderId: order.id,
+          channel: "webpush",
+          endpointEncrypted: sealed,
+          locale,
+        });
+      });
+      return reply.status(201).send({ status: "subscribed" });
+    },
   );
 
   /** "I'm coming". Any phone following the order may tap it; the first time counts. */

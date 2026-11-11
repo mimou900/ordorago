@@ -8,6 +8,26 @@ import type { Database } from "./client.ts";
 /** Keep in step with the interval in migrations/0002_order_events_retention.sql. */
 export const ORDER_EVENTS_RETENTION_MONTHS = 24;
 
+/** CLAUDE.md rule 4: push endpoints and phone numbers go 24 hours after the order closes. */
+export const ENDPOINT_RETENTION_HOURS = 24;
+
+/**
+ * Deletes the ways to reach customers of orders closed more than 24 hours ago. Their
+ * notification records stay (status, kind, cycle), with the link to the endpoint cleared.
+ * Returns how many were deleted. Run hourly by the worker.
+ */
+export async function purgeClosedOrderEndpoints(db: Database): Promise<number> {
+  const result = await db.execute(sql`
+    delete from subscriptions
+    where order_id in (
+      select id from orders
+      where closed_at is not null
+        and closed_at < now() - make_interval(hours => ${ENDPOINT_RETENTION_HOURS})
+    )
+  `);
+  return result.count;
+}
+
 export async function purgeExpiredOrderEvents(db: Database) {
   return db.transaction(async (tx) => {
     // Transaction-local: the flag disappears at commit or rollback

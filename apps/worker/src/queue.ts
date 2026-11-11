@@ -10,6 +10,10 @@ export const JOB = {
   commitReady: "commit-ready",
   /** Safety net: commits pending READYs whose job was lost (Redis restored without it). */
   sweepPending: "sweep-pending",
+  /** One web push alert: READY, a re-alert, the recall correction or cancelled (Task 15). */
+  pushAlert: "push-alert",
+  /** Hourly: deletes push endpoints 24 h after their order closed (rule 4). */
+  purgeEndpoints: "purge-endpoints",
 } as const;
 
 /** Job data comes back from Redis, so it is checked before use. */
@@ -43,6 +47,32 @@ export async function scheduleReadyCommit(
     delay: Math.max(0, parsed.pendingUntil - now.getTime()),
     attempts: 8,
     backoff: { type: "exponential", delay: 500 },
+    removeOnComplete: { age: 24 * 3600 },
+    removeOnFail: { age: 7 * 24 * 3600 },
+  });
+}
+
+export const pushAlertData = z.strictObject({
+  orderId: z.uuid(),
+  kind: z.enum(["ready", "reminder", "correction", "cancelled"]),
+  cycle: z.number().int().min(0),
+  /** 0 for the first alert of its kind, then 1 … MAX_REALERTS for re-alerts. */
+  seq: z.number().int().min(0),
+});
+export type PushAlertData = z.infer<typeof pushAlertData>;
+
+/**
+ * Queues one web push alert. The id names the order, kind, cycle and re-alert number, so
+ * queuing it twice (a replayed outbox row, a retried job booking its next) adds nothing.
+ * Temporary failures retry the job; already accepted phones are skipped on the retry.
+ */
+export async function schedulePushAlert(queue: OrdersQueue, data: PushAlertData, delayMs: number) {
+  const parsed = pushAlertData.parse(data);
+  await queue.add(JOB.pushAlert, parsed, {
+    jobId: `push-${parsed.kind}-${parsed.orderId}-${parsed.cycle}-${parsed.seq}`,
+    delay: delayMs,
+    attempts: 3,
+    backoff: { type: "exponential", delay: 2_000 },
     removeOnComplete: { age: 24 * 3600 },
     removeOnFail: { age: 7 * 24 * 3600 },
   });

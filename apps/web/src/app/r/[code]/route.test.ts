@@ -95,6 +95,8 @@ describe("GET /r/{code}", () => {
     expect(csp).toContain("connect-src http://localhost:4000;");
     expect(csp).toContain("default-src 'none'");
     expect(csp).toContain("frame-ancestors 'none'");
+    // The push service worker comes from this site only (Task 15)
+    expect(csp).toContain("worker-src 'self'");
   });
 
   it("keeps what the restaurant typed from breaking out of the page config", async () => {
@@ -119,6 +121,7 @@ describe("GET /r/{code}", () => {
       "languages",
       "locale",
       "messages",
+      "pushKey",
     ]);
     expect(Object.keys(config.branch).sort()).toEqual([
       "code",

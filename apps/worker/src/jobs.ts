@@ -1,14 +1,16 @@
-// The BullMQ worker for the "orders" queue: runs READY commits and the pending sweep.
-import type { Database } from "@ordorago/db";
+// The BullMQ worker for the "orders" queue: READY commits, the pending sweep, web push
+// re-alerts and the hourly purge of push endpoints.
+import { purgeClosedOrderEndpoints, type Database } from "@ordorago/db";
 import { DelayedError, Worker, type ConnectionOptions, type Job } from "bullmq";
 import { runCommitReady, sweepPendingReady } from "./commit-ready.ts";
 import { describeError, type Logger } from "./log.ts";
-import { JOB, ORDERS_QUEUE, commitReadyData } from "./queue.ts";
+import type { PushJobs } from "./push.ts";
+import { JOB, ORDERS_QUEUE, commitReadyData, pushAlertData } from "./queue.ts";
 
 export function createOrdersWorker(
   db: Database,
   connection: ConnectionOptions,
-  options: { log: Logger; prefix?: string; now?: () => Date },
+  options: { log: Logger; prefix?: string; now?: () => Date; push?: PushJobs | null },
 ) {
   const now = options.now ?? (() => new Date());
 
@@ -33,6 +35,18 @@ export function createOrdersWorker(
       const committed = await sweepPendingReady(db, now());
       if (committed > 0) options.log.warn("sweep committed lost READY jobs", { committed });
       return committed;
+    }
+    if (job.name === JOB.pushAlert) {
+      const data = pushAlertData.parse(job.data);
+      // Without push settings there is nothing to send; the job just ends
+      if (!options.push) return "push_off";
+      const outcome = await options.push.run(data);
+      return outcome.result;
+    }
+    if (job.name === JOB.purgeEndpoints) {
+      const deleted = await purgeClosedOrderEndpoints(db);
+      if (deleted > 0) options.log.info("purged push endpoints", { deleted });
+      return deleted;
     }
     throw new Error(`unknown job ${job.name}`);
   }

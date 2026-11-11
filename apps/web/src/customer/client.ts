@@ -28,6 +28,24 @@ export interface PageConfig {
   branch: BranchInfo;
   languages: LanguageLink[];
   messages: Messages;
+  /** The server's public VAPID key for web push (Task 15); null when push is off. */
+  pushKey?: string | null;
+}
+
+type Permission = "default" | "granted" | "denied";
+
+/** Web push in this browser (Task 15). Null where it can't work (iPhone Safari in a tab). */
+export interface PushBridge {
+  permission(): Permission;
+  /** Shows the browser's "Allow notifications?" prompt; only works right after a tap. */
+  ask(): Promise<Permission>;
+  /** Registers the service worker, tells it this order, and subscribes with the server key. */
+  subscribe(
+    publicKey: string,
+    order: { code: string; token: string; api: string },
+  ): Promise<unknown>;
+  /** Tells the service worker this phone no longer follows the branch's order. */
+  forget(code: string): void;
 }
 
 export interface Chime {
@@ -47,6 +65,7 @@ export interface Env {
   chime: Chime;
   vibrate: (pattern: number[]) => void;
   reducedMotion: () => boolean;
+  push?: PushBridge | null;
 }
 
 /** How long a saved order is resumed: data is minimal and kept a day at most (rule 4). */
@@ -285,7 +304,52 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
 
   // ------------------------------------------------------------ server
 
+  // ------------------------------------------------------------ web push (Task 15)
+
+  function permissionNow(): Permission {
+    try {
+      return env.push?.permission() ?? "denied";
+    } catch {
+      return "denied";
+    }
+  }
+
+  /** Starts the "Allow notifications?" prompt if it can help; resolves to the answer. */
+  function askForAlerts(): Promise<Permission> {
+    const push = env.push;
+    if (!push || !config.pushKey) return Promise.resolve("denied");
+    try {
+      const now = push.permission();
+      return now === "default" ? push.ask().catch(() => "denied" as const) : Promise.resolve(now);
+    } catch {
+      return Promise.resolve("denied");
+    }
+  }
+
+  /** Once allowed, subscribes this phone to its order's alerts. Never breaks the page. */
+  async function enableAlerts(permission: Promise<Permission>) {
+    const push = env.push;
+    const key = config.pushKey;
+    if (!push || !key || !token || !followingOpenOrder()) return;
+    try {
+      if ((await permission) !== "granted") return;
+      const subscription = await push.subscribe(key, { code: branch.code, token, api });
+      if (!subscription || !token) return;
+      await request(`/v1/public/orders/${token}/subscriptions`, {
+        method: "POST",
+        body: JSON.stringify({ subscription, locale: config.locale }),
+      });
+    } catch {
+      // No alerts on this phone: the page itself still rings when it is open
+    }
+  }
+
   function forget() {
+    try {
+      env.push?.forget(branch.code);
+    } catch {
+      // the service worker may not exist yet
+    }
     closeStream();
     token = null;
     safeSet(storageKey(branch.code), null);
@@ -494,7 +558,9 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
     event.preventDefault();
     const input = root.querySelector("#number") as HTMLInputElement | null;
     env.chime.unlock();
-    void connect(input?.value ?? "");
+    // Inside the tap, before anything is awaited: browsers show the prompt only here
+    const permission = askForAlerts();
+    void connect(input?.value ?? "").then(() => enableAlerts(permission));
   });
 
   root.addEventListener("click", (event) => {
@@ -536,6 +602,8 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
     void (async () => {
       await refresh();
       if (followingOpenOrder()) openStream();
+      // Allowed before: renew the subscription quietly (the browser may have rotated it)
+      if (permissionNow() === "granted") await enableAlerts(Promise.resolve("granted"));
     })();
   } else {
     show({ kind: "connect", number: "", error: null, sending: false });
@@ -638,6 +706,42 @@ export function webAudioChime(win: Window): Chime {
   };
 }
 
+/** The browser's web push, or null where it can't work (iPhone Safari outside the Home Screen). */
+export function browserPush(win: Window): PushBridge | null {
+  const nav = win.navigator;
+  if (!("serviceWorker" in nav) || !("PushManager" in win) || !("Notification" in win)) return null;
+  const toBytes = (base64url: string) => {
+    const raw = win.atob(base64url.replace(/-/g, "+").replace(/_/g, "/"));
+    return Uint8Array.from(raw, (c) => c.charCodeAt(0));
+  };
+  const notification = (win as Window & typeof globalThis).Notification;
+  return {
+    permission: () => notification.permission,
+    ask: () => notification.requestPermission(),
+    async subscribe(publicKey, order) {
+      await nav.serviceWorker.register("/sw.js", { scope: "/" });
+      const registration = await nav.serviceWorker.ready;
+      // The worker learns only which order to acknowledge; the API address comes from the
+      // server (/sw-config.json), never from the page
+      registration.active?.postMessage({ type: "order", code: order.code, token: order.token });
+      const existing = await registration.pushManager.getSubscription();
+      const subscription =
+        existing ??
+        (await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: toBytes(publicKey),
+        }));
+      return subscription.toJSON();
+    },
+    forget(code) {
+      // The registration, not the controller: on a first visit no worker controls the page yet
+      void nav.serviceWorker
+        .getRegistration("/")
+        .then((registration) => registration?.active?.postMessage({ type: "forget", code }));
+    },
+  };
+}
+
 export function boot() {
   const root = document.getElementById("app");
   const configElement = document.getElementById("ordorago-config");
@@ -666,5 +770,6 @@ export function boot() {
       }
     },
     reducedMotion: () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    push: browserPush(window),
   });
 }

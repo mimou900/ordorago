@@ -1,0 +1,124 @@
+// ORDORAGO push service worker (Task 15, decision 36). It shows READY, the re-alerts, the
+// recall correction and cancelled as notifications, even with the page closed or the phone
+// locked; the phone vibrates through its notification settings, on by default. The
+// notification's "I'm coming" button acknowledges the order without opening the page.
+//
+// The page tells it which order this phone follows (the branch code and the order's public
+// token), kept for 24 hours like the page's own copy; pushes carry only the branch code. The
+// API it calls comes from the server (/sw-config.json), never from a page (security review).
+"use strict";
+
+const STORE = "ordorago-orders-v1";
+const keyFor = (code) => `/__ordorago/order/${code}`;
+const CODE = /^[a-z0-9]{8}$/;
+const TOKEN = /^[A-Za-z0-9_-]{22}$/;
+/** How long a followed order is kept: data is minimal and kept a day at most (rule 4). */
+const KEEP_MS = 24 * 60 * 60 * 1000;
+/** Pager-style, like the page: buzz-buzz … buzz. Android may use its own pattern instead. */
+const VIBRATION = [200, 100, 200, 400, 500];
+
+self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
+
+function validApi(url) {
+  try {
+    const u = new URL(url);
+    return u.protocol === "https:" || u.hostname === "localhost" || u.hostname === "127.0.0.1";
+  } catch {
+    return false;
+  }
+}
+
+// Only pages of this site can talk to their service worker
+self.addEventListener("message", (event) => {
+  const data = event.data || {};
+  if (data.type === "order" && CODE.test(data.code) && TOKEN.test(data.token)) {
+    event.waitUntil(
+      caches
+        .open(STORE)
+        .then((cache) =>
+          cache.put(
+            keyFor(data.code),
+            new Response(JSON.stringify({ token: data.token, at: Date.now() })),
+          ),
+        ),
+    );
+  } else if (data.type === "forget" && CODE.test(data.code)) {
+    event.waitUntil(caches.open(STORE).then((cache) => cache.delete(keyFor(data.code))));
+  }
+});
+
+self.addEventListener("push", (event) => {
+  let message;
+  try {
+    message = event.data ? event.data.json() : null;
+  } catch {
+    message = null;
+  }
+  if (!message || message.v !== 1 || !CODE.test(message.code)) return;
+  const alerting = message.kind === "ready" || message.kind === "reminder";
+  event.waitUntil(
+    self.registration.showNotification(String(message.title).slice(0, 120), {
+      body: String(message.body || "").slice(0, 240),
+      // One notification per order: each re-alert replaces it and alerts again
+      tag: `ordorago-${message.code}`,
+      renotify: true,
+      requireInteraction: alerting,
+      vibrate: alerting ? VIBRATION : [],
+      data: { code: message.code, kind: message.kind },
+      actions:
+        alerting && message.coming
+          ? [{ action: "coming", title: String(message.coming).slice(0, 40) }]
+          : [],
+    }),
+  );
+});
+
+/** The order this phone follows at the branch, or null (unknown or older than a day). */
+async function followed(code) {
+  const cache = await caches.open(STORE);
+  const saved = await cache.match(keyFor(code));
+  if (!saved) return null;
+  const { token, at } = await saved.json();
+  if (!TOKEN.test(token) || typeof at !== "number" || Date.now() - at > KEEP_MS) {
+    await cache.delete(keyFor(code));
+    return null;
+  }
+  return token;
+}
+
+async function acknowledge(code) {
+  const token = await followed(code);
+  if (!token) return false;
+  const config = await (await fetch("/sw-config.json")).json();
+  if (!validApi(config.api)) return false;
+  const res = await fetch(`${config.api}/v1/public/orders/${token}/acknowledge`, {
+    method: "POST",
+  });
+  return res.ok;
+}
+
+async function openPage(code) {
+  const url = new URL(`/r/${code}`, self.location.origin).href;
+  const open = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+  const page = open.find((client) => client.url.startsWith(url));
+  if (page) return page.focus();
+  return self.clients.openWindow(url);
+}
+
+self.addEventListener("notificationclick", (event) => {
+  const { code } = event.notification.data || {};
+  event.notification.close();
+  if (!CODE.test(code || "")) return;
+  if (event.action === "coming") {
+    // If the API can't be reached, open the page so the customer can tap there
+    event.waitUntil(
+      acknowledge(code).then(
+        (ok) => (ok ? undefined : openPage(code)),
+        () => openPage(code),
+      ),
+    );
+  } else {
+    event.waitUntil(openPage(code));
+  }
+});

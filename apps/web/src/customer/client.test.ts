@@ -6,6 +6,7 @@ import {
   webAudioChime,
   type Env,
   type PageConfig,
+  type PushBridge,
 } from "./client";
 import type { Messages, OrderView } from "./view";
 
@@ -706,5 +707,131 @@ describe("webAudioChime: the pager sound in a real browser", () => {
     const chimeIn = webAudioChime(fakeWindow());
     chimeIn.play();
     expect(FakeAudioContext.made).toHaveLength(0);
+  });
+});
+
+describe("web push (Task 15): one Allow tap at Connect", () => {
+  const KEY = `B${"k".repeat(86)}`;
+  const SUB = {
+    endpoint: "https://fcm.googleapis.com/fcm/send/x",
+    expirationTime: null,
+    keys: { p256dh: "p".repeat(87), auth: "a".repeat(22) },
+  };
+  let bridge: {
+    available: ReturnType<typeof vi.fn>;
+    permission: ReturnType<typeof vi.fn>;
+    ask: ReturnType<typeof vi.fn>;
+    subscribe: ReturnType<typeof vi.fn>;
+    forget: ReturnType<typeof vi.fn>;
+  };
+  beforeEach(() => {
+    bridge = {
+      available: vi.fn(() => true),
+      permission: vi.fn(() => "default"),
+      ask: vi.fn(async () => "granted"),
+      subscribe: vi.fn(async () => SUB),
+      forget: vi.fn(),
+    };
+  });
+
+  async function connectWith(options: { pushKey?: string | null; push?: unknown } = {}) {
+    answer("POST /v1/public/branches/demqr234/connect", {
+      status: 201,
+      body: { token: TOKEN, order: view() },
+    });
+    answer(`POST /v1/public/orders/${TOKEN}/subscriptions`, { status: 201, body: {} });
+    const page = startCustomerPage(
+      root,
+      { ...config, pushKey: options.pushKey === undefined ? KEY : options.pushKey },
+      { ...env(), push: (options.push === undefined ? bridge : options.push) as PushBridge | null },
+    );
+    pages.push(page);
+    (root.querySelector("#number") as HTMLInputElement).value = "34";
+    root
+      .querySelector("form")
+      ?.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    await flush();
+    return page;
+  }
+
+  it("asks inside the Connect tap, then subscribes and hands the subscription to the API", async () => {
+    await connectWith();
+    expect(bridge.ask).toHaveBeenCalledTimes(1);
+    expect(bridge.subscribe).toHaveBeenCalledWith(KEY, {
+      code: "demqr234",
+      token: TOKEN,
+      api: API,
+    });
+    expect(calls).toContain(`POST /v1/public/orders/${TOKEN}/subscriptions`);
+    const init = fakeFetch.mock.calls.find((c) => String(c[0]).endsWith("/subscriptions"))?.[1];
+    expect(JSON.parse(String(init?.body))).toEqual({ subscription: SUB, locale: "en" });
+  });
+
+  it("the prompt starts before the server answers (browsers allow it only right after a tap)", async () => {
+    let order = "";
+    bridge.ask.mockImplementation(async () => {
+      order += "ask ";
+      return "granted";
+    });
+    fakeFetch.mockImplementationOnce(async () => {
+      order += "connect ";
+      return new Response(JSON.stringify({ token: TOKEN, order: view() }), { status: 201 });
+    });
+    await connectWith();
+    expect(order.trim()).toBe("ask connect");
+  });
+
+  it("refused: nothing subscribed, the page goes on as before", async () => {
+    bridge.ask.mockResolvedValue("denied");
+    await connectWith();
+    expect(bridge.subscribe).not.toHaveBeenCalled();
+    expect(calls).not.toContain(`POST /v1/public/orders/${TOKEN}/subscriptions`);
+    expect(text()).toContain("#034");
+  });
+
+  it("never asks where push can't work (iPhone Safari outside the Home Screen)", async () => {
+    await connectWith({ push: null });
+    expect(calls).not.toContain(`POST /v1/public/orders/${TOKEN}/subscriptions`);
+  });
+
+  it("never asks when push is off on the server (no key)", async () => {
+    await connectWith({ pushKey: null });
+    expect(bridge.ask).not.toHaveBeenCalled();
+  });
+
+  it("already allowed: no prompt, just subscribes", async () => {
+    bridge.permission.mockReturnValue("granted");
+    await connectWith();
+    expect(bridge.ask).not.toHaveBeenCalled();
+    expect(bridge.subscribe).toHaveBeenCalled();
+  });
+
+  it("a failing subscription never breaks the page", async () => {
+    bridge.subscribe.mockRejectedValue(new Error("push service down"));
+    await connectWith();
+    expect(text()).toContain("#034");
+  });
+
+  it("reopening the page with push allowed renews the subscription, without a prompt", async () => {
+    bridge.permission.mockReturnValue("granted");
+    answer(`GET /v1/public/orders/${TOKEN}`, { status: 200, body: view() });
+    answer(`POST /v1/public/orders/${TOKEN}/subscriptions`, { status: 201, body: {} });
+    store.set("ordorago:order:demqr234", JSON.stringify({ token: TOKEN, at: now }));
+    pages.push(
+      startCustomerPage(
+        root,
+        { ...config, pushKey: KEY },
+        { ...env(), push: bridge as unknown as PushBridge },
+      ),
+    );
+    await flush();
+    expect(bridge.ask).not.toHaveBeenCalled();
+    expect(calls).toContain(`POST /v1/public/orders/${TOKEN}/subscriptions`);
+  });
+
+  it("Change number tells the service worker to forget the order", async () => {
+    await connectWith();
+    (root.querySelector('[data-action="change"]') as HTMLElement).click();
+    expect(bridge.forget).toHaveBeenCalledWith("demqr234");
   });
 });

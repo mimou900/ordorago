@@ -31,6 +31,16 @@ const schema = z
         "COOKIE_DOMAIN must be a bare domain such as staging.example.com",
       )
       .optional(),
+    /**
+     * Encrypts web push subscriptions before they reach the database (rule 4): 32 random
+     * bytes in base64url. Without it web push is off. The worker needs the same key.
+     */
+    PUSH_ENCRYPTION_KEY: z
+      .string()
+      .refine((k) => Buffer.from(k, "base64url").length === 32, {
+        message: "PUSH_ENCRYPTION_KEY must be 32 bytes in base64url",
+      })
+      .optional(),
     RESEND_API_KEY: z.string().min(1).optional(),
     EMAIL_FROM: z.string().min(3).optional(),
     /**

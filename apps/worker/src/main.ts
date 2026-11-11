@@ -1,6 +1,7 @@
-// Worker process: READY commits (BullMQ), the pending sweep and the outbox reader.
+// Worker process: READY commits (BullMQ), the pending sweep, the outbox reader, web push
+// alerts and the hourly purge of push endpoints.
 import { existsSync } from "node:fs";
-import { connect } from "@ordorago/db";
+import { connect, secretKey } from "@ordorago/db";
 import { DEFAULT_LIVE_PREFIX } from "@ordorago/shared/live";
 import { Redis } from "ioredis";
 import { parseEnv } from "./env.ts";
@@ -8,7 +9,8 @@ import { createOrdersWorker } from "./jobs.ts";
 import { createLivePublisher } from "./live.ts";
 import { createLogger, describeError } from "./log.ts";
 import { startOutboxLoop, type Dispatch } from "./outbox.ts";
-import { JOB, createOrdersQueue } from "./queue.ts";
+import { createPushAlerts, createPushJobs, webPushSender } from "./push.ts";
+import { JOB, createOrdersQueue, schedulePushAlert } from "./queue.ts";
 
 const envFile = new URL("../../../.env", import.meta.url);
 if (existsSync(envFile)) process.loadEnvFile(envFile);
@@ -22,13 +24,35 @@ redis.on("error", (error) => log.error("redis", { error: describeError(error) })
 
 const queue = createOrdersQueue(redis);
 await queue.upsertJobScheduler(JOB.sweepPending, { every: 10_000 }, { name: JOB.sweepPending });
-const worker = createOrdersWorker(db, redis, { log });
+// Rule 4: push endpoints go 24 h after the order closes; checked every hour
+await queue.upsertJobScheduler(
+  JOB.purgeEndpoints,
+  { every: 60 * 60_000 },
+  { name: JOB.purgeEndpoints },
+);
 
-// Every outbox row updates open pages and staff screens (live updates). Alerts plug in here
-// in Task 15. A failing publish throws, so the row is retried with its backoff.
+// Web push (Task 15): on only when its keys are set
+const push = env.push
+  ? createPushJobs(
+      db,
+      createPushAlerts(db, {
+        key: secretKey(env.push.encryptionKey),
+        send: webPushSender(env.push.vapid),
+        log,
+      }),
+      (job, delayMs) => schedulePushAlert(queue, job, delayMs),
+    )
+  : null;
+if (!push) log.warn("web push is off: PUSH_ENCRYPTION_KEY and VAPID keys are not set");
+const worker = createOrdersWorker(db, redis, { log, push });
+
+// Every outbox row updates open pages and staff screens (live updates), then queues its web
+// push alert as a job: the sending happens outside this transaction, so a slow push service
+// never holds up live updates. A failure throws, so the row is retried with its backoff.
 const publishLive = createLivePublisher(db, redis, DEFAULT_LIVE_PREFIX);
 const dispatch: Dispatch = async (row) => {
   await publishLive(row);
+  await push?.onOutbox(row);
   log.info("outbox", { outboxId: row.id, orderId: row.orderId, kind: row.kind });
 };
 const outbox = startOutboxLoop(db, dispatch, { pollMs: env.OUTBOX_POLL_MS, log });
