@@ -10,7 +10,36 @@ export const JOB = {
   commitReady: "commit-ready",
   /** Safety net: commits pending READYs whose job was lost (Redis restored without it). */
   sweepPending: "sweep-pending",
+  /** The next web push re-alert of a READY cycle, 30 s after the last (decision 35). */
+  pushRealert: "push-realert",
+  /** Hourly: deletes push endpoints 24 h after their order closed (rule 4). */
+  purgeEndpoints: "purge-endpoints",
 } as const;
+
+export const pushRealertData = z.strictObject({
+  orderId: z.uuid(),
+  cycle: z.number().int().min(1),
+  /** 1 for the first re-alert, up to MAX_REALERTS. */
+  seq: z.number().int().min(1),
+});
+export type PushRealertData = z.infer<typeof pushRealertData>;
+
+/** The id names the order, cycle and re-alert number: scheduling it twice adds nothing. */
+export async function schedulePushRealert(
+  queue: OrdersQueue,
+  data: PushRealertData,
+  delayMs: number,
+) {
+  const parsed = pushRealertData.parse(data);
+  await queue.add(JOB.pushRealert, parsed, {
+    jobId: `push-realert-${parsed.orderId}-${parsed.cycle}-${parsed.seq}`,
+    delay: delayMs,
+    attempts: 3,
+    backoff: { type: "exponential", delay: 1_000 },
+    removeOnComplete: { age: 24 * 3600 },
+    removeOnFail: { age: 7 * 24 * 3600 },
+  });
+}
 
 /** Job data comes back from Redis, so it is checked before use. */
 export const commitReadyData = z.strictObject({
