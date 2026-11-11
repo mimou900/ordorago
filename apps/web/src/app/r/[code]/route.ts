@@ -143,7 +143,15 @@ export async function GET(request: NextRequest, { params }: Params) {
     name: NATIVE_NAMES[l],
     current: l === locale,
   }));
-  const config: PageConfig = { apiUrl: API_URL, locale, branch: info, languages, messages };
+  const config: PageConfig = {
+    apiUrl: API_URL,
+    locale,
+    branch: info,
+    languages,
+    messages,
+    // Public by design: browsers need it to subscribe (Task 15). Unset: push is off.
+    pushKey: process.env.VAPID_PUBLIC_KEY || null,
+  };
   const ctx = { t, branch: info, languages, muted: false, reconnectingSince: null };
 
   // First paint: the Connect form, or "Loading your order…" when this phone already follows

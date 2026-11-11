@@ -18,6 +18,7 @@ interface Order {
   streams: Set<ServerResponse>;
 }
 const orders = new Map<string, Order>();
+let subscriptions = 0;
 
 const view = (o: Order) => ({
   number: o.number,
@@ -128,6 +129,20 @@ const server = createServer(async (req, res) => {
     order.acknowledged = true;
     push(order);
     send(res, 200, view(order));
+    return;
+  }
+
+  // Web push (Task 15): the page hands over its subscription; the fake keeps a count
+  const subscribe = /^\/v1\/public\/orders\/([A-Za-z0-9_-]{22})\/subscriptions$/.exec(path);
+  if (subscribe && req.method === "POST") {
+    const target = orders.get(subscribe[1] as string);
+    if (!target) {
+      send(res, 404);
+      return;
+    }
+    await body(req);
+    subscriptions += 1;
+    send(res, 201, { status: "subscribed" });
     return;
   }
 

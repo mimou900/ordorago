@@ -39,7 +39,13 @@ export default defineConfig({
       // A production build, as staging serves it, pointed at the fake API
       command: `pnpm build && pnpm exec next start --port ${WEB_PORT} --hostname 127.0.0.1`,
       url: `http://127.0.0.1:${WEB_PORT}/lab/iphone.html`,
-      env: { API_URL, LAB_PAGES: "1" },
+      // A public key generated for these tests only (its private half was never kept)
+      env: {
+        API_URL,
+        LAB_PAGES: "1",
+        VAPID_PUBLIC_KEY:
+          "BC7mBQII_pTXYNYSjxjFjsubrYBxeHEfB2iWlDGLmAVRlGnwyrui34IKKyc0kJzwAxWcrufs3MW0gvWNASaEBsY",
+      },
       timeout: 240_000,
       reuseExistingServer: !process.env.CI,
     },
