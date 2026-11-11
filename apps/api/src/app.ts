@@ -3,7 +3,7 @@
 import { randomUUID } from "node:crypto";
 import cors from "@fastify/cors";
 import rateLimit from "@fastify/rate-limit";
-import type { Database } from "@ordorago/db";
+import { secretKey, type Database } from "@ordorago/db";
 import { DEFAULT_LIVE_PREFIX } from "@ordorago/shared/live";
 import type { OrdersQueue } from "@ordorago/worker/queue";
 import Fastify, {
@@ -156,7 +156,11 @@ export async function buildApp(options: {
   app.addHook("onClose", async () => live.close());
 
   orderRoutes(app, { db, signedIn, queue: options.queue, live });
-  publicRoutes(app, { db, live });
+  publicRoutes(app, {
+    db,
+    live,
+    pushKey: env.PUSH_ENCRYPTION_KEY ? secretKey(env.PUSH_ENCRYPTION_KEY) : null,
+  });
 
   return app;
 }
