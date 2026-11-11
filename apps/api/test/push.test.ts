@@ -119,17 +119,18 @@ describe("subscribing a phone to web push", () => {
     expect(await stored(orderId)).toHaveLength(1);
   });
 
-  it("a burst: at most 3 new phones per order every 10 minutes; renewals always pass", async () => {
-    // Security review: flooding one order with made-up subscriptions is slowed down
+  it("an 11th phone pushes out the oldest: no request can lock a phone out", async () => {
+    // Security review: refusing when full (or a per-order brake) would let anyone with the
+    // QR code lock the customer out with a few requests. Evicting the oldest never refuses.
     const { token, orderId } = await connect();
-    const phones = [sub(), sub(), sub()];
+    const phones = Array.from({ length: 11 }, () => sub());
     for (const p of phones) expect((await subscribe(token, p)).statusCode).toBe(201);
-    const fourth = await subscribe(token, sub());
-    expect(fourth.statusCode).toBe(429);
-    expect(fourth.json().code).toBe("rate_limited");
-    // A phone renewing its subscription is not a new phone
-    expect((await subscribe(token, phones[0])).statusCode).toBe(201);
-    expect(await stored(orderId)).toHaveLength(3);
+    const endpoints = (await stored(orderId)).map(
+      (r) => JSON.parse(openSecret(secretKey(KEY), r.endpointEncrypted as string)).endpoint,
+    );
+    expect(endpoints).toHaveLength(10);
+    expect(endpoints).toContain(phones[10]?.endpoint);
+    expect(endpoints).not.toContain(phones[0]?.endpoint);
   });
 
   it("a pre-filled order: the real phone still gets in, pushing out the oldest", async () => {

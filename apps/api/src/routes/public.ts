@@ -44,9 +44,6 @@ const notFoundOrder = () => notFound("Order not found.");
 
 /** Phones following one order that may each get web push (a shared order, rule 11). */
 const MAX_PUSH_SUBSCRIPTIONS = 10;
-/** New phones per order within the window (security review: slot squatting). */
-const MAX_NEW_SUBSCRIPTIONS = 3;
-const NEW_SUBSCRIPTIONS_WINDOW_MS = 10 * 60_000;
 
 export function publicRoutes(
   app: FastifyInstance,
@@ -200,14 +197,6 @@ export function publicRoutes(
               .where(eq(schema.subscriptions.id, same.id));
           }
           return;
-        }
-        // At most a few new phones per order in a while: flooding one order with made-up
-        // subscriptions (to push a real phone out) takes longer than an order waits
-        const recent = existing.filter(
-          (row) => row.createdAt.getTime() > Date.now() - NEW_SUBSCRIPTIONS_WINDOW_MS,
-        ).length;
-        if (recent >= MAX_NEW_SUBSCRIPTIONS) {
-          throw new ApiError(429, "rate_limited", "Too many phones joined this order just now.");
         }
         // Full: the oldest makes room. A real phone renews its subscription on every page
         // load, so made-up subscriptions filling the slots can never lock it out (security
