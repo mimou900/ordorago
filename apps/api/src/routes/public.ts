@@ -18,6 +18,7 @@ import {
   type Database,
 } from "@ordorago/db";
 import { subscribeBodySchema } from "@ordorago/shared/push";
+import { schedulePushVerify, type OrdersQueue } from "@ordorago/worker/queue";
 import { parseOrderNumber } from "@ordorago/shared/number-format";
 import { acknowledge, type Actor } from "@ordorago/shared/orders";
 import { branchSettingsSchema } from "@ordorago/shared/schemas";
@@ -47,9 +48,9 @@ const MAX_PUSH_SUBSCRIPTIONS = 10;
 
 export function publicRoutes(
   app: FastifyInstance,
-  deps: { db: Database; live: Live; pushKey: KeyObject | null },
+  deps: { db: Database; live: Live; pushKey: KeyObject | null; queue: OrdersQueue },
 ) {
-  const { db, live, pushKey } = deps;
+  const { db, live, pushKey, queue } = deps;
   const r = app.withTypeProvider<ZodTypeProvider>();
 
   async function branchByCode(code: string) {
@@ -166,7 +167,7 @@ export function publicRoutes(
         pushKey,
         JSON.stringify({ endpoint: subscription.endpoint, keys: subscription.keys }),
       );
-      await db.transaction(async (tx) => {
+      const newId = await db.transaction(async (tx) => {
         // One at a time per order, so two phones subscribing together count right
         await tx.execute(sql`select id from orders where id = ${order.id} for update`);
         const existing = await tx
@@ -198,12 +199,17 @@ export function publicRoutes(
           }
           return;
         }
-        // Full: the oldest makes room. A real phone renews its subscription on every page
-        // load, so made-up subscriptions filling the slots can never lock it out (security
-        // review); refusing would let anyone with the QR code switch alerts off for others.
+        // Full: make room rather than refuse (refusing would let anyone with the QR code
+        // switch alerts off for others). Unverified subscriptions go first, oldest first:
+        // made-up ones never pass verification, so they can only push each other out. A
+        // verified phone goes only when all 10 are verified, which takes real browsers.
         if (existing.length >= MAX_PUSH_SUBSCRIPTIONS) {
           const oldest = [...existing]
-            .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
+            .sort(
+              (a, b) =>
+                Number(a.verifiedAt !== null) - Number(b.verifiedAt !== null) ||
+                a.createdAt.getTime() - b.createdAt.getTime(),
+            )
             .slice(0, existing.length - MAX_PUSH_SUBSCRIPTIONS + 1);
           await tx.delete(schema.subscriptions).where(
             inArray(
@@ -212,13 +218,15 @@ export function publicRoutes(
             ),
           );
         }
-        await tx.insert(schema.subscriptions).values({
-          orderId: order.id,
-          channel: "webpush",
-          endpointEncrypted: sealed,
-          locale,
-        });
+        const [created] = await tx
+          .insert(schema.subscriptions)
+          .values({ orderId: order.id, channel: "webpush", endpointEncrypted: sealed, locale })
+          .returning({ id: schema.subscriptions.id });
+        return created?.id ?? null;
       });
+      // The worker sends the first, quiet push that proves the subscription is real (rule 2:
+      // only the worker sends). Queued after the commit, so the job always finds the row.
+      if (newId) await schedulePushVerify(queue, { subscriptionId: newId });
       return reply.status(201).send({ status: "subscribed" });
     },
   );

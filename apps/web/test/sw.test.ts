@@ -148,6 +148,33 @@ describe("push: the notification", () => {
     });
   });
 
+  it("subscribed: a silent confirmation, replaced by READY later (same tag)", async () => {
+    w.dispatch(
+      "push",
+      pushEvent({
+        v: 1,
+        kind: "subscribed",
+        title: "Alerts are on for order #021",
+        body: "We'll alert you here when it's ready.",
+        code: CODE,
+      }),
+    );
+    await w.settle();
+    expect(w.shown[0]?.options).toMatchObject({
+      tag: `ordorago-${CODE}`,
+      silent: true,
+      vibrate: [],
+      actions: [],
+      requireInteraction: false,
+    });
+  });
+
+  it("READY is never silent", async () => {
+    w.dispatch("push", pushEvent(READY));
+    await w.settle();
+    expect(w.shown[0]?.options.silent).toBe(false);
+  });
+
   it.each([null, { ...READY, v: 2 }, { ...READY, code: "../evil" }, "not json"])(
     "ignores a malformed push %j",
     async (message) => {

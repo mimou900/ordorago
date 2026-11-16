@@ -74,7 +74,8 @@ export const subscribeBodySchema = z.strictObject({
   locale: z.string().refine(isLocale, "unknown language"),
 });
 
-export const pushKinds = ["ready", "reminder", "cancelled", "correction"] as const;
+// "subscribed": the quiet confirmation that also verifies a new subscription is real
+export const pushKinds = ["ready", "reminder", "cancelled", "correction", "subscribed"] as const;
 export type PushKind = (typeof pushKinds)[number];
 
 /** What the service worker receives. Nothing personal: the number and the branch code. */
@@ -96,6 +97,8 @@ interface PushTexts {
   cancelled: string;
   correction: string;
   correctionBody: string;
+  subscribed: string;
+  subscribedBody: string;
   coming: string;
 }
 
@@ -108,6 +111,8 @@ const TEXTS: Partial<Record<Locale, PushTexts>> = {
     cancelled: "Order #{number} was cancelled",
     correction: "Order #{number} needs a little more time",
     correctionBody: "We'll alert you again when it's ready.",
+    subscribed: "Alerts are on for order #{number}",
+    subscribedBody: "We'll alert you here when it's ready.",
     coming: "I'm coming",
   },
   fr: {
@@ -116,6 +121,8 @@ const TEXTS: Partial<Record<Locale, PushTexts>> = {
     cancelled: "La commande n°{number} a été annulée",
     correction: "La commande n°{number} a besoin d'un peu plus de temps",
     correctionBody: "Nous vous préviendrons à nouveau quand elle sera prête.",
+    subscribed: "Alertes activées pour la commande n°{number}",
+    subscribedBody: "Nous vous préviendrons ici quand elle sera prête.",
     coming: "J'arrive",
   },
   lt: {
@@ -124,6 +131,8 @@ const TEXTS: Partial<Record<Locale, PushTexts>> = {
     cancelled: "Užsakymas #{number} atšauktas",
     correction: "Užsakymui #{number} reikia šiek tiek daugiau laiko",
     correctionBody: "Pranešime dar kartą, kai bus paruoštas.",
+    subscribed: "Pranešimai įjungti užsakymui #{number}",
+    subscribedBody: "Pranešime čia, kai bus paruoštas.",
     coming: "Jau einu",
   },
 };
@@ -137,7 +146,13 @@ export function pushMessage(
   const texts = (isLocale(locale) ? TEXTS[locale] : undefined) ?? (TEXTS.en as PushTexts);
   const fill = (template: string) => template.replace("{number}", values.number);
   const body =
-    kind === "correction" ? texts.correctionBody : kind === "cancelled" ? "" : values.pickupText;
+    kind === "correction"
+      ? texts.correctionBody
+      : kind === "subscribed"
+        ? texts.subscribedBody
+        : kind === "cancelled"
+          ? ""
+          : values.pickupText;
   return pushPayloadSchema.parse({
     v: 1,
     kind,

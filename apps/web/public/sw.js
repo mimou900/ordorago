@@ -63,6 +63,8 @@ self.addEventListener("push", (event) => {
       // One notification per order: each re-alert replaces it and alerts again
       tag: `ordorago-${message.code}`,
       renotify: true,
+      // The "alerts are on" confirmation makes no sound: only READY may ring
+      silent: message.kind === "subscribed",
       requireInteraction: alerting,
       vibrate: alerting ? VIBRATION : [],
       data: { code: message.code, kind: message.kind },

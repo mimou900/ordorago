@@ -200,6 +200,15 @@ Decisions needed before or during the build. When one is answered, move it to
     Redis 7.4 on Fly.io instead (`ordorago-staging-redis`, Frankfurt, 1 GB volume, append-only,
     `noeviction`, private network only, password from a Fly secret), about $2–3 a month flat.
     It replaces Upstash in the hosting shortlist. Setup: `docs/staging.md` §2.
+38. **Verified push subscriptions** (2026-11-16): the follow-up to the Task 15 security
+    review. A new subscription starts unverified; the worker sends it a silent "Alerts are
+    on for order #021" push (rule 2: only the worker sends). Accepted by the push service:
+    verified (`subscriptions.verified_at`, migration 0007). Refused for good (400, 404,
+    410): deleted, so made-up subscriptions disappear within seconds. 401/403 point at our
+    own VAPID keys and delete nothing. When an order's 10 slots are full, unverified ones
+    make room first; a verified phone goes only when all 10 are verified, which takes real
+    browsers. READY still reaches unverified phones: verification protects the slots, not
+    delivery, so a READY in the first seconds is never missed.
 
 ### Skills
 

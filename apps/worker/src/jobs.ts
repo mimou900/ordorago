@@ -5,7 +5,7 @@ import { DelayedError, Worker, type ConnectionOptions, type Job } from "bullmq";
 import { runCommitReady, sweepPendingReady } from "./commit-ready.ts";
 import { describeError, type Logger } from "./log.ts";
 import type { PushJobs } from "./push.ts";
-import { JOB, ORDERS_QUEUE, commitReadyData, pushAlertData } from "./queue.ts";
+import { JOB, ORDERS_QUEUE, commitReadyData, pushAlertData, pushVerifyData } from "./queue.ts";
 
 export function createOrdersWorker(
   db: Database,
@@ -42,6 +42,11 @@ export function createOrdersWorker(
       if (!options.push) return "push_off";
       const outcome = await options.push.run(data);
       return outcome.result;
+    }
+    if (job.name === JOB.pushVerify) {
+      const data = pushVerifyData.parse(job.data);
+      if (!options.push) return "push_off";
+      return options.push.verify(data.subscriptionId);
     }
     if (job.name === JOB.purgeEndpoints) {
       const deleted = await purgeClosedOrderEndpoints(db);

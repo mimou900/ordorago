@@ -160,6 +160,73 @@ describe("subscribing a phone to web push", () => {
     expect(endpoints).not.toContain(fakes[0]?.endpoint);
   });
 
+  it("a new phone starts unverified, and its verification push is queued for the worker", async () => {
+    const { token, orderId } = await connect();
+    expect((await subscribe(token, sub())).statusCode).toBe(201);
+    const [row] = await stored(orderId);
+    expect(row?.verifiedAt).toBeNull();
+    const job = await ctx.queue.getJob(`push-verify-${row?.id}`);
+    expect(job?.data).toEqual({ subscriptionId: row?.id });
+  });
+
+  it("the same phone renewing queues no second verification", async () => {
+    const { token, orderId } = await connect();
+    const s = sub();
+    await subscribe(token, s);
+    const [row] = await stored(orderId);
+    await (await ctx.queue.getJob(`push-verify-${row?.id}`))?.remove();
+    await subscribe(token, s);
+    expect(await ctx.queue.getJob(`push-verify-${row?.id}`)).toBeUndefined();
+  });
+
+  /** Fills an order with 10 phones subscribed an hour ago, some verified. */
+  async function prefill(orderId: string, verified: boolean[]) {
+    const anHourAgo = Date.now() - 3600_000;
+    const phones = verified.map(() => sub());
+    await ctx.db.insert(schema.subscriptions).values(
+      phones.map((p, i) => ({
+        orderId,
+        channel: "webpush" as const,
+        locale: "lt",
+        endpointEncrypted: sealSecret(
+          secretKey(KEY),
+          JSON.stringify({ endpoint: p.endpoint, keys }),
+        ),
+        createdAt: new Date(anHourAgo + i * 1000),
+        verifiedAt: verified[i] ? new Date(anHourAgo + i * 1000 + 500) : null,
+      })),
+    );
+    return phones;
+  }
+  const endpointsOf = async (orderId: string) =>
+    (await stored(orderId)).map(
+      (r) => JSON.parse(openSecret(secretKey(KEY), r.endpointEncrypted as string)).endpoint,
+    );
+
+  it("full: an unverified phone makes room before any verified one, even a newer one", async () => {
+    const { token, orderId } = await connect();
+    // 9 verified real phones, then 1 unverified (made up) newest of all
+    const phones = await prefill(orderId, [...Array(9).fill(true), false]);
+    const real = sub();
+    expect((await subscribe(token, real)).statusCode).toBe(201);
+    const endpoints = await endpointsOf(orderId);
+    expect(endpoints).toHaveLength(10);
+    expect(endpoints).toContain(real.endpoint);
+    expect(endpoints).not.toContain(phones[9]?.endpoint);
+    // Every verified phone is still there
+    for (const p of phones.slice(0, 9)) expect(endpoints).toContain(p.endpoint);
+  });
+
+  it("full of verified phones only: the oldest makes room, as a last resort", async () => {
+    const { token, orderId } = await connect();
+    const phones = await prefill(orderId, Array(10).fill(true));
+    const real = sub();
+    expect((await subscribe(token, real)).statusCode).toBe(201);
+    const endpoints = await endpointsOf(orderId);
+    expect(endpoints).toContain(real.endpoint);
+    expect(endpoints).not.toContain(phones[0]?.endpoint);
+  });
+
   it.each([
     ["an address that is not a push service", { ...sub(), endpoint: "https://evil.example/x" }],
     ["an internal address", { ...sub(), endpoint: "https://169.254.169.254/latest" }],

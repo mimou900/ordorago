@@ -126,6 +126,20 @@ describe("pushMessage", () => {
     expect(JSON.stringify(payload).length).toBeLessThan(600);
   });
 
+  it("subscribed: a quiet confirmation that alerts are on, with no I'm coming button", () => {
+    expect(pushMessage("en", "subscribed", values)).toEqual({
+      v: 1,
+      kind: "subscribed",
+      title: "Alerts are on for order #021",
+      body: "We'll alert you here when it's ready.",
+      code: "gbd7byn4",
+    });
+    expect(pushMessage("lt", "subscribed", values).title).toBe("Pranešimai įjungti užsakymui #021");
+    expect(pushMessage("fr", "subscribed", values).title).toBe(
+      "Alertes activées pour la commande n°021",
+    );
+  });
+
   it("re-alerts every 30 s, at most 10 times (5 minutes)", () => {
     expect(REALERT_EVERY_MS * MAX_REALERTS).toBe(5 * 60_000);
   });

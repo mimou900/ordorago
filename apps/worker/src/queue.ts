@@ -12,6 +12,8 @@ export const JOB = {
   sweepPending: "sweep-pending",
   /** One web push alert: READY, a re-alert, the recall correction or cancelled (Task 15). */
   pushAlert: "push-alert",
+  /** A first, quiet push to a new subscription: accepted means it is a real browser's. */
+  pushVerify: "push-verify",
   /** Hourly: deletes push endpoints 24 h after their order closed (rule 4). */
   purgeEndpoints: "purge-endpoints",
 } as const;
@@ -71,6 +73,21 @@ export async function schedulePushAlert(queue: OrdersQueue, data: PushAlertData,
   await queue.add(JOB.pushAlert, parsed, {
     jobId: `push-${parsed.kind}-${parsed.orderId}-${parsed.cycle}-${parsed.seq}`,
     delay: delayMs,
+    attempts: 3,
+    backoff: { type: "exponential", delay: 2_000 },
+    removeOnComplete: { age: 24 * 3600 },
+    removeOnFail: { age: 7 * 24 * 3600 },
+  });
+}
+
+export const pushVerifyData = z.strictObject({ subscriptionId: z.uuid() });
+export type PushVerifyData = z.infer<typeof pushVerifyData>;
+
+/** Queues the verification push of a new subscription; once per subscription. */
+export async function schedulePushVerify(queue: OrdersQueue, data: PushVerifyData) {
+  const parsed = pushVerifyData.parse(data);
+  await queue.add(JOB.pushVerify, parsed, {
+    jobId: `push-verify-${parsed.subscriptionId}`,
     attempts: 3,
     backoff: { type: "exponential", delay: 2_000 },
     removeOnComplete: { age: 24 * 3600 },
