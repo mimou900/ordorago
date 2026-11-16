@@ -167,7 +167,7 @@ export function publicRoutes(
         pushKey,
         JSON.stringify({ endpoint: subscription.endpoint, keys: subscription.keys }),
       );
-      const newId = await db.transaction(async (tx) => {
+      const outcome = await db.transaction(async (tx) => {
         // One at a time per order, so two phones subscribing together count right
         await tx.execute(sql`select id from orders where id = ${order.id} for update`);
         const existing = await tx
@@ -197,19 +197,25 @@ export function publicRoutes(
               .set({ locale })
               .where(eq(schema.subscriptions.id, same.id));
           }
-          return;
+          // Still unverified (its verification failed earlier): give it another try
+          return same.verifiedAt === null ? { retry: same.id } : null;
         }
         // Full: make room rather than refuse (refusing would let anyone with the QR code
         // switch alerts off for others). Unverified subscriptions go first, oldest first:
         // made-up ones never pass verification, so they can only push each other out. A
         // verified phone goes only when all 10 are verified, which takes real browsers.
         if (existing.length >= MAX_PUSH_SUBSCRIPTIONS) {
+          // Unverified ones go newest first: a flood of made-up subscriptions arrives after
+          // the real phone, so it only pushes its own entries out while the real phone's
+          // verification (a second or two) runs. Verified ones go oldest first.
           const oldest = [...existing]
-            .sort(
-              (a, b) =>
-                Number(a.verifiedAt !== null) - Number(b.verifiedAt !== null) ||
-                a.createdAt.getTime() - b.createdAt.getTime(),
-            )
+            .sort((a, b) => {
+              const av = a.verifiedAt !== null;
+              const bv = b.verifiedAt !== null;
+              if (av !== bv) return Number(av) - Number(bv);
+              const age = a.createdAt.getTime() - b.createdAt.getTime();
+              return av ? age : -age;
+            })
             .slice(0, existing.length - MAX_PUSH_SUBSCRIPTIONS + 1);
           await tx.delete(schema.subscriptions).where(
             inArray(
@@ -222,11 +228,15 @@ export function publicRoutes(
           .insert(schema.subscriptions)
           .values({ orderId: order.id, channel: "webpush", endpointEncrypted: sealed, locale })
           .returning({ id: schema.subscriptions.id });
-        return created?.id ?? null;
+        return created ? { id: created.id } : null;
       });
       // The worker sends the first, quiet push that proves the subscription is real (rule 2:
       // only the worker sends). Queued after the commit, so the job always finds the row.
-      if (newId) await schedulePushVerify(queue, { subscriptionId: newId });
+      if (outcome && "id" in outcome) {
+        await schedulePushVerify(queue, { subscriptionId: outcome.id });
+      } else if (outcome && "retry" in outcome) {
+        await schedulePushVerify(queue, { subscriptionId: outcome.retry }, { again: true });
+      }
       return reply.status(201).send({ status: "subscribed" });
     },
   );

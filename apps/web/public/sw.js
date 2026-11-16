@@ -57,22 +57,35 @@ self.addEventListener("push", (event) => {
   }
   if (!message || message.v !== 1 || !CODE.test(message.code)) return;
   const alerting = message.kind === "ready" || message.kind === "reminder";
+  // READY makes the earlier confirmation pointless: clear it from the tray
+  const clear = alerting
+    ? self.registration
+        .getNotifications({ tag: `ordorago-${message.code}-on` })
+        .then((list) => list.forEach((n) => n.close()))
+        .catch(() => undefined)
+    : Promise.resolve();
   event.waitUntil(
-    self.registration.showNotification(String(message.title).slice(0, 120), {
-      body: String(message.body || "").slice(0, 240),
-      // One notification per order: each re-alert replaces it and alerts again
-      tag: `ordorago-${message.code}`,
-      renotify: true,
-      // The "alerts are on" confirmation makes no sound: only READY may ring
-      silent: message.kind === "subscribed",
-      requireInteraction: alerting,
-      vibrate: alerting ? VIBRATION : [],
-      data: { code: message.code, kind: message.kind },
-      actions:
-        alerting && message.coming
-          ? [{ action: "coming", title: String(message.coming).slice(0, 40) }]
-          : [],
-    }),
+    clear.then(() =>
+      self.registration.showNotification(String(message.title).slice(0, 120), {
+        body: String(message.body || "").slice(0, 240),
+        // One notification per order: each re-alert replaces it and alerts again. The
+        // "alerts are on" confirmation has its own tag, so it never takes READY's place
+        tag:
+          message.kind === "subscribed"
+            ? `ordorago-${message.code}-on`
+            : `ordorago-${message.code}`,
+        renotify: true,
+        // The "alerts are on" confirmation makes no sound: only READY may ring
+        silent: message.kind === "subscribed",
+        requireInteraction: alerting,
+        vibrate: alerting ? VIBRATION : [],
+        data: { code: message.code, kind: message.kind },
+        actions:
+          alerting && message.coming
+            ? [{ action: "coming", title: String(message.coming).slice(0, 40) }]
+            : [],
+      }),
+    ),
   );
 });
 

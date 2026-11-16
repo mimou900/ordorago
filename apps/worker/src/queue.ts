@@ -83,11 +83,21 @@ export async function schedulePushAlert(queue: OrdersQueue, data: PushAlertData,
 export const pushVerifyData = z.strictObject({ subscriptionId: z.uuid() });
 export type PushVerifyData = z.infer<typeof pushVerifyData>;
 
-/** Queues the verification push of a new subscription; once per subscription. */
-export async function schedulePushVerify(queue: OrdersQueue, data: PushVerifyData) {
+/**
+ * Queues the verification push of a subscription: once when it is new, and again (at most
+ * once per 10 minutes) when a phone renews one that is still unverified.
+ */
+export async function schedulePushVerify(
+  queue: OrdersQueue,
+  data: PushVerifyData,
+  options: { again?: boolean } = {},
+) {
   const parsed = pushVerifyData.parse(data);
+  const window = Math.floor(Date.now() / 600_000);
   await queue.add(JOB.pushVerify, parsed, {
-    jobId: `push-verify-${parsed.subscriptionId}`,
+    jobId: options.again
+      ? `push-verify-${parsed.subscriptionId}-${window}`
+      : `push-verify-${parsed.subscriptionId}`,
     attempts: 3,
     backoff: { type: "exponential", delay: 2_000 },
     removeOnComplete: { age: 24 * 3600 },

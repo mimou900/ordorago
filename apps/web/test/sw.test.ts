@@ -17,6 +17,7 @@ function worker() {
   const listeners = new Map<string, Listener>();
   const store = new Map<string, string>();
   const shown: { title: string; options: Record<string, unknown> }[] = [];
+  const closed: string[] = [];
   const fetches: { url: string; method: string }[] = [];
   const opened: string[] = [];
   const focused: string[] = [];
@@ -38,6 +39,9 @@ function worker() {
     registration: {
       showNotification: async (title: string, options: Record<string, unknown>) =>
         void shown.push({ title, options }),
+      getNotifications: async ({ tag }: { tag: string }) => [
+        { close: () => void closed.push(tag) },
+      ],
     },
     clients: {
       claim: async () => undefined,
@@ -76,6 +80,7 @@ function worker() {
     dispatch,
     settle,
     shown,
+    closed,
     fetches,
     opened,
     focused,
@@ -148,7 +153,7 @@ describe("push: the notification", () => {
     });
   });
 
-  it("subscribed: a silent confirmation, replaced by READY later (same tag)", async () => {
+  it("subscribed: a silent confirmation under its own tag", async () => {
     w.dispatch(
       "push",
       pushEvent({
@@ -161,12 +166,20 @@ describe("push: the notification", () => {
     );
     await w.settle();
     expect(w.shown[0]?.options).toMatchObject({
-      tag: `ordorago-${CODE}`,
+      // Its own tag: it can never take READY's place in the tray
+      tag: `ordorago-${CODE}-on`,
       silent: true,
       vibrate: [],
       actions: [],
       requireInteraction: false,
     });
+  });
+
+  it("READY clears the confirmation from the tray", async () => {
+    w.closed.length = 0;
+    w.dispatch("push", pushEvent(READY));
+    await w.settle();
+    expect(w.closed).toEqual([`ordorago-${CODE}-on`]);
   });
 
   it("READY is never silent", async () => {

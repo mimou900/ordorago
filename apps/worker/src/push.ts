@@ -84,6 +84,7 @@ export function createPushAlerts(
   options: { key: KeyObject; send: PushSend; log: Logger },
 ) {
   const { key, send, log } = options;
+  let lastKeyErrorAt = 0;
 
   async function load(orderId: string) {
     const [row] = await db
@@ -283,7 +284,8 @@ export function createPushAlerts(
       .where(eq(schema.subscriptions.id, subscriptionId));
     if (!subscription || subscription.revokedAt || subscription.verifiedAt) return "skipped";
     const row = await load(subscription.orderId);
-    if (!row || !row.code) return "skipped";
+    // Only while the order waits: a confirmation must never get in READY's way
+    if (!row || !row.code || row.order.status !== "WAITING") return "skipped";
 
     let target: PushTarget;
     try {
@@ -301,8 +303,8 @@ export function createPushAlerts(
       await send(target, JSON.stringify(payload), {
         ttlSeconds: 300,
         urgency: "normal",
-        // READY for the same order replaces this confirmation if it was not shown yet
-        topic: `o${row.order.readyCycle}${row.order.id.replaceAll("-", "").slice(0, 24)}`,
+        // Its own topic: it can never replace a READY waiting at the push service
+        topic: `v${row.order.id.replaceAll("-", "").slice(0, 24)}`,
       });
     } catch (error) {
       const status = error instanceof PushSendError ? error.statusCode : null;
@@ -311,7 +313,13 @@ export function createPushAlerts(
         return "rejected";
       }
       if (transient(status)) throw new PushRetryLater(1);
-      log.error("push verification refused: check the VAPID keys", { error: `http_${status}` });
+      // Our keys, or a subscription made for someone else's key: logged at most once a
+      // minute, so a flood can't bury a real misconfiguration (security review)
+      const now = Date.now();
+      if (now - lastKeyErrorAt > 60_000) {
+        lastKeyErrorAt = now;
+        log.error("push verification refused: check the VAPID keys", { error: `http_${status}` });
+      }
       return "not_verified";
     }
     await db

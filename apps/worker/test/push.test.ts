@@ -419,3 +419,37 @@ describe("verifying a new subscription (a first, quiet push)", () => {
     expect(sent.map((s) => s.endpoint)).toEqual([subs[0]?.endpoint]);
   });
 });
+
+describe("verification never gets in READY's way (security review notes)", () => {
+  it("skipped while the order is not waiting: no confirmation can replace READY", async () => {
+    const { order, subs } = await readyOrder();
+    expect(await jobs.verify(subs[0]?.id as string)).toBe("skipped");
+    expect(sent).toHaveLength(0);
+    void order;
+  });
+
+  it("the confirmation has its own push topic, so it never replaces a waiting READY", async () => {
+    const topics: string[] = [];
+    const spy = createPushJobs(
+      db,
+      createPushAlerts(db, {
+        key,
+        send: async (_t, _p, o) => void topics.push(o.topic),
+        log,
+      }),
+      async () => undefined,
+    );
+    const order = await newOrder(db);
+    await counterCode(order.branchId);
+    const p = await phone(order.id);
+    await spy.verify(p.id);
+    await applyOrderTransition(db, order.id, (s) =>
+      requestReady(s, new Date(Date.now() - 10_000), staff),
+    );
+    await applyOrderTransition(db, order.id, (s) => commitReady(s, new Date(), system));
+    await spy.run({ orderId: order.id, kind: "ready", cycle: 1, seq: 0 });
+    expect(topics).toHaveLength(2);
+    expect(topics[0]).not.toBe(topics[1]);
+    for (const t of topics) expect(t.length).toBeLessThanOrEqual(32);
+  });
+});

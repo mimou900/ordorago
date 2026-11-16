@@ -119,7 +119,7 @@ describe("subscribing a phone to web push", () => {
     expect(await stored(orderId)).toHaveLength(1);
   });
 
-  it("an 11th phone pushes out the oldest: no request can lock a phone out", async () => {
+  it("an 11th phone always gets in (the newest unverified makes room): no request can lock a phone out", async () => {
     // Security review: refusing when full (or a per-order brake) would let anyone with the
     // QR code lock the customer out with a few requests. Evicting the oldest never refuses.
     const { token, orderId } = await connect();
@@ -130,10 +130,12 @@ describe("subscribing a phone to web push", () => {
     );
     expect(endpoints).toHaveLength(10);
     expect(endpoints).toContain(phones[10]?.endpoint);
-    expect(endpoints).not.toContain(phones[0]?.endpoint);
+    // Unverified ones go newest first, so the earlier phones keep their places
+    expect(endpoints).toContain(phones[0]?.endpoint);
+    expect(endpoints).not.toContain(phones[9]?.endpoint);
   });
 
-  it("a pre-filled order: the real phone still gets in, pushing out the oldest", async () => {
+  it("a pre-filled order: the real phone still gets in", async () => {
     // Security review: someone filled the order's 10 slots before the customer arrived
     const { token, orderId } = await connect();
     const anHourAgo = new Date(Date.now() - 3600_000);
@@ -157,7 +159,7 @@ describe("subscribing a phone to web push", () => {
     );
     expect(endpoints).toHaveLength(10);
     expect(endpoints).toContain(real.endpoint);
-    expect(endpoints).not.toContain(fakes[0]?.endpoint);
+    expect(endpoints).not.toContain(fakes[9]?.endpoint);
   });
 
   it("a new phone starts unverified, and its verification push is queued for the worker", async () => {
@@ -215,6 +217,27 @@ describe("subscribing a phone to web push", () => {
     expect(endpoints).not.toContain(phones[9]?.endpoint);
     // Every verified phone is still there
     for (const p of phones.slice(0, 9)) expect(endpoints).toContain(p.endpoint);
+  });
+
+  it("a flood right after a real phone subscribed never pushes it out while it is verified", async () => {
+    // Security review: the real phone is unverified for a second or two
+    const { token, orderId } = await connect();
+    const real = sub();
+    expect((await subscribe(token, real)).statusCode).toBe(201);
+    for (let i = 0; i < 15; i += 1) expect((await subscribe(token, sub())).statusCode).toBe(201);
+    const endpoints = await endpointsOf(orderId);
+    expect(endpoints).toHaveLength(10);
+    expect(endpoints).toContain(real.endpoint);
+  });
+
+  it("renewing a phone still unverified gives it another verification", async () => {
+    const { token, orderId } = await connect();
+    const s = sub();
+    await subscribe(token, s);
+    await subscribe(token, s);
+    const [row] = await stored(orderId);
+    const again = `push-verify-${row?.id}-${Math.floor(Date.now() / 600_000)}`;
+    expect((await ctx.queue.getJob(again))?.data).toEqual({ subscriptionId: row?.id });
   });
 
   it("full of verified phones only: the oldest makes room, as a last resort", async () => {
