@@ -267,6 +267,15 @@ describe("subscribing a phone to web push", () => {
     expect((await subscribe(third.token, s)).statusCode).toBe(201);
   });
 
+  it("the 2-order limit holds when one phone subscribes to many orders at once", async () => {
+    // Security review: the count and the insert happen under one lock per endpoint
+    const s = sub();
+    const orders = await Promise.all(Array.from({ length: 5 }, () => connect()));
+    const results = await Promise.all(orders.map((o) => subscribe(o.token, s)));
+    expect(results.filter((r) => r.statusCode === 201)).toHaveLength(2);
+    expect(results.filter((r) => r.statusCode === 409)).toHaveLength(3);
+  });
+
   it("the stored endpoint hash finds the same phone again (renewal adds nothing)", async () => {
     const { token, orderId } = await connect();
     const s = sub();

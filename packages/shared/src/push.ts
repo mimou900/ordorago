@@ -25,6 +25,11 @@ export function isPushEndpoint(value: string): boolean {
   try {
     const url = new URL(value);
     return (
+      // Only the exact canonical form a browser sends, with no fragment: spelling variants
+      // of one endpoint (case, :443, "#…", "./") would otherwise get different hashes and
+      // slip past the per-endpoint limit (security review)
+      url.href === value &&
+      url.hash === "" &&
       url.protocol === "https:" &&
       url.port === "" &&
       url.username === "" &&

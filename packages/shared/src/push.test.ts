@@ -36,6 +36,13 @@ describe("push endpoints: only real push services (no requests sent anywhere els
     "https://localhost/x",
     "https://metadata.google.internal/computeMetadata",
     "not a url",
+    // Spelling variants of one endpoint would hash differently (security review): only
+    // the canonical form a browser sends is accepted
+    "https://FCM.googleapis.com/fcm/send/abc",
+    "https://fcm.googleapis.com:443/fcm/send/abc",
+    "https://fcm.googleapis.com/fcm/send/abc#again",
+    "https://fcm.googleapis.com/fcm/send/./abc",
+    "https://fcm.googleapis.com./fcm/send/abc",
   ])("refuses %s", (url) => {
     expect(isPushEndpoint(url)).toBe(false);
   });

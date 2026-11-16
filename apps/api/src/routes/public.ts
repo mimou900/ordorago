@@ -174,26 +174,29 @@ export function publicRoutes(
         JSON.stringify({ endpoint: subscription.endpoint, keys: subscription.keys }),
       );
       const hash = endpointHash(pushKey, subscription.endpoint);
-      // A real phone follows one order at a time: an endpoint already on other open orders
-      // is refused, so subscriptions made once can't be reused against every order
-      const elsewhere = await db
-        .selectDistinct({ orderId: schema.subscriptions.orderId })
-        .from(schema.subscriptions)
-        .innerJoin(schema.orders, eq(schema.orders.id, schema.subscriptions.orderId))
-        .where(
-          and(
-            eq(schema.subscriptions.endpointHash, hash),
-            isNull(schema.subscriptions.revokedAt),
-            ne(schema.subscriptions.orderId, order.id),
-            inArray(schema.orders.status, ["WAITING", "READY"]),
-          ),
-        );
-      if (elsewhere.length >= MAX_OPEN_ORDERS_PER_ENDPOINT) {
-        throw new ApiError(409, "too_many_orders", "This phone already follows other orders.");
-      }
       const outcome = await db.transaction(async (tx) => {
-        // One at a time per order, so two phones subscribing together count right
+        // One at a time per phone (endpoint), then per order, so parallel requests count right
+        // (security review: the limits are checked and written under the same locks)
+        await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${hash}))`);
         await tx.execute(sql`select id from orders where id = ${order.id} for update`);
+        // A real phone follows one order at a time: an endpoint already on other open orders
+        // is refused, so subscriptions made once can't be reused against every order
+        const elsewhere = await tx
+          .selectDistinct({ orderId: schema.subscriptions.orderId })
+          .from(schema.subscriptions)
+          .innerJoin(schema.orders, eq(schema.orders.id, schema.subscriptions.orderId))
+          .where(
+            and(
+              eq(schema.subscriptions.endpointHash, hash),
+              isNull(schema.subscriptions.revokedAt),
+              ne(schema.subscriptions.orderId, order.id),
+              inArray(schema.orders.status, ["WAITING", "READY"]),
+            ),
+          );
+        if (elsewhere.length >= MAX_OPEN_ORDERS_PER_ENDPOINT) {
+          throw new ApiError(409, "too_many_orders", "This phone already follows other orders.");
+        }
+
         const existing = await tx
           .select()
           .from(schema.subscriptions)
