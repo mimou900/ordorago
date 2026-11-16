@@ -284,8 +284,12 @@ export function createPushAlerts(
       .where(eq(schema.subscriptions.id, subscriptionId));
     if (!subscription || subscription.revokedAt || subscription.verifiedAt) return "skipped";
     const row = await load(subscription.orderId);
-    // Only while the order waits: a confirmation must never get in READY's way
-    if (!row || !row.code || row.order.status !== "WAITING") return "skipped";
+    // Open orders only. A READY order is verified too: the confirmation has its own push
+    // topic and tray tag, so it can't replace or hide READY, and an unverified phone would
+    // stay first in line to be pushed out (security review)
+    if (!row || !row.code || (row.order.status !== "WAITING" && row.order.status !== "READY")) {
+      return "skipped";
+    }
 
     let target: PushTarget;
     try {

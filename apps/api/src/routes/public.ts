@@ -6,10 +6,12 @@ import type { KeyObject } from "node:crypto";
 import {
   and,
   applyOrderTransition,
+  endpointHash,
   findBranchByCode,
   inArray,
   insertOrder,
   isNull,
+  ne,
   openSecret,
   schema,
   sealSecret,
@@ -45,6 +47,10 @@ const notFoundOrder = () => notFound("Order not found.");
 
 /** Phones following one order that may each get web push (a shared order, rule 11). */
 const MAX_PUSH_SUBSCRIPTIONS = 10;
+/** How long a new subscription's verification may take before it counts as failed. */
+const VERIFY_GRACE_MS = 60_000;
+/** Open orders one phone (one push endpoint) may follow at once (security review). */
+const MAX_OPEN_ORDERS_PER_ENDPOINT = 2;
 
 export function publicRoutes(
   app: FastifyInstance,
@@ -167,6 +173,24 @@ export function publicRoutes(
         pushKey,
         JSON.stringify({ endpoint: subscription.endpoint, keys: subscription.keys }),
       );
+      const hash = endpointHash(pushKey, subscription.endpoint);
+      // A real phone follows one order at a time: an endpoint already on other open orders
+      // is refused, so subscriptions made once can't be reused against every order
+      const elsewhere = await db
+        .selectDistinct({ orderId: schema.subscriptions.orderId })
+        .from(schema.subscriptions)
+        .innerJoin(schema.orders, eq(schema.orders.id, schema.subscriptions.orderId))
+        .where(
+          and(
+            eq(schema.subscriptions.endpointHash, hash),
+            isNull(schema.subscriptions.revokedAt),
+            ne(schema.subscriptions.orderId, order.id),
+            inArray(schema.orders.status, ["WAITING", "READY"]),
+          ),
+        );
+      if (elsewhere.length >= MAX_OPEN_ORDERS_PER_ENDPOINT) {
+        throw new ApiError(409, "too_many_orders", "This phone already follows other orders.");
+      }
       const outcome = await db.transaction(async (tx) => {
         // One at a time per order, so two phones subscribing together count right
         await tx.execute(sql`select id from orders where id = ${order.id} for update`);
@@ -181,6 +205,8 @@ export function publicRoutes(
             ),
           );
         const same = existing.find((row) => {
+          if (row.endpointHash) return row.endpointHash === hash;
+          // Rows from before the hash existed: compare by decrypting
           try {
             const stored = JSON.parse(openSecret(pushKey, row.endpointEncrypted ?? "")) as {
               endpoint?: string;
@@ -205,16 +231,23 @@ export function publicRoutes(
         // made-up ones never pass verification, so they can only push each other out. A
         // verified phone goes only when all 10 are verified, which takes real browsers.
         if (existing.length >= MAX_PUSH_SUBSCRIPTIONS) {
-          // Unverified ones go newest first: a flood of made-up subscriptions arrives after
-          // the real phone, so it only pushes its own entries out while the real phone's
-          // verification (a second or two) runs. Verified ones go oldest first.
+          // Who makes room, in order (security reviews):
+          // 1. unverified for more than a minute, oldest first: a real phone verifies in a
+          //    second or two, so these failed or were made up;
+          // 2. unverified within their first minute, newest first: a fresh flood only pushes
+          //    its own entries out while a real phone's verification runs;
+          // 3. verified, oldest first, as a last resort (one endpoint can follow only a few
+          //    open orders, so real subscriptions can't be reused against every order).
+          const now = Date.now();
+          const rank = (row: (typeof existing)[number]) =>
+            row.verifiedAt !== null ? 2 : now - row.createdAt.getTime() > VERIFY_GRACE_MS ? 0 : 1;
           const oldest = [...existing]
             .sort((a, b) => {
-              const av = a.verifiedAt !== null;
-              const bv = b.verifiedAt !== null;
-              if (av !== bv) return Number(av) - Number(bv);
+              const ra = rank(a);
+              const rb = rank(b);
+              if (ra !== rb) return ra - rb;
               const age = a.createdAt.getTime() - b.createdAt.getTime();
-              return av ? age : -age;
+              return ra === 1 ? -age : age;
             })
             .slice(0, existing.length - MAX_PUSH_SUBSCRIPTIONS + 1);
           await tx.delete(schema.subscriptions).where(
@@ -226,7 +259,13 @@ export function publicRoutes(
         }
         const [created] = await tx
           .insert(schema.subscriptions)
-          .values({ orderId: order.id, channel: "webpush", endpointEncrypted: sealed, locale })
+          .values({
+            orderId: order.id,
+            channel: "webpush",
+            endpointEncrypted: sealed,
+            endpointHash: hash,
+            locale,
+          })
           .returning({ id: schema.subscriptions.id });
         return created ? { id: created.id } : null;
       });

@@ -159,7 +159,11 @@ describe("subscribing a phone to web push", () => {
     );
     expect(endpoints).toHaveLength(10);
     expect(endpoints).toContain(real.endpoint);
-    expect(endpoints).not.toContain(fakes[9]?.endpoint);
+    // Unverified for an hour: failed, so the oldest of them makes room
+    expect(endpoints).not.toContain(fakes[0]?.endpoint);
+    // And one more fake after the real phone never pushes the real phone out
+    expect((await subscribe(token, sub())).statusCode).toBe(201);
+    expect(await endpointsOf(orderId)).toContain(real.endpoint);
   });
 
   it("a new phone starts unverified, and its verification push is queued for the worker", async () => {
@@ -238,6 +242,39 @@ describe("subscribing a phone to web push", () => {
     const [row] = await stored(orderId);
     const again = `push-verify-${row?.id}-${Math.floor(Date.now() / 600_000)}`;
     expect((await ctx.queue.getJob(again))?.data).toEqual({ subscriptionId: row?.id });
+  });
+
+  it("one phone follows at most 2 open orders: a third is refused, until one closes", async () => {
+    // Security review: real subscriptions made once must not be reusable on every order
+    const s = sub();
+    const first = await connect();
+    const second = await connect();
+    const third = await connect();
+    expect((await subscribe(first.token, s)).statusCode).toBe(201);
+    expect((await subscribe(second.token, s)).statusCode).toBe(201);
+    const refused = await subscribe(third.token, s);
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json().code).toBe("too_many_orders");
+    expect(await stored(third.orderId)).toHaveLength(0);
+    // The first order closes: the phone may follow a new one
+    await call(
+      ctx,
+      "POST",
+      `/v1/orders/${first.orderId}/cancel`,
+      { confirmed: true, reason: "other" },
+      staffCookie,
+    );
+    expect((await subscribe(third.token, s)).statusCode).toBe(201);
+  });
+
+  it("the stored endpoint hash finds the same phone again (renewal adds nothing)", async () => {
+    const { token, orderId } = await connect();
+    const s = sub();
+    await subscribe(token, s);
+    await subscribe(token, s);
+    const rows = await stored(orderId);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.endpointHash).toMatch(/^[A-Za-z0-9_-]{43}$/);
   });
 
   it("full of verified phones only: the oldest makes room, as a last resort", async () => {

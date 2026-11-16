@@ -421,11 +421,20 @@ describe("verifying a new subscription (a first, quiet push)", () => {
 });
 
 describe("verification never gets in READY's way (security review notes)", () => {
-  it("skipped while the order is not waiting: no confirmation can replace READY", async () => {
-    const { order, subs } = await readyOrder();
-    expect(await jobs.verify(subs[0]?.id as string)).toBe("skipped");
+  it("a phone joining a READY order is verified too (its own topic and tag keep READY safe)", async () => {
+    const { subs } = await readyOrder();
+    expect(await jobs.verify(subs[0]?.id as string)).toBe("verified");
+  });
+
+  it("a closed order is not verified", async () => {
+    const order = await newOrder(db);
+    await counterCode(order.branchId);
+    const p = await phone(order.id);
+    await applyOrderTransition(db, order.id, (s) =>
+      cancel(s, new Date(), staff, { confirmed: true, reason: "other" }),
+    );
+    expect(await jobs.verify(p.id)).toBe("skipped");
     expect(sent).toHaveLength(0);
-    void order;
   });
 
   it("the confirmation has its own push topic, so it never replaces a waiting READY", async () => {
