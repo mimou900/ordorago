@@ -13,28 +13,36 @@ export const MAX_REALERTS = 10;
  * The push services browsers use. The server sends to the endpoint a browser hands it, so
  * anything else is refused: otherwise a caller could make the server send requests anywhere.
  */
-const PUSH_HOSTS = [
-  /^fcm\.googleapis\.com$/, // Chrome, Edge, Brave, Samsung Internet, Opera
-  /^android\.googleapis\.com$/,
-  /^updates\.push\.services\.mozilla\.com$/, // Firefox
-  /^web\.push\.apple\.com$/, // Safari (Home Screen web apps)
-  /^[a-z0-9-]+\.notify\.windows\.com$/, // Edge on Windows
+const PUSH_SERVICES: { host: string; path: RegExp }[] = [
+  // Chrome, Edge, Brave, Samsung Internet and Opera on Android, and Firefox on Android
+  { host: "fcm.googleapis.com", path: /^\/fcm\/send\/[A-Za-z0-9_:-]+$/ },
+  { host: "android.googleapis.com", path: /^\/gcm\/send\/[A-Za-z0-9_:-]+$/ },
+  // Firefox
+  { host: "updates.push.services.mozilla.com", path: /^\/wpush\/v[12]\/[A-Za-z0-9_=-]+$/ },
+  // Safari (Home Screen web apps)
+  { host: "web.push.apple.com", path: /^\/[A-Za-z0-9_-]+$/ },
 ];
 
+/**
+ * True only for an endpoint of a known push service, in the exact form a browser sends:
+ * https, no port, user, query or fragment, and the service's own path shape, so one phone
+ * has exactly one spelling (and one hash for the per-endpoint limit; security reviews).
+ * Desktop Edge's Windows service is left out: it is not a customer phone.
+ */
 export function isPushEndpoint(value: string): boolean {
   try {
     const url = new URL(value);
+    const service = PUSH_SERVICES.find((s) => s.host === url.hostname);
     return (
-      // Only the exact canonical form a browser sends, with no fragment: spelling variants
-      // of one endpoint (case, :443, "#…", "./") would otherwise get different hashes and
-      // slip past the per-endpoint limit (security review)
+      service !== undefined &&
       url.href === value &&
-      url.hash === "" &&
       url.protocol === "https:" &&
       url.port === "" &&
       url.username === "" &&
       url.password === "" &&
-      PUSH_HOSTS.some((host) => host.test(url.hostname))
+      url.search === "" &&
+      url.hash === "" &&
+      service.path.test(url.pathname)
     );
   } catch {
     return false;

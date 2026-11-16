@@ -20,7 +20,6 @@ describe("push endpoints: only real push services (no requests sent anywhere els
     "https://fcm.googleapis.com/fcm/send/abc:APA91b",
     "https://updates.push.services.mozilla.com/wpush/v2/gAAAA",
     "https://web.push.apple.com/QGuQyavXutnMH",
-    "https://wns2-par02p.notify.windows.com/w/?token=abc",
     "https://android.googleapis.com/gcm/send/abc",
   ])("accepts %s", (url) => {
     expect(isPushEndpoint(url)).toBe(true);
@@ -43,6 +42,16 @@ describe("push endpoints: only real push services (no requests sent anywhere els
     "https://fcm.googleapis.com/fcm/send/abc#again",
     "https://fcm.googleapis.com/fcm/send/./abc",
     "https://fcm.googleapis.com./fcm/send/abc",
+    // A query or percent-encoding would still give one phone several spellings: only the
+    // exact path each push service uses is accepted
+    "https://fcm.googleapis.com/fcm/send/abc?x=1",
+    "https://fcm.googleapis.com/fcm/send/%61bc",
+    "https://fcm.googleapis.com/fcm/send/abc/extra",
+    "https://fcm.googleapis.com/other/abc",
+    "https://updates.push.services.mozilla.com/wpush/v3/gAAAA",
+    "https://web.push.apple.com/a/b",
+    // Desktop Edge's Windows service is not a customer phone, and needs a query: not accepted
+    "https://wns2-par02p.notify.windows.com/w/?token=abc",
   ])("refuses %s", (url) => {
     expect(isPushEndpoint(url)).toBe(false);
   });
