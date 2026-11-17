@@ -6,10 +6,12 @@ import type { KeyObject } from "node:crypto";
 import {
   and,
   applyOrderTransition,
+  endpointHash,
   findBranchByCode,
   inArray,
   insertOrder,
   isNull,
+  ne,
   openSecret,
   schema,
   sealSecret,
@@ -18,6 +20,7 @@ import {
   type Database,
 } from "@ordorago/db";
 import { subscribeBodySchema } from "@ordorago/shared/push";
+import { schedulePushVerify, type OrdersQueue } from "@ordorago/worker/queue";
 import { parseOrderNumber } from "@ordorago/shared/number-format";
 import { acknowledge, type Actor } from "@ordorago/shared/orders";
 import { branchSettingsSchema } from "@ordorago/shared/schemas";
@@ -44,12 +47,16 @@ const notFoundOrder = () => notFound("Order not found.");
 
 /** Phones following one order that may each get web push (a shared order, rule 11). */
 const MAX_PUSH_SUBSCRIPTIONS = 10;
+/** How long a new subscription's verification may take before it counts as failed. */
+const VERIFY_GRACE_MS = 60_000;
+/** Open orders one phone (one push endpoint) may follow at once (security review). */
+const MAX_OPEN_ORDERS_PER_ENDPOINT = 2;
 
 export function publicRoutes(
   app: FastifyInstance,
-  deps: { db: Database; live: Live; pushKey: KeyObject | null },
+  deps: { db: Database; live: Live; pushKey: KeyObject | null; queue: OrdersQueue },
 ) {
-  const { db, live, pushKey } = deps;
+  const { db, live, pushKey, queue } = deps;
   const r = app.withTypeProvider<ZodTypeProvider>();
 
   async function branchByCode(code: string) {
@@ -166,9 +173,30 @@ export function publicRoutes(
         pushKey,
         JSON.stringify({ endpoint: subscription.endpoint, keys: subscription.keys }),
       );
-      await db.transaction(async (tx) => {
-        // One at a time per order, so two phones subscribing together count right
+      const hash = endpointHash(pushKey, subscription.endpoint);
+      const outcome = await db.transaction(async (tx) => {
+        // One at a time per phone (endpoint), then per order, so parallel requests count right
+        // (security review: the limits are checked and written under the same locks)
+        await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${hash}))`);
         await tx.execute(sql`select id from orders where id = ${order.id} for update`);
+        // A real phone follows one order at a time: an endpoint already on other open orders
+        // is refused, so subscriptions made once can't be reused against every order
+        const elsewhere = await tx
+          .selectDistinct({ orderId: schema.subscriptions.orderId })
+          .from(schema.subscriptions)
+          .innerJoin(schema.orders, eq(schema.orders.id, schema.subscriptions.orderId))
+          .where(
+            and(
+              eq(schema.subscriptions.endpointHash, hash),
+              isNull(schema.subscriptions.revokedAt),
+              ne(schema.subscriptions.orderId, order.id),
+              inArray(schema.orders.status, ["WAITING", "READY"]),
+            ),
+          );
+        if (elsewhere.length >= MAX_OPEN_ORDERS_PER_ENDPOINT) {
+          throw new ApiError(409, "too_many_orders", "This phone already follows other orders.");
+        }
+
         const existing = await tx
           .select()
           .from(schema.subscriptions)
@@ -180,6 +208,8 @@ export function publicRoutes(
             ),
           );
         const same = existing.find((row) => {
+          if (row.endpointHash) return row.endpointHash === hash;
+          // Rows from before the hash existed: compare by decrypting
           try {
             const stored = JSON.parse(openSecret(pushKey, row.endpointEncrypted ?? "")) as {
               endpoint?: string;
@@ -196,14 +226,32 @@ export function publicRoutes(
               .set({ locale })
               .where(eq(schema.subscriptions.id, same.id));
           }
-          return;
+          // Still unverified (its verification failed earlier): give it another try
+          return same.verifiedAt === null ? { retry: same.id } : null;
         }
-        // Full: the oldest makes room. A real phone renews its subscription on every page
-        // load, so made-up subscriptions filling the slots can never lock it out (security
-        // review); refusing would let anyone with the QR code switch alerts off for others.
+        // Full: make room rather than refuse (refusing would let anyone with the QR code
+        // switch alerts off for others). Unverified subscriptions go first, oldest first:
+        // made-up ones never pass verification, so they can only push each other out. A
+        // verified phone goes only when all 10 are verified, which takes real browsers.
         if (existing.length >= MAX_PUSH_SUBSCRIPTIONS) {
+          // Who makes room, in order (security reviews):
+          // 1. unverified for more than a minute, oldest first: a real phone verifies in a
+          //    second or two, so these failed or were made up;
+          // 2. unverified within their first minute, newest first: a fresh flood only pushes
+          //    its own entries out while a real phone's verification runs;
+          // 3. verified, oldest first, as a last resort (one endpoint can follow only a few
+          //    open orders, so real subscriptions can't be reused against every order).
+          const now = Date.now();
+          const rank = (row: (typeof existing)[number]) =>
+            row.verifiedAt !== null ? 2 : now - row.createdAt.getTime() > VERIFY_GRACE_MS ? 0 : 1;
           const oldest = [...existing]
-            .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
+            .sort((a, b) => {
+              const ra = rank(a);
+              const rb = rank(b);
+              if (ra !== rb) return ra - rb;
+              const age = a.createdAt.getTime() - b.createdAt.getTime();
+              return ra === 1 ? -age : age;
+            })
             .slice(0, existing.length - MAX_PUSH_SUBSCRIPTIONS + 1);
           await tx.delete(schema.subscriptions).where(
             inArray(
@@ -212,13 +260,25 @@ export function publicRoutes(
             ),
           );
         }
-        await tx.insert(schema.subscriptions).values({
-          orderId: order.id,
-          channel: "webpush",
-          endpointEncrypted: sealed,
-          locale,
-        });
+        const [created] = await tx
+          .insert(schema.subscriptions)
+          .values({
+            orderId: order.id,
+            channel: "webpush",
+            endpointEncrypted: sealed,
+            endpointHash: hash,
+            locale,
+          })
+          .returning({ id: schema.subscriptions.id });
+        return created ? { id: created.id } : null;
       });
+      // The worker sends the first, quiet push that proves the subscription is real (rule 2:
+      // only the worker sends). Queued after the commit, so the job always finds the row.
+      if (outcome && "id" in outcome) {
+        await schedulePushVerify(queue, { subscriptionId: outcome.id });
+      } else if (outcome && "retry" in outcome) {
+        await schedulePushVerify(queue, { subscriptionId: outcome.retry }, { again: true });
+      }
       return reply.status(201).send({ status: "subscribed" });
     },
   );

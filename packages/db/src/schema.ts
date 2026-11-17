@@ -260,8 +260,23 @@ export const subscriptions = pgTable(
     locale: text("locale").notNull(),
     createdAt: createdAt(),
     revokedAt: at("revoked_at"),
+    /**
+     * Set when a first push to this subscription was accepted by its push service: proof it
+     * is a real browser's. When an order's slots are full, unverified ones make room first.
+     * Added 2026-11-16.
+     */
+    verifiedAt: at("verified_at"),
+    /**
+     * A keyed, one-way hash of the push endpoint (HMAC under a key derived from
+     * PUSH_ENCRYPTION_KEY): lets the API find the same phone across orders without
+     * decrypting, so one endpoint can follow only a few open orders. Added 2026-11-16.
+     */
+    endpointHash: text("endpoint_hash"),
   },
-  (t) => [index("subscriptions_order_id_idx").on(t.orderId)],
+  (t) => [
+    index("subscriptions_order_id_idx").on(t.orderId),
+    index("subscriptions_endpoint_hash_idx").on(t.endpointHash),
+  ],
 );
 
 export const notificationKind = pgEnum("notification_kind", [

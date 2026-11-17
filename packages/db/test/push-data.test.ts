@@ -1,12 +1,13 @@
 // Customer reach data (CLAUDE.md rule 4): push endpoints are encrypted before they reach the
 // database and deleted 24 hours after the order closes.
-import { randomBytes } from "node:crypto";
+import { createHmac, randomBytes } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import {
   ENDPOINT_RETENTION_HOURS,
   connect,
   insertOrder,
+  endpointHash,
   openSecret,
   purgeClosedOrderEndpoints,
   sealSecret,
@@ -57,6 +58,28 @@ describe("sealSecret / openSecret (AES-256-GCM)", () => {
   it("refuses a value in an unknown format", () => {
     expect(() => openSecret(key, "v2.a.b")).toThrow();
     expect(() => openSecret(key, "not sealed")).toThrow();
+  });
+});
+
+describe("endpointHash (finding one phone across orders without decrypting)", () => {
+  const key = secretKey(KEY);
+  const endpoint = "https://fcm.googleapis.com/fcm/send/abc";
+
+  it("is the same for the same endpoint and key, and never contains it", () => {
+    expect(endpointHash(key, endpoint)).toBe(endpointHash(key, endpoint));
+    expect(endpointHash(key, endpoint)).not.toContain("fcm");
+    expect(endpointHash(key, endpoint)).toMatch(/^[A-Za-z0-9_-]{43}$/);
+  });
+
+  it("differs for another endpoint or another key", () => {
+    expect(endpointHash(key, endpoint)).not.toBe(endpointHash(key, `${endpoint}x`));
+    const other = secretKey(randomBytes(32).toString("base64url"));
+    expect(endpointHash(other, endpoint)).not.toBe(endpointHash(key, endpoint));
+  });
+
+  it("uses a key derived for this purpose, not the encryption key itself", () => {
+    const direct = createHmac("sha256", key).update(endpoint).digest("base64url");
+    expect(endpointHash(key, endpoint)).not.toBe(direct);
   });
 });
 

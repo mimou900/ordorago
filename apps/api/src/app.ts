@@ -160,6 +160,7 @@ export async function buildApp(options: {
     db,
     live,
     pushKey: env.PUSH_ENCRYPTION_KEY ? secretKey(env.PUSH_ENCRYPTION_KEY) : null,
+    queue: options.queue,
   });
 
   return app;

@@ -20,7 +20,6 @@ describe("push endpoints: only real push services (no requests sent anywhere els
     "https://fcm.googleapis.com/fcm/send/abc:APA91b",
     "https://updates.push.services.mozilla.com/wpush/v2/gAAAA",
     "https://web.push.apple.com/QGuQyavXutnMH",
-    "https://wns2-par02p.notify.windows.com/w/?token=abc",
     "https://android.googleapis.com/gcm/send/abc",
   ])("accepts %s", (url) => {
     expect(isPushEndpoint(url)).toBe(true);
@@ -36,6 +35,23 @@ describe("push endpoints: only real push services (no requests sent anywhere els
     "https://localhost/x",
     "https://metadata.google.internal/computeMetadata",
     "not a url",
+    // Spelling variants of one endpoint would hash differently (security review): only
+    // the canonical form a browser sends is accepted
+    "https://FCM.googleapis.com/fcm/send/abc",
+    "https://fcm.googleapis.com:443/fcm/send/abc",
+    "https://fcm.googleapis.com/fcm/send/abc#again",
+    "https://fcm.googleapis.com/fcm/send/./abc",
+    "https://fcm.googleapis.com./fcm/send/abc",
+    // A query or percent-encoding would still give one phone several spellings: only the
+    // exact path each push service uses is accepted
+    "https://fcm.googleapis.com/fcm/send/abc?x=1",
+    "https://fcm.googleapis.com/fcm/send/%61bc",
+    "https://fcm.googleapis.com/fcm/send/abc/extra",
+    "https://fcm.googleapis.com/other/abc",
+    "https://updates.push.services.mozilla.com/wpush/v3/gAAAA",
+    "https://web.push.apple.com/a/b",
+    // Desktop Edge's Windows service is not a customer phone, and needs a query: not accepted
+    "https://wns2-par02p.notify.windows.com/w/?token=abc",
   ])("refuses %s", (url) => {
     expect(isPushEndpoint(url)).toBe(false);
   });
@@ -124,6 +140,20 @@ describe("pushMessage", () => {
     const payload = pushMessage("en", "ready", long);
     expect(pushPayloadSchema.parse(payload)).toEqual(payload);
     expect(JSON.stringify(payload).length).toBeLessThan(600);
+  });
+
+  it("subscribed: a quiet confirmation that alerts are on, with no I'm coming button", () => {
+    expect(pushMessage("en", "subscribed", values)).toEqual({
+      v: 1,
+      kind: "subscribed",
+      title: "Alerts are on for order #021",
+      body: "We'll alert you here when it's ready.",
+      code: "gbd7byn4",
+    });
+    expect(pushMessage("lt", "subscribed", values).title).toBe("Pranešimai įjungti užsakymui #021");
+    expect(pushMessage("fr", "subscribed", values).title).toBe(
+      "Alertes activées pour la commande n°021",
+    );
   });
 
   it("re-alerts every 30 s, at most 10 times (5 minutes)", () => {

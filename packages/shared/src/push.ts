@@ -13,23 +13,36 @@ export const MAX_REALERTS = 10;
  * The push services browsers use. The server sends to the endpoint a browser hands it, so
  * anything else is refused: otherwise a caller could make the server send requests anywhere.
  */
-const PUSH_HOSTS = [
-  /^fcm\.googleapis\.com$/, // Chrome, Edge, Brave, Samsung Internet, Opera
-  /^android\.googleapis\.com$/,
-  /^updates\.push\.services\.mozilla\.com$/, // Firefox
-  /^web\.push\.apple\.com$/, // Safari (Home Screen web apps)
-  /^[a-z0-9-]+\.notify\.windows\.com$/, // Edge on Windows
+const PUSH_SERVICES: { host: string; path: RegExp }[] = [
+  // Chrome, Edge, Brave, Samsung Internet and Opera on Android, and Firefox on Android
+  { host: "fcm.googleapis.com", path: /^\/fcm\/send\/[A-Za-z0-9_:-]+$/ },
+  { host: "android.googleapis.com", path: /^\/gcm\/send\/[A-Za-z0-9_:-]+$/ },
+  // Firefox
+  { host: "updates.push.services.mozilla.com", path: /^\/wpush\/v[12]\/[A-Za-z0-9_=-]+$/ },
+  // Safari (Home Screen web apps)
+  { host: "web.push.apple.com", path: /^\/[A-Za-z0-9_-]+$/ },
 ];
 
+/**
+ * True only for an endpoint of a known push service, in the exact form a browser sends:
+ * https, no port, user, query or fragment, and the service's own path shape, so one phone
+ * has exactly one spelling (and one hash for the per-endpoint limit; security reviews).
+ * Desktop Edge's Windows service is left out: it is not a customer phone.
+ */
 export function isPushEndpoint(value: string): boolean {
   try {
     const url = new URL(value);
+    const service = PUSH_SERVICES.find((s) => s.host === url.hostname);
     return (
+      service !== undefined &&
+      url.href === value &&
       url.protocol === "https:" &&
       url.port === "" &&
       url.username === "" &&
       url.password === "" &&
-      PUSH_HOSTS.some((host) => host.test(url.hostname))
+      url.search === "" &&
+      url.hash === "" &&
+      service.path.test(url.pathname)
     );
   } catch {
     return false;
@@ -74,7 +87,8 @@ export const subscribeBodySchema = z.strictObject({
   locale: z.string().refine(isLocale, "unknown language"),
 });
 
-export const pushKinds = ["ready", "reminder", "cancelled", "correction"] as const;
+// "subscribed": the quiet confirmation that also verifies a new subscription is real
+export const pushKinds = ["ready", "reminder", "cancelled", "correction", "subscribed"] as const;
 export type PushKind = (typeof pushKinds)[number];
 
 /** What the service worker receives. Nothing personal: the number and the branch code. */
@@ -96,6 +110,8 @@ interface PushTexts {
   cancelled: string;
   correction: string;
   correctionBody: string;
+  subscribed: string;
+  subscribedBody: string;
   coming: string;
 }
 
@@ -108,6 +124,8 @@ const TEXTS: Partial<Record<Locale, PushTexts>> = {
     cancelled: "Order #{number} was cancelled",
     correction: "Order #{number} needs a little more time",
     correctionBody: "We'll alert you again when it's ready.",
+    subscribed: "Alerts are on for order #{number}",
+    subscribedBody: "We'll alert you here when it's ready.",
     coming: "I'm coming",
   },
   fr: {
@@ -116,6 +134,8 @@ const TEXTS: Partial<Record<Locale, PushTexts>> = {
     cancelled: "La commande n°{number} a été annulée",
     correction: "La commande n°{number} a besoin d'un peu plus de temps",
     correctionBody: "Nous vous préviendrons à nouveau quand elle sera prête.",
+    subscribed: "Alertes activées pour la commande n°{number}",
+    subscribedBody: "Nous vous préviendrons ici quand elle sera prête.",
     coming: "J'arrive",
   },
   lt: {
@@ -124,6 +144,8 @@ const TEXTS: Partial<Record<Locale, PushTexts>> = {
     cancelled: "Užsakymas #{number} atšauktas",
     correction: "Užsakymui #{number} reikia šiek tiek daugiau laiko",
     correctionBody: "Pranešime dar kartą, kai bus paruoštas.",
+    subscribed: "Pranešimai įjungti užsakymui #{number}",
+    subscribedBody: "Pranešime čia, kai bus paruoštas.",
     coming: "Jau einu",
   },
 };
@@ -137,7 +159,13 @@ export function pushMessage(
   const texts = (isLocale(locale) ? TEXTS[locale] : undefined) ?? (TEXTS.en as PushTexts);
   const fill = (template: string) => template.replace("{number}", values.number);
   const body =
-    kind === "correction" ? texts.correctionBody : kind === "cancelled" ? "" : values.pickupText;
+    kind === "correction"
+      ? texts.correctionBody
+      : kind === "subscribed"
+        ? texts.subscribedBody
+        : kind === "cancelled"
+          ? ""
+          : values.pickupText;
   return pushPayloadSchema.parse({
     v: 1,
     kind,

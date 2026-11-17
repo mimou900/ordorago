@@ -352,3 +352,113 @@ describe("failures", () => {
 });
 
 export type { Database };
+
+describe("verifying a new subscription (a first, quiet push)", () => {
+  async function newPhone() {
+    const order = await newOrder(db);
+    await counterCode(order.branchId);
+    const p = await phone(order.id, "fr");
+    return { order, ...p };
+  }
+  const row = async (id: string) =>
+    (await db.select().from(schema.subscriptions).where(eq(schema.subscriptions.id, id)))[0];
+
+  it("accepted by the push service: verified, after a quiet 'alerts are on' push in its language", async () => {
+    const { order, id, endpoint } = await newPhone();
+    expect(await jobs.verify(id)).toBe("verified");
+    expect(sent).toHaveLength(1);
+    expect(sent[0]?.endpoint).toBe(endpoint);
+    expect(sent[0]?.payload).toMatchObject({ kind: "subscribed" });
+    expect(sent[0]?.payload.title).toContain(order.number);
+    expect(sent[0]?.payload.coming).toBeUndefined();
+    expect((await row(id))?.verifiedAt).not.toBeNull();
+  });
+
+  it.each([400, 404, 410])(
+    "refused for good (%i, a made-up subscription): deleted",
+    async (status) => {
+      const { id, endpoint } = await newPhone();
+      refuse.set(endpoint, status);
+      expect(await jobs.verify(id)).toBe("rejected");
+      expect(await row(id)).toBeUndefined();
+    },
+  );
+
+  it.each([401, 403])(
+    "%i means our own keys are wrong: the phone is kept, nothing deleted",
+    async (status) => {
+      const { id, endpoint } = await newPhone();
+      refuse.set(endpoint, status);
+      expect(await jobs.verify(id)).toBe("not_verified");
+      expect((await row(id))?.verifiedAt).toBeNull();
+    },
+  );
+
+  it("a temporary failure asks the queue to try again", async () => {
+    const { id, endpoint } = await newPhone();
+    refuse.set(endpoint, 503);
+    await expect(jobs.verify(id)).rejects.toBeInstanceOf(PushRetryLater);
+    refuse.clear();
+    expect(await jobs.verify(id)).toBe("verified");
+  });
+
+  it("already verified, revoked or gone: nothing is sent", async () => {
+    const { id } = await newPhone();
+    await jobs.verify(id);
+    sent = [];
+    expect(await jobs.verify(id)).toBe("skipped");
+    await db.delete(schema.subscriptions).where(eq(schema.subscriptions.id, id));
+    expect(await jobs.verify(id)).toBe("skipped");
+    expect(sent).toHaveLength(0);
+  });
+
+  it("unverified phones still get READY: verification protects the slots, not delivery", async () => {
+    const { order, subs } = await readyOrder();
+    await jobs.onOutbox({ orderId: order.id, kind: "order.ready" });
+    await drain();
+    expect(sent.map((s) => s.endpoint)).toEqual([subs[0]?.endpoint]);
+  });
+});
+
+describe("verification never gets in READY's way (security review notes)", () => {
+  it("a phone joining a READY order is verified too (its own topic and tag keep READY safe)", async () => {
+    const { subs } = await readyOrder();
+    expect(await jobs.verify(subs[0]?.id as string)).toBe("verified");
+  });
+
+  it("a closed order is not verified", async () => {
+    const order = await newOrder(db);
+    await counterCode(order.branchId);
+    const p = await phone(order.id);
+    await applyOrderTransition(db, order.id, (s) =>
+      cancel(s, new Date(), staff, { confirmed: true, reason: "other" }),
+    );
+    expect(await jobs.verify(p.id)).toBe("skipped");
+    expect(sent).toHaveLength(0);
+  });
+
+  it("the confirmation has its own push topic, so it never replaces a waiting READY", async () => {
+    const topics: string[] = [];
+    const spy = createPushJobs(
+      db,
+      createPushAlerts(db, {
+        key,
+        send: async (_t, _p, o) => void topics.push(o.topic),
+        log,
+      }),
+      async () => undefined,
+    );
+    const order = await newOrder(db);
+    await counterCode(order.branchId);
+    const p = await phone(order.id);
+    await spy.verify(p.id);
+    await applyOrderTransition(db, order.id, (s) =>
+      requestReady(s, new Date(Date.now() - 10_000), staff),
+    );
+    await applyOrderTransition(db, order.id, (s) => commitReady(s, new Date(), system));
+    await spy.run({ orderId: order.id, kind: "ready", cycle: 1, seq: 0 });
+    expect(topics).toHaveLength(2);
+    expect(topics[0]).not.toBe(topics[1]);
+    for (const t of topics) expect(t.length).toBeLessThanOrEqual(32);
+  });
+});

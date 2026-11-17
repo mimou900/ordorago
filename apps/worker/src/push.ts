@@ -84,6 +84,7 @@ export function createPushAlerts(
   options: { key: KeyObject; send: PushSend; log: Logger },
 ) {
   const { key, send, log } = options;
+  let lastKeyErrorAt = 0;
 
   async function load(orderId: string) {
     const [row] = await db
@@ -268,6 +269,70 @@ export function createPushAlerts(
     return null;
   }
 
+  /**
+   * The first, quiet push to a new subscription ("alerts are on"). Accepted: it is a real
+   * browser's, so it is verified and keeps its slot. Refused for good (400, 404, 410): a
+   * made-up or dead subscription, deleted. 401/403 mean our own VAPID keys are wrong, so
+   * nothing is deleted. A temporary failure asks the queue to try again.
+   */
+  async function verify(
+    subscriptionId: string,
+  ): Promise<"verified" | "rejected" | "not_verified" | "skipped"> {
+    const [subscription] = await db
+      .select()
+      .from(schema.subscriptions)
+      .where(eq(schema.subscriptions.id, subscriptionId));
+    if (!subscription || subscription.revokedAt || subscription.verifiedAt) return "skipped";
+    const row = await load(subscription.orderId);
+    // Open orders only. A READY order is verified too: the confirmation has its own push
+    // topic and tray tag, so it can't replace or hide READY, and an unverified phone would
+    // stay first in line to be pushed out (security review)
+    if (!row || !row.code || (row.order.status !== "WAITING" && row.order.status !== "READY")) {
+      return "skipped";
+    }
+
+    let target: PushTarget;
+    try {
+      target = JSON.parse(openSecret(key, subscription.endpointEncrypted ?? "")) as PushTarget;
+    } catch {
+      await db.delete(schema.subscriptions).where(eq(schema.subscriptions.id, subscriptionId));
+      return "rejected";
+    }
+    const payload = pushMessage(subscription.locale, "subscribed", {
+      number: row.order.number,
+      pickupText: row.pickupText,
+      code: row.code,
+    });
+    try {
+      await send(target, JSON.stringify(payload), {
+        ttlSeconds: 300,
+        urgency: "normal",
+        // Its own topic: it can never replace a READY waiting at the push service
+        topic: `v${row.order.id.replaceAll("-", "").slice(0, 24)}`,
+      });
+    } catch (error) {
+      const status = error instanceof PushSendError ? error.statusCode : null;
+      if (status === 400 || status === 404 || status === 410) {
+        await db.delete(schema.subscriptions).where(eq(schema.subscriptions.id, subscriptionId));
+        return "rejected";
+      }
+      if (transient(status)) throw new PushRetryLater(1);
+      // Our keys, or a subscription made for someone else's key: logged at most once a
+      // minute, so a flood can't bury a real misconfiguration (security review)
+      const now = Date.now();
+      if (now - lastKeyErrorAt > 60_000) {
+        lastKeyErrorAt = now;
+        log.error("push verification refused: check the VAPID keys", { error: `http_${status}` });
+      }
+      return "not_verified";
+    }
+    await db
+      .update(schema.subscriptions)
+      .set({ verifiedAt: new Date() })
+      .where(eq(schema.subscriptions.id, subscriptionId));
+    return "verified";
+  }
+
   async function mark(id: string, status: "provider_accepted" | "failed", error: string | null) {
     await db
       .update(schema.notifications)
@@ -275,7 +340,7 @@ export function createPushAlerts(
       .where(eq(schema.notifications.id, id));
   }
 
-  return { alert };
+  return { alert, verify };
 }
 
 export type PushAlerts = ReturnType<typeof createPushAlerts>;
@@ -337,7 +402,7 @@ export function createPushJobs(
     return outcome;
   }
 
-  return { onOutbox, run };
+  return { onOutbox, run, verify: (subscriptionId: string) => alerts.verify(subscriptionId) };
 }
 
 export type PushJobs = ReturnType<typeof createPushJobs>;

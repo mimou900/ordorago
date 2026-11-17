@@ -2,6 +2,7 @@
 // AES-256-GCM before they reach the database, so a leaked table gives no usable endpoint.
 // Format: "v1.<12-byte nonce>.<ciphertext + 16-byte tag>", both base64url.
 import {
+  createHmac,
   createCipheriv,
   createDecipheriv,
   randomBytes,
@@ -43,4 +44,14 @@ export function openSecret(key: KeyObject, sealed: string): string {
     decipher.update(body.subarray(0, body.length - TAG_BYTES)),
     decipher.final(),
   ]).toString("utf8");
+}
+
+/**
+ * A one-way, keyed hash of a push endpoint (base64url, 43 characters), so the same phone can
+ * be found across orders without decrypting anything. The HMAC key is derived from the
+ * encryption key for this purpose only (key separation).
+ */
+export function endpointHash(key: KeyObject, endpoint: string): string {
+  const derived = createHmac("sha256", key).update("ordorago/endpoint-hash/v1").digest();
+  return createHmac("sha256", derived).update(endpoint, "utf8").digest("base64url");
 }

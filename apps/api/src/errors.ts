@@ -12,8 +12,9 @@ export type ErrorCode =
   | "rate_limited"
   | "internal_error"
   | "number_out_of_format"
-  // Web push (Task 15): off without an encryption key
+  // Web push (Task 15): off without an encryption key; a phone following too many orders
   | "push_unavailable"
+  | "too_many_orders"
   // Refusals from the order state machine (409), passed through as they are
   | TransitionErrorCode;
 
