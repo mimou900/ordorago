@@ -180,3 +180,24 @@ test("web push: the page may register its service worker, and works whether aler
   }
   expect(errors).toEqual([]);
 });
+
+test("pager mode: offered where push isn't on, turns on and off, never breaks the page", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await connect(page, "66");
+  const card = page.locator(".card.alert");
+  // Each engine shows the one option it can offer: pager mode, or alerts to turn on
+  await expect(card).toHaveAttribute("data-alert", /offerPager|offerPush|alertsOn/);
+  if ((await card.getAttribute("data-alert")) === "offerPager") {
+    await page.getByRole("button", { name: "Keep my phone as pager" }).click();
+    await expect(card).toHaveAttribute("data-alert", "pagerOn");
+    await expect(page.getByText("Pager mode is on")).toBeVisible();
+    await page.getByRole("button", { name: "Turn off pager mode" }).click();
+    await expect(card).toHaveAttribute("data-alert", "offerPager");
+  }
+  // The reserved slot exists and stays hidden
+  await expect(page.locator('[data-slot="waiting-extras"]')).toBeHidden();
+  expect(errors).toEqual([]);
+});

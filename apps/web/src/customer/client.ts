@@ -13,6 +13,7 @@ import {
   renderScreen,
   screenKey,
   screenTitle,
+  type AlertState,
   type BranchInfo,
   type ConnectError,
   type LanguageLink,
@@ -66,6 +67,11 @@ export interface Env {
   vibrate: (pattern: number[]) => void;
   reducedMotion: () => boolean;
   push?: PushBridge | null;
+  /**
+   * Keeps the screen on (Task 16, pager mode). Resolves to a function that lets it sleep
+   * again, or null where the phone can't (no Wake Lock, Low Power Mode, page hidden).
+   */
+  keepAwake?: (() => Promise<(() => void) | null>) | null;
 }
 
 /** How long a saved order is resumed: data is minimal and kept a day at most (rule 4). */
@@ -115,6 +121,13 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
   let reconnecting = false;
   let reconnectTimer: number | null = null;
   let muted = safeGet(MUTE_KEY) === "1";
+  // Task 16: the alert card. Push confirmed by the server, push failed, and pager mode
+  let alertsOn = false;
+  let pushFailed = false;
+  let pagerOn = false;
+  let releaseScreen: (() => void) | null = null;
+  /** Set by a tap that changes the card, so only that change animates (one moment). */
+  let animateCard = false;
   /** Fires when the stream has said nothing for too long (first event, then pings). */
   let watchdog: number | null = null;
   /** Set while the page checks the status itself because the stream can't be trusted. */
@@ -170,8 +183,13 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
       languages: config.languages,
       muted,
       reconnectingSince: reconnecting && lastUpdate !== null ? timeLabel(lastUpdate) : null,
+      alerts: alertState(),
     });
     doc.title = screenTitle(screen, t, branch);
+    if (animateCard) {
+      animateCard = false;
+      cardIn();
+    }
     // The element that had focus is gone: put it on the new screen's heading
     if (hadFocus) (root.querySelector("[data-focus]") as HTMLElement | null)?.focus();
   }
@@ -280,6 +298,11 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
     const sameOrder = screen.kind === "order" ? screen : null;
     show({ kind: "order", order, comingError: false, sending: sameOrder?.sending ?? false });
     if (isFinal(order)) closeStream();
+    // The order is done with: the screen may sleep again
+    if (isFinal(order) || order.status === "COLLECTED") {
+      pagerOn = false;
+      letScreenSleep();
+    }
   }
 
   function setReconnecting(value: boolean) {
@@ -303,6 +326,75 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
   }
 
   // ------------------------------------------------------------ server
+
+  // ------------------------------------------------------------ alert card (Task 16)
+
+  /** One option on the card, chosen by what this phone can do right now. */
+  function alertState(): AlertState {
+    if (pagerOn) return "pagerOn";
+    if (alertsOn) return "alertsOn";
+    if (!env.push || !config.pushKey || pushFailed) return "offerPager";
+    const permission = permissionNow();
+    if (permission === "granted") return "none"; // subscribing: the card follows the answer
+    return permission === "default" ? "offerPush" : "offerPager";
+  }
+
+  /** The card's state changed after a tap: it settles in (motion "micro", opacity only
+   * with reduced motion). Live updates re-render without it. */
+  function cardIn() {
+    const card = root.querySelector(".card.alert") as HTMLElement | null;
+    if (!card || typeof card.animate !== "function") return;
+    const reduce = env.reducedMotion();
+    card.animate(
+      reduce
+        ? [{ opacity: 0 }, { opacity: 1 }]
+        : [
+            { opacity: 0, transform: "translateY(4px)" },
+            { opacity: 1, transform: "none" },
+          ],
+      { duration: 150, easing: "ease-out" },
+    );
+  }
+
+  function changeCard() {
+    animateCard = true;
+    if (screen.kind === "order") render();
+  }
+
+  /** Pager mode: keep the screen on so the page can ring; asks again when the page returns. */
+  async function holdScreen() {
+    if (!pagerOn || releaseScreen || !env.keepAwake) return;
+    try {
+      const release = await env.keepAwake();
+      if (!release) return;
+      if (pagerOn) releaseScreen = release;
+      else release();
+    } catch {
+      // The phone said no: pager mode still rings while the page is open
+    }
+  }
+
+  function letScreenSleep() {
+    const release = releaseScreen;
+    releaseScreen = null;
+    try {
+      release?.();
+    } catch {
+      // already released by the system
+    }
+  }
+
+  function startPager() {
+    pagerOn = true;
+    changeCard();
+    void holdScreen();
+  }
+
+  function stopPager() {
+    pagerOn = false;
+    letScreenSleep();
+    changeCard();
+  }
 
   // ------------------------------------------------------------ web push (Task 15)
 
@@ -331,20 +423,37 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
     const push = env.push;
     const key = config.pushKey;
     if (!push || !key || !token || !followingOpenOrder()) return;
+    let changed = false;
     try {
-      if ((await permission) !== "granted") return;
+      const answer = await permission;
+      if (answer !== "granted") {
+        // Refused: offer pager mode. Dismissed without an answer: offer alerts again
+        if (answer === "denied") pushFailed = true;
+        changed = true;
+        return;
+      }
       const subscription = await push.subscribe(key, { code: branch.code, token, api });
-      if (!subscription || !token) return;
-      await request(`/v1/public/orders/${token}/subscriptions`, {
+      if (!subscription || !token) throw new Error("no subscription");
+      const res = await request(`/v1/public/orders/${token}/subscriptions`, {
         method: "POST",
         body: JSON.stringify({ subscription, locale: config.locale }),
       });
+      if (!res.ok) throw new Error(String(res.status));
+      alertsOn = true;
+      changed = true;
     } catch {
-      // No alerts on this phone: the page itself still rings when it is open
+      // No alerts on this phone: the page offers pager mode instead
+      pushFailed = true;
+      changed = true;
+    } finally {
+      if (changed && followingOpenOrder()) changeCard();
     }
   }
 
   function forget() {
+    pagerOn = false;
+    alertsOn = false;
+    letScreenSleep();
     try {
       env.push?.forget(branch.code);
     } catch {
@@ -577,6 +686,16 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
       case "coming":
         void coming();
         break;
+      case "alerts":
+        // Inside the tap, before anything is awaited: the prompt only shows here
+        void enableAlerts(askForAlerts());
+        break;
+      case "pager":
+        startPager();
+        break;
+      case "pager-off":
+        stopPager();
+        break;
       case "change":
       case "again":
         startOver();
@@ -585,7 +704,11 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
   });
 
   const onVisibility = () => {
-    if (doc.visibilityState === "visible") void resume();
+    if (doc.visibilityState !== "visible") return;
+    // The system lets go of the screen lock when the page hides: take it again
+    releaseScreen = null;
+    void holdScreen();
+    void resume();
   };
   doc.addEventListener("visibilitychange", onVisibility);
 
@@ -706,6 +829,23 @@ export function webAudioChime(win: Window): Chime {
   };
 }
 
+/** Screen Wake Lock where the browser has it (Chrome, Safari 16.4+, Firefox 126+). */
+export function browserKeepAwake(win: Window): (() => Promise<(() => void) | null>) | null {
+  const nav = win.navigator as Navigator & {
+    wakeLock?: { request(type: "screen"): Promise<{ release(): Promise<void> }> };
+  };
+  const wakeLock = nav.wakeLock;
+  if (!wakeLock) return null;
+  return async () => {
+    try {
+      const lock = await wakeLock.request("screen");
+      return () => void lock.release().catch(() => undefined);
+    } catch {
+      return null;
+    }
+  };
+}
+
 /** The browser's web push, or null where it can't work (iPhone Safari outside the Home Screen). */
 export function browserPush(win: Window): PushBridge | null {
   const nav = win.navigator;
@@ -770,6 +910,7 @@ export function boot() {
       }
     },
     reducedMotion: () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    keepAwake: browserKeepAwake(window),
     push: browserPush(window),
   });
 }

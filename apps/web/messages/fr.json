@@ -147,7 +147,7 @@
       "status": "En préparation",
       "queue": "{count, plural, one {# commande avant la vôtre} other {# commandes avant la vôtre}}",
       "next": "Vous êtes le prochain",
-      "live": "Cette page se met à jour toute seule. Gardez-la ouverte."
+      "live": "Cette page se met à jour en direct."
     },
     "steps": {
       "label": "Avancement",
@@ -204,6 +204,27 @@
     "unavailable": {
       "title": "La page ne s'est pas chargée",
       "lede": "Vérifiez votre réseau et réessayez dans un instant."
+    },
+    "alerts": {
+      "offerPush": {
+        "title": "Allez vous asseoir",
+        "body": "On vous prévient dès que c'est prêt.",
+        "action": "Activer les alertes"
+      },
+      "offerPager": {
+        "title": "Gardez cette page ouverte",
+        "body": "Votre écran reste allumé et on sonne dès que c'est prêt.",
+        "action": "Utiliser mon téléphone comme bipeur"
+      },
+      "on": {
+        "title": "Alertes activées",
+        "body": "Allez vous asseoir. On vous prévient dès que c'est prêt, même téléphone verrouillé."
+      },
+      "pager": {
+        "title": "Mode bipeur activé",
+        "body": "Laissez cette page ouverte sur la table. L'écran reste allumé et il sonnera quand votre commande sera prête.",
+        "off": "Désactiver le mode bipeur"
+      }
     }
   }
 }
