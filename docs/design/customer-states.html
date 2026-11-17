@@ -84,6 +84,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--pearl);outline-offs
 .mark .o{display:inline-block;width:.72em;height:.72em;border-radius:50%;border:.115em solid var(--text-2);margin:0 .035em}
 .mark .o:first-child{margin-inline-start:0}
 .mark .o.ready{background:var(--lime);border-color:var(--lime)}
+.center{align-self:center}
 .powered{display:flex;align-items:center;justify-content:center;gap:6px;color:var(--text-3);font-size:13px}
 
 @media (prefers-reduced-motion:no-preference){
@@ -138,6 +139,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--pearl);outline-offs
     <li>"Usually ready in about N min" stays off in Phase 1: it needs weeks of real orders (decision in the Phase 1 plan).</li>
     <li>The amber dot breathes (the product's only loop); with reduced motion it is still.</li>
     <li>Shown when the phone supports push (Android Chrome, Samsung Internet, Firefox, Edge). One permission tap.</li>
+    <li>Since decision 36 the Connect tap already asks for notifications, so this card only appears when the customer dismissed that prompt without answering (Task 16).</li>
   </ul>
 </figure>
 
@@ -175,7 +177,83 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--pearl);outline-offs
   <ul class="notes">
     <li>The page offers exactly one option based on what the phone can do (Blueprint §4).</li>
     <li>This tap unlocks sound and keeps the screen on (Wake Lock, silent video fallback).</li>
-    <li>"Text me when ready" is left out until SMS ships in Phase 2; the card has room for it as a text link under the button.</li>
+    <li>No "Text me when ready": SMS is ruled out (decision 34).</li>
+    <li>Also shown on Android when the customer refused notifications at Connect (Task 16).</li>
+  </ul>
+</figure>
+
+<!-- 2b · Alerts on (Task 16) -->
+<figure>
+  <figcaption>2b · Preparing, alerts on <span>push allowed at Connect (decision 36)</span></figcaption>
+  <main class="screen" aria-labelledby="p2b">
+    <div class="top">
+      <div class="rest"><span class="logo" aria-hidden="true">K</span><b>Kepykla</b></div>
+      <button class="mute" type="button" aria-label="Sound on. Mute"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg></button>
+    </div>
+    <div class="numblock">
+      <small id="p2b">Your order</small>
+      <div class="big">#034</div>
+      <a class="link" href="#">Change number</a>
+    </div>
+    <div>
+      <p class="status"><span class="dot" aria-hidden="true"></span>Being prepared</p>
+      <p class="queue">2 orders before yours</p>
+    </div>
+    <ol class="steps" aria-label="Progress">
+      <li class="done"><i aria-hidden="true"></i>Order received</li>
+      <li class="now" aria-current="step"><i aria-hidden="true"></i>Being prepared<em>Now</em></li>
+      <li><i aria-hidden="true"></i>Ready for collection</li>
+    </ol>
+    <div class="card">
+      <span class="ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg></span>
+      <p><b>Alerts are on</b><span>Go sit down. We'll buzz you the moment it's ready, even with your phone locked.</span></p>
+    </div>
+    <div class="foot">
+      <p class="live">This page updates live.</p>
+    </div>
+  </main>
+  <ul class="notes">
+    <li>No button: nothing left for the customer to do. This is the calm end state the alert choice aims for.</li>
+    <li>"Even with your phone locked" is true here (web push), so it is said: it answers "Will I miss it?" (ux.md journey).</li>
+  </ul>
+</figure>
+
+<!-- 2c · Pager mode on (Task 16) -->
+<figure>
+  <figcaption>2c · Preparing, pager mode on <span>after "Keep my phone as pager"</span></figcaption>
+  <main class="screen" aria-labelledby="p2c">
+    <div class="top">
+      <div class="rest"><span class="logo" aria-hidden="true">K</span><b>Kepykla</b></div>
+      <button class="mute" type="button" aria-label="Sound on. Mute"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg></button>
+    </div>
+    <div class="numblock">
+      <small id="p2c">Your order</small>
+      <div class="big">#034</div>
+      <a class="link" href="#">Change number</a>
+    </div>
+    <div>
+      <p class="status"><span class="dot" aria-hidden="true"></span>Being prepared</p>
+      <p class="queue">You're next</p>
+    </div>
+    <ol class="steps" aria-label="Progress">
+      <li class="done"><i aria-hidden="true"></i>Order received</li>
+      <li class="now" aria-current="step"><i aria-hidden="true"></i>Being prepared<em>Now</em></li>
+      <li><i aria-hidden="true"></i>Ready for collection</li>
+    </ol>
+    <div class="card">
+      <span class="ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg></span>
+      <p><b>Pager mode is on</b><span>Leave this page open on the table. The screen stays on and it will ring when your order is ready.</span></p>
+    </div>
+    <div class="foot">
+      <p class="live">This page updates live.</p>
+      <a class="link center" href="#">Turn off pager mode</a>
+    </div>
+  </main>
+  <ul class="notes">
+    <li>The primary button is gone: the job is done. "Turn off pager mode" is a quiet text link, 44 px tall, for a customer who wants their screen to sleep (keeps secondary controls compact).</li>
+    <li>"Leave this page open on the table" tells the customer the one thing that matters: a locked iPhone can't ring from a web page.</li>
+    <li>If the phone lets the screen sleep anyway (Low Power Mode, the system takes the wake lock back), the page asks for it again each time it comes back; the card stays the same, with no fake status (rule 10).</li>
+    <li>No countdown, no progress animation: only real data (rule 10).</li>
   </ul>
 </figure>
 
