@@ -100,6 +100,8 @@ function staffOf(request: FastifyRequest): StaffCaller {
   };
 }
 
+const REVOKE_CHECK_MS = 30_000;
+
 /** A refusal from the state machine, as the API's 409. */
 function refused(error: TransitionError): ApiError {
   const { code, pendingUntil } = error;
@@ -111,9 +113,17 @@ function refused(error: TransitionError): ApiError {
 export function orderRoutes(
   app: FastifyInstance,
   /** `staff`: a shared queue device or a signed-in person (requireStaff). */
-  deps: { db: Database; staff: onRequestHookHandler; queue: OrdersQueue; live: Live },
+  deps: {
+    db: Database;
+    staff: onRequestHookHandler;
+    queue: OrdersQueue;
+    live: Live;
+    /** How often an open device stream checks the device was not revoked. */
+    revokeCheckMs?: number;
+  },
 ) {
   const { db, staff, queue, live } = deps;
+  const revokeCheckMs = deps.revokeCheckMs ?? REVOKE_CHECK_MS;
   const r = app.withTypeProvider<ZodTypeProvider>();
 
   async function visibleBranch(caller: StaffCaller, branchId: string) {
@@ -229,6 +239,23 @@ export function orderRoutes(
 
       let stop: (() => Promise<void>) | undefined;
       stream.onClose(() => void stop?.());
+      // A revoked device loses its open stream within REVOKE_CHECK_MS, not at the end of it
+      const deviceId = request.device?.deviceId;
+      if (deviceId) {
+        const check = setInterval(() => {
+          void db
+            .select({ revokedAt: schema.devices.revokedAt })
+            .from(schema.devices)
+            .where(eq(schema.devices.id, deviceId))
+            .then(
+              ([row]) => {
+                if (!row || row.revokedAt) stream.close();
+              },
+              () => undefined,
+            );
+        }, revokeCheckMs);
+        stream.onClose(() => clearInterval(check));
+      }
       try {
         const stopWatching = await live.hub.watch(branch.id, onSignal);
         if (stream.closed) await stopWatching();

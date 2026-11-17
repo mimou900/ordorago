@@ -160,7 +160,14 @@ export async function buildApp(options: {
   app.addHook("preClose", async () => live.endStreams());
   app.addHook("onClose", async () => live.close());
 
-  orderRoutes(app, { db, staff, queue: options.queue, live });
+  orderRoutes(app, {
+    db,
+    staff,
+    queue: options.queue,
+    live,
+    // Tests check revoked devices at their fast heartbeat; production every 30 s
+    ...(options.live?.heartbeatMs ? { revokeCheckMs: options.live.heartbeatMs } : {}),
+  });
   publicRoutes(app, {
     db,
     live,

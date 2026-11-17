@@ -322,6 +322,21 @@ describe("keys that don't work", () => {
     expect(list.json().map((d: { id: string }) => d.id)).not.toContain(device.id);
   });
 
+  it("revoking a device ends its open live stream", async () => {
+    const { device, key } = await setUpDevice();
+    const client = await openSse(`${base}/v1/branches/${s.branchA.id}/stream`, {
+      authorization: `Device ${key}`,
+    });
+    open.push(client);
+    expect((await client.next(3_000))?.event).toBe("queue");
+    await call("POST", `/v1/devices/${device.id}/revoke`, { cookie: s.owner.cookie });
+    // The test app checks at its heartbeat (150 ms); production every 30 s
+    await Promise.race([
+      client.ended,
+      new Promise((_, reject) => setTimeout(() => reject(new Error("still open")), 3_000)),
+    ]);
+  });
+
   it("revoking someone else's device answers 404", async () => {
     const { device } = await setUpDevice({ branchId: s.branchB.id });
     const res = await call("POST", `/v1/devices/${device.id}/revoke`, { cookie: s.manager.cookie });
