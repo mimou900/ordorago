@@ -85,6 +85,19 @@ function pressPin(dialog: HTMLElement, pin: string) {
 }
 
 describe("cancel with a staff PIN (S4)", () => {
+  it("both dialog steps have no accessibility violations", async () => {
+    // The dialog itself: the queue page around it has its own scan
+    fakeApi([order({ number: "043" })]);
+    renderWithIntl(<StaffQueue locales={["en"]} />);
+    await screen.findByRole("article", { name: "Order 043" });
+    fireEvent.click(screen.getByRole("button", { name: "More for order 043" }));
+    const pin = screen.getByRole("dialog", { name: "Enter your PIN" });
+    expect((await axe(pin)).violations).toEqual([]);
+    pressPin(pin, "4821");
+    const reasons = await screen.findByRole("dialog", { name: "Cancel order 043?" });
+    expect((await axe(reasons)).violations).toEqual([]);
+  });
+
   it("More, PIN, reason, Cancel order: sends the PIN and reason, then the card leaves", async () => {
     const waiting = order({ number: "043" });
     let sent: unknown;
@@ -94,12 +107,11 @@ describe("cancel with a staff PIN (S4)", () => {
         return Response.json({ ...waiting, status: "CANCELLED" });
       },
     });
-    const { container } = renderWithIntl(<StaffQueue locales={["en"]} />);
+    renderWithIntl(<StaffQueue locales={["en"]} />);
     await screen.findByRole("article", { name: "Order 043" });
     fireEvent.click(screen.getByRole("button", { name: "More for order 043" }));
     const pinDialog = screen.getByRole("dialog", { name: "Enter your PIN" });
     expect(document.activeElement?.textContent).toBe("1");
-    expect((await axe(container)).violations).toEqual([]);
     pressPin(pinDialog, "4821");
     const confirm = await screen.findByRole("dialog", { name: "Cancel order 043?" });
     // Focus starts on the safe choice
