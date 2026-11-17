@@ -1,0 +1,148 @@
+"use client";
+
+// Frame S5: set this tablet up for orders. The API returns the tablet's own key once; it is
+// kept on this tablet only, and the staff queue uses it from then on. The counter-screen
+// choice arrives with the counter screen itself (Task 18).
+import type { Locale } from "@ordorago/shared/locales";
+import { useTranslations } from "next-intl";
+import { useId, useRef, useState, type FormEvent } from "react";
+import { ErrorText, Hint } from "@/components/ui";
+import { LanguagePicker } from "@/components/LanguagePicker";
+import { Wordmark } from "@/components/Wordmark";
+import { api, ApiError } from "@/lib/api";
+import { saveKey } from "@/staff/device";
+import { primaryButton } from "../OrderCard";
+
+const field =
+  "h-16 w-full rounded-input border-2 border-solid border-control-border bg-surface px-[18px] text-lg font-medium text-pearl aria-invalid:border-coral";
+
+type Problem = "nameRequired" | "failed" | "storage" | "notAllowed";
+
+export function SetupForm({
+  email,
+  allowed,
+  locations,
+  locales,
+}: {
+  email: string;
+  allowed: boolean;
+  locations: { id: string; name: string }[];
+  locales: readonly Locale[];
+}) {
+  const t = useTranslations("staff.setup");
+  const tc = useTranslations("common");
+  const [branchId, setBranchId] = useState(locations[0]?.id ?? "");
+  const [name, setName] = useState(() => t("defaultName"));
+  const [problem, setProblem] = useState<Problem | null>(null);
+  const [pending, setPending] = useState(false);
+  const nameRef = useRef<HTMLInputElement>(null);
+  const ids = { nameHint: useId(), nameError: useId(), formError: useId() };
+
+  async function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    if (!name.trim()) {
+      setProblem("nameRequired");
+      nameRef.current?.focus();
+      return;
+    }
+    setPending(true);
+    setProblem(null);
+    try {
+      const { key } = await api<{ key: string }>("/v1/devices", {
+        method: "POST",
+        body: { branchId, name: name.trim(), mode: "queue" },
+      });
+      if (!saveKey(key)) {
+        setProblem("storage");
+        setPending(false);
+        return;
+      }
+      // A full load: the queue starts fresh with the tablet's key
+      window.location.assign("/staff");
+    } catch (e) {
+      setProblem(e instanceof ApiError && e.status === 403 ? "notAllowed" : "failed");
+      setPending(false);
+    }
+  }
+
+  const blocked = !allowed ? "notAllowed" : locations.length === 0 ? "noLocations" : null;
+
+  return (
+    <div className="flex min-h-dvh flex-col">
+      <header className="flex min-h-[72px] flex-wrap items-center justify-between gap-4 border-b border-solid border-divider ps-6 pe-3">
+        <Wordmark label={tc("logo")} />
+        <div className="flex items-center gap-2">
+          <span className="text-[15px] text-text-secondary">{t("signedInAs", { email })}</span>
+          <LanguagePicker locales={locales} tall />
+        </div>
+      </header>
+      <main
+        id="main"
+        className="mx-auto grid w-full max-w-[1180px] gap-12 px-6 py-12 md:grid-cols-2 md:px-16"
+      >
+        <div>
+          <h1 className="m-0 mb-3 font-display text-[40px] leading-[1.08] font-bold">
+            {t("title")}
+          </h1>
+          <p className="m-0 text-lg text-text-secondary">{t("lede")}</p>
+          <ul className="mt-6 mb-0 flex flex-col gap-1 ps-5 text-[15px] text-text-secondary">
+            <li>{t("pointActions")}</li>
+            <li>{t("pointCancel")}</li>
+          </ul>
+        </div>
+        {blocked ? (
+          <ErrorText alert>{t(blocked)}</ErrorText>
+        ) : (
+          <form noValidate onSubmit={onSubmit} className="flex flex-col gap-[22px]">
+            <div className="flex flex-col gap-2">
+              <label htmlFor="setup-location" className="text-base font-semibold">
+                {t("location")}
+              </label>
+              <select
+                id="setup-location"
+                value={branchId}
+                onChange={(e) => setBranchId(e.target.value)}
+                className={field}
+              >
+                {locations.map((l) => (
+                  <option key={l.id} value={l.id}>
+                    {l.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="flex flex-col gap-2">
+              <label htmlFor="setup-name" className="text-base font-semibold">
+                {t("name")}
+              </label>
+              <input
+                ref={nameRef}
+                id="setup-name"
+                value={name}
+                maxLength={60}
+                onChange={(e) => setName(e.target.value)}
+                aria-invalid={problem === "nameRequired" || undefined}
+                aria-describedby={
+                  problem === "nameRequired" ? `${ids.nameError} ${ids.nameHint}` : ids.nameHint
+                }
+                className={field}
+              />
+              {problem === "nameRequired" ? (
+                <ErrorText id={ids.nameError}>{t("nameRequired")}</ErrorText>
+              ) : null}
+              <Hint id={ids.nameHint}>{t("nameHint")}</Hint>
+            </div>
+            {problem && problem !== "nameRequired" ? (
+              <ErrorText id={ids.formError} alert>
+                {t(problem)}
+              </ErrorText>
+            ) : null}
+            <button type="submit" className={`${primaryButton} w-full`} disabled={pending}>
+              {t("start")}
+            </button>
+          </form>
+        )}
+      </main>
+    </div>
+  );
+}

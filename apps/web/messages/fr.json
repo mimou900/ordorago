@@ -107,7 +107,8 @@
   "owner": {
     "title": "Vos établissements",
     "settingsSoon": "Les paramètres des établissements arrivent dans la prochaine mise à jour.",
-    "signOut": "Se déconnecter"
+    "signOut": "Se déconnecter",
+    "setUpTablet": "Configurer une tablette pour les commandes"
   },
   "titles": {
     "signIn": "Connexion",
@@ -115,7 +116,9 @@
     "business": "Votre entreprise",
     "location": "Votre premier établissement",
     "ready": "Établissement prêt",
-    "owner": "Vos établissements"
+    "owner": "Vos établissements",
+    "staff": "File des commandes",
+    "staffSetup": "Configurer une tablette"
   },
   "customer": {
     "titles": {
@@ -225,6 +228,90 @@
         "body": "Laissez cette page ouverte sur la table. L'écran reste allumé et il sonnera quand votre commande sera prête.",
         "off": "Désactiver le mode bipeur"
       }
+    }
+  },
+  "staff": {
+    "live": "En direct",
+    "reconnecting": "Reconnexion",
+    "columns": {
+      "waiting": "En attente",
+      "ready": "Prêtes",
+      "onTheWay": "En route"
+    },
+    "card": {
+      "label": "Commande {number}",
+      "labelReady": "Commande {number}, prête",
+      "labelOnTheWay": "Commande {number}, client en route",
+      "labelPending": "Commande {number}, PRÊTE dans {seconds} secondes",
+      "waitingFor": "Attend depuis {minutes} min",
+      "readyFor": "Prête · {minutes} min",
+      "readySince": "Prête depuis {minutes} min",
+      "coming": "Arrive",
+      "recalled": "Rappelée",
+      "readyIn": "PRÊTE dans",
+      "seconds": "{seconds} s"
+    },
+    "actions": {
+      "ready": "PRÊTE",
+      "undo": "Annuler",
+      "collected": "Récupérée",
+      "notReady": "Pas encore prête"
+    },
+    "keypad": {
+      "label": "Numéro de commande",
+      "empty": "Tapez le numéro",
+      "clear": "Effacer",
+      "delete": "Effacer le dernier chiffre",
+      "outOfRange": "Ici, les numéros vont de {min} à {max}.",
+      "outOfPrefix": "Ici, les numéros ressemblent à {example}.",
+      "alreadyReady": "{number} est déjà prête, depuis {minutes} min.",
+      "pending": "{number} va passer en prête. Annuler est sur sa carte."
+    },
+    "announce": {
+      "readyPending": "{number} : PRÊTE dans 3 secondes.",
+      "undone": "{number} : PRÊTE annulé.",
+      "collected": "{number} récupérée.",
+      "reopened": "{number} est de nouveau ouverte.",
+      "recalled": "{number} est revenue en attente."
+    },
+    "snack": {
+      "collected": "{number} récupérée"
+    },
+    "sound": {
+      "on": "Son activé. Couper",
+      "off": "Son coupé. Activer"
+    },
+    "errors": {
+      "generic": "Ça n'est pas passé. Vérifiez la connexion et réessayez.",
+      "alreadySent": "Trop tard pour annuler : le client a déjà été prévenu que {number} est prête.",
+      "changed": "{number} a changé sur un autre écran. La file est à jour."
+    },
+    "loading": "Chargement de la file",
+    "notSetUp": {
+      "title": "Cette tablette n'est pas configurée",
+      "lede": "Un propriétaire ou un responsable la configure une fois. Ensuite, l'équipe l'utilise sans compte.",
+      "action": "Configurer cette tablette"
+    },
+    "signedOut": {
+      "title": "Cette tablette a été déconnectée",
+      "lede": "Un propriétaire ou un responsable peut la configurer à nouveau."
+    },
+    "setup": {
+      "title": "Utiliser cette tablette pour les commandes",
+      "lede": "Vous vous connectez une fois. Ensuite, votre équipe l'utilise sans compte ni mot de passe.",
+      "pointActions": "Toute personne au comptoir peut marquer les commandes prêtes et récupérées.",
+      "pointCancel": "L'annulation reste réservée au propriétaire et aux responsables, avec leur propre connexion.",
+      "location": "Établissement",
+      "name": "Nommez cette tablette",
+      "nameHint": "Pour distinguer vos tablettes plus tard.",
+      "defaultName": "Comptoir",
+      "nameRequired": "Donnez un nom à cette tablette.",
+      "start": "Commencer",
+      "signedInAs": "Connecté en tant que {email}",
+      "notAllowed": "Seul un propriétaire ou un responsable peut configurer une tablette.",
+      "noLocations": "Ajoutez d'abord un établissement, puis configurez sa tablette.",
+      "failed": "La tablette n'a pas pu être configurée. Réessayez.",
+      "storage": "Ce navigateur ne peut pas garder la tablette connectée. Désactivez la navigation privée et réessayez."
     }
   }
 }

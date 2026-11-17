@@ -9,13 +9,16 @@ import { useTransition } from "react";
 import { setLocale } from "@/i18n/actions";
 import { NATIVE_NAMES } from "@/i18n/locales";
 
-export function LanguagePicker({ locales }: { locales: readonly Locale[] }) {
+/** `tall`: the 64 px staff size (CLAUDE.md rule 6); otherwise 44 px. */
+export function LanguagePicker({ locales, tall }: { locales: readonly Locale[]; tall?: boolean }) {
   const t = useTranslations("common");
   const current = useLocale() as Locale;
   const [pending, startTransition] = useTransition();
 
   return (
-    <label className="relative inline-flex h-11 items-center gap-1.5 rounded-pill border-[1.5px] border-control-border ps-2.5 pe-3 text-[13px] font-semibold leading-none tracking-[0.04em] text-pearl hover:border-text-tertiary has-[select:focus-visible]:outline-3 has-[select:focus-visible]:outline-offset-3 has-[select:focus-visible]:outline-pearl">
+    <label
+      className={`relative inline-flex ${tall ? "h-16" : "h-11"} items-center gap-1.5 rounded-pill border-[1.5px] border-control-border ps-2.5 pe-3 text-[13px] font-semibold leading-none tracking-[0.04em] text-pearl hover:border-text-tertiary has-[select:focus-visible]:outline-3 has-[select:focus-visible]:outline-offset-3 has-[select:focus-visible]:outline-pearl`}
+    >
       <svg
         width="18"
         height="18"

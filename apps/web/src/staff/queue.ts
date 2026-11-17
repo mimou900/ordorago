@@ -1,0 +1,101 @@
+// The staff queue's rules, free of React and the network so they can be tested alone
+// (docs/design/staff-and-counter.html frames S1 and S2).
+import { parseOrderNumber, type NumberFormat } from "@ordorago/shared/number-format";
+
+/** An order as the API's staff endpoints send it (toStaffOrderDto). */
+export interface StaffOrder {
+  id: string;
+  number: string;
+  status: "WAITING" | "READY" | "COLLECTED" | "CANCELLED" | "EXPIRED";
+  createdAt: string;
+  readyPendingUntil: string | null;
+  readyAt: string | null;
+  acknowledgedAt: string | null;
+  collectedAt: string | null;
+  onTheWay: boolean;
+  recalled: boolean;
+}
+
+export const isOpen = (o: StaffOrder) => o.status === "WAITING" || o.status === "READY";
+
+/** The server's 3-second READY window, as the API defines it (READY_UNDO_WINDOW_MS). */
+export const READY_WINDOW_MS = 3_000;
+/** Collected can be undone for 2 minutes (COLLECTED_UNDO_WINDOW_MS). */
+export const COLLECTED_UNDO_MS = 120_000;
+
+const byCreated = (a: StaffOrder, b: StaffOrder) =>
+  a.createdAt === b.createdAt ? a.id.localeCompare(b.id) : a.createdAt.localeCompare(b.createdAt);
+
+/**
+ * Applies one change from the live stream: open orders are kept (newest version wins),
+ * closed ones leave the queue. Oldest first, like the API's queue.
+ */
+export function applyOrder(orders: readonly StaffOrder[], order: StaffOrder): StaffOrder[] {
+  const rest = orders.filter((o) => o.id !== order.id);
+  return (isOpen(order) ? [...rest, order] : rest).sort(byCreated);
+}
+
+export interface Columns {
+  waiting: StaffOrder[];
+  ready: StaffOrder[];
+  onTheWay: StaffOrder[];
+}
+
+/** Waiting (pending READY included: it is still WAITING), Ready, On the way. */
+export function columns(orders: readonly StaffOrder[]): Columns {
+  const result: Columns = { waiting: [], ready: [], onTheWay: [] };
+  for (const o of orders) {
+    if (o.status === "WAITING") result.waiting.push(o);
+    else if (o.status === "READY") (o.onTheWay ? result.onTheWay : result.ready).push(o);
+  }
+  return result;
+}
+
+/**
+ * Milliseconds left in a pending READY, never more than the window itself (a tablet whose
+ * clock runs behind the server's would otherwise show "READY in 9 s"). Null if not pending.
+ */
+export function pendingLeft(order: StaffOrder, now: number): number | null {
+  if (order.status !== "WAITING" || !order.readyPendingUntil) return null;
+  const left = Date.parse(order.readyPendingUntil) - now;
+  return Math.min(READY_WINDOW_MS, Math.max(0, left));
+}
+
+/** Whole minutes since `iso`, never negative. Real times only (CLAUDE.md rule 10). */
+export const minutesSince = (iso: string, now: number) =>
+  Math.max(0, Math.floor((now - Date.parse(iso)) / 60_000));
+
+/** What the keypad's big button does for the number typed so far (frame S2). */
+export type KeypadAction =
+  | { kind: "empty" }
+  | { kind: "invalid"; error: "out_of_range" | "too_long" }
+  /** A WAITING order: READY. A number nobody connected to: create it and READY. */
+  | { kind: "ready"; number: string; order: StaffOrder | null }
+  /** Already inside its 3-second window: nothing to send, the card shows Undo. */
+  | { kind: "pending"; number: string; order: StaffOrder }
+  /** Already READY: the button becomes that order's next action, Collected. */
+  | { kind: "collect"; number: string; order: StaffOrder };
+
+/** The longest number the keypad accepts for this format, in digits. */
+export const maxDigits = (format: NumberFormat) =>
+  format.kind === "range" ? String(format.max).length : format.digits;
+
+/** The number as shown in the keypad's display ("34", or "A34" with a prefix). */
+export const displayNumber = (digits: string, format: NumberFormat) =>
+  format.kind === "prefix" && digits ? `${format.prefix.toUpperCase()}${digits}` : digits;
+
+export function keypadAction(
+  digits: string,
+  format: NumberFormat,
+  orders: readonly StaffOrder[],
+): KeypadAction {
+  if (digits === "") return { kind: "empty" };
+  const parsed = parseOrderNumber(displayNumber(digits, format), format);
+  if (!parsed.ok) {
+    return { kind: "invalid", error: parsed.error === "too_long" ? "too_long" : "out_of_range" };
+  }
+  const order = orders.find((o) => o.number === parsed.number && isOpen(o)) ?? null;
+  if (order?.status === "READY") return { kind: "collect", number: parsed.number, order };
+  if (order && order.readyPendingUntil) return { kind: "pending", number: parsed.number, order };
+  return { kind: "ready", number: parsed.number, order };
+}

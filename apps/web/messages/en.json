@@ -107,7 +107,8 @@
   "owner": {
     "title": "Your locations",
     "settingsSoon": "Location settings arrive in the next update.",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "setUpTablet": "Set up a tablet for orders"
   },
   "titles": {
     "signIn": "Sign in",
@@ -115,7 +116,9 @@
     "business": "Your business",
     "location": "Your first location",
     "ready": "Location ready",
-    "owner": "Your locations"
+    "owner": "Your locations",
+    "staff": "Order queue",
+    "staffSetup": "Set up a tablet"
   },
   "customer": {
     "titles": {
@@ -225,6 +228,90 @@
         "body": "Leave this page open on the table. The screen stays on and it will ring when your order is ready.",
         "off": "Turn off pager mode"
       }
+    }
+  },
+  "staff": {
+    "live": "Live",
+    "reconnecting": "Reconnecting",
+    "columns": {
+      "waiting": "Waiting",
+      "ready": "Ready",
+      "onTheWay": "On the way"
+    },
+    "card": {
+      "label": "Order {number}",
+      "labelReady": "Order {number}, ready",
+      "labelOnTheWay": "Order {number}, customer on the way",
+      "labelPending": "Order {number}, READY in {seconds} seconds",
+      "waitingFor": "Waiting {minutes} min",
+      "readyFor": "Ready · {minutes} min",
+      "readySince": "Ready {minutes} min",
+      "coming": "Coming",
+      "recalled": "Recalled",
+      "readyIn": "READY in",
+      "seconds": "{seconds} s"
+    },
+    "actions": {
+      "ready": "READY",
+      "undo": "Undo",
+      "collected": "Collected",
+      "notReady": "Not ready yet"
+    },
+    "keypad": {
+      "label": "Order number",
+      "empty": "Type the number",
+      "clear": "Clear",
+      "delete": "Delete last digit",
+      "outOfRange": "Numbers here go from {min} to {max}.",
+      "outOfPrefix": "Numbers here look like {example}.",
+      "alreadyReady": "{number} is already ready, since {minutes} min.",
+      "pending": "{number} is about to be ready. Undo is on its card."
+    },
+    "announce": {
+      "readyPending": "{number}: READY in 3 seconds.",
+      "undone": "{number}: READY undone.",
+      "collected": "{number} collected.",
+      "reopened": "{number} is open again.",
+      "recalled": "{number} is back in Waiting."
+    },
+    "snack": {
+      "collected": "{number} collected"
+    },
+    "sound": {
+      "on": "Sound on. Mute",
+      "off": "Sound off. Turn on"
+    },
+    "errors": {
+      "generic": "That didn't go through. Check the connection and try again.",
+      "alreadySent": "Too late to undo: the customer was already told {number} is ready.",
+      "changed": "{number} changed on another screen. The queue is up to date."
+    },
+    "loading": "Loading the queue",
+    "notSetUp": {
+      "title": "This tablet isn't set up",
+      "lede": "An owner or manager sets it up once. After that, the team uses it without accounts.",
+      "action": "Set up this tablet"
+    },
+    "signedOut": {
+      "title": "This tablet was signed out",
+      "lede": "An owner or manager can set it up again."
+    },
+    "setup": {
+      "title": "Use this tablet for orders",
+      "lede": "You sign in once. After that, your team uses it without accounts or passwords.",
+      "pointActions": "Anyone at the counter can mark orders ready and collected.",
+      "pointCancel": "Cancelling stays with the owner and managers, on their own sign-in.",
+      "location": "Location",
+      "name": "Name this tablet",
+      "nameHint": "So you can tell your tablets apart later.",
+      "defaultName": "Front counter",
+      "nameRequired": "Give this tablet a name.",
+      "start": "Start",
+      "signedInAs": "Signed in as {email}",
+      "notAllowed": "Only an owner or a manager can set up a tablet.",
+      "noLocations": "Add a location first, then set up its tablet.",
+      "failed": "The tablet couldn't be set up. Try again.",
+      "storage": "This browser can't keep the tablet signed in. Turn off private browsing and try again."
     }
   }
 }

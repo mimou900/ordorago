@@ -29,6 +29,12 @@ export default async function OwnerHome() {
           </li>
         ))}
       </ul>
+      <a
+        href="/staff/setup"
+        className="inline-flex min-h-[52px] items-center justify-center rounded-pill border-[1.5px] border-solid border-control-border px-5 text-base font-semibold text-pearl no-underline"
+      >
+        {t("setUpTablet")}
+      </a>
     </Screen>
   );
 }

@@ -56,3 +56,17 @@
     }
   }
 }
+
+/*
+ * Staff queue (Task 17, docs/design/staff-and-counter.html frame S1): on staff cards lime
+ * marks only the READY state, the dot and tick on Ready cards and the walker on "On the way".
+ * Never a button (CLAUDE.md rule 8).
+ */
+@layer components {
+  .ready-mark {
+    color: var(--color-signal-lime);
+  }
+  .ready-dot {
+    background: var(--color-signal-lime);
+  }
+}
