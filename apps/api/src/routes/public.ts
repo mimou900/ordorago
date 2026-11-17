@@ -36,7 +36,7 @@ import type { Redis } from "ioredis";
 import type { Live } from "../live/index.ts";
 
 const customer: Actor = { kind: "customer" };
-/** New customer-opened orders a branch accepts per minute (open question 1). */
+/** New customer-opened orders a branch accepts per minute (decision 39). */
 export const NEW_ORDERS_PER_MINUTE = 20;
 /** Over the cap, an address that already opened this many new numbers here is refused. */
 const OPENED_BEFORE_REFUSED = 2;
@@ -143,7 +143,7 @@ export function publicRoutes(
   });
 
   /**
-   * Open question 1 (decided 2026-11-17): at most newOrdersPerMinute new orders a minute
+   * Decision 39 (2026-11-17): at most newOrdersPerMinute new orders a minute
    * from customers per branch, so nobody can flood the staff queue with made-up numbers.
    * Over that, only addresses that already opened numbers here this minute are refused, so
    * one person flooding can't lock everyone else out; past HARD_CAP_FACTOR times the cap,

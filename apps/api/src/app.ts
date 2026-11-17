@@ -46,7 +46,7 @@ export async function buildApp(options: {
   redis: Redis;
   live?: Partial<LiveOptions>;
   mailer?: Mailer;
-  /** New customer orders per branch per minute (open question 1); tests raise it. */
+  /** New customer orders per branch per minute (decision 39); tests raise it. */
   newOrdersPerMinute?: number;
 }) {
   const { env, db } = options;

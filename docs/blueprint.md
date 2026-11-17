@@ -15,7 +15,7 @@ uses it every service.
 
 | Area | MVP (pilot) | Later |
 | --- | --- | --- |
-| Customer | Web tracking page, live queue position, pager mode, Android web push, 13 languages (30 by Phase 2) | iOS App Clip + Live Activity, Apple Wallet pass, waiting experience (mini-game, leaderboard, trivia; open question 2) |
+| Customer | Web tracking page, live queue position, pager mode, Android web push, 13 languages (30 by Phase 2) | iOS App Clip + Live Activity, Apple Wallet pass, waiting experience (mini-game, leaderboard, trivia; open question 1) |
 | Staff | Order queue, one-tap READY, number keypad, counter screen | Native iPad/iPhone staff app |
 | Owner | Branch setup, branding, QR generator, staff invites | Analytics, multi-branch reports, hardware store |
 | Integrations | Manual mode only | Public Integration API, first POS connector |
@@ -140,7 +140,7 @@ On load, the page detects what the phone can do and offers exactly one option:
 - **As built (Task 16):** the card's four states are in `docs/design/customer-states.html`
   frames 1, 2, 2b and 2c; a tap that changes the card settles it in with the "micro"
   motion. Below the card, Preparing reserves an empty, hidden slot for the waiting
-  experience (open question 2); it is never shown on READY.
+  experience (open question 1); it is never shown on READY.
 
 **Live updates:** Server-Sent Events, heartbeat every 25 s. On reconnect, always refetch
 the order status before trusting the stream, because Safari suspends connections on a

@@ -20,7 +20,7 @@ export type ErrorCode =
   | "pin_wrong"
   | "pin_locked"
   | "pin_taken"
-  // Too many new customer orders on one branch in a minute (open question 1)
+  // Too many new customer orders on one branch in a minute (decision 39)
   | "branch_busy"
   // Refusals from the order state machine (409), passed through as they are
   | TransitionErrorCode;

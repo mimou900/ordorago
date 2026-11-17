@@ -307,7 +307,7 @@ describe("history", () => {
   });
 });
 
-describe("spam cap on the customer page (open question 1)", () => {
+describe("spam cap on the customer page (decision 39)", () => {
   it("over the cap, the address that flooded is refused; other customers and joins get in", async () => {
     const [qr] = await ctx.db
       .select()
