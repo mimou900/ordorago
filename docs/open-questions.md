@@ -10,6 +10,15 @@ Decisions needed before or during the build. When one is answered, move it to
    could open every number in a branch's format (30 connects a minute per address).
    Options: a per-branch cap on new customer-created orders per minute, a staff "clear
    untouched orders" action, or both. Decide before the pilot (Task 17 or 18).
+2. **Waiting experience ("I'm bored")** (raised 2026-11-17): the founder wants something
+   to keep customers on the page while they wait (blueprint §2 lists "mini-game,
+   leaderboard, trivia" for later). Task 16 reserves its place: an empty, hidden slot below
+   the alert card on Preparing (`data-slot="waiting-extras"`). To decide before building:
+   what goes there (a mini-game, trivia, the restaurant's menu or story, loyalty), who
+   supplies the content, and whether restaurants can switch it off. Constraints already
+   fixed by the rules: it loads on demand outside the 100 KB budget, it is one tap away and
+   never automatic, it never covers or delays READY (READY's takeover removes it), it
+   follows the motion rules, and it collects no personal data.
 
 ## Decided
 

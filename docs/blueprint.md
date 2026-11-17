@@ -15,11 +15,11 @@ uses it every service.
 
 | Area | MVP (pilot) | Later |
 | --- | --- | --- |
-| Customer | Web tracking page, live queue position, pager mode, Android web push, 13 languages (30 by Phase 2) | iOS App Clip + Live Activity, SMS fallback, Apple Wallet pass, waiting experience (mini-game, leaderboard, trivia) |
+| Customer | Web tracking page, live queue position, pager mode, Android web push, 13 languages (30 by Phase 2) | iOS App Clip + Live Activity, Apple Wallet pass, waiting experience (mini-game, leaderboard, trivia; open question 2) |
 | Staff | Order queue, one-tap READY, number keypad, counter screen | Native iPad/iPhone staff app |
 | Owner | Branch setup, branding, QR generator, staff invites | Analytics, multi-branch reports, hardware store |
 | Integrations | Manual mode only | Public Integration API, first POS connector |
-| Business | Free pilot | Stripe billing, plans, usage-based SMS |
+| Business | Free pilot | Stripe billing, plans |
 
 Out of scope for good: ordering, payments for food, menus, loyalty. ORDORAGO only
 covers the wait and the handoff.
@@ -49,7 +49,7 @@ Boring, proven tools a solo founder can run with Claude Code.
 
 Clients only talk to the API. The API saves every change to PostgreSQL with an outbox
 row; the worker reads the outbox, publishes live updates through Redis and sends
-alerts to the push and SMS providers.
+alerts to the push services. (No SMS, ever: decision 34.)
 
 | Layer | Choice |
 | --- | --- |
@@ -61,7 +61,6 @@ alerts to the push and SMS providers.
 | Queue and pub/sub | Redis (managed, EU region) |
 | iOS | Swift, SwiftUI, ActivityKit (App Clip phase) |
 | Push | VAPID web push; APNs with token authentication |
-| SMS | Provider with two-way numbers in Lithuania and France (open question) |
 | Billing | Stripe Billing + Stripe Tax |
 | Auth | Better Auth with the magic-link plugin and Drizzle adapter; sessions stored in our EU database |
 | Email | Resend for magic-link login and receipts |
@@ -70,7 +69,7 @@ alerts to the push and SMS providers.
 ## 3. Data model
 
 Postgres, with every state change written to an append-only event log. Customer data
-is minimal: no names, no accounts, phone numbers only when SMS is used.
+is minimal: no names, no accounts, no phone numbers (decision 34).
 
 | Table | Key fields | Notes |
 | --- | --- | --- |
@@ -123,15 +122,23 @@ On load, the page detects what the phone can do and offers exactly one option:
 2. PushManager available (Android Chrome, Samsung Internet, Firefox, Edge, Opera) →
    "Turn on alerts", one permission tap.
 3. No push (iOS Safari tab, in-app browsers, phones without Google services) →
-   "Keep my phone as pager" plus "Text me when ready".
+   "Keep my phone as pager". Since decision 36 the Connect tap asks for notifications
+   directly; "Turn on alerts" only returns if that prompt was dismissed (Task 16).
 
 **Pager mode, technically:**
 
-- Screen Wake Lock API to keep the screen on; silent looping video fallback for
-  browsers without it.
-- The tap that enables pager mode also unlocks audio, so the READY chime can play later.
-- `navigator.vibrate` on Android where allowed.
-- Re-acquire the wake lock and reconnect on every `visibilitychange`.
+- Screen Wake Lock API to keep the screen on (Chrome, Safari 16.4+, Firefox 126+).
+  The silent looping video fallback is left out: every browser in the test matrix has
+  the API, and where the phone refuses (Low Power Mode) pager mode still rings while the
+  page is open.
+- The tap that enables pager mode also unlocks audio, so the READY alarm can play later.
+- `navigator.vibrate` on Android where allowed (some phones' settings block it).
+- Re-acquire the wake lock and reconnect on every `visibilitychange`; let the screen sleep
+  again once the order is collected, cancelled or expired.
+- **As built (Task 16):** the card's four states are in `docs/design/customer-states.html`
+  frames 1, 2, 2b and 2c; a tap that changes the card settles it in with the "micro"
+  motion. Below the card, Preparing reserves an empty, hidden slot for the waiting
+  experience (open question 2); it is never shown on READY.
 
 **Live updates:** Server-Sent Events, heartbeat every 25 s. On reconnect, always refetch
 the order status before trusting the stream, because Safari suspends connections on a
@@ -149,11 +156,6 @@ The message stays until READY commits again.
 
 `{number}` is an ICU placeholder, never concatenated. Lithuanian goes to the native
 speaker with the other pilot strings.
-
-**SMS fallback:** the button opens the phone's SMS app with a prefilled body such as
-`ORDORAGO K7Q2-034` addressed to ORDORAGO's number. The short code identifies the
-order. Test the link format on both iPhone and Android; `sms:<number>?&body=<text>` is
-a commonly used form that works on both.
 
 ### Languages
 
@@ -197,9 +199,8 @@ What this changes in the build:
   have several plural forms, so "5 minutes" can't be built by concatenation.
 - **Translation workflow:** machine translation as the first draft, then a native speaker
   reviews every language before it ships. About 80 customer strings per language.
-- **Notifications:** sent in the language saved on the subscription. SMS in Cyrillic,
-  Greek, Arabic or Chinese uses Unicode encoding, which fits 70 characters per message
-  instead of 160, so keep alert text short.
+- **Notifications:** sent in the language saved on the subscription. Keep alert text
+  short: lock screens cut long titles.
 - **Staff interface:** Lithuanian, French, English, Russian, Polish, Ukrainian and Arabic
   at launch, plus the main language of each new country.
 - **QR stand:** headline in the local language, plus a line saying the page is available
@@ -266,7 +267,7 @@ The READY pipeline:
 2. A worker picks up the outbox row and publishes to Redis pub/sub, which pushes the
    change to every open customer page and staff screen over SSE.
 3. The worker creates one notification job per active subscription: web push (VAPID),
-   App Clip alert (APNs), Live Activity update (APNs, push type `liveactivity`), SMS.
+   App Clip alert (APNs), Live Activity update (APNs, push type `liveactivity`).
 4. Each job records `requested`, then `provider_accepted` or `failed` with the
    provider's error.
 5. A delayed reminder job is scheduled for the branch's reminder delay.
@@ -405,7 +406,6 @@ integrations use API keys.
 | GET | `/v1/branches/{id}/stats` | Owner | Pickup metrics |
 | POST | `/v1/integrations/orders` | API key | POS creates or updates an order |
 | POST | `/v1/webhooks/stripe` | Stripe | Billing events |
-| POST | `/v1/webhooks/sms/{provider}` | SMS provider | Inbound "text me" messages |
 
 **Staff order endpoints, as built (2026-11-09):**
 
@@ -478,8 +478,8 @@ when the order is collected or cancelled.
 limit depends on the iOS version, so check the current rule in App Store Connect before
 release.
 
-**Fallback:** if the customer disabled App Clip notifications, the App Clip shows the
-same "Text me when ready" option as the web app.
+**Fallback:** if the customer disabled App Clip notifications, the App Clip offers pager
+mode, like the web app.
 
 ## 9. POS integrations
 
@@ -559,13 +559,13 @@ announcements for READY.
 
 ## 11. Plans, billing and multi-branch
 
-Charge per branch per month through Stripe Billing, with SMS billed by usage. Prices are
+Charge per branch per month through Stripe Billing. Prices are
 open until pilot restaurants tell you what pagers cost them today.
 
 | Plan | Includes | Price |
 | --- | --- | --- |
 | Basic | Web tracking, pager mode, web push, counter screen, QR stands PDF, 1 branch | [PRICE / branch / month] |
-| Pro | Basic + iOS App Clip and Live Activity, SMS fallback, analytics, custom branding | [PRICE / branch / month] + SMS usage |
+| Pro | Basic + iOS App Clip and Live Activity, analytics, custom branding | [PRICE / branch / month] |
 | Integration | Pro + Integration API, POS connector, receipt QR | [PRICE] + setup fee |
 
 Billing mechanics:
@@ -573,7 +573,7 @@ Billing mechanics:
 - Stripe Checkout for sign-up, Stripe customer portal for invoices and card changes.
 - Stripe Tax for EU VAT, collecting VAT IDs from business customers.
 - Free trial with no card for the first pilot wave.
-- Plan limits checked in the API (branches, SMS credits, features), not only in the interface.
+- Plan limits checked in the API (branches, features), not only in the interface.
 - Hardware (QR stands, NFC tags, tablets) sold as one-off Stripe products later.
 
 **Multi-branch:** one organization owns many branches; managers can be limited to
@@ -606,7 +606,7 @@ Clip phase starts.
 - Alert when the queue backs up or the push failure rate jumps.
 - A public status page restaurants can check during service.
 
-**Operations:** feature flags for new channels, so App Clip or SMS can be switched on per
+**Operations:** feature flags for new channels, so the App Clip can be switched on per
 branch; database migrations only through the ORM's migration tool; structured logs with
 order IDs but no personal data.
 
@@ -648,7 +648,7 @@ PDF's diagram).
 | 0 Foundations | 1–2 | Monorepo, CI, auth, database, branch setup |
 | 1 MVP | 3–8 | Customer web app, staff queue, live updates, pager mode + web push, counter screen |
 | **Gate "pilot-ready"** | | The full flow works on every device in the test matrix (§15) |
-| 2 Pilot | 9–12 | 3–5 restaurants in LT and FR, before/after pickup data, Stripe, SMS |
+| 2 Pilot | 9–12 | 3–5 restaurants in LT and FR, before/after pickup data, Stripe |
 | **Gate "real usage"** | | 3 restaurants use it every service for 2 weeks |
 | 3 iOS | 13–20 | Staff app, App Clip, Live Activity |
 | **Gate "App Store"** | | Review passed |
@@ -688,8 +688,8 @@ you a locked iPhone dropping its connection.
 | iPhone, recent iOS | Safari, Chrome, App Clip | Reconnect after lock, pager mode, App Clip alerts |
 | iPhone, older iOS | Safari | Fallbacks still work |
 | Android | Chrome, Samsung Internet, Firefox | Web push, vibration, permission flow |
-| Huawei without Google services | Default browser | Pager mode and SMS fallback |
-| Any phone | Instagram or Facebook in-app browser | Pager mode and SMS fallback |
+| Huawei without Google services | Default browser | Pager mode |
+| Any phone | Instagram or Facebook in-app browser | Pager mode |
 
 **Usability tests:** 5 customers who never saw the product, given only a QR and a number;
 staff marking orders READY while busy.
