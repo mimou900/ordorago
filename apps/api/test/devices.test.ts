@@ -227,7 +227,7 @@ describe("what a queue device can do", () => {
     );
   });
 
-  it("can't cancel: that needs a person (staff PINs come in 17b)", async () => {
+  it("can't cancel without a staff PIN (staff-pins.test.ts covers the PIN)", async () => {
     const { key } = await setUpDevice();
     const order = (await keypad(key)).json();
     const res = await call("POST", `/v1/orders/${order.id}/cancel`, {
@@ -235,6 +235,7 @@ describe("what a queue device can do", () => {
       payload: { confirmed: true, reason: "other" },
     });
     expect(res.statusCode).toBe(403);
+    expect(res.json().code).toBe("pin_required");
   });
 
   it("can't use owner endpoints", async () => {

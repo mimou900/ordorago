@@ -140,6 +140,7 @@ describe("migrations", () => {
       "outbox",
       "qr_codes",
       "session",
+      "staff_pins",
       "subscriptions",
       "user",
       "verification",

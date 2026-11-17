@@ -1,0 +1,311 @@
+// Staff PINs (Task 17b): who may manage them, cancelling on a shared tablet with a PIN, the
+// lockout after wrong PINs, today's history, and the per-branch cap on new customer orders.
+import { eq, schema } from "@ordorago/db";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { MAX_PIN_FAILURES } from "../src/staff-pins.ts";
+import { WEB_URL, buildTestApp, freshIp, signIn, type TestContext } from "./helpers.ts";
+
+let ctx: TestContext;
+beforeAll(async () => {
+  ctx = await buildTestApp({ newOrdersPerMinute: 3 });
+});
+afterAll(async () => {
+  await ctx.close();
+});
+
+const unique = () => Math.random().toString(36).slice(2, 10);
+
+function call(
+  method: "GET" | "POST",
+  url: string,
+  options: { cookie?: string; key?: string; payload?: unknown } = {},
+) {
+  return ctx.app.inject({
+    method,
+    url,
+    remoteAddress: freshIp(),
+    headers: {
+      origin: WEB_URL,
+      ...(options.cookie ? { cookie: options.cookie } : {}),
+      ...(options.key ? { authorization: `Device ${options.key}` } : {}),
+    },
+    ...(options.payload === undefined ? {} : { payload: options.payload as object }),
+  });
+}
+
+async function setup() {
+  const owner = await signIn(ctx, `owner-${unique()}@example.com`);
+  const org = (
+    await call("POST", "/v1/organizations", {
+      cookie: owner.cookie,
+      payload: { name: "Kepykla", country: "lt" },
+    })
+  ).json();
+  const newBranch = async () =>
+    (
+      await call("POST", `/v1/organizations/${org.id}/branches`, {
+        cookie: owner.cookie,
+        payload: {
+          name: "Vilnius",
+          slug: `vilnius-${unique()}`,
+          timezone: "Europe/Vilnius",
+          defaultLocale: "lt",
+          pickupText: "Prie prekystalio",
+          settings: { languages: ["lt", "en"], numberFormat: { kind: "range", min: 1, max: 999 } },
+        },
+      })
+    ).json();
+  const branchA = await newBranch();
+  const branchB = await newBranch();
+  const manager = await signIn(ctx, `manager-${unique()}@example.com`);
+  const staff = await signIn(ctx, `staff-${unique()}@example.com`);
+  await ctx.db.insert(schema.memberships).values([
+    { userId: manager.userId, orgId: org.id, role: "manager", branchIds: [branchA.id] },
+    { userId: staff.userId, orgId: org.id, role: "staff", branchIds: [branchA.id] },
+  ]);
+  return { owner, manager, staff, branchA, branchB };
+}
+
+let s: Awaited<ReturnType<typeof setup>>;
+beforeAll(async () => {
+  s = await setup();
+});
+
+async function deviceKey(branchId = s.branchA.id) {
+  const res = await call("POST", "/v1/devices", {
+    cookie: s.owner.cookie,
+    payload: { branchId, name: "Front", mode: "queue" },
+  });
+  return (res.json() as { key: string }).key;
+}
+
+let nextPin = 1000;
+async function addPin(name: string, branchId = s.branchA.id) {
+  nextPin += 1;
+  const pin = String(nextPin);
+  const res = await call("POST", `/v1/branches/${branchId}/staff-pins`, {
+    cookie: s.owner.cookie,
+    payload: { displayName: name, pin },
+  });
+  expect(res.statusCode, res.body).toBe(201);
+  return { ...(res.json() as { id: string }), pin };
+}
+
+let nextNumber = 500;
+async function openOrder(key: string, branchId = s.branchA.id) {
+  nextNumber += 1;
+  const res = await call("POST", `/v1/branches/${branchId}/orders`, {
+    key,
+    payload: { number: String(nextNumber) },
+  });
+  expect(res.statusCode, res.body).toBe(201);
+  return res.json() as { id: string; number: string };
+}
+
+const cancelWith = (key: string, orderId: string, pin?: string) =>
+  call("POST", `/v1/orders/${orderId}/cancel`, {
+    key,
+    payload: { confirmed: true, reason: "out_of_stock", ...(pin ? { pin } : {}) },
+  });
+
+describe("managing PINs", () => {
+  it("owners and the branch's manager add PINs; the list never shows a PIN or its hash", async () => {
+    const res = await call("POST", `/v1/branches/${s.branchA.id}/staff-pins`, {
+      cookie: s.manager.cookie,
+      payload: { displayName: "  Anna ", pin: "4821" },
+    });
+    expect(res.statusCode).toBe(201);
+    expect(res.json()).toMatchObject({ displayName: "Anna", branchId: s.branchA.id });
+    const list = await call("GET", `/v1/branches/${s.branchA.id}/staff-pins`, {
+      cookie: s.owner.cookie,
+    });
+    expect(list.json().map((p: { displayName: string }) => p.displayName)).toContain("Anna");
+    const [row] = await ctx.db
+      .select()
+      .from(schema.staffPins)
+      .where(eq(schema.staffPins.id, res.json().id));
+    expect(row?.pinHash).not.toContain("4821");
+    expect(list.body).not.toContain("4821");
+    expect(list.body).not.toContain(row?.pinHash);
+  });
+
+  it("a PIN is unique within a branch while active, and free again once removed", async () => {
+    const first = await addPin("Tomas");
+    const again = await call("POST", `/v1/branches/${s.branchA.id}/staff-pins`, {
+      cookie: s.owner.cookie,
+      payload: { displayName: "Greta", pin: first.pin },
+    });
+    expect(again.statusCode).toBe(409);
+    expect(again.json().code).toBe("pin_taken");
+    // The same PIN on another branch is someone else's
+    const elsewhere = await call("POST", `/v1/branches/${s.branchB.id}/staff-pins`, {
+      cookie: s.owner.cookie,
+      payload: { displayName: "Greta", pin: first.pin },
+    });
+    expect(elsewhere.statusCode).toBe(201);
+    const removed = await call("POST", `/v1/staff-pins/${first.id}/remove`, {
+      cookie: s.manager.cookie,
+    });
+    expect(removed.statusCode).toBe(204);
+    const reused = await call("POST", `/v1/branches/${s.branchA.id}/staff-pins`, {
+      cookie: s.owner.cookie,
+      payload: { displayName: "Greta", pin: first.pin },
+    });
+    expect(reused.statusCode).toBe(201);
+  });
+
+  it("staff members, other managers and devices can't manage PINs", async () => {
+    const payload = { displayName: "X", pin: "1111" };
+    const url = `/v1/branches/${s.branchA.id}/staff-pins`;
+    expect((await call("POST", url, { cookie: s.staff.cookie, payload })).statusCode).toBe(403);
+    expect((await call("GET", url, { cookie: s.staff.cookie })).statusCode).toBe(403);
+    const otherBranch = `/v1/branches/${s.branchB.id}/staff-pins`;
+    expect(
+      (await call("POST", otherBranch, { cookie: s.manager.cookie, payload })).statusCode,
+    ).toBe(404);
+    const key = await deviceKey();
+    expect((await call("GET", url, { key })).statusCode).toBe(401);
+    const pin = await addPin("Ona", s.branchB.id);
+    const res = await call("POST", `/v1/staff-pins/${pin.id}/remove`, { cookie: s.manager.cookie });
+    expect(res.statusCode).toBe(404);
+  });
+
+  it("refuses PINs that aren't 4 digits and empty names", async () => {
+    const url = `/v1/branches/${s.branchA.id}/staff-pins`;
+    for (const payload of [
+      { displayName: "A", pin: "123" },
+      { displayName: "A", pin: "12345" },
+      { displayName: "A", pin: "12a4" },
+      { displayName: " ", pin: "1234" },
+    ]) {
+      expect((await call("POST", url, { cookie: s.owner.cookie, payload })).statusCode).toBe(400);
+    }
+  });
+});
+
+describe("cancelling on a shared tablet", () => {
+  it("the right PIN cancels, and the history names the tablet and the person", async () => {
+    const key = await deviceKey();
+    const anna = await addPin("Anna K");
+    const order = await openOrder(key);
+    const res = await cancelWith(key, order.id, anna.pin);
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.json().status).toBe("CANCELLED");
+    const events = await ctx.db
+      .select()
+      .from(schema.orderEvents)
+      .where(eq(schema.orderEvents.orderId, order.id));
+    expect(events.at(-1)).toMatchObject({
+      type: "cancelled",
+      actorKind: "staff",
+      actorStaffPinId: anna.id,
+      actorUserId: null,
+    });
+    expect(events.at(-1)?.actorDeviceId).not.toBeNull();
+    // No name in the event payload: payloads stay free of personal data
+    expect(JSON.stringify(events.at(-1)?.payload)).not.toContain("Anna");
+  });
+
+  it("no PIN, a wrong PIN, a removed PIN or another branch's PIN cancels nothing", async () => {
+    const key = await deviceKey();
+    const order = await openOrder(key);
+    expect((await cancelWith(key, order.id)).json().code).toBe("pin_required");
+    const wrong = await cancelWith(key, order.id, "0000");
+    expect(wrong.statusCode).toBe(403);
+    expect(wrong.json()).toMatchObject({ code: "pin_wrong", attemptsLeft: MAX_PIN_FAILURES - 1 });
+    const removed = await addPin("Gone");
+    await call("POST", `/v1/staff-pins/${removed.id}/remove`, { cookie: s.owner.cookie });
+    expect((await cancelWith(key, order.id, removed.pin)).json().code).toBe("pin_wrong");
+    const theirs = await addPin("Elsewhere", s.branchB.id);
+    expect((await cancelWith(key, order.id, theirs.pin)).json().code).toBe("pin_wrong");
+    const [row] = await ctx.db.select().from(schema.orders).where(eq(schema.orders.id, order.id));
+    expect(row?.status).toBe("WAITING");
+  });
+
+  it("after 5 wrong PINs the tablet waits, even for the right PIN; other tablets don't", async () => {
+    const key = await deviceKey();
+    const person = await addPin("Lukas");
+    const order = await openOrder(key);
+    for (let i = 0; i < MAX_PIN_FAILURES - 1; i += 1) {
+      expect((await cancelWith(key, order.id, "9999")).statusCode).toBe(403);
+    }
+    const fifth = await cancelWith(key, order.id, "9999");
+    expect(fifth.statusCode).toBe(429);
+    expect(fifth.json().code).toBe("pin_locked");
+    expect(fifth.json().retryAfterSeconds).toBeGreaterThan(0);
+    const right = await cancelWith(key, order.id, person.pin);
+    expect(right.statusCode).toBe(429);
+    const other = await deviceKey();
+    expect((await cancelWith(other, order.id, person.pin)).statusCode).toBe(200);
+  });
+
+  it("an order on another branch answers 404 before any PIN is tried or counted", async () => {
+    const key = await deviceKey();
+    const otherKey = await deviceKey(s.branchB.id);
+    const theirs = await openOrder(otherKey, s.branchB.id);
+    for (let i = 0; i < MAX_PIN_FAILURES + 1; i += 1) {
+      expect((await cancelWith(key, theirs.id, "0000")).statusCode).toBe(404);
+    }
+    // Not locked: the 404s counted nothing
+    const mine = await openOrder(key);
+    expect((await cancelWith(key, mine.id, "0000")).json().attemptsLeft).toBe(MAX_PIN_FAILURES - 1);
+  });
+
+  it("a signed-in owner still cancels without a PIN", async () => {
+    const key = await deviceKey();
+    const order = await openOrder(key);
+    const res = await call("POST", `/v1/orders/${order.id}/cancel`, {
+      cookie: s.owner.cookie,
+      payload: { confirmed: true, reason: "other" },
+    });
+    expect(res.statusCode).toBe(200);
+  });
+});
+
+describe("history", () => {
+  it("lists today's closed orders on the branch, newest first, never open ones", async () => {
+    const key = await deviceKey();
+    const open = await openOrder(key);
+    const first = await openOrder(key);
+    const second = await openOrder(key);
+    await call("POST", `/v1/orders/${first.id}/cancel`, {
+      cookie: s.owner.cookie,
+      payload: { confirmed: true, reason: "other" },
+    });
+    await call("POST", `/v1/orders/${second.id}/cancel`, {
+      cookie: s.owner.cookie,
+      payload: { confirmed: true, reason: "other" },
+    });
+    const res = await call("GET", `/v1/branches/${s.branchA.id}/orders/closed`, { key });
+    expect(res.statusCode).toBe(200);
+    const ids = res.json().map((o: { id: string }) => o.id);
+    expect(ids.indexOf(second.id)).toBeLessThan(ids.indexOf(first.id));
+    expect(ids).not.toContain(open.id);
+    expect(res.json()[0]).toHaveProperty("closedAt");
+    expect(res.body).not.toContain("publicToken");
+    const otherKey = await deviceKey(s.branchB.id);
+    expect(
+      (await call("GET", `/v1/branches/${s.branchA.id}/orders/closed`, { key: otherKey }))
+        .statusCode,
+    ).toBe(404);
+  });
+});
+
+describe("spam cap on the customer page (open question 1)", () => {
+  it("caps new customer orders per branch per minute; joining and the keypad still work", async () => {
+    const [qr] = await ctx.db
+      .select()
+      .from(schema.qrCodes)
+      .where(eq(schema.qrCodes.branchId, s.branchB.id));
+    const connect = (number: string) =>
+      call("POST", `/v1/public/branches/${qr?.shortCode}/connect`, { payload: { number } });
+    // The test app allows 3 a minute
+    for (const n of ["11", "12", "13"]) expect((await connect(n)).statusCode).toBe(201);
+    const fourth = await connect("14");
+    expect(fourth.statusCode).toBe(429);
+    expect(fourth.json().code).toBe("branch_busy");
+    expect((await connect("12")).statusCode).toBe(200);
+    const key = await deviceKey(s.branchB.id);
+    expect((await openOrder(key, s.branchB.id)).id).toBeTruthy();
+  });
+});

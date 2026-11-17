@@ -49,6 +49,7 @@ function eventRow(orderId: string, event: OrderEvent) {
     actorKind: event.actor.kind,
     actorUserId: "userId" in event.actor ? event.actor.userId : null,
     actorDeviceId: "deviceId" in event.actor ? event.actor.deviceId : null,
+    actorStaffPinId: "deviceId" in event.actor ? (event.actor.staffPinId ?? null) : null,
     payload: event.payload,
     createdAt: event.at,
   };

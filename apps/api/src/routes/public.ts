@@ -6,8 +6,10 @@ import type { KeyObject } from "node:crypto";
 import {
   and,
   applyOrderTransition,
+  count,
   endpointHash,
   findBranchByCode,
+  gt,
   inArray,
   insertOrder,
   isNull,
@@ -33,6 +35,8 @@ import { ApiError, notFound } from "../errors.ts";
 import type { Live } from "../live/index.ts";
 
 const customer: Actor = { kind: "customer" };
+/** New customer-opened orders a branch accepts per minute (open question 1). */
+export const NEW_ORDERS_PER_MINUTE = 20;
 
 // Malformed codes and tokens answer 404 like unknown ones, without a query: a guesser learns
 // nothing about which part was wrong. (Fastify answers 414 above 100 characters.)
@@ -54,9 +58,17 @@ const MAX_OPEN_ORDERS_PER_ENDPOINT = 2;
 
 export function publicRoutes(
   app: FastifyInstance,
-  deps: { db: Database; live: Live; pushKey: KeyObject | null; queue: OrdersQueue },
+  deps: {
+    db: Database;
+    live: Live;
+    pushKey: KeyObject | null;
+    queue: OrdersQueue;
+    /** Defaults to NEW_ORDERS_PER_MINUTE. */
+    newOrdersPerMinute?: number;
+  },
 ) {
   const { db, live, pushKey, queue } = deps;
+  const newOrdersPerMinute = deps.newOrdersPerMinute ?? NEW_ORDERS_PER_MINUTE;
   const r = app.withTypeProvider<ZodTypeProvider>();
 
   async function branchByCode(code: string) {
@@ -98,6 +110,38 @@ export function publicRoutes(
   });
 
   /**
+   * Open question 1 (decided 2026-11-17): at most newOrdersPerMinute new orders a minute
+   * from customers per branch, so nobody can flood the staff queue with made-up numbers.
+   * Joining an order that is already open is never limited, nor is the staff keypad.
+   */
+  async function capNewOrders(branchId: string, number: string, serviceDate: string, now: Date) {
+    const [recent] = await db
+      .select({ n: count() })
+      .from(schema.orders)
+      .where(
+        and(
+          eq(schema.orders.branchId, branchId),
+          eq(schema.orders.source, "customer"),
+          gt(schema.orders.createdAt, new Date(now.getTime() - 60_000)),
+        ),
+      );
+    if ((recent?.n ?? 0) < newOrdersPerMinute) return;
+    const [open] = await db
+      .select({ id: schema.orders.id })
+      .from(schema.orders)
+      .where(
+        and(
+          eq(schema.orders.branchId, branchId),
+          eq(schema.orders.number, number),
+          eq(schema.orders.serviceDate, serviceDate),
+          inArray(schema.orders.status, ["WAITING", "READY"]),
+        ),
+      );
+    if (open) return;
+    throw new ApiError(429, "branch_busy", "Lots of orders right now. Try again in a moment.");
+  }
+
+  /**
    * Connect: open (or join) today's order for this number. Limited per address, since each
    * new order appears on the staff queue: 30 a minute still lets a whole room on one Wi-Fi
    * connect at once.
@@ -121,10 +165,12 @@ export function publicRoutes(
         );
       }
       const now = new Date();
+      const serviceDate = serviceDateFor(branch.timezone, now);
+      await capNewOrders(branch.id, parsed.number, serviceDate, now);
       const { order, created } = await insertOrder(db, {
         branchId: branch.id,
         number: parsed.number,
-        serviceDate: serviceDateFor(branch.timezone, now),
+        serviceDate,
         source: "customer",
         actor: customer,
         now,
