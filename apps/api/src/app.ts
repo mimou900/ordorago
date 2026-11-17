@@ -25,10 +25,11 @@ import { createLive, type LiveOptions } from "./live/index.ts";
 import { magicLinkConfirmRoutes } from "./magic-link-confirm.ts";
 import { createMailer, type Mailer } from "./mailer.ts";
 import { branchRoutes } from "./routes/branches.ts";
+import { deviceRoutes } from "./routes/devices.ts";
 import { orderRoutes } from "./routes/orders.ts";
 import { publicRoutes } from "./routes/public.ts";
 import { organizationRoutes } from "./routes/organizations.ts";
-import { requireSignIn } from "./session.ts";
+import { requireDevice, requireSignIn, requireStaff } from "./session.ts";
 
 /** Trimmed and lower-cased, so spelling variants of one address share a limit. */
 const normalizeEmail = (email: unknown) => String(email).trim().toLowerCase();
@@ -142,9 +143,13 @@ export async function buildApp(options: {
   magicLinkConfirmRoutes(app, { env, auth });
 
   app.decorateRequest("caller", null);
+  app.decorateRequest("device", null);
   const signedIn = requireSignIn(auth, db, env.WEB_URL);
+  // Order routes also accept a shared device's key (Task 17)
+  const staff = requireStaff(db, signedIn);
   organizationRoutes(app, { db, signedIn });
   branchRoutes(app, { db, signedIn });
+  deviceRoutes(app, { db, signedIn, device: requireDevice(db) });
   const live = createLive({
     db,
     redis: options.redis,
@@ -155,7 +160,14 @@ export async function buildApp(options: {
   app.addHook("preClose", async () => live.endStreams());
   app.addHook("onClose", async () => live.close());
 
-  orderRoutes(app, { db, signedIn, queue: options.queue, live });
+  orderRoutes(app, {
+    db,
+    staff,
+    queue: options.queue,
+    live,
+    // Tests check revoked devices at their fast heartbeat; production every 30 s
+    ...(options.live?.heartbeatMs ? { revokeCheckMs: options.live.heartbeatMs } : {}),
+  });
   publicRoutes(app, {
     db,
     live,

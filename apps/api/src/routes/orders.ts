@@ -27,14 +27,19 @@ import {
 import { branchSettingsSchema } from "@ordorago/shared/schemas";
 import { serviceDateFor } from "@ordorago/shared/service-date";
 import { scheduleReadyCommit, type OrdersQueue } from "@ordorago/worker/queue";
-import type { FastifyBaseLogger, FastifyInstance, onRequestHookHandler } from "fastify";
+import type {
+  FastifyBaseLogger,
+  FastifyInstance,
+  FastifyRequest,
+  onRequestHookHandler,
+} from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { canSeeBranch } from "../authz.ts";
 import { ApiError, notFound } from "../errors.ts";
 import type { LiveSignal } from "../live/hub.ts";
 import type { Live } from "../live/index.ts";
-import { callerOf, type Caller } from "../session.ts";
+import { callerOf } from "../session.ts";
 
 type OrderRow = typeof schema.orders.$inferSelect;
 
@@ -71,6 +76,32 @@ const cancelBody = z.strictObject({
   reason: z.enum(CANCEL_REASONS),
 });
 
+/**
+ * Whoever is acting on a staff route: a shared device (one branch) or a signed-in person
+ * (their memberships). Both are staff to the state machine.
+ */
+interface StaffCaller {
+  actor: Actor;
+  canSee(branch: { id: string; orgId: string }): boolean;
+}
+
+function staffOf(request: FastifyRequest): StaffCaller {
+  const device = request.device;
+  if (device) {
+    return {
+      actor: { kind: "staff", deviceId: device.deviceId },
+      canSee: (branch) => branch.id === device.branchId,
+    };
+  }
+  const caller = callerOf(request);
+  return {
+    actor: { kind: "staff", userId: caller.userId },
+    canSee: (branch) => canSeeBranch(caller.memberships, branch),
+  };
+}
+
+const REVOKE_CHECK_MS = 30_000;
+
 /** A refusal from the state machine, as the API's 409. */
 function refused(error: TransitionError): ApiError {
   const { code, pendingUntil } = error;
@@ -81,30 +112,37 @@ function refused(error: TransitionError): ApiError {
 
 export function orderRoutes(
   app: FastifyInstance,
-  deps: { db: Database; signedIn: onRequestHookHandler; queue: OrdersQueue; live: Live },
+  /** `staff`: a shared queue device or a signed-in person (requireStaff). */
+  deps: {
+    db: Database;
+    staff: onRequestHookHandler;
+    queue: OrdersQueue;
+    live: Live;
+    /** How often an open device stream checks the device was not revoked. */
+    revokeCheckMs?: number;
+  },
 ) {
-  const { db, signedIn, queue, live } = deps;
+  const { db, staff, queue, live } = deps;
+  const revokeCheckMs = deps.revokeCheckMs ?? REVOKE_CHECK_MS;
   const r = app.withTypeProvider<ZodTypeProvider>();
 
-  const actorOf = (caller: Caller): Actor => ({ kind: "staff", userId: caller.userId });
-
-  async function visibleBranch(caller: Caller, branchId: string) {
+  async function visibleBranch(caller: StaffCaller, branchId: string) {
     const [branch] = await db
       .select()
       .from(schema.branches)
       .where(eq(schema.branches.id, branchId));
-    if (!branch || !canSeeBranch(caller.memberships, branch)) throw notFound("Branch not found.");
+    if (!branch || !caller.canSee(branch)) throw notFound("Branch not found.");
     return branch;
   }
 
   /** Loads the order and checks the caller may act on its branch; 404 otherwise. */
-  async function visibleOrder(caller: Caller, orderId: string) {
+  async function visibleOrder(caller: StaffCaller, orderId: string) {
     const [row] = await db
       .select({ order: schema.orders, branch: schema.branches })
       .from(schema.orders)
       .innerJoin(schema.branches, eq(schema.branches.id, schema.orders.branchId))
       .where(eq(schema.orders.id, orderId));
-    if (!row || !canSeeBranch(caller.memberships, row.branch)) throw notFound("Order not found.");
+    if (!row || !caller.canSee(row.branch)) throw notFound("Order not found.");
     return row.order;
   }
 
@@ -113,15 +151,13 @@ export function orderRoutes(
 
   /** Runs one transition on a visible order and returns the saved order. */
   async function transition(
-    caller: Caller,
+    caller: StaffCaller,
     orderId: string,
     fn: (state: OrderState, now: Date, actor: Actor) => TransitionResult,
   ) {
     await visibleOrder(caller, orderId);
     const now = new Date();
-    const result = await applyOrderTransition(db, orderId, (state) =>
-      fn(state, now, actorOf(caller)),
-    );
+    const result = await applyOrderTransition(db, orderId, (state) => fn(state, now, caller.actor));
     if (!result.ok) {
       const { error } = result;
       if (error.code === "order_not_found") throw notFound("Order not found.");
@@ -146,7 +182,7 @@ export function orderRoutes(
     }
   }
 
-  async function startReady(caller: Caller, orderId: string, log: FastifyBaseLogger) {
+  async function startReady(caller: StaffCaller, orderId: string, log: FastifyBaseLogger) {
     const order = await transition(caller, orderId, requestReady);
     // Other tablets show the countdown at once; customers never hear of it
     await live.publishStaff(order, "ready_requested");
@@ -168,9 +204,9 @@ export function orderRoutes(
 
   r.get(
     "/v1/branches/:branchId/orders",
-    { onRequest: signedIn, schema: { params: branchParams } },
+    { onRequest: staff, schema: { params: branchParams } },
     async (request) =>
-      openQueue((await visibleBranch(callerOf(request), request.params.branchId)).id),
+      openQueue((await visibleBranch(staffOf(request), request.params.branchId)).id),
   );
 
   /**
@@ -181,9 +217,9 @@ export function orderRoutes(
    */
   r.get(
     "/v1/branches/:branchId/stream",
-    { onRequest: signedIn, schema: { params: branchParams } },
+    { onRequest: staff, schema: { params: branchParams } },
     async (request, reply) => {
-      const branch = await visibleBranch(callerOf(request), request.params.branchId);
+      const branch = await visibleBranch(staffOf(request), request.params.branchId);
       const stream = live.openStream(reply);
       const sendQueue = async () => {
         const orders = await openQueue(branch.id);
@@ -203,6 +239,23 @@ export function orderRoutes(
 
       let stop: (() => Promise<void>) | undefined;
       stream.onClose(() => void stop?.());
+      // A revoked device loses its open stream within REVOKE_CHECK_MS, not at the end of it
+      const deviceId = request.device?.deviceId;
+      if (deviceId) {
+        const check = setInterval(() => {
+          void db
+            .select({ revokedAt: schema.devices.revokedAt })
+            .from(schema.devices)
+            .where(eq(schema.devices.id, deviceId))
+            .then(
+              ([row]) => {
+                if (!row || row.revokedAt) stream.close();
+              },
+              () => undefined,
+            );
+        }, revokeCheckMs);
+        stream.onClose(() => clearInterval(check));
+      }
       try {
         const stopWatching = await live.hub.watch(branch.id, onSignal);
         if (stream.closed) await stopWatching();
@@ -220,9 +273,9 @@ export function orderRoutes(
   /** The keypad: open (or find) today's order for this number, optionally straight to READY. */
   r.post(
     "/v1/branches/:branchId/orders",
-    { onRequest: signedIn, schema: { params: branchParams, body: createBody } },
+    { onRequest: staff, schema: { params: branchParams, body: createBody } },
     async (request, reply) => {
-      const caller = callerOf(request);
+      const caller = staffOf(request);
       const branch = await visibleBranch(caller, request.params.branchId);
       const settings = branchSettingsSchema.parse(branch.settings);
       const parsed = parseOrderNumber(request.body.number, settings.numberFormat);
@@ -240,7 +293,7 @@ export function orderRoutes(
         number: parsed.number,
         serviceDate: serviceDateFor(branch.timezone, now),
         source: "staff",
-        actor: actorOf(caller),
+        actor: caller.actor,
         now,
       });
       if (created) await live.publishStaff(order, "created");
@@ -254,9 +307,9 @@ export function orderRoutes(
 
   r.post(
     "/v1/orders/:orderId/ready",
-    { onRequest: signedIn, schema: { params: orderParams } },
+    { onRequest: staff, schema: { params: orderParams } },
     async (request, reply) => {
-      const order = await startReady(callerOf(request), request.params.orderId, request.log);
+      const order = await startReady(staffOf(request), request.params.orderId, request.log);
       return reply.status(202).send(toStaffOrderDto(order));
     },
   );
@@ -264,11 +317,11 @@ export function orderRoutes(
   /** Undo: a pending READY inside its window, or a COLLECTED order within 2 minutes. */
   r.post(
     "/v1/orders/:orderId/undo",
-    { onRequest: signedIn, schema: { params: orderParams } },
+    { onRequest: staff, schema: { params: orderParams } },
     async (request) => {
       let undidPending = false;
       const order = await transition(
-        callerOf(request),
+        staffOf(request),
         request.params.orderId,
         (state, now, actor) => {
           undidPending = state.status !== "COLLECTED";
@@ -284,26 +337,31 @@ export function orderRoutes(
 
   r.post(
     "/v1/orders/:orderId/collected",
-    { onRequest: signedIn, schema: { params: orderParams } },
+    { onRequest: staff, schema: { params: orderParams } },
     async (request) =>
-      toStaffOrderDto(await transition(callerOf(request), request.params.orderId, collect)),
+      toStaffOrderDto(await transition(staffOf(request), request.params.orderId, collect)),
   );
 
   /** "Not ready yet": READY back to WAITING, no dialog (decision 28). */
   r.post(
     "/v1/orders/:orderId/recall",
-    { onRequest: signedIn, schema: { params: orderParams } },
+    { onRequest: staff, schema: { params: orderParams } },
     async (request) =>
-      toStaffOrderDto(await transition(callerOf(request), request.params.orderId, recall)),
+      toStaffOrderDto(await transition(staffOf(request), request.params.orderId, recall)),
   );
 
   r.post(
     "/v1/orders/:orderId/cancel",
-    { onRequest: signedIn, schema: { params: orderParams, body: cancelBody } },
+    { onRequest: staff, schema: { params: orderParams, body: cancelBody } },
     async (request) => {
+      // Cancelling names a person (CLAUDE.md rule 12, ux.md §3): a shared device can't, until
+      // staff PINs arrive (Task 17b)
+      if (request.device) {
+        throw new ApiError(403, "forbidden", "Cancelling needs a signed-in person.");
+      }
       const { reason } = request.body;
       return toStaffOrderDto(
-        await transition(callerOf(request), request.params.orderId, (state, now, actor) =>
+        await transition(staffOf(request), request.params.orderId, (state, now, actor) =>
           cancel(state, now, actor, { confirmed: true, reason }),
         ),
       );

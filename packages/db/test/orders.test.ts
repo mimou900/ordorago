@@ -22,6 +22,7 @@ import {
 } from "../src/index.ts";
 import {
   branches,
+  devices,
   notifications,
   orderEvents,
   orders,
@@ -130,6 +131,7 @@ describe("migrations", () => {
     expect(tables.map((t) => t.table_name)).toEqual([
       "account",
       "branches",
+      "devices",
       "memberships",
       "notifications",
       "order_events",
@@ -270,6 +272,31 @@ describe("applyOrderTransition", () => {
       actorUserId: "staff-1",
     });
     expect(await outboxFor(order.id)).toEqual([]);
+  });
+
+  it("a shared device's tap names the device, not a person (Task 17)", async () => {
+    const branchId = await makeBranch();
+    const [device] = await db
+      .insert(devices)
+      .values({ branchId, name: "Front counter", mode: "queue", keyHash: token() })
+      .returning();
+    const deviceId = only(device, "a device").id;
+    const { order } = await newOrder(branchId);
+    const tablet: Actor = { kind: "staff", deviceId };
+    await applyOrderTransition(db, order.id, (s) => requestReady(s, T0, tablet));
+    expect((await eventsFor(order.id)).at(-1)).toMatchObject({
+      type: "ready_requested",
+      actorKind: "staff",
+      actorUserId: null,
+      actorDeviceId: deviceId,
+    });
+    // A person's tap names the person and no device
+    const other = (await newOrder(branchId, "035")).order;
+    await applyOrderTransition(db, other.id, (s) => requestReady(s, T0, staff));
+    expect((await eventsFor(other.id)).at(-1)).toMatchObject({
+      actorUserId: "staff-1",
+      actorDeviceId: null,
+    });
   });
 
   it("commit after 3 s: READY, a 'ready' event, and an outbox row pointing at that event", async () => {

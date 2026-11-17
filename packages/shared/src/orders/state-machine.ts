@@ -12,8 +12,16 @@ export const READY_UNDO_WINDOW_MS = 3_000;
 /** A COLLECTED order can be put back to READY for this long. */
 export const COLLECTED_UNDO_WINDOW_MS = 120_000;
 
+/**
+ * Who made a change. Staff act either as a signed-in person (userId) or through a shared
+ * device set up for the branch (deviceId, Task 17): both are staff to the state machine.
+ */
 export type Actor =
-  { kind: "staff"; userId: string } | { kind: "customer" } | { kind: "pos" } | { kind: "system" };
+  | { kind: "staff"; userId: string }
+  | { kind: "staff"; deviceId: string }
+  | { kind: "customer" }
+  | { kind: "pos" }
+  | { kind: "system" };
 
 export interface OrderState {
   number: string;

@@ -25,3 +25,12 @@ ignoredBuiltDependencies:
 
 # Fail the install when a new dependency wants to run a script that is in neither list.
 strictDepBuilds: true
+
+# Advisories skipped by `pnpm audit`, each with its reason. Remove an entry as soon as a fixed
+# version exists.
+# GHSA-fc5q-39xc-vjpf (picomatch <= 4.0.7, ReDoS with repeated extglobs; no fixed version
+#   yet, approved 2026-11-17): only Vitest uses it, to match our own test file patterns, so
+#   no user input ever reaches it.
+auditConfig:
+  ignoreGhsas:
+    - GHSA-fc5q-39xc-vjpf

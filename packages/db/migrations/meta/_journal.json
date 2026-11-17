@@ -64,6 +64,13 @@
       "when": 1794847529893,
       "tag": "0008_subscription_endpoint_hash",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1794940070378,
+      "tag": "0009_devices",
+      "breakpoints": true
     }
   ]
 }
