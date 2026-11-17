@@ -48,6 +48,8 @@ export async function buildApp(options: {
   mailer?: Mailer;
   /** New customer orders per branch per minute (decision 39); tests raise it. */
   newOrdersPerMinute?: number;
+  /** New staff PINs one person may add per 10 minutes; tests raise it. */
+  pinsPerWindow?: number;
 }) {
   const { env, db } = options;
   const hops = env.TRUST_PROXY;
@@ -160,7 +162,12 @@ export async function buildApp(options: {
     secret: env.BETTER_AUTH_SECRET,
     prefix: options.live?.prefix ?? DEFAULT_LIVE_PREFIX,
   });
-  staffPinRoutes(app, { db, signedIn, pins });
+  staffPinRoutes(app, {
+    db,
+    signedIn,
+    pins,
+    ...(options.pinsPerWindow ? { pinsPerWindow: options.pinsPerWindow } : {}),
+  });
   const live = createLive({
     db,
     redis: options.redis,

@@ -28,7 +28,13 @@ const createBody = z.strictObject({
 
 export function staffPinRoutes(
   app: FastifyInstance,
-  deps: { db: Database; signedIn: onRequestHookHandler; pins: StaffPins },
+  deps: {
+    db: Database;
+    signedIn: onRequestHookHandler;
+    pins: StaffPins;
+    /** New PINs one person may add per 10 minutes (default 10; tests raise it). */
+    pinsPerWindow?: number;
+  },
 ) {
   const { db, signedIn, pins } = deps;
   const r = app.withTypeProvider<ZodTypeProvider>();
@@ -53,7 +59,20 @@ export function staffPinRoutes(
 
   r.post(
     "/v1/branches/:branchId/staff-pins",
-    { onRequest: signedIn, schema: { params: branchParams, body: createBody } },
+    {
+      onRequest: signedIn,
+      schema: { params: branchParams, body: createBody },
+      // "Already used" answers would let someone try every PIN to learn colleagues' ones:
+      // 10 new PINs per person every 10 minutes is plenty for a team, and makes that take weeks
+      config: {
+        rateLimit: {
+          max: deps.pinsPerWindow ?? 10,
+          timeWindow: "10 minutes",
+          hook: "preHandler",
+          keyGenerator: (request) => `staff-pins:${request.caller?.userId ?? request.ip}`,
+        },
+      },
+    },
     async (request, reply) => {
       const caller = callerOf(request);
       const branch = await manageableBranch(db, caller.memberships, request.params.branchId);

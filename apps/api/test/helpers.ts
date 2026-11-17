@@ -39,6 +39,8 @@ export async function buildTestApp(
     live?: Omit<Partial<LiveOptions>, "prefix">;
     /** The per-branch cap on new customer orders; high by default, tested on its own. */
     newOrdersPerMinute?: number;
+    /** New staff PINs per person per 10 minutes; high by default, tested on its own. */
+    pinsPerWindow?: number;
   } = {},
 ): Promise<TestContext> {
   const env = parseEnv({
@@ -63,6 +65,7 @@ export async function buildTestApp(
     queue,
     redis,
     newOrdersPerMinute: options.newOrdersPerMinute ?? 10_000,
+    pinsPerWindow: options.pinsPerWindow ?? 10_000,
     // The same prefix for live channels: tests publish as the worker would
     live: { ...options.live, prefix },
     mailer: {

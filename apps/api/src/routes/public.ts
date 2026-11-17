@@ -31,6 +31,7 @@ import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { loadCustomerView, type CustomerViewResult } from "../customer-view.ts";
+import { countUp } from "../counter.ts";
 import { ApiError, notFound } from "../errors.ts";
 import type { Redis } from "ioredis";
 import type { Live } from "../live/index.ts";
@@ -158,8 +159,7 @@ export function publicRoutes(
    */
   async function reserveNewOrder(branchId: string, ip: string) {
     const key = openedBy(branchId, ip);
-    const mine = await redis.incr(key);
-    if (mine === 1) await redis.expire(key, 60);
+    const mine = await countUp(redis, key, 60);
     const release = async () => {
       if ((await redis.decr(key)) <= 0) await redis.del(key);
     };

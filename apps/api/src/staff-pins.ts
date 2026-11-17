@@ -7,6 +7,7 @@
 import { createHmac } from "node:crypto";
 import { and, eq, isNull, schema, type Database } from "@ordorago/db";
 import type { Redis } from "ioredis";
+import { countUp } from "./counter.ts";
 import { ApiError } from "./errors.ts";
 
 export const PIN = /^\d{4}$/;
@@ -50,8 +51,7 @@ export function createStaffPins(deps: {
       const giveBack = async () => {
         if ((await redis.decr(counter)) <= 0) await redis.del(counter);
       };
-      const tries = await redis.incr(counter);
-      if (tries === 1) await redis.expire(counter, PIN_LOCK_SECONDS);
+      const tries = await countUp(redis, counter, PIN_LOCK_SECONDS);
       if (tries > MAX_PIN_FAILURES) {
         await giveBack();
         throw lockedError(await redis.ttl(counter));

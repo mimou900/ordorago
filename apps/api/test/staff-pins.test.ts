@@ -171,6 +171,42 @@ describe("managing PINs", () => {
     expect(res.statusCode).toBe(404);
   });
 
+  it("one person can add only 10 PINs per 10 minutes, so PINs can't be found by trying", async () => {
+    const limited = await buildTestApp({ pinsPerWindow: 10 });
+    try {
+      const owner = await signIn(limited, `owner-${unique()}@example.com`);
+      const post = (url: string, payload: unknown) =>
+        limited.app.inject({
+          method: "POST",
+          url,
+          remoteAddress: freshIp(),
+          headers: { origin: WEB_URL, cookie: owner.cookie },
+          payload: payload as object,
+        });
+      const org = (await post("/v1/organizations", { name: "K", country: "lt" })).json();
+      const branch = (
+        await post(`/v1/organizations/${org.id}/branches`, {
+          name: "V",
+          slug: `v-${unique()}`,
+          timezone: "Europe/Vilnius",
+          defaultLocale: "lt",
+          pickupText: "Prie prekystalio",
+          settings: { languages: ["lt"], numberFormat: { kind: "range", min: 1, max: 999 } },
+        })
+      ).json();
+      const url = `/v1/branches/${branch.id}/staff-pins`;
+      // "Already used" answers count too: they are what would give PINs away
+      expect((await post(url, { displayName: "A", pin: "1000" })).statusCode).toBe(201);
+      for (let i = 0; i < 9; i += 1) {
+        expect((await post(url, { displayName: "B", pin: "1000" })).statusCode).toBe(409);
+      }
+      const eleventh = await post(url, { displayName: "C", pin: "2000" });
+      expect(eleventh.statusCode).toBe(429);
+    } finally {
+      await limited.close();
+    }
+  });
+
   it("refuses PINs that aren't 4 digits and empty names", async () => {
     const url = `/v1/branches/${s.branchA.id}/staff-pins`;
     for (const payload of [
