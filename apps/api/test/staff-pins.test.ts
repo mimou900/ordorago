@@ -2,6 +2,7 @@
 // lockout after wrong PINs, today's history, and the per-branch cap on new customer orders.
 import { eq, schema } from "@ordorago/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { addressGroup } from "../src/routes/public.ts";
 import { MAX_PIN_FAILURES } from "../src/staff-pins.ts";
 import { WEB_URL, buildTestApp, freshIp, signIn, type TestContext } from "./helpers.ts";
 
@@ -332,5 +333,75 @@ describe("spam cap on the customer page (open question 1)", () => {
     expect((await connect("15", freshIp())).statusCode).toBe(201);
     const key = await deviceKey(s.branchB.id);
     expect((await openOrder(key, s.branchB.id)).id).toBeTruthy();
+  });
+
+  async function freshBranchCode() {
+    const branch = (
+      await call("POST", `/v1/organizations/${s.branchA.orgId}/branches`, {
+        cookie: s.owner.cookie,
+        payload: {
+          name: "Kaunas",
+          slug: `kaunas-${unique()}`,
+          timezone: "Europe/Vilnius",
+          defaultLocale: "lt",
+          pickupText: "Prie prekystalio",
+          settings: { languages: ["lt"], numberFormat: { kind: "range", min: 1, max: 999 } },
+        },
+      })
+    ).json();
+    const [qr] = await ctx.db
+      .select()
+      .from(schema.qrCodes)
+      .where(eq(schema.qrCodes.branchId, branch.id));
+    return (number: string, ip: string) =>
+      ctx.app.inject({
+        method: "POST",
+        url: `/v1/public/branches/${qr?.shortCode}/connect`,
+        remoteAddress: ip,
+        headers: { origin: WEB_URL },
+        payload: { number },
+      });
+  }
+
+  it("one address sending many numbers at the same moment opens no more than allowed", async () => {
+    const connect = await freshBranchCode();
+    // The cap is reached by three other customers
+    for (const n of ["21", "22", "23"]) expect((await connect(n, freshIp())).statusCode).toBe(201);
+    const flooder = freshIp();
+    const burst = await Promise.all(
+      ["31", "32", "33", "34", "35", "36"].map((n) => connect(n, flooder)),
+    );
+    // A new address may still open 2 over the cap, however fast it sends
+    expect(burst.filter((r) => r.statusCode === 201)).toHaveLength(2);
+  });
+
+  it("one IPv6 network counts as one address", async () => {
+    const connect = await freshBranchCode();
+    for (const [n, ip] of [
+      ["41", "2001:db8:1:2::1"],
+      ["42", "2001:db8:1:2::2"],
+      ["43", "2001:db8:1:2::3"],
+    ] as const)
+      expect((await connect(n, ip)).statusCode).toBe(201);
+    expect((await connect("44", "2001:db8:1:2:ffff::9")).statusCode).toBe(429);
+    expect((await connect("45", "2001:db8:1:3::1")).statusCode).toBe(201);
+  });
+
+  it("past three times the cap, every new number waits", async () => {
+    const connect = await freshBranchCode();
+    // 9 customers, one number each (the test cap is 3 a minute, the ceiling 9)
+    for (let i = 0; i < 9; i += 1) {
+      expect((await connect(String(50 + i), freshIp())).statusCode).toBe(201);
+    }
+    expect((await connect("70", freshIp())).statusCode).toBe(429);
+  });
+
+  it("groups addresses the way limits count them", () => {
+    expect(addressGroup("203.0.113.9")).toBe("203.0.113.9");
+    expect(addressGroup("::ffff:203.0.113.9")).toBe("203.0.113.9");
+    expect(addressGroup("2001:db8:1:2::1")).toBe("2001:db8:1:2::/64");
+    expect(addressGroup("2001:0DB8:0001:0002:aaaa:bbbb:cccc:dddd")).toBe("2001:db8:1:2::/64");
+    expect(addressGroup("2001:db8::1")).toBe("2001:db8:0:0::/64");
+    expect(addressGroup("::1")).toBe("0:0:0:0::/64");
   });
 });

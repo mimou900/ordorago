@@ -40,6 +40,33 @@ const customer: Actor = { kind: "customer" };
 export const NEW_ORDERS_PER_MINUTE = 20;
 /** Over the cap, an address that already opened this many new numbers here is refused. */
 const OPENED_BEFORE_REFUSED = 2;
+/** Past this many times the cap in a minute, no new number gets in, whatever the address. */
+const HARD_CAP_FACTOR = 3;
+
+/**
+ * The address a limit is counted on. IPv6 hands one connection a whole /64 network, so its
+ * first four groups count as one address; IPv4 (also when mapped into IPv6) is used as is.
+ */
+export function addressGroup(ip: string): string {
+  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(ip);
+  if (mapped) return mapped[1] as string;
+  if (!ip.includes(":")) return ip;
+  const [head = "", tail] = ip.toLowerCase().split("::");
+  const front = head ? head.split(":") : [];
+  const back = tail ? tail.split(":") : [];
+  const groups =
+    tail === undefined
+      ? front
+      : [
+          ...front,
+          ...Array<string>(Math.max(0, 8 - front.length - back.length)).fill("0"),
+          ...back,
+        ];
+  return `${groups
+    .slice(0, 4)
+    .map((g) => g.replace(/^0+(?=.)/, ""))
+    .join(":")}::/64`;
+}
 
 // Malformed codes and tokens answer 404 like unknown ones, without a query: a guesser learns
 // nothing about which part was wrong. (Fastify answers 414 above 100 characters.)
@@ -118,16 +145,33 @@ export function publicRoutes(
   /**
    * Open question 1 (decided 2026-11-17): at most newOrdersPerMinute new orders a minute
    * from customers per branch, so nobody can flood the staff queue with made-up numbers.
-   * Joining an order that is already open is never limited, nor is the staff keypad.
+   * Over that, only addresses that already opened numbers here this minute are refused, so
+   * one person flooding can't lock everyone else out; past HARD_CAP_FACTOR times the cap,
+   * every new number waits. Joining an open order is never limited, nor is the staff keypad.
    */
-  const openedBy = (branchId: string, ip: string) => `${prefix}:new-orders:${branchId}:${ip}`;
+  const openedBy = (branchId: string, ip: string) =>
+    `${prefix}:new-orders:${branchId}:${addressGroup(ip)}`;
+
+  /**
+   * Counts this address's new number before anything is checked, so requests sent at the
+   * same moment can't all read "none yet". Returns the count and a way to give it back.
+   */
+  async function reserveNewOrder(branchId: string, ip: string) {
+    const key = openedBy(branchId, ip);
+    const mine = await redis.incr(key);
+    if (mine === 1) await redis.expire(key, 60);
+    const release = async () => {
+      if ((await redis.decr(key)) <= 0) await redis.del(key);
+    };
+    return { mine, release };
+  }
 
   async function capNewOrders(
     branchId: string,
     number: string,
     serviceDate: string,
     now: Date,
-    ip: string,
+    mine: number,
   ) {
     const [recent] = await db
       .select({ n: count() })
@@ -139,7 +183,8 @@ export function publicRoutes(
           gt(schema.orders.createdAt, new Date(now.getTime() - 60_000)),
         ),
       );
-    if ((recent?.n ?? 0) < newOrdersPerMinute) return;
+    const n = recent?.n ?? 0;
+    if (n < newOrdersPerMinute) return;
     const [open] = await db
       .select({ id: schema.orders.id })
       .from(schema.orders)
@@ -152,10 +197,8 @@ export function publicRoutes(
         ),
       );
     if (open) return;
-    // Over the cap, only addresses that already opened numbers here this minute are refused:
-    // one person flooding the queue can't lock everyone else out
-    const mine = Number((await redis.get(openedBy(branchId, ip))) ?? 0);
-    if (mine < OPENED_BEFORE_REFUSED) return;
+    // `mine` includes this request: refuse once it already opened OPENED_BEFORE_REFUSED here
+    if (n < newOrdersPerMinute * HARD_CAP_FACTOR && mine <= OPENED_BEFORE_REFUSED) return;
     throw new ApiError(429, "branch_busy", "Lots of orders right now. Try again in a moment.");
   }
 
@@ -184,21 +227,27 @@ export function publicRoutes(
       }
       const now = new Date();
       const serviceDate = serviceDateFor(branch.timezone, now);
-      await capNewOrders(branch.id, parsed.number, serviceDate, now, request.ip);
-      const { order, created } = await insertOrder(db, {
-        branchId: branch.id,
-        number: parsed.number,
-        serviceDate,
-        source: "customer",
-        actor: customer,
-        now,
-      });
-      // A new order appears on the staff queue at once (customers never see this change)
-      if (created) {
-        await live.publishStaff(order, "created");
-        const key = openedBy(branch.id, request.ip);
-        if ((await redis.incr(key)) === 1) await redis.expire(key, 60);
+      const { mine, release } = await reserveNewOrder(branch.id, request.ip);
+      let result: Awaited<ReturnType<typeof insertOrder>>;
+      try {
+        await capNewOrders(branch.id, parsed.number, serviceDate, now, mine);
+        result = await insertOrder(db, {
+          branchId: branch.id,
+          number: parsed.number,
+          serviceDate,
+          source: "customer",
+          actor: customer,
+          now,
+        });
+      } catch (error) {
+        await release();
+        throw error;
       }
+      const { order, created } = result;
+      // Joining an open order doesn't count as opening one
+      if (!created) await release();
+      // A new order appears on the staff queue at once (customers never see this change)
+      if (created) await live.publishStaff(order, "created");
       return reply
         .status(created ? 201 : 200)
         .send({ token: order.publicToken, order: await viewOf(order.id) });
