@@ -14,6 +14,8 @@ export interface StaffOrder {
   collectedAt: string | null;
   onTheWay: boolean;
   recalled: boolean;
+  /** When it was collected, cancelled or expired (history). */
+  closedAt: string | null;
 }
 
 export const isOpen = (o: StaffOrder) => o.status === "WAITING" || o.status === "READY";

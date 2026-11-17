@@ -108,7 +108,8 @@
     "title": "Your locations",
     "settingsSoon": "Location settings arrive in the next update.",
     "signOut": "Sign out",
-    "setUpTablet": "Set up a tablet for orders"
+    "setUpTablet": "Set up a tablet for orders",
+    "pins": "Staff PINs"
   },
   "titles": {
     "signIn": "Sign in",
@@ -118,7 +119,8 @@
     "ready": "Location ready",
     "owner": "Your locations",
     "staff": "Order queue",
-    "staffSetup": "Set up a tablet"
+    "staffSetup": "Set up a tablet",
+    "staffPins": "Staff PINs"
   },
   "customer": {
     "titles": {
@@ -137,6 +139,7 @@
         "empty": "Enter the number on your receipt.",
         "format": "That isn't one of this restaurant's order numbers. Check your receipt.",
         "rateLimited": "Too many tries from this network. Wait a minute, then try again.",
+        "busy": "Lots of orders right now. Wait a moment, then try again.",
         "generic": "We couldn't connect. Check your signal and try again."
       }
     },
@@ -312,6 +315,69 @@
       "noLocations": "Add a location first, then set up its tablet.",
       "failed": "The tablet couldn't be set up. Try again.",
       "storage": "This browser can't keep the tablet signed in. Turn off private browsing and try again."
+    },
+    "more": "More for order {number}",
+    "cancel": {
+      "pinTitle": "Enter your PIN",
+      "pinLede": "Cancelling is recorded with your name.",
+      "pinDots": "{count} of 4 digits entered",
+      "close": "Close",
+      "title": "Cancel order {number}?",
+      "lede": "The customer is told straight away. This can't be undone.",
+      "why": "Why?",
+      "reasons": {
+        "out_of_stock": "Something is out of stock",
+        "kitchen_closed": "The kitchen is closed",
+        "order_problem": "A problem with the order",
+        "other": "Another reason"
+      },
+      "keep": "Keep the order",
+      "confirm": "Cancel order",
+      "pinWrong": "That PIN isn't right. {count, plural, one {# try left} other {# tries left}}.",
+      "pinLocked": "Too many wrong PINs. Try again in {minutes} min.",
+      "cancelled": "{number} cancelled."
+    },
+    "offline": {
+      "pill": "Offline",
+      "banner": "Offline. Keep working: {count, plural, =0 {taps are saved} one {# tap is saved} other {# taps are saved}} and will send when the connection is back.",
+      "saved": "{action} saved, sends when online",
+      "savedAnnounce": "{number}: saved, sends when online.",
+      "dropped": "{number} changed while offline. That tap was not sent."
+    },
+    "phone": {
+      "search": "Find a number",
+      "nav": "Staff",
+      "orders": "Orders",
+      "ready": "Ready",
+      "history": "History",
+      "newNumber": "{number} isn't open yet",
+      "empty": "No orders right now.",
+      "historyEmpty": "Nothing closed yet today.",
+      "waitingState": "Waiting · {minutes} min",
+      "collectedAt": "Collected · {time}",
+      "cancelledAt": "Cancelled · {time}",
+      "expiredAt": "Closed · {time}"
+    },
+    "pins": {
+      "title": "Staff PINs",
+      "lede": "A PIN lets someone cancel an order on the tablet. The order history shows their name.",
+      "back": "Your locations",
+      "set": "PIN set",
+      "remove": "Remove",
+      "removeLabel": "Remove {name}'s PIN",
+      "removed": "{name}'s PIN removed.",
+      "none": "No PINs yet.",
+      "add": "Add a PIN",
+      "name": "Name",
+      "nameHint": "First name is enough. Shown only to your team.",
+      "pin": "4-digit PIN",
+      "submit": "Add PIN",
+      "added": "{name}'s PIN added.",
+      "nameRequired": "Enter a name.",
+      "pinFormat": "A PIN is exactly 4 digits.",
+      "taken": "Someone here already uses this PIN. Choose another.",
+      "failed": "That didn't go through. Try again.",
+      "notAllowed": "Only an owner or the location's manager can manage PINs."
     }
   }
 }

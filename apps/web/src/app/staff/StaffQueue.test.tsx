@@ -29,6 +29,7 @@ function order(over: Partial<StaffOrder> & { number: string }): StaffOrder {
     collectedAt: null,
     onTheWay: false,
     recalled: false,
+    closedAt: null,
     ...over,
   };
 }

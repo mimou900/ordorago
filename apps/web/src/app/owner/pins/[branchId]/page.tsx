@@ -1,0 +1,18 @@
+import { getTranslations } from "next-intl/server";
+import { notFound } from "next/navigation";
+import { serverGet, type Branch } from "@/lib/server-api";
+import { StaffPins } from "./StaffPins";
+
+export async function generateMetadata() {
+  return { title: (await getTranslations("titles"))("staffPins") };
+}
+
+// Frame S7: staff PINs for one location. The owner layout already requires a session; the
+// API decides who may see and change PINs (owners, and the location's manager).
+export default async function StaffPinsPage({ params }: { params: Promise<{ branchId: string }> }) {
+  const { branchId } = await params;
+  if (!/^[0-9a-f-]{36}$/i.test(branchId)) notFound();
+  const branch = await serverGet<Branch>(`/v1/branches/${branchId}`);
+  if (!branch) notFound();
+  return <StaffPins branchId={branch.id} branchName={branch.name} />;
+}
