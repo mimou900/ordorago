@@ -116,6 +116,8 @@ h1:focus-visible{outline:3px solid currentColor;outline-offset:3px}
 .card b{display:block;font:700 19px/1.25 var(--display);margin-bottom:4px}
 .card span{color:var(--text-2);font-size:15px}
 .card.recalled{border:1.5px solid var(--amber)}
+/* Reserved for a future "I'm bored" feature on Preparing (open question 2); empty for now */
+.extras[hidden]{display:none}
 .ic{flex:none;width:40px;height:40px;border-radius:50%;background:#2b2f40;display:grid;place-items:center}
 .ic.amber{color:var(--amber)}
 .ic span,.card .ic svg{color:inherit}
@@ -166,6 +168,8 @@ h1:focus-visible{outline:3px solid currentColor;outline-offset:3px}
 .takeover{position:fixed;top:50%;inset-inline-start:50%;width:300vmax;height:300vmax;border-radius:50%;background:var(--signal-lime);z-index:10;pointer-events:none}
 [data-resume] .when-new,:root:not([data-resume]) .when-resume{display:none}
 @media (prefers-reduced-motion:no-preference){
+button{transition:transform ${motion.micro.durationMs}ms ${motion.micro.easing}}
+button:active:not(:disabled){transform:scale(.97)}
 .status::before{animation:breathe ${motion.breathe.durationMs}ms ${motion.breathe.easing} infinite}
 .ready-number.land{animation:land ${motion.bounce.durationMs}ms ${motion.bounce.easing} 120ms both}
 }

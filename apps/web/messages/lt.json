@@ -147,7 +147,7 @@
       "status": "Ruošiamas",
       "queue": "{count, plural, one {Prieš jūsų užsakymą yra # užsakymas} few {Prieš jūsų užsakymą yra # užsakymai} other {Prieš jūsų užsakymą yra # užsakymų}}",
       "next": "Jūs – kitas",
-      "live": "Šis puslapis atsinaujina pats. Laikykite jį atidarytą."
+      "live": "Šis puslapis atnaujinamas tiesiogiai."
     },
     "steps": {
       "label": "Eiga",
@@ -204,6 +204,27 @@
     "unavailable": {
       "title": "Puslapis neįsikėlė",
       "lede": "Patikrinkite ryšį ir po akimirkos bandykite dar kartą."
+    },
+    "alerts": {
+      "offerPush": {
+        "title": "Galite atsisėsti",
+        "body": "Pranešime, vos tik bus paruošta.",
+        "action": "Įjungti pranešimus"
+      },
+      "offerPager": {
+        "title": "Laikykite šį puslapį atidarytą",
+        "body": "Ekranas liks įjungtas, o kai bus paruošta, suskambės.",
+        "action": "Naudoti telefoną kaip pranešiklį"
+      },
+      "on": {
+        "title": "Pranešimai įjungti",
+        "body": "Galite atsisėsti. Pranešime, vos tik bus paruošta, net jei telefonas užrakintas."
+      },
+      "pager": {
+        "title": "Pranešiklio režimas įjungtas",
+        "body": "Palikite šį puslapį atidarytą ant stalo. Ekranas liks įjungtas ir suskambės, kai užsakymas bus paruoštas.",
+        "off": "Išjungti pranešiklio režimą"
+      }
     }
   }
 }

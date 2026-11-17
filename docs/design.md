@@ -104,7 +104,7 @@ rule 8).
    - Alert card, one option chosen by what the phone can do (Blueprint §4):
      - push available: "Go sit down. We'll buzz you the moment it's ready." → **Turn on alerts**
      - no push: "Keep this page open and we'll ring when it's ready." → **Keep my phone
-       as pager**, with a secondary text link "Text me when ready"
+       as pager** (no SMS option: decision 34)
      - alerts already on: "Alerts are on. Go sit down." and no button
    - The card's button is the screen's primary button: Pearl, full width, pinned to the
      bottom. "This page updates live." sits just above it.

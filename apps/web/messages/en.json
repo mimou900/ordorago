@@ -147,7 +147,7 @@
       "status": "Being prepared",
       "queue": "{count, plural, one {# order before yours} other {# orders before yours}}",
       "next": "You're next",
-      "live": "This page updates live. Keep it open."
+      "live": "This page updates live."
     },
     "steps": {
       "label": "Progress",
@@ -204,6 +204,27 @@
     "unavailable": {
       "title": "This page didn't load",
       "lede": "Check your signal and try again in a moment."
+    },
+    "alerts": {
+      "offerPush": {
+        "title": "Go sit down",
+        "body": "We'll buzz you the moment it's ready.",
+        "action": "Turn on alerts"
+      },
+      "offerPager": {
+        "title": "Keep this page open",
+        "body": "Your screen stays on and we'll ring when it's ready.",
+        "action": "Keep my phone as pager"
+      },
+      "on": {
+        "title": "Alerts are on",
+        "body": "Go sit down. We'll buzz you the moment it's ready, even with your phone locked."
+      },
+      "pager": {
+        "title": "Pager mode is on",
+        "body": "Leave this page open on the table. The screen stays on and it will ring when your order is ready.",
+        "off": "Turn off pager mode"
+      }
     }
   }
 }

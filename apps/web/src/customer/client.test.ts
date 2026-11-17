@@ -835,3 +835,137 @@ describe("web push (Task 15): one Allow tap at Connect", () => {
     expect(bridge.forget).toHaveBeenCalledWith("demqr234");
   });
 });
+
+describe("Task 16: the alert card and pager mode", () => {
+  const KEY = `B${"k".repeat(86)}`;
+  const SUB = { endpoint: "https://fcm.googleapis.com/fcm/send/x", keys: {} };
+  let release: ReturnType<typeof vi.fn>;
+  let keepAwake: ReturnType<typeof vi.fn>;
+  beforeEach(() => {
+    release = vi.fn();
+    keepAwake = vi.fn(async () => release);
+  });
+
+  function bridge(permission: "default" | "granted" | "denied", answer = permission) {
+    return {
+      permission: vi.fn(() => permission),
+      ask: vi.fn(async () => answer),
+      subscribe: vi.fn(async () => SUB),
+      forget: vi.fn(),
+    };
+  }
+
+  async function connectWith(push: unknown, subscribeStatus = 201) {
+    answer("POST /v1/public/branches/demqr234/connect", {
+      status: 201,
+      body: { token: TOKEN, order: view() },
+    });
+    answer(`POST /v1/public/orders/${TOKEN}/subscriptions`, { status: subscribeStatus, body: {} });
+    const page = startCustomerPage(root, { ...config, pushKey: push ? KEY : null }, {
+      ...env(),
+      push: push as PushBridge | null,
+      keepAwake,
+    } as Env);
+    pages.push(page);
+    (root.querySelector("#number") as HTMLInputElement).value = "34";
+    root
+      .querySelector("form")
+      ?.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    await flush();
+    return page;
+  }
+  const cardState = () => root.querySelector(".card.alert")?.getAttribute("data-alert");
+
+  it("push allowed and subscribed: Alerts are on", async () => {
+    await connectWith(bridge("default", "granted"));
+    expect(cardState()).toBe("alertsOn");
+  });
+
+  it("push refused: the pager offer", async () => {
+    await connectWith(bridge("default", "denied"));
+    expect(cardState()).toBe("offerPager");
+  });
+
+  it("prompt dismissed without an answer: Turn on alerts, which asks again", async () => {
+    const b = bridge("default", "default");
+    await connectWith(b);
+    expect(cardState()).toBe("offerPush");
+    b.ask.mockResolvedValue("granted");
+    answer(`POST /v1/public/orders/${TOKEN}/subscriptions`, { status: 201, body: {} });
+    (root.querySelector('[data-action="alerts"]') as HTMLElement).click();
+    await flush();
+    expect(cardState()).toBe("alertsOn");
+  });
+
+  it("no push on this phone (iPhone Safari): the pager offer", async () => {
+    await connectWith(null);
+    expect(cardState()).toBe("offerPager");
+  });
+
+  it("the subscription refused by the server: the pager offer instead", async () => {
+    await connectWith(bridge("default", "granted"), 409);
+    expect(cardState()).toBe("offerPager");
+  });
+
+  it("Keep my phone as pager: screen kept on, sound switched on, pager mode shown", async () => {
+    await connectWith(null);
+    chime.unlock.mockClear();
+    (root.querySelector('[data-action="pager"]') as HTMLElement).click();
+    await flush();
+    expect(keepAwake).toHaveBeenCalledTimes(1);
+    expect(chime.unlock).toHaveBeenCalled();
+    expect(cardState()).toBe("pagerOn");
+  });
+
+  it("pager mode takes the screen lock again whenever the page comes back", async () => {
+    await connectWith(null);
+    (root.querySelector('[data-action="pager"]') as HTMLElement).click();
+    await flush();
+    answer(`GET /v1/public/orders/${TOKEN}`, { status: 200, body: view() });
+    Object.defineProperty(document, "visibilityState", { configurable: true, value: "visible" });
+    document.dispatchEvent(new Event("visibilitychange"));
+    await flush();
+    expect(keepAwake).toHaveBeenCalledTimes(2);
+  });
+
+  it("Turn off pager mode lets the screen sleep again", async () => {
+    await connectWith(null);
+    (root.querySelector('[data-action="pager"]') as HTMLElement).click();
+    await flush();
+    (root.querySelector('[data-action="pager-off"]') as HTMLElement).click();
+    await flush();
+    expect(release).toHaveBeenCalled();
+    expect(cardState()).toBe("offerPager");
+  });
+
+  it("a phone that can't keep its screen on still gets pager mode (sound on, page open)", async () => {
+    keepAwake.mockResolvedValue(null);
+    await connectWith(null);
+    (root.querySelector('[data-action="pager"]') as HTMLElement).click();
+    await flush();
+    expect(cardState()).toBe("pagerOn");
+  });
+
+  it("the card animates only when a tap changes it, never on a live update", async () => {
+    const animate = vi.fn(() => ({ onfinish: null, cancel: vi.fn() }));
+    Element.prototype.animate = animate as unknown as Element["animate"];
+    await connectWith(null);
+    animate.mockClear();
+    lastStream().emit("order", view({ queuePosition: 1 }));
+    await flush();
+    expect(animate).not.toHaveBeenCalled();
+    (root.querySelector('[data-action="pager"]') as HTMLElement).click();
+    await flush();
+    expect(animate).toHaveBeenCalled();
+    delete (Element.prototype as { animate?: unknown }).animate;
+  });
+
+  it("pager mode ends with the order: the screen may sleep once it is collected", async () => {
+    await connectWith(null);
+    (root.querySelector('[data-action="pager"]') as HTMLElement).click();
+    await flush();
+    lastStream().emit("order", view({ status: "COLLECTED" }));
+    await flush();
+    expect(release).toHaveBeenCalled();
+  });
+});

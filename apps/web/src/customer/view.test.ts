@@ -299,3 +299,77 @@ describe("what each screen says", () => {
     }
   });
 });
+
+describe("Task 16: the alert card, one option by what the phone can do", () => {
+  const preparing = of(order());
+  const card = (alerts: NonNullable<RenderContext["alerts"]>) =>
+    mount(renderScreen(preparing, ctx({ alerts })));
+
+  it.each([
+    ["offerPush", "Go sit down", "Turn on alerts", "alerts"],
+    ["offerPager", "Keep this page open", "Keep my phone as pager", "pager"],
+  ] as const)("%s: the card and its one primary button", (alerts, title, button, action) => {
+    const container = card(alerts);
+    expect(container.querySelector(".card.alert b")?.textContent).toBe(title);
+    const primary = container.querySelector(".foot .primary");
+    expect(primary?.textContent).toBe(button);
+    expect(primary?.getAttribute("data-action")).toBe(action);
+  });
+
+  it("alertsOn: says so, with no button (nothing left to do)", () => {
+    const container = card("alertsOn");
+    expect(container.querySelector(".card.alert b")?.textContent).toBe("Alerts are on");
+    expect(container.textContent).toContain("even with your phone locked");
+    expect(container.querySelector(".foot .primary")).toBeNull();
+  });
+
+  it("pagerOn: says so, with a quiet Turn off link instead of a button", () => {
+    const container = card("pagerOn");
+    expect(container.querySelector(".card.alert b")?.textContent).toBe("Pager mode is on");
+    expect(container.textContent).toContain("Leave this page open on the table");
+    expect(container.querySelector(".foot .primary")).toBeNull();
+    const off = container.querySelector('[data-action="pager-off"]');
+    expect(off?.textContent).toBe("Turn off pager mode");
+    expect(off?.tagName).toBe("BUTTON");
+  });
+
+  it("no card before the page knows what the phone can do, and none when recalled", () => {
+    expect(card("none").querySelector(".card.alert")).toBeNull();
+    const recalled = mount(
+      renderScreen(of(order({ recalled: true })), ctx({ alerts: "offerPager" })),
+    );
+    expect(recalled.querySelector(".card.alert")).toBeNull();
+  });
+
+  it.each(["offerPush", "offerPager", "alertsOn", "pagerOn"] as const)(
+    "%s has no axe violations",
+    async (alerts) => {
+      expect((await axe(card(alerts))).violations).toEqual([]);
+    },
+  );
+
+  it("the live note says the page updates live", () => {
+    expect(card("alertsOn").querySelector(".live")?.textContent).toBe("This page updates live.");
+  });
+});
+
+describe("the reserved slot for a future 'I'm bored' feature", () => {
+  it("is on Preparing, empty and hidden: no empty gap shows", () => {
+    const slot = mount(renderScreen(of(order()), ctx())).querySelector(
+      '[data-slot="waiting-extras"]',
+    ) as HTMLElement | null;
+    expect(slot).not.toBeNull();
+    expect(slot?.hidden).toBe(true);
+    expect(slot?.innerHTML).toBe("");
+  });
+
+  it.each([
+    ["READY", order({ status: "READY" })],
+    ["On the way", order({ status: "READY", acknowledged: true })],
+    ["Collected", order({ status: "COLLECTED" })],
+  ])("never on %s: nothing may compete with READY", (_name, o) => {
+    expect(
+      mount(renderScreen(of(o), ctx())).querySelector('[data-slot="waiting-extras"]'),
+    ).toBeNull();
+  });
+});

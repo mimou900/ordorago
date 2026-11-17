@@ -213,6 +213,11 @@ const ICONS = {
   soundOff: svg('<path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l5 5M22 9l-5 5"/>'),
   clock: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', 30),
   clockSmall: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', 20),
+  bell: svg(
+    '<path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>',
+    20,
+  ),
+  phone: svg('<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/>', 20),
   cross: svg('<path d="M7 7l10 10M17 7 7 17"/>', 30),
   check: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 56, ' class="check"'),
   pin: svg(
@@ -238,6 +243,12 @@ function poweredBy(t: Translate) {
   return `<p class="powered">${escapeHtml(t("poweredBy"))} <span class="mark" role="img" aria-label="ORDORAGO" dir="ltr">${o()}<span aria-hidden="true">RD</span>${o()}<span aria-hidden="true">RAG</span>${o(" ready")}</span></p>`;
 }
 
+/**
+ * The alert card on Preparing (Task 16, docs/design/customer-states.html frames 1, 2, 2b,
+ * 2c): one option, chosen by what the phone can do. "none" until the page knows.
+ */
+export type AlertState = "none" | "offerPush" | "offerPager" | "alertsOn" | "pagerOn";
+
 export interface RenderContext {
   t: Translate;
   branch: BranchInfo;
@@ -245,6 +256,7 @@ export interface RenderContext {
   muted: boolean;
   /** Set while the page is waiting for the server: "Last update at …". */
   reconnectingSince: string | null;
+  alerts?: AlertState;
 }
 
 function restaurant(branch: BranchInfo) {
@@ -338,10 +350,56 @@ ${top(ctx, "")}
 </div>`;
 }
 
+/** The alert card and what goes in the footer with it (one option at a time). */
+function alertCard(ctx: RenderContext): { card: string; action: string } {
+  const { t } = ctx;
+  const card = (key: string, icon: string, title: string, body: string) =>
+    `<div class="card alert" data-alert="${key}"><span class="ic" aria-hidden="true">${icon}</span><p><b>${escapeHtml(title)}</b><span>${escapeHtml(body)}</span></p></div>`;
+  const primary = (action: string, label: string) =>
+    `<button class="primary" type="button" data-action="${action}">${escapeHtml(label)}</button>`;
+  switch (ctx.alerts ?? "none") {
+    case "offerPush":
+      return {
+        card: card(
+          "offerPush",
+          ICONS.bell,
+          t("alerts.offerPush.title"),
+          t("alerts.offerPush.body"),
+        ),
+        action: primary("alerts", t("alerts.offerPush.action")),
+      };
+    case "offerPager":
+      return {
+        card: card(
+          "offerPager",
+          ICONS.phone,
+          t("alerts.offerPager.title"),
+          t("alerts.offerPager.body"),
+        ),
+        action: primary("pager", t("alerts.offerPager.action")),
+      };
+    case "alertsOn":
+      return {
+        card: card("alertsOn", ICONS.bell, t("alerts.on.title"), t("alerts.on.body")),
+        action: "",
+      };
+    case "pagerOn":
+      return {
+        card: card("pagerOn", ICONS.phone, t("alerts.pager.title"), t("alerts.pager.body")),
+        // A quiet text button: the job is done, turning it off is the rare case
+        action: `<button class="link quiet" type="button" data-action="pager-off">${escapeHtml(t("alerts.pager.off"))}</button>`,
+      };
+    default:
+      return { card: "", action: "" };
+  }
+}
+
 function preparingScreen(ctx: RenderContext, o: OrderView, recalled: boolean) {
   const { t } = ctx;
   const dim = ctx.reconnectingSince !== null;
   const queue = recalled ? "" : queueText(t, o);
+  // One message per screen: a recall says its own thing, without the alert card
+  const alert = recalled ? { card: "", action: "" } : alertCard(ctx);
   const message = recalled
     ? `<div class="card recalled">${`<span class="ic amber" aria-hidden="true">${ICONS.clockSmall}</span>`}<p><b>${escapeHtml(t("recalled.title"))}</b><span>${escapeHtml(t("recalled.body"))}</span></p></div>`
     : "";
@@ -356,8 +414,10 @@ ${queue ? `<p class="queue">${escapeHtml(queue)}</p>` : ""}
 </div>
 ${message}
 ${steps(t, dim)}
+${alert.card}
+<div class="extras" data-slot="waiting-extras" hidden></div>
 </div>
-<div class="foot"><p class="live">${escapeHtml(t("preparing.live"))}</p></div>
+<div class="foot"><p class="live">${escapeHtml(t("preparing.live"))}</p>${alert.action}</div>
 </div>`;
 }
 
