@@ -147,6 +147,36 @@ export const memberships = pgTable(
   (t) => [primaryKey({ columns: [t.userId, t.orgId] })],
 );
 
+// ---------------------------------------------------------------- shared devices
+
+export const deviceMode = pgEnum("device_mode", ["queue", "counter"]);
+
+/**
+ * A shared tablet or screen, set up once by an owner or manager (Task 17). It acts with its
+ * own key on one branch only; staff need no accounts. Only a hash of the key is stored.
+ * Never deleted (order history names the device): revoked instead.
+ */
+export const devices = pgTable(
+  "devices",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    branchId: uuid("branch_id")
+      .notNull()
+      .references(() => branches.id, { onDelete: "restrict" }),
+    name: text("name").notNull(),
+    mode: deviceMode("mode").notNull(),
+    /** SHA-256 of the device key, hex. The key itself is shown to the tablet once. */
+    keyHash: text("key_hash").notNull().unique(),
+    createdByUserId: text("created_by_user_id").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    createdAt: createdAt(),
+    lastSeenAt: at("last_seen_at"),
+    revokedAt: at("revoked_at"),
+  },
+  (t) => [index("devices_branch_id_idx").on(t.branchId)],
+);
+
 // ---------------------------------------------------------------- orders
 
 export const orderStatus = pgEnum("order_status", ORDER_STATUSES);
@@ -204,8 +234,12 @@ export const orderEvents = pgTable(
       .references(() => orders.id, { onDelete: "restrict" }),
     type: text("type").notNull(),
     actorKind: actorKind("actor_kind").notNull(),
-    /** Set only when actor_kind is staff. */
+    /** Set when a signed-in staff member acted (actor_kind staff). */
     actorUserId: text("actor_user_id"),
+    /** Set when a shared device acted (actor_kind staff, no person named). */
+    actorDeviceId: uuid("actor_device_id").references(() => devices.id, {
+      onDelete: "restrict",
+    }),
     payload: jsonb("payload").$type<Record<string, unknown>>().notNull(),
     createdAt: at("created_at").notNull(),
   },
