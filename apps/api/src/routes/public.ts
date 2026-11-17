@@ -32,11 +32,14 @@ import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { loadCustomerView, type CustomerViewResult } from "../customer-view.ts";
 import { ApiError, notFound } from "../errors.ts";
+import type { Redis } from "ioredis";
 import type { Live } from "../live/index.ts";
 
 const customer: Actor = { kind: "customer" };
 /** New customer-opened orders a branch accepts per minute (open question 1). */
 export const NEW_ORDERS_PER_MINUTE = 20;
+/** Over the cap, an address that already opened this many new numbers here is refused. */
+const OPENED_BEFORE_REFUSED = 2;
 
 // Malformed codes and tokens answer 404 like unknown ones, without a query: a guesser learns
 // nothing about which part was wrong. (Fastify answers 414 above 100 characters.)
@@ -65,9 +68,12 @@ export function publicRoutes(
     queue: OrdersQueue;
     /** Defaults to NEW_ORDERS_PER_MINUTE. */
     newOrdersPerMinute?: number;
+    /** Counts new orders per client address and branch (the cap's soft part). */
+    redis: Redis;
+    prefix: string;
   },
 ) {
-  const { db, live, pushKey, queue } = deps;
+  const { db, live, pushKey, queue, redis, prefix } = deps;
   const newOrdersPerMinute = deps.newOrdersPerMinute ?? NEW_ORDERS_PER_MINUTE;
   const r = app.withTypeProvider<ZodTypeProvider>();
 
@@ -114,7 +120,15 @@ export function publicRoutes(
    * from customers per branch, so nobody can flood the staff queue with made-up numbers.
    * Joining an order that is already open is never limited, nor is the staff keypad.
    */
-  async function capNewOrders(branchId: string, number: string, serviceDate: string, now: Date) {
+  const openedBy = (branchId: string, ip: string) => `${prefix}:new-orders:${branchId}:${ip}`;
+
+  async function capNewOrders(
+    branchId: string,
+    number: string,
+    serviceDate: string,
+    now: Date,
+    ip: string,
+  ) {
     const [recent] = await db
       .select({ n: count() })
       .from(schema.orders)
@@ -138,6 +152,10 @@ export function publicRoutes(
         ),
       );
     if (open) return;
+    // Over the cap, only addresses that already opened numbers here this minute are refused:
+    // one person flooding the queue can't lock everyone else out
+    const mine = Number((await redis.get(openedBy(branchId, ip))) ?? 0);
+    if (mine < OPENED_BEFORE_REFUSED) return;
     throw new ApiError(429, "branch_busy", "Lots of orders right now. Try again in a moment.");
   }
 
@@ -166,7 +184,7 @@ export function publicRoutes(
       }
       const now = new Date();
       const serviceDate = serviceDateFor(branch.timezone, now);
-      await capNewOrders(branch.id, parsed.number, serviceDate, now);
+      await capNewOrders(branch.id, parsed.number, serviceDate, now, request.ip);
       const { order, created } = await insertOrder(db, {
         branchId: branch.id,
         number: parsed.number,
@@ -176,7 +194,11 @@ export function publicRoutes(
         now,
       });
       // A new order appears on the staff queue at once (customers never see this change)
-      if (created) await live.publishStaff(order, "created");
+      if (created) {
+        await live.publishStaff(order, "created");
+        const key = openedBy(branch.id, request.ip);
+        if ((await redis.incr(key)) === 1) await redis.expire(key, 60);
+      }
       return reply
         .status(created ? 201 : 200)
         .send({ token: order.publicToken, order: await viewOf(order.id) });

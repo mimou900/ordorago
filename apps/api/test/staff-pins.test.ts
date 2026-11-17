@@ -239,6 +239,21 @@ describe("cancelling on a shared tablet", () => {
     expect((await cancelWith(other, order.id, person.pin)).statusCode).toBe(200);
   });
 
+  it("wrong PINs sent at the same moment still get only 5 tries in all", async () => {
+    const key = await deviceKey();
+    const person = await addPin("Rasa");
+    const order = await openOrder(key);
+    const results = await Promise.all(
+      Array.from({ length: 12 }, () => cancelWith(key, order.id, "9998")),
+    );
+    const codes = results.map((r) => r.json().code);
+    expect(codes.filter((c) => c === "pin_wrong").length).toBeLessThanOrEqual(MAX_PIN_FAILURES - 1);
+    expect(codes.filter((c) => c === "pin_locked").length).toBeGreaterThanOrEqual(
+      12 - MAX_PIN_FAILURES + 1,
+    );
+    expect((await cancelWith(key, order.id, person.pin)).statusCode).toBe(429);
+  });
+
   it("an order on another branch answers 404 before any PIN is tried or counted", async () => {
     const key = await deviceKey();
     const otherKey = await deviceKey(s.branchB.id);
@@ -292,19 +307,29 @@ describe("history", () => {
 });
 
 describe("spam cap on the customer page (open question 1)", () => {
-  it("caps new customer orders per branch per minute; joining and the keypad still work", async () => {
+  it("over the cap, the address that flooded is refused; other customers and joins get in", async () => {
     const [qr] = await ctx.db
       .select()
       .from(schema.qrCodes)
       .where(eq(schema.qrCodes.branchId, s.branchB.id));
-    const connect = (number: string) =>
-      call("POST", `/v1/public/branches/${qr?.shortCode}/connect`, { payload: { number } });
-    // The test app allows 3 a minute
-    for (const n of ["11", "12", "13"]) expect((await connect(n)).statusCode).toBe(201);
-    const fourth = await connect("14");
+    const connect = (number: string, ip: string) =>
+      ctx.app.inject({
+        method: "POST",
+        url: `/v1/public/branches/${qr?.shortCode}/connect`,
+        remoteAddress: ip,
+        headers: { origin: WEB_URL },
+        payload: { number },
+      });
+    const flooder = freshIp();
+    // The test app allows 3 new orders a minute per branch
+    for (const n of ["11", "12", "13"]) expect((await connect(n, flooder)).statusCode).toBe(201);
+    const fourth = await connect("14", flooder);
     expect(fourth.statusCode).toBe(429);
     expect(fourth.json().code).toBe("branch_busy");
-    expect((await connect("12")).statusCode).toBe(200);
+    // Joining an open order is never limited
+    expect((await connect("12", flooder)).statusCode).toBe(200);
+    // A customer who hasn't opened anything here still gets in
+    expect((await connect("15", freshIp())).statusCode).toBe(201);
     const key = await deviceKey(s.branchB.id);
     expect((await openOrder(key, s.branchB.id)).id).toBeTruthy();
   });

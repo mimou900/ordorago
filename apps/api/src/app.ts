@@ -185,6 +185,8 @@ export async function buildApp(options: {
     live,
     pushKey: env.PUSH_ENCRYPTION_KEY ? secretKey(env.PUSH_ENCRYPTION_KEY) : null,
     queue: options.queue,
+    redis: options.redis,
+    prefix: options.live?.prefix ?? DEFAULT_LIVE_PREFIX,
     ...(options.newOrdersPerMinute ? { newOrdersPerMinute: options.newOrdersPerMinute } : {}),
   });
 
