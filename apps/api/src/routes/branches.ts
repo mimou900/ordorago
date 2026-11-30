@@ -1,4 +1,4 @@
-import { eq, inArray, schema, type Database } from "@ordorago/db";
+import { ensureCounterCode, eq, inArray, schema, type Database } from "@ordorago/db";
 import { branchSettingsSchema, branchUpdateSchema } from "@ordorago/shared/schemas";
 
 import type { FastifyInstance, onRequestHookHandler } from "fastify";
@@ -51,7 +51,8 @@ export function branchRoutes(
     const caller = callerOf(request);
     const branch = await loadBranch(request.params.branchId);
     if (!branch || !canSeeBranch(caller.memberships, branch)) throw notFound("Branch not found.");
-    return toBranchDto(branch);
+    // The stand's code, for the printable QR stand (Task 18b); public, as it is printed
+    return { ...toBranchDto(branch), counterCode: await ensureCounterCode(db, branch.id) };
   });
 
   /** Owners on any branch of their organization, managers on their own branches. */

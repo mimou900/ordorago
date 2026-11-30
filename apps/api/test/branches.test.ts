@@ -203,6 +203,14 @@ describe("seeing branches", () => {
       200,
     );
   });
+
+  it("one branch comes with its stand's counter code, the same every time", async () => {
+    const s = await setup();
+    const first = (await call("GET", `/v1/branches/${s.branchA.id}`, s.owner.cookie)).json();
+    expect(first.counterCode).toMatch(/^[a-z0-9]{8}$/);
+    const again = (await call("GET", `/v1/branches/${s.branchA.id}`, s.manager.cookie)).json();
+    expect(again.counterCode).toBe(first.counterCode);
+  });
 });
 
 describe("updating branches", () => {

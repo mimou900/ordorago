@@ -20,17 +20,18 @@ export default async function OwnerHome() {
   const tc = await getTranslations("common");
   return (
     <Screen top={<Wordmark label={tc("logo")} />} foot={<SignOutButton label={t("signOut")} />}>
-      <Heading title={t("title")} lede={t("settingsSoon")} />
+      <Heading title={t("title")} lede={t("lede")} />
       <ul className="m-0 flex list-none flex-col gap-3 p-0">
         {branches.map((b) => (
           <li key={b.id} className="rounded-card bg-surface px-5 py-4">
             <p className="m-0 font-display text-xl font-bold">{b.name}</p>
             <p className="m-0 text-sm text-text-tertiary">{b.pickupText}</p>
             <a
-              href={`/owner/pins/${b.id}`}
+              href={`/owner/locations/${b.id}`}
+              aria-label={t("settingsFor", { name: b.name })}
               className="mt-2 inline-flex min-h-11 items-center text-[15px] font-semibold text-pearl underline underline-offset-4"
             >
-              {t("pins")}
+              {t("settings")}
             </a>
           </li>
         ))}

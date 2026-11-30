@@ -31,6 +31,7 @@ describe("QR code", () => {
     expect(svg).toContain('fill="#F6F4EE"');
     expect(svg).toContain('fill="#14161F"');
     expect(svg).not.toMatch(/<script|on\w+=/i);
+    expect(qrSvg("https://example.test/r/demqr234", "paper")).toContain('fill="#FFFFFF"');
   });
 
   it("is served only for a real counter code, pointing at its customer page", async () => {

@@ -87,6 +87,9 @@ describe("rule 5: every string goes through next-intl", () => {
       max: 999,
       action: "READY",
       numbers: "034, 036",
+      mode: "Order queue",
+      when: "2 min ago",
+      url: "ordorago.com/r/demqr234",
     };
     for (const key of enKeys) {
       const text =

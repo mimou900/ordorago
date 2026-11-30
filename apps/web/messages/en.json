@@ -106,10 +106,11 @@
   },
   "owner": {
     "title": "Your locations",
-    "settingsSoon": "Location settings arrive in the next update.",
+    "lede": "Choose a location to change its settings, tablets and staff PINs.",
     "signOut": "Sign out",
     "setUpTablet": "Set up a tablet for orders",
-    "pins": "Staff PINs"
+    "settings": "Settings",
+    "settingsFor": "Settings for {name}"
   },
   "titles": {
     "signIn": "Sign in",
@@ -121,7 +122,9 @@
     "staff": "Order queue",
     "staffSetup": "Set up a tablet",
     "staffPins": "Staff PINs",
-    "counter": "Counter screen"
+    "counter": "Counter screen",
+    "locationSettings": "Location settings",
+    "stand": "QR stand"
   },
   "customer": {
     "titles": {
@@ -400,5 +403,71 @@
     "unmuted": "Sound on. Mute",
     "qr": "QR code to follow your order",
     "reconnecting": "Reconnecting"
+  },
+  "settings": {
+    "back": "Your locations",
+    "lede": "Changes reach the customer page and the tablets at once.",
+    "details": "Details",
+    "name": "Location name",
+    "pickup": "Where customers collect",
+    "pickupHint": "Shown on the READY screen. Keep it short.",
+    "languages": "Customer languages",
+    "languagesLede": "The customer page opens in the phone's language when you offer it, else in the main one.",
+    "main": "Main language",
+    "makeMain": "Make {language} the main language",
+    "makeMainShort": "Make main",
+    "remove": "Remove {language}",
+    "removeShort": "Remove",
+    "add": "Add a language",
+    "addPlaceholder": "Add a language…",
+    "allOffered": "Every live language is offered.",
+    "numbers": "Order numbers",
+    "numbersLede": "What is printed on your receipts. Numbers outside this are refused.",
+    "range": "Numbers only",
+    "rangeHint": "For example 1 to 999",
+    "from": "From",
+    "to": "To",
+    "prefix": "A letter, then digits",
+    "prefixHint": "For example A034",
+    "letter": "Letter",
+    "digits": "Digits",
+    "preview": "Customers type",
+    "closing": "Closing",
+    "closeAfter": "Close open orders after",
+    "hours": "hours",
+    "closeHint": "An order nobody collected closes by itself, so tomorrow starts clean. 1 to 24 hours.",
+    "save": "Save changes",
+    "saved": "Saved",
+    "errors": {
+      "nameRequired": "Enter the location's name.",
+      "pickupRequired": "Say where customers collect.",
+      "range": "From must be a whole number no bigger than To, To at most 999999.",
+      "prefix": "One letter, then up to two letters or digits, with 1 to 6 digits after.",
+      "hours": "Choose between 1 and 24 hours.",
+      "failed": "That didn't save. Try again."
+    },
+    "devices": "Tablets and screens",
+    "queue": "Order queue",
+    "counter": "Counter screen",
+    "usedAgo": "{mode} · used {when}",
+    "neverUsed": "{mode} · not used yet",
+    "signOut": "Sign out",
+    "signOutLabel": "Sign out {name}",
+    "signedOut": "{name} is signed out. It can be set up again any time.",
+    "noDevices": "No tablets or screens yet.",
+    "devicesHint": "To add one, open ORDORAGO on that tablet and choose “Set up a tablet”. A signed-out tablet stops at once and shows how to set it up again.",
+    "more": "Staff and stand",
+    "pins": "Staff PINs",
+    "pinsCount": "{count, plural, =0 {none yet} one {# person} other {# people}}",
+    "stand": "Print the QR stand",
+    "notAllowed": "Only an owner or the location's manager can change its settings."
+  },
+  "stand": {
+    "print": "Print",
+    "back": "Back",
+    "hint": "Prints on A6, or save it as a PDF from the print dialog.",
+    "scan": "Scan to follow your order",
+    "noApp": "No app",
+    "qr": "QR code for {url}"
   }
 }
