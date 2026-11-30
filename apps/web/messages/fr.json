@@ -120,7 +120,8 @@
     "owner": "Vos établissements",
     "staff": "File des commandes",
     "staffSetup": "Configurer une tablette",
-    "staffPins": "Codes du personnel"
+    "staffPins": "Codes du personnel",
+    "counter": "Écran du comptoir"
   },
   "customer": {
     "titles": {
@@ -314,7 +315,12 @@
       "notAllowed": "Seul un propriétaire ou un responsable peut configurer une tablette.",
       "noLocations": "Ajoutez d'abord un établissement, puis configurez sa tablette.",
       "failed": "La tablette n'a pas pu être configurée. Réessayez.",
-      "storage": "Ce navigateur ne peut pas garder la tablette connectée. Désactivez la navigation privée et réessayez."
+      "storage": "Ce navigateur ne peut pas garder la tablette connectée. Désactivez la navigation privée et réessayez.",
+      "use": "À quoi sert cet écran ?",
+      "useQueue": "File des commandes",
+      "useQueueHint": "Pour l'équipe : clavier, PRÊTE et Récupérée.",
+      "useCounter": "Écran du comptoir",
+      "useCounterHint": "Pour les clients : affiche les numéros prêts. Rien à toucher."
     },
     "more": "Plus d'options pour la commande {number}",
     "cancel": {
@@ -379,5 +385,20 @@
       "failed": "Ça n'est pas passé. Réessayez.",
       "notAllowed": "Seul un propriétaire ou le responsable de l'établissement peut gérer les codes."
     }
+  },
+  "counter": {
+    "title": "Prêtes à récupérer",
+    "empty": "Les numéros s'affichent ici quand les commandes sont prêtes",
+    "emptyLede": "Scannez le code pour suivre votre commande sur votre téléphone.",
+    "scan": "Scannez pour suivre votre commande",
+    "noApp": "Sans application",
+    "more": "{count, plural, one {+# autre} other {+# autres}}",
+    "readyList": "Commandes prêtes : {numbers}",
+    "sound": "Touchez pour activer le son",
+    "soundLede": "Un carillon sonne quand un numéro est prêt. Vous pouvez le couper à tout moment.",
+    "muted": "Son coupé. Activer",
+    "unmuted": "Son activé. Couper",
+    "qr": "QR code pour suivre votre commande",
+    "reconnecting": "Reconnexion"
   }
 }

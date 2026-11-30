@@ -33,6 +33,7 @@ export function SetupForm({
   const tc = useTranslations("common");
   const [branchId, setBranchId] = useState(locations[0]?.id ?? "");
   const [name, setName] = useState(() => t("defaultName"));
+  const [mode, setMode] = useState<"queue" | "counter">("queue");
   const [problem, setProblem] = useState<Problem | null>(null);
   const [pending, setPending] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
@@ -50,15 +51,15 @@ export function SetupForm({
     try {
       const { key } = await api<{ key: string }>("/v1/devices", {
         method: "POST",
-        body: { branchId, name: name.trim(), mode: "queue" },
+        body: { branchId, name: name.trim(), mode },
       });
       if (!saveKey(key)) {
         setProblem("storage");
         setPending(false);
         return;
       }
-      // A full load: the queue starts fresh with the tablet's key
-      window.location.assign("/staff");
+      // A full load: the screen starts fresh with the device's key
+      window.location.assign(mode === "counter" ? "/staff/counter" : "/staff");
     } catch (e) {
       setProblem(e instanceof ApiError && e.status === 403 ? "notAllowed" : "failed");
       setPending(false);
@@ -111,6 +112,33 @@ export function SetupForm({
                 ))}
               </select>
             </div>
+            <fieldset className="m-0 flex flex-col gap-2.5 border-0 p-0">
+              <legend className="mb-2 text-base font-semibold">{t("use")}</legend>
+              {(
+                [
+                  ["queue", t("useQueue"), t("useQueueHint")],
+                  ["counter", t("useCounter"), t("useCounterHint")],
+                ] as const
+              ).map(([value, label, hint]) => (
+                <label
+                  key={value}
+                  className="flex cursor-pointer items-start gap-3.5 rounded-card border-2 border-solid border-control-border p-[18px] has-[:checked]:border-pearl has-[:checked]:bg-surface"
+                >
+                  <input
+                    type="radio"
+                    name="setup-use"
+                    value={value}
+                    checked={mode === value}
+                    onChange={() => setMode(value)}
+                    className="m-0 mt-0.5 size-6 accent-pearl"
+                  />
+                  <span>
+                    <b className="block text-lg font-semibold">{label}</b>
+                    <span className="text-[15px] text-text-secondary">{hint}</span>
+                  </span>
+                </label>
+              ))}
+            </fieldset>
             <div className="flex flex-col gap-2">
               <label htmlFor="setup-name" className="text-base font-semibold">
                 {t("name")}

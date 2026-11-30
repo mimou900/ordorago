@@ -70,3 +70,10 @@
     background: var(--color-signal-lime);
   }
 }
+
+/* Counter screen (Task 18a, frames C1 to C3): the ready numbers are lime (CLAUDE.md rule 8) */
+@layer components {
+  .counter-number {
+    color: var(--color-signal-lime);
+  }
+}

@@ -6,6 +6,7 @@
 //   POST /__test/{token}/ready makes an order READY, like staff pressing the button.
 // It also plays a staff tablet's API (Task 17): any `Authorization: Device <43 chars>` is a
 // set-up tablet of one branch, with the live queue, the keypad and the 3-second READY window.
+// A key of 43 "c" is that branch's counter screen (Task 18a): GET /v1/device/counter.
 import { randomBytes } from "node:crypto";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 
@@ -175,6 +176,8 @@ const server = createServer(async (req, res) => {
 
 export const STAFF_BRANCH = "e2e00000-0000-4000-8000-000000000001";
 const DEVICE = /^Device [A-Za-z0-9_-]{43}$/;
+/** 43 "c": the branch's counter screen (Task 18a); any other key is its order queue. */
+const COUNTER_KEY = `Device ${"c".repeat(43)}`;
 
 interface StaffOrder {
   id: string;
@@ -191,14 +194,22 @@ interface StaffOrder {
 }
 const staffOrders = new Map<string, StaffOrder>();
 const staffStreams = new Set<ServerResponse>();
+const counterStreams = new Set<ServerResponse>();
 const isOpenOrder = (o: StaffOrder) => o.status === "WAITING" || o.status === "READY";
 
-function publish(o: StaffOrder) {
-  for (const stream of staffStreams)
-    stream.write(`event: order
-data: ${JSON.stringify(o)}
+/** What the counter screen shows: READY numbers, oldest first by READY time. */
+const readyNumbers = () =>
+  [...staffOrders.values()]
+    .filter((o) => o.status === "READY")
+    .sort((a, b) => (a.readyAt ?? "").localeCompare(b.readyAt ?? ""))
+    .map((o) => o.number);
 
-`);
+const sse = (event: string, data: unknown) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
+
+function publish(o: StaffOrder) {
+  for (const stream of staffStreams) stream.write(sse("order", o));
+  const numbers = { numbers: readyNumbers() };
+  for (const stream of counterStreams) stream.write(sse("numbers", numbers));
 }
 
 /** READY tapped: the window runs 3 s on the "server", then commits, as the worker does. */
@@ -215,9 +226,20 @@ function startReady(o: StaffOrder) {
   }, 3_000);
 }
 
+function openStream(req: IncomingMessage, res: ServerResponse, streams: Set<ServerResponse>) {
+  res.writeHead(200, {
+    "content-type": "text/event-stream; charset=utf-8",
+    "cache-control": "no-store",
+    "access-control-allow-origin": "*",
+  });
+  res.write("retry: 3000\n\n");
+  streams.add(res);
+  req.on("close", () => streams.delete(res));
+}
+
 async function staffRoute(req: IncomingMessage, res: ServerResponse, path: string) {
   const staffPath =
-    path === "/v1/device" ||
+    path.startsWith("/v1/device") ||
     path.startsWith(`/v1/branches/${STAFF_BRANCH}`) ||
     path.startsWith("/v1/orders/");
   if (!staffPath) return false;
@@ -225,33 +247,41 @@ async function staffRoute(req: IncomingMessage, res: ServerResponse, path: strin
     send(res, 401, { code: "unauthorized" });
     return true;
   }
+  const counter = req.headers.authorization === COUNTER_KEY;
   if (req.method === "GET" && path === "/v1/device") {
     send(res, 200, {
-      device: { id: "d1", name: "Front counter", mode: "queue" },
+      device: counter
+        ? { id: "d2", name: "Counter TV", mode: "counter" }
+        : { id: "d1", name: "Front counter", mode: "queue" },
+      counterCode: "e2ecdunt",
       branch: {
         id: STAFF_BRANCH,
         name: "Test counter",
         pickupText: "Collect it at the counter",
-        settings: { numberFormat: { kind: "range", min: 1, max: 999 }, languages: ["en"] },
+        defaultLocale: "en",
+        logoUrl: null,
+        settings: { numberFormat: { kind: "range", min: 1, max: 999 }, languages: ["en", "lt"] },
       },
     });
     return true;
   }
+  if (req.method === "GET" && path === "/v1/device/counter") {
+    if (!counter) {
+      send(res, 403, { code: "forbidden" });
+      return true;
+    }
+    openStream(req, res, counterStreams);
+    res.write(sse("numbers", { numbers: readyNumbers() }));
+    return true;
+  }
+  // A counter screen can't act on orders
+  if (counter) {
+    send(res, 403, { code: "forbidden" });
+    return true;
+  }
   if (req.method === "GET" && path === `/v1/branches/${STAFF_BRANCH}/stream`) {
-    res.writeHead(200, {
-      "content-type": "text/event-stream; charset=utf-8",
-      "cache-control": "no-store",
-      "access-control-allow-origin": "*",
-    });
-    const queue = [...staffOrders.values()].filter(isOpenOrder);
-    res.write(`retry: 3000
-
-event: queue
-data: ${JSON.stringify({ orders: queue })}
-
-`);
-    staffStreams.add(res);
-    req.on("close", () => staffStreams.delete(res));
+    openStream(req, res, staffStreams);
+    res.write(sse("queue", { orders: [...staffOrders.values()].filter(isOpenOrder) }));
     return true;
   }
   if (req.method === "GET" && path === `/v1/branches/${STAFF_BRANCH}/orders/closed`) {

@@ -2,7 +2,9 @@
 // one branch with its own key. Covers who may set one up, what the key can and cannot do,
 // revoking it, and the order history naming the device.
 import type { AddressInfo } from "node:net";
-import { eq, schema } from "@ordorago/db";
+import { applyOrderTransition, eq, schema } from "@ordorago/db";
+import { commitReady } from "@ordorago/shared/orders";
+import { createLivePublisher } from "@ordorago/worker/live";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { WEB_URL, buildTestApp, freshIp, signIn, type TestContext } from "./helpers.ts";
 import { openSse, type SseClient } from "./sse.ts";
@@ -14,7 +16,9 @@ beforeAll(async () => {
   ctx = await buildTestApp({ live: { heartbeatMs: 150 } });
   await ctx.app.listen({ host: "127.0.0.1", port: 0 });
   base = `http://127.0.0.1:${(ctx.app.server.address() as AddressInfo).port}`;
+  publishOutboxRow = createLivePublisher(ctx.db, ctx.redis, ctx.prefix);
 });
+let publishOutboxRow: ReturnType<typeof createLivePublisher>;
 afterAll(async () => {
   for (const client of open) client.close();
   await ctx.close();
@@ -352,5 +356,102 @@ describe("keys that don't work", () => {
       .from(schema.devices)
       .where(eq(schema.devices.id, device.id));
     expect(row?.lastSeenAt).toBeInstanceOf(Date);
+  });
+});
+
+describe("the counter screen (frames C1 to C3)", () => {
+  /** The window ends and the commit is published, as the worker does. */
+  async function commit(orderId: string) {
+    const [row] = await ctx.db.select().from(schema.orders).where(eq(schema.orders.id, orderId));
+    const at = row?.readyPendingUntil ?? new Date();
+    const result = await applyOrderTransition(ctx.db, orderId, (st) =>
+      commitReady(st, at, { kind: "system" }),
+    );
+    expect(result.ok).toBe(true);
+    const rows = await ctx.db
+      .select()
+      .from(schema.outbox)
+      .where(eq(schema.outbox.orderId, orderId))
+      .orderBy(schema.outbox.id);
+    await publishOutboxRow(rows.at(-1) as (typeof rows)[number]);
+  }
+
+  it("tells the screen its location's counter code for the QR", async () => {
+    const { key } = await setUpDevice({ mode: "counter" });
+    const res = await call("GET", "/v1/device", { key });
+    expect(res.json().counterCode).toMatch(/^[a-z0-9]{8}$/);
+  });
+
+  it("shows only READY numbers, oldest first; never the pending window, never ids or tokens", async () => {
+    const branch = (
+      await call("POST", `/v1/organizations/${s.branchA.orgId}/branches`, {
+        cookie: s.owner.cookie,
+        payload: {
+          name: "Counter",
+          slug: `counter-${unique()}`,
+          timezone: "Europe/Vilnius",
+          defaultLocale: "lt",
+          pickupText: "Prie prekystalio",
+          settings: { languages: ["lt", "en"], numberFormat: { kind: "range", min: 1, max: 999 } },
+        },
+      })
+    ).json();
+    const queueKey = (await setUpDevice({ branchId: branch.id })).key;
+    const counterKey = (await setUpDevice({ branchId: branch.id, mode: "counter" })).key;
+    const screen = await openSse(`${base}/v1/device/counter`, {
+      authorization: `Device ${counterKey}`,
+    });
+    open.push(screen);
+    expect(await screen.next(3_000)).toMatchObject({ event: "numbers", data: { numbers: [] } });
+
+    const first = (await keypad(queueKey, { branchId: branch.id, ready: true })).json();
+    const second = (await keypad(queueKey, { branchId: branch.id, ready: true })).json();
+    // The pending window is staff-only: nothing new reaches the screen
+    expect(await screen.next(400)).toBeNull();
+    await commit(second.id);
+    expect(await screen.next(3_000)).toMatchObject({ data: { numbers: [second.number] } });
+    // READY time is the end of each tap's window: the earlier tap stays first
+    await commit(first.id);
+    const both = await screen.next(3_000);
+    expect(both).toMatchObject({ data: { numbers: [first.number, second.number] } });
+    // Collected leaves the screen
+    expect(
+      (await call("POST", `/v1/orders/${second.id}/collected`, { key: queueKey })).statusCode,
+    ).toBe(200);
+    await commit(second.id).catch(() => undefined);
+    const rows = await ctx.db
+      .select()
+      .from(schema.outbox)
+      .where(eq(schema.outbox.orderId, second.id))
+      .orderBy(schema.outbox.id);
+    await publishOutboxRow(rows.at(-1) as (typeof rows)[number]);
+    expect(await screen.next(3_000)).toMatchObject({ data: { numbers: [first.number] } });
+    const text = JSON.stringify(screen.events);
+    expect(text).not.toContain(first.id);
+    expect(text).not.toContain("publicToken");
+  });
+
+  it("only a counter screen's key opens it", async () => {
+    const queue = await setUpDevice();
+    const res = await openSse(`${base}/v1/device/counter`, {
+      authorization: `Device ${queue.key}`,
+    });
+    open.push(res);
+    expect(res.status).toBe(403);
+    const none = await openSse(`${base}/v1/device/counter`);
+    open.push(none);
+    expect(none.status).toBe(401);
+  });
+
+  it("a revoked screen loses its stream", async () => {
+    const { device, key } = await setUpDevice({ mode: "counter" });
+    const screen = await openSse(`${base}/v1/device/counter`, { authorization: `Device ${key}` });
+    open.push(screen);
+    expect((await screen.next(3_000))?.event).toBe("numbers");
+    await call("POST", `/v1/devices/${device.id}/revoke`, { cookie: s.owner.cookie });
+    await Promise.race([
+      screen.ended,
+      new Promise((_, reject) => setTimeout(() => reject(new Error("still open")), 3_000)),
+    ]);
   });
 });
