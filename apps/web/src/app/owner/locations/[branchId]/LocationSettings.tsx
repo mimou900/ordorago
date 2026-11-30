@@ -360,7 +360,7 @@ export function LocationSettings({
                     aria-describedby={
                       problem === "hours" ? `${ids.hoursError} ${ids.hoursHint}` : ids.hoursHint
                     }
-                    className={`${smallInput} w-24 text-center`}
+                    className={`${smallInput.replace("w-full", "w-24")} text-center`}
                   />
                   <span className="text-text-secondary">{t("hours")}</span>
                 </div>

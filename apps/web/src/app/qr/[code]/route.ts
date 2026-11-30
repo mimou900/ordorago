@@ -11,7 +11,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const { code } = await params;
   if (!CODE.test(code)) return new Response("Not found", { status: 404 });
   const url = new URL(`/r/${code}`, request.nextUrl.origin).toString();
-  return new Response(qrSvg(url), {
+  // ?on=paper: white behind the code, for the printed stand
+  const on = request.nextUrl.searchParams.get("on") === "paper" ? "paper" : "screen";
+  return new Response(qrSvg(url, on), {
     headers: {
       "content-type": "image/svg+xml",
       // The link inside comes from this request's host: only the screen's own browser may

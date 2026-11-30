@@ -49,7 +49,7 @@ export default async function StandPage({ params }: { params: Promise<{ branchId
           ) : null}
         </div>
         <img
-          src={`/qr/${branch.counterCode}`}
+          src={`/qr/${branch.counterCode}?on=paper`}
           alt={t("qr", { url: shortLink })}
           width={236}
           height={236}
