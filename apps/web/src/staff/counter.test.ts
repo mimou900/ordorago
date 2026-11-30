@@ -42,6 +42,7 @@ describe("QR code", () => {
     expect(ok.status).toBe(200);
     expect(ok.headers.get("content-type")).toBe("image/svg+xml");
     expect(ok.headers.get("content-security-policy")).toContain("default-src 'none'");
+    expect(ok.headers.get("cache-control")).toMatch(/^private/);
     for (const bad of ["DEMQR234", "demqr23", "../etc/x", "demqr2340", "demqr23l"]) {
       expect((await request(bad)).status).toBe(404);
     }

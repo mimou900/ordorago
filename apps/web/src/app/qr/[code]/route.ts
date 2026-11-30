@@ -14,7 +14,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   return new Response(qrSvg(url), {
     headers: {
       "content-type": "image/svg+xml",
-      "cache-control": "public, max-age=86400",
+      // The link inside comes from this request's host: only the screen's own browser may
+      // keep it, never a shared cache that could hand one host's answer to another
+      "cache-control": "private, max-age=86400",
       // An SVG opened on its own runs nothing: no scripts, no outside requests
       "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'",
     },
