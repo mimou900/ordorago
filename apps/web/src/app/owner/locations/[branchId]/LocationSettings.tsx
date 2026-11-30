@@ -11,6 +11,7 @@ import { ErrorText, Hint, PrimaryButton, Screen, inputClass, labelClass } from "
 import { NATIVE_NAMES } from "@/i18n/locales";
 import { api } from "@/lib/api";
 import type { Branch } from "@/lib/server-api";
+import { Managers } from "./Managers";
 
 type Format = Branch["settings"]["numberFormat"];
 type Problem = "nameRequired" | "pickupRequired" | "range" | "prefix" | "hours" | "failed";
@@ -401,6 +402,7 @@ export function LocationSettings({
             </div>
           </form>
           <Counter branchId={branch.id} />
+          <Managers branchId={branch.id} />
         </>
       )}
     </Screen>

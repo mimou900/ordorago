@@ -124,7 +124,8 @@
     "staffPins": "Staff PINs",
     "counter": "Counter screen",
     "locationSettings": "Location settings",
-    "stand": "QR stand"
+    "stand": "QR stand",
+    "invite": "Invitation"
   },
   "customer": {
     "titles": {
@@ -460,7 +461,31 @@
     "pins": "Staff PINs",
     "pinsCount": "{count, plural, =0 {none yet} one {# person} other {# people}}",
     "stand": "Print the QR stand",
-    "notAllowed": "Only an owner or the location's manager can change its settings."
+    "notAllowed": "Only an owner or the location's manager can change its settings.",
+    "team": {
+      "title": "Managers",
+      "lede": "A manager can change this location's settings, set up tablets and manage staff PINs. Only the owner can add or remove managers.",
+      "none": "No managers yet.",
+      "invited": "Invited {when} · link works {days, plural, one {# more day} other {# more days}}",
+      "remove": "Remove",
+      "removeLabel": "Remove {name} as manager",
+      "removed": "{name} is no longer a manager here.",
+      "cancel": "Cancel",
+      "cancelLabel": "Cancel the invitation to {email}",
+      "cancelled": "The invitation to {email} is cancelled.",
+      "invite": "Invite a manager",
+      "inviteHint": "They get an email with a link that works for 7 days.",
+      "send": "Send invitation",
+      "sent": "Invitation sent to {email}.",
+      "errors": {
+        "email": "Enter a full email address, like name@restaurant.com.",
+        "alreadyMember": "This person already manages this location.",
+        "alreadyInvited": "This address was invited less than a day ago. You can send it again tomorrow.",
+        "limit": "That's 20 invitations today. Try again tomorrow.",
+        "email_failed": "The email couldn't be sent. Check the address and try again.",
+        "failed": "That didn't go through. Try again."
+      }
+    }
   },
   "stand": {
     "print": "Print",
@@ -469,5 +494,22 @@
     "scan": "Scan to follow your order",
     "noApp": "No app",
     "qr": "QR code for {url}"
+  },
+  "invite": {
+    "title": "Manage {branch}",
+    "lede": "{inviter} invited {email} to manage this location at {org}.",
+    "accept": "Accept",
+    "signedInAs": "Signed in as {email}",
+    "signInTitle": "Sign in to accept",
+    "signInLede": "This invitation is for {email}. Sign in with that address to accept it.",
+    "sendLink": "Email me a sign-in link",
+    "linkSent": "Check {email}: the sign-in link brings you back here.",
+    "otherAccount": "You're signed in as {email}.",
+    "signOut": "Sign out",
+    "otherAccountAfter": "Sign out first, then use the invitation link again.",
+    "unusableTitle": "This invitation can't be used",
+    "unusableLede": "It has expired, was cancelled, or was already accepted. Ask the owner to send a new one.",
+    "goSignIn": "Go to sign in",
+    "failed": "That didn't go through. Try again."
   }
 }
