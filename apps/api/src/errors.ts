@@ -22,6 +22,13 @@ export type ErrorCode =
   | "pin_taken"
   // Too many new customer orders on one branch in a minute (decision 39)
   | "branch_busy"
+  // Manager invitations (Task 18c)
+  | "already_member"
+  | "already_invited"
+  | "invitations_limit"
+  | "invitation_unusable"
+  | "wrong_account"
+  | "email_failed"
   // Refusals from the order state machine (409), passed through as they are
   | TransitionErrorCode;
 

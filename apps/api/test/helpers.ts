@@ -7,7 +7,7 @@ import { inject } from "vitest";
 import { buildApp } from "../src/app.ts";
 import type { LiveOptions } from "../src/live/index.ts";
 import { parseEnv } from "../src/env.ts";
-import type { EmailLocale } from "../src/mailer.ts";
+import type { EmailLocale, InvitationEmail } from "../src/mailer.ts";
 
 export const WEB_URL = "http://localhost:3000";
 export const API_URL = "http://localhost:4000";
@@ -27,6 +27,8 @@ export interface TestContext {
   app: FastifyInstance;
   db: Database;
   sent: SentEmail[];
+  /** Invitation emails the app sent (Task 18c). */
+  invitationsSent: InvitationEmail[];
   queue: OrdersQueue;
   redis: Redis;
   prefix: string;
@@ -58,6 +60,7 @@ export async function buildTestApp(
   const prefix = `test-${randomBytes(6).toString("hex")}`;
   const queue = createOrdersQueue(redis, prefix);
   const sent: SentEmail[] = [];
+  const invitationsSent: InvitationEmail[] = [];
   const app = await buildApp({
     env,
     db,
@@ -72,12 +75,16 @@ export async function buildTestApp(
       async sendMagicLink(email) {
         sent.push(email);
       },
+      async sendInvitation(invitation) {
+        invitationsSent.push(invitation);
+      },
     },
   });
   return {
     app,
     db,
     sent,
+    invitationsSent,
     queue,
     redis,
     prefix,

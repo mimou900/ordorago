@@ -147,6 +147,42 @@ export const memberships = pgTable(
   (t) => [primaryKey({ columns: [t.userId, t.orgId] })],
 );
 
+/**
+ * An owner's invitation for someone to manage one branch (Task 18c). The link carries a
+ * random token; only its SHA-256 is stored. It works once, for 7 days, and only for the
+ * invited address. Never deleted: accepted or cancelled ones stay as the record.
+ */
+export const invitations = pgTable(
+  "invitations",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orgId: uuid("org_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    branchId: uuid("branch_id")
+      .notNull()
+      .references(() => branches.id, { onDelete: "restrict" }),
+    /** Trimmed and lower-cased. */
+    email: text("email").notNull(),
+    role: membershipRole("role").notNull(),
+    tokenHash: text("token_hash").notNull().unique(),
+    invitedByUserId: text("invited_by_user_id").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    createdAt: createdAt(),
+    expiresAt: at("expires_at").notNull(),
+    acceptedAt: at("accepted_at"),
+    acceptedByUserId: text("accepted_by_user_id").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    cancelledAt: at("cancelled_at"),
+  },
+  (t) => [
+    index("invitations_branch_id_idx").on(t.branchId),
+    index("invitations_org_created_idx").on(t.orgId, t.createdAt),
+  ],
+);
+
 // ---------------------------------------------------------------- shared devices
 
 export const deviceMode = pgEnum("device_mode", ["queue", "counter"]);

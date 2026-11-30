@@ -41,6 +41,50 @@ export function pickEmailLocale(acceptLanguage: string | undefined): EmailLocale
   return "en";
 }
 
+export interface InvitationEmail {
+  to: string;
+  url: string;
+  locale: EmailLocale;
+  inviterName: string;
+  inviterEmail: string;
+  branchName: string;
+  orgName: string;
+  validDays: number;
+}
+
+// Frame O5 (docs/design/owner-settings.html). Drafts: lt and fr need native review (decision 11).
+const invitationMessages: Record<
+  EmailLocale,
+  { subject: (i: InvitationEmail) => string; body: (i: InvitationEmail) => string }
+> = {
+  en: {
+    subject: (i) => `You're invited to manage ${i.branchName}`,
+    body: (i) =>
+      `${i.inviterName} (${i.inviterEmail}) invited you to manage ${i.branchName} at ${i.orgName} on ORDORAGO: its settings, its tablets and its staff PINs.\n\n` +
+      `Accept the invitation:\n${i.url}\n\n` +
+      `The link works for ${i.validDays} days, once, for ${i.to} only. If you weren't expecting this, ignore it: nothing happens.`,
+  },
+  fr: {
+    subject: (i) => `Invitation à gérer ${i.branchName}`,
+    body: (i) =>
+      `${i.inviterName} (${i.inviterEmail}) vous invite à gérer ${i.branchName} (${i.orgName}) sur ORDORAGO : ses réglages, ses tablettes et les codes du personnel.\n\n` +
+      `Accepter l'invitation :\n${i.url}\n\n` +
+      `Le lien fonctionne ${i.validDays} jours, une seule fois, uniquement pour ${i.to}. Si vous ne l'attendiez pas, ignorez cet e‑mail : rien ne se passera.`,
+  },
+  lt: {
+    subject: (i) => `Kvietimas valdyti ${i.branchName}`,
+    body: (i) =>
+      `${i.inviterName} (${i.inviterEmail}) kviečia jus valdyti ${i.branchName} (${i.orgName}) ORDORAGO sistemoje: jos nustatymus, planšetes ir darbuotojų PIN kodus.\n\n` +
+      `Priimti kvietimą:\n${i.url}\n\n` +
+      `Nuoroda galioja ${i.validDays} d., vieną kartą ir tik adresui ${i.to}. Jei jo nelaukėte, ignoruokite šį laišką: nieko neįvyks.`,
+  },
+};
+
+export function renderInvitationEmail(input: InvitationEmail) {
+  const m = invitationMessages[input.locale];
+  return { subject: m.subject(input), text: m.body(input) };
+}
+
 export function renderMagicLinkEmail(url: string, locale: EmailLocale, minutes: number) {
   const m = messages[locale];
   return { subject: m.subject, text: m.body(url, minutes) };
@@ -54,6 +98,8 @@ export interface Mailer {
     /** How long the link stays valid, as written in the email. */
     validMinutes: number;
   }): Promise<void>;
+  /** A manager invitation (Task 18c). */
+  sendInvitation(input: InvitationEmail): Promise<void>;
 }
 
 export function createMailer(env: Env, log: FastifyBaseLogger): Mailer {
@@ -66,12 +112,21 @@ export function createMailer(env: Env, log: FastifyBaseLogger): Mailer {
         const { error } = await resend.emails.send({ from, to, subject, text });
         if (error) throw new Error(`email not sent: ${error.name}`);
       },
+      async sendInvitation(input) {
+        const { subject, text } = renderInvitationEmail(input);
+        const { error } = await resend.emails.send({ from, to: input.to, subject, text });
+        if (error) throw new Error(`email not sent: ${error.name}`);
+      },
     };
   }
   return {
     async sendMagicLink({ url }) {
       // Development only: parseEnv requires Resend in production
       log.warn({ magicLink: url }, "magic link (development: printed, not emailed)");
+    },
+    async sendInvitation({ url }) {
+      // Development only, like the sign-in link
+      log.warn({ invitationLink: url }, "invitation (development: printed, not emailed)");
     },
   };
 }
