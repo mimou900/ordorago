@@ -6,6 +6,7 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
 import { minutesSince, pendingLeft, READY_WINDOW_MS, type StaffOrder } from "@/staff/queue";
+import type { SavedTap } from "@/staff/taps";
 
 export const staffButton =
   "inline-flex min-h-16 cursor-pointer items-center justify-center gap-2.5 rounded-pill border-0 px-[22px] text-[19px] font-semibold leading-none transition-transform duration-150 ease-out active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60";
@@ -87,6 +88,10 @@ export function OrderCard({
   onUndo,
   onCollected,
   onNotReady,
+  onMore,
+  saved,
+  onDropSaved,
+  showState,
 }: {
   order: StaffOrder;
   now: number;
@@ -95,15 +100,68 @@ export function OrderCard({
   onUndo(order: StaffOrder): void;
   onCollected(order: StaffOrder): void;
   onNotReady(order: StaffOrder): void;
+  /** "More" (⋯): cancelling, behind a PIN (frame S4). */
+  onMore?: ((order: StaffOrder, opener: HTMLElement) => void) | undefined;
+  /** A tap saved while offline (frame S3): the card says so and can still undo it. */
+  saved?: SavedTap | null | undefined;
+  onDropSaved?(tap: SavedTap): void;
+  /** One column (phone, frame S6): the state line carries colour, word and icon. */
+  showState?: boolean;
 }) {
   const t = useTranslations("staff");
+  // Focus can be moved here after the card changes column (tabIndex -1: not a tab stop)
+  const anchor = { "data-order-id": order.id, tabIndex: -1 } as const;
   const left = pendingLeft(order, now);
   const number = order.number;
+
+  if (saved) {
+    const action =
+      saved.kind === "ready"
+        ? t("actions.ready")
+        : saved.kind === "collected"
+          ? t("actions.collected")
+          : saved.kind === "recall"
+            ? t("actions.notReady")
+            : t("actions.undo");
+    return (
+      <article
+        {...anchor}
+        className="flex flex-col gap-3 rounded-card border-2 border-dashed border-control-border bg-surface py-3.5 ps-[18px] pe-2"
+        aria-label={`${t("card.label", { number })}. ${t("offline.saved", { action })}`}
+      >
+        <span className="font-display text-[56px] leading-none font-bold tracking-[0.01em]">
+          {number}
+        </span>
+        <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-text-secondary">
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 7v5l3 2" />
+          </svg>
+          {t("offline.saved", { action })}
+        </span>
+        <div className="grid pe-2.5">
+          <button type="button" className={outlineButton} onClick={() => onDropSaved?.(saved)}>
+            {t("actions.undo")}
+          </button>
+        </div>
+      </article>
+    );
+  }
 
   if (left !== null) {
     const seconds = Math.ceil(left / 1000);
     return (
       <article
+        {...anchor}
         className="flex flex-col gap-3 rounded-card border-2 border-solid border-pearl bg-[#262a3b] py-3.5 ps-[18px] pe-2"
         aria-label={t("card.labelPending", { number, seconds })}
       >
@@ -139,55 +197,77 @@ export function OrderCard({
 
   return (
     <article
+      {...anchor}
       className="flex flex-col gap-3 rounded-card border-2 border-solid border-transparent bg-surface py-3.5 ps-[18px] pe-2"
       aria-label={label}
     >
-      <div>
-        <span className="font-display text-[56px] leading-none font-bold tracking-[0.01em]">
-          {number}
-        </span>
-        <div className="mt-1.5 flex flex-col gap-1.5">
-          {waiting && order.recalled ? (
-            <span className="inline-flex items-center gap-1.5 self-start rounded-pill border-[1.5px] border-solid border-control-border px-2.5 py-1 text-[13px] font-semibold">
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-                className="rtl:-scale-x-100"
-              >
-                <path d="M9 14 4 9l5-5" />
-                <path d="M4 9h11a5 5 0 0 1 0 10h-3" />
-              </svg>
-              {t("card.recalled")}
-            </span>
-          ) : null}
-          {waiting ? (
-            <span className="text-[15px] text-text-secondary">
-              {t("card.waitingFor", { minutes: minutesSince(order.createdAt, now) })}
-            </span>
-          ) : order.onTheWay ? (
-            <>
-              <span className="inline-flex items-center gap-2 text-[15px] font-semibold">
-                <Walker className="ready-mark" />
-                {t("card.coming")}
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <span className="font-display text-[56px] leading-none font-bold tracking-[0.01em]">
+            {number}
+          </span>
+          <div className="mt-1.5 flex flex-col gap-1.5">
+            {waiting && order.recalled ? (
+              <span className="inline-flex items-center gap-1.5 self-start rounded-pill border-[1.5px] border-solid border-control-border px-2.5 py-1 text-[13px] font-semibold">
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                  className="rtl:-scale-x-100"
+                >
+                  <path d="M9 14 4 9l5-5" />
+                  <path d="M4 9h11a5 5 0 0 1 0 10h-3" />
+                </svg>
+                {t("card.recalled")}
               </span>
+            ) : null}
+            {waiting && showState ? (
+              <span className="inline-flex items-center gap-2 text-[15px] font-semibold text-amber">
+                <i aria-hidden="true" className="block size-3 flex-none rounded-full bg-amber" />
+                {t("phone.waitingState", { minutes: minutesSince(order.createdAt, now) })}
+              </span>
+            ) : waiting ? (
               <span className="text-[15px] text-text-secondary">
-                {t("card.readySince", { minutes: readyMinutes })}
+                {t("card.waitingFor", { minutes: minutesSince(order.createdAt, now) })}
               </span>
-            </>
-          ) : (
-            <span className="inline-flex items-center gap-2 text-[15px] font-semibold">
-              <Tick className="ready-mark" />
-              {t("card.readyFor", { minutes: readyMinutes })}
-            </span>
-          )}
+            ) : order.onTheWay ? (
+              <>
+                <span className="inline-flex items-center gap-2 text-[15px] font-semibold">
+                  <Walker className="ready-mark" />
+                  {t("card.coming")}
+                </span>
+                <span className="text-[15px] text-text-secondary">
+                  {t("card.readySince", { minutes: readyMinutes })}
+                </span>
+              </>
+            ) : (
+              <span className="inline-flex items-center gap-2 text-[15px] font-semibold">
+                <Tick className="ready-mark" />
+                {t("card.readyFor", { minutes: readyMinutes })}
+              </span>
+            )}
+          </div>
         </div>
+        {onMore ? (
+          <button
+            type="button"
+            className="grid size-16 flex-none cursor-pointer place-items-center rounded-pill border-0 bg-transparent text-pearl hover:bg-[#2b2f40]"
+            aria-label={t("more", { number })}
+            onClick={(event) => onMore(order, event.currentTarget)}
+          >
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <circle cx="5" cy="12" r="2" />
+              <circle cx="12" cy="12" r="2" />
+              <circle cx="19" cy="12" r="2" />
+            </svg>
+          </button>
+        ) : null}
       </div>
       <div className="grid gap-2 pe-2.5">
         {waiting ? (

@@ -4,6 +4,8 @@
 //   Numbers from 900 up get a stream that sends nothing (a proxy holding it back, as on
 //   the founder's iPhone), so the page has to find READY by checking the status itself.
 //   POST /__test/{token}/ready makes an order READY, like staff pressing the button.
+// It also plays a staff tablet's API (Task 17): any `Authorization: Device <43 chars>` is a
+// set-up tablet of one branch, with the live queue, the keypad and the 3-second READY window.
 import { randomBytes } from "node:crypto";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 
@@ -59,7 +61,7 @@ const server = createServer(async (req, res) => {
     res.writeHead(204, {
       "access-control-allow-origin": "*",
       "access-control-allow-methods": "GET, POST",
-      "access-control-allow-headers": "content-type, accept-language",
+      "access-control-allow-headers": "content-type, accept-language, authorization",
     });
     res.end();
     return;
@@ -164,7 +166,173 @@ const server = createServer(async (req, res) => {
     return;
   }
 
+  if (await staffRoute(req, res, path)) return;
+
   send(res, 404, { code: "not_found" });
 });
+
+// ---------------------------------------------------------------- staff tablet (Task 17)
+
+export const STAFF_BRANCH = "e2e00000-0000-4000-8000-000000000001";
+const DEVICE = /^Device [A-Za-z0-9_-]{43}$/;
+
+interface StaffOrder {
+  id: string;
+  number: string;
+  status: "WAITING" | "READY" | "COLLECTED" | "CANCELLED";
+  createdAt: string;
+  readyPendingUntil: string | null;
+  readyAt: string | null;
+  acknowledgedAt: string | null;
+  collectedAt: string | null;
+  onTheWay: boolean;
+  recalled: boolean;
+  closedAt: string | null;
+}
+const staffOrders = new Map<string, StaffOrder>();
+const staffStreams = new Set<ServerResponse>();
+const isOpenOrder = (o: StaffOrder) => o.status === "WAITING" || o.status === "READY";
+
+function publish(o: StaffOrder) {
+  for (const stream of staffStreams)
+    stream.write(`event: order
+data: ${JSON.stringify(o)}
+
+`);
+}
+
+/** READY tapped: the window runs 3 s on the "server", then commits, as the worker does. */
+function startReady(o: StaffOrder) {
+  const until = new Date(Date.now() + 3_000).toISOString();
+  o.readyPendingUntil = until;
+  o.recalled = false;
+  setTimeout(() => {
+    if (o.readyPendingUntil !== until) return;
+    o.readyPendingUntil = null;
+    o.status = "READY";
+    o.readyAt = new Date().toISOString();
+    publish(o);
+  }, 3_000);
+}
+
+async function staffRoute(req: IncomingMessage, res: ServerResponse, path: string) {
+  const staffPath =
+    path === "/v1/device" ||
+    path.startsWith(`/v1/branches/${STAFF_BRANCH}`) ||
+    path.startsWith("/v1/orders/");
+  if (!staffPath) return false;
+  if (!DEVICE.test(req.headers.authorization ?? "")) {
+    send(res, 401, { code: "unauthorized" });
+    return true;
+  }
+  if (req.method === "GET" && path === "/v1/device") {
+    send(res, 200, {
+      device: { id: "d1", name: "Front counter", mode: "queue" },
+      branch: {
+        id: STAFF_BRANCH,
+        name: "Test counter",
+        pickupText: "Collect it at the counter",
+        settings: { numberFormat: { kind: "range", min: 1, max: 999 }, languages: ["en"] },
+      },
+    });
+    return true;
+  }
+  if (req.method === "GET" && path === `/v1/branches/${STAFF_BRANCH}/stream`) {
+    res.writeHead(200, {
+      "content-type": "text/event-stream; charset=utf-8",
+      "cache-control": "no-store",
+      "access-control-allow-origin": "*",
+    });
+    const queue = [...staffOrders.values()].filter(isOpenOrder);
+    res.write(`retry: 3000
+
+event: queue
+data: ${JSON.stringify({ orders: queue })}
+
+`);
+    staffStreams.add(res);
+    req.on("close", () => staffStreams.delete(res));
+    return true;
+  }
+  if (req.method === "GET" && path === `/v1/branches/${STAFF_BRANCH}/orders/closed`) {
+    send(
+      res,
+      200,
+      [...staffOrders.values()].filter((o) => !isOpenOrder(o)),
+    );
+    return true;
+  }
+  if (req.method === "POST" && path === `/v1/branches/${STAFF_BRANCH}/orders`) {
+    const input = await body(req);
+    const number = String(input.number ?? "");
+    let o = [...staffOrders.values()].find((x) => x.number === number && isOpenOrder(x));
+    const created = !o;
+    if (!o) {
+      o = {
+        id: randomBytes(8).toString("hex"),
+        number,
+        status: "WAITING",
+        createdAt: new Date().toISOString(),
+        readyPendingUntil: null,
+        readyAt: null,
+        acknowledgedAt: null,
+        collectedAt: null,
+        onTheWay: false,
+        recalled: false,
+        closedAt: null,
+      };
+      staffOrders.set(o.id, o);
+    }
+    if (input.ready === true && o.status === "WAITING" && !o.readyPendingUntil) startReady(o);
+    publish(o);
+    send(res, created ? 201 : 200, o);
+    return true;
+  }
+  const action = /^\/v1\/orders\/([0-9a-f]{16})\/(ready|undo|collected|recall|cancel)$/.exec(path);
+  const o = action ? staffOrders.get(action[1] as string) : undefined;
+  if (!action || !o || req.method !== "POST") {
+    send(res, 404, { code: "not_found" });
+    return true;
+  }
+  await body(req);
+  const now = new Date().toISOString();
+  switch (action[2]) {
+    case "ready":
+      if (o.status !== "WAITING" || o.readyPendingUntil) return refuse(res);
+      startReady(o);
+      break;
+    case "undo":
+      if (o.readyPendingUntil) o.readyPendingUntil = null;
+      else if (o.status === "COLLECTED") {
+        o.status = "READY";
+        o.collectedAt = null;
+        o.closedAt = null;
+      } else return refuse(res);
+      break;
+    case "collected":
+      if (o.status !== "READY") return refuse(res);
+      o.status = "COLLECTED";
+      o.collectedAt = now;
+      o.closedAt = now;
+      break;
+    case "recall":
+      if (o.status !== "READY") return refuse(res);
+      o.status = "WAITING";
+      o.recalled = true;
+      break;
+    case "cancel":
+      o.status = "CANCELLED";
+      o.closedAt = now;
+      break;
+  }
+  publish(o);
+  send(res, action[2] === "ready" ? 202 : 200, o);
+  return true;
+}
+
+function refuse(res: ServerResponse) {
+  send(res, 409, { code: "order_closed" });
+  return true;
+}
 
 server.listen(PORT, "127.0.0.1", () => console.log(`fake API on ${PORT}`));

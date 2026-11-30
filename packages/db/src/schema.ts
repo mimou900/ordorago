@@ -177,6 +177,35 @@ export const devices = pgTable(
   (t) => [index("devices_branch_id_idx").on(t.branchId)],
 );
 
+/**
+ * A staff member's 4-digit PIN for one branch (Task 17b): it unlocks cancelling on a shared
+ * tablet and names the person in the history. No account, no email. The PIN is stored as a
+ * keyed hash (HMAC under a server secret), so a copy of the database alone cannot recover
+ * it, and two people in one branch can't share a PIN. Never deleted: removed instead.
+ */
+export const staffPins = pgTable(
+  "staff_pins",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    branchId: uuid("branch_id")
+      .notNull()
+      .references(() => branches.id, { onDelete: "restrict" }),
+    displayName: text("display_name").notNull(),
+    pinHash: text("pin_hash").notNull(),
+    createdByUserId: text("created_by_user_id").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    createdAt: createdAt(),
+    removedAt: at("removed_at"),
+  },
+  (t) => [
+    // One active PIN per value per branch: a PIN alone says who is acting
+    uniqueIndex("staff_pins_active_uq")
+      .on(t.branchId, t.pinHash)
+      .where(sql`${t.removedAt} is null`),
+  ],
+);
+
 // ---------------------------------------------------------------- orders
 
 export const orderStatus = pgEnum("order_status", ORDER_STATUSES);
@@ -238,6 +267,10 @@ export const orderEvents = pgTable(
     actorUserId: text("actor_user_id"),
     /** Set when a shared device acted (actor_kind staff, no person named). */
     actorDeviceId: uuid("actor_device_id").references(() => devices.id, {
+      onDelete: "restrict",
+    }),
+    /** Set when a staff PIN unlocked the action on a device (cancelling, Task 17b). */
+    actorStaffPinId: uuid("actor_staff_pin_id").references(() => staffPins.id, {
       onDelete: "restrict",
     }),
     payload: jsonb("payload").$type<Record<string, unknown>>().notNull(),

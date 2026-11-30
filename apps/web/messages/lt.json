@@ -108,7 +108,8 @@
     "title": "Jūsų padaliniai",
     "settingsSoon": "Padalinių nustatymai bus kitame atnaujinime.",
     "signOut": "Atsijungti",
-    "setUpTablet": "Nustatyti planšetę užsakymams"
+    "setUpTablet": "Nustatyti planšetę užsakymams",
+    "pins": "Darbuotojų PIN kodai"
   },
   "titles": {
     "signIn": "Prisijungimas",
@@ -118,7 +119,8 @@
     "ready": "Padalinys paruoštas",
     "owner": "Jūsų padaliniai",
     "staff": "Užsakymų eilė",
-    "staffSetup": "Nustatyti planšetę"
+    "staffSetup": "Nustatyti planšetę",
+    "staffPins": "Darbuotojų PIN kodai"
   },
   "customer": {
     "titles": {
@@ -137,6 +139,7 @@
         "empty": "Įveskite numerį iš čekio.",
         "format": "Tai ne šio restorano užsakymo numeris. Patikrinkite čekį.",
         "rateLimited": "Per daug bandymų iš šio tinklo. Palaukite minutę ir bandykite dar kartą.",
+        "busy": "Šiuo metu labai daug užsakymų. Palaukite akimirką ir bandykite dar kartą.",
         "generic": "Nepavyko prisijungti. Patikrinkite ryšį ir bandykite dar kartą."
       }
     },
@@ -312,6 +315,69 @@
       "noLocations": "Pirmiausia pridėkite vietą, tada nustatykite jos planšetę.",
       "failed": "Planšetės nustatyti nepavyko. Bandykite dar kartą.",
       "storage": "Ši naršyklė negali išlaikyti planšetės prisijungusios. Išjunkite privatų naršymą ir bandykite dar kartą."
+    },
+    "more": "Daugiau užsakymui {number}",
+    "cancel": {
+      "pinTitle": "Įveskite PIN kodą",
+      "pinLede": "Atšaukimas įrašomas jūsų vardu.",
+      "pinDots": "Įvesta {count} iš 4 skaitmenų",
+      "close": "Uždaryti",
+      "title": "Atšaukti užsakymą {number}?",
+      "lede": "Klientui pranešama iš karto. To atšaukti negalima.",
+      "why": "Kodėl?",
+      "reasons": {
+        "out_of_stock": "Kažko neliko",
+        "kitchen_closed": "Virtuvė uždaryta",
+        "order_problem": "Problema su užsakymu",
+        "other": "Kita priežastis"
+      },
+      "keep": "Palikti užsakymą",
+      "confirm": "Atšaukti užsakymą",
+      "pinWrong": "Neteisingas PIN kodas. {count, plural, one {Liko # bandymas} few {Liko # bandymai} other {Liko # bandymų}}.",
+      "pinLocked": "Per daug neteisingų PIN kodų. Bandykite po {minutes} min.",
+      "cancelled": "{number} atšauktas."
+    },
+    "offline": {
+      "pill": "Neprisijungta",
+      "banner": "Nėra ryšio. Dirbkite toliau: {count, plural, =0 {veiksmai išsaugomi} one {# veiksmas išsaugotas} few {# veiksmai išsaugoti} other {# veiksmų išsaugota}} ir bus išsiųsti, kai ryšys grįš.",
+      "saved": "{action} išsaugota, bus išsiųsta prisijungus",
+      "savedAnnounce": "{number}: išsaugota, bus išsiųsta prisijungus.",
+      "dropped": "{number} pasikeitė, kol nebuvo ryšio. Šis veiksmas neišsiųstas."
+    },
+    "phone": {
+      "search": "Rasti numerį",
+      "nav": "Darbuotojai",
+      "orders": "Užsakymai",
+      "ready": "Paruošti",
+      "history": "Istorija",
+      "newNumber": "{number} dar neatidarytas",
+      "empty": "Šiuo metu užsakymų nėra.",
+      "historyEmpty": "Šiandien dar nieko neuždaryta.",
+      "waitingState": "Laukia · {minutes} min.",
+      "collectedAt": "Atsiimta · {time}",
+      "cancelledAt": "Atšaukta · {time}",
+      "expiredAt": "Uždaryta · {time}"
+    },
+    "pins": {
+      "title": "Darbuotojų PIN kodai",
+      "lede": "PIN kodas leidžia atšaukti užsakymą planšetėje. Užsakymo istorijoje rodomas žmogaus vardas.",
+      "back": "Jūsų vietos",
+      "set": "PIN nustatytas",
+      "remove": "Pašalinti",
+      "removeLabel": "Pašalinti {name} PIN kodą",
+      "removed": "{name} PIN kodas pašalintas.",
+      "none": "PIN kodų dar nėra.",
+      "add": "Pridėti PIN kodą",
+      "name": "Vardas",
+      "nameHint": "Užtenka vardo. Matomas tik jūsų komandai.",
+      "pin": "4 skaitmenų PIN kodas",
+      "submit": "Pridėti PIN kodą",
+      "added": "{name} PIN kodas pridėtas.",
+      "nameRequired": "Įveskite vardą.",
+      "pinFormat": "PIN kodą sudaro lygiai 4 skaitmenys.",
+      "taken": "Šį PIN kodą čia jau kažkas naudoja. Pasirinkite kitą.",
+      "failed": "Nepavyko. Bandykite dar kartą.",
+      "notAllowed": "PIN kodus tvarkyti gali tik savininkas arba vietos vadovas."
     }
   }
 }

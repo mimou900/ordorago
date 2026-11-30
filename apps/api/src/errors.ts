@@ -15,6 +15,13 @@ export type ErrorCode =
   // Web push (Task 15): off without an encryption key; a phone following too many orders
   | "push_unavailable"
   | "too_many_orders"
+  // Staff PINs and cancelling on a shared tablet (Task 17b)
+  | "pin_required"
+  | "pin_wrong"
+  | "pin_locked"
+  | "pin_taken"
+  // Too many new customer orders on one branch in a minute (decision 39)
+  | "branch_busy"
   // Refusals from the order state machine (409), passed through as they are
   | TransitionErrorCode;
 

@@ -26,10 +26,12 @@ import { magicLinkConfirmRoutes } from "./magic-link-confirm.ts";
 import { createMailer, type Mailer } from "./mailer.ts";
 import { branchRoutes } from "./routes/branches.ts";
 import { deviceRoutes } from "./routes/devices.ts";
+import { staffPinRoutes } from "./routes/staff-pins.ts";
 import { orderRoutes } from "./routes/orders.ts";
 import { publicRoutes } from "./routes/public.ts";
 import { organizationRoutes } from "./routes/organizations.ts";
 import { requireDevice, requireSignIn, requireStaff } from "./session.ts";
+import { createStaffPins } from "./staff-pins.ts";
 
 /** Trimmed and lower-cased, so spelling variants of one address share a limit. */
 const normalizeEmail = (email: unknown) => String(email).trim().toLowerCase();
@@ -44,6 +46,10 @@ export async function buildApp(options: {
   redis: Redis;
   live?: Partial<LiveOptions>;
   mailer?: Mailer;
+  /** New customer orders per branch per minute (decision 39); tests raise it. */
+  newOrdersPerMinute?: number;
+  /** New staff PINs one person may add per 10 minutes; tests raise it. */
+  pinsPerWindow?: number;
 }) {
   const { env, db } = options;
   const hops = env.TRUST_PROXY;
@@ -150,6 +156,18 @@ export async function buildApp(options: {
   organizationRoutes(app, { db, signedIn });
   branchRoutes(app, { db, signedIn });
   deviceRoutes(app, { db, signedIn, device: requireDevice(db) });
+  const pins = createStaffPins({
+    db,
+    redis: options.redis,
+    secret: env.BETTER_AUTH_SECRET,
+    prefix: options.live?.prefix ?? DEFAULT_LIVE_PREFIX,
+  });
+  staffPinRoutes(app, {
+    db,
+    signedIn,
+    pins,
+    ...(options.pinsPerWindow ? { pinsPerWindow: options.pinsPerWindow } : {}),
+  });
   const live = createLive({
     db,
     redis: options.redis,
@@ -165,6 +183,7 @@ export async function buildApp(options: {
     staff,
     queue: options.queue,
     live,
+    pins,
     // Tests check revoked devices at their fast heartbeat; production every 30 s
     ...(options.live?.heartbeatMs ? { revokeCheckMs: options.live.heartbeatMs } : {}),
   });
@@ -173,6 +192,9 @@ export async function buildApp(options: {
     live,
     pushKey: env.PUSH_ENCRYPTION_KEY ? secretKey(env.PUSH_ENCRYPTION_KEY) : null,
     queue: options.queue,
+    redis: options.redis,
+    prefix: options.live?.prefix ?? DEFAULT_LIVE_PREFIX,
+    ...(options.newOrdersPerMinute ? { newOrdersPerMinute: options.newOrdersPerMinute } : {}),
   });
 
   return app;

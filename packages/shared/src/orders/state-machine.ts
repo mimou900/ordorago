@@ -18,7 +18,8 @@ export const COLLECTED_UNDO_WINDOW_MS = 120_000;
  */
 export type Actor =
   | { kind: "staff"; userId: string }
-  | { kind: "staff"; deviceId: string }
+  /** staffPinId: the person who unlocked this action with their PIN (cancelling). */
+  | { kind: "staff"; deviceId: string; staffPinId?: string }
   | { kind: "customer" }
   | { kind: "pos" }
   | { kind: "system" };

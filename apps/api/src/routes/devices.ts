@@ -5,7 +5,7 @@ import { and, desc, eq, isNull, schema, type Database } from "@ordorago/db";
 import type { FastifyInstance, onRequestHookHandler } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
-import { canEditBranch, canSeeBranch } from "../authz.ts";
+import { canEditBranch, canSeeBranch, type Membership } from "../authz.ts";
 import { ApiError, forbidden, notFound } from "../errors.ts";
 import { callerOf, hashDeviceKey, newDeviceKey } from "../session.ts";
 import { toBranchDto } from "./branches.ts";
@@ -30,6 +30,17 @@ const createBody = z.strictObject({
 const branchParams = z.object({ branchId: z.uuid() });
 const deviceParams = z.object({ deviceId: z.uuid() });
 
+/**
+ * The branch, if the signed-in caller may manage its devices and staff PINs: an owner, or
+ * the branch's manager. 404 if they can't see it at all, 403 if they only work there.
+ */
+export async function manageableBranch(db: Database, memberships: Membership[], branchId: string) {
+  const [branch] = await db.select().from(schema.branches).where(eq(schema.branches.id, branchId));
+  if (!branch || !canSeeBranch(memberships, branch)) throw notFound("Branch not found.");
+  if (!canEditBranch(memberships, branch)) throw forbidden();
+  return branch;
+}
+
 export function deviceRoutes(
   app: FastifyInstance,
   deps: { db: Database; signedIn: onRequestHookHandler; device: onRequestHookHandler },
@@ -37,16 +48,8 @@ export function deviceRoutes(
   const { db, signedIn, device } = deps;
   const r = app.withTypeProvider<ZodTypeProvider>();
 
-  /** The branch, if the signed-in caller may manage its devices (owner, or its manager). */
-  async function manageable(memberships: Parameters<typeof canSeeBranch>[0], branchId: string) {
-    const [branch] = await db
-      .select()
-      .from(schema.branches)
-      .where(eq(schema.branches.id, branchId));
-    if (!branch || !canSeeBranch(memberships, branch)) throw notFound("Branch not found.");
-    if (!canEditBranch(memberships, branch)) throw forbidden();
-    return branch;
-  }
+  const manageable = (memberships: Membership[], branchId: string) =>
+    manageableBranch(db, memberships, branchId);
 
   /** Sets this device up. The key is in this response only; the device keeps it. */
   r.post(

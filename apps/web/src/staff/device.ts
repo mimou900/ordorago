@@ -50,8 +50,8 @@ export async function deviceApi<T>(
   });
   const data: unknown = await response.json().catch(() => null);
   if (!response.ok) {
-    const { code = "unknown", message = "" } = (data ?? {}) as { code?: string; message?: string };
-    throw new ApiError(response.status, code, message);
+    const details = (data ?? {}) as Record<string, unknown> & { code?: string; message?: string };
+    throw new ApiError(response.status, details.code ?? "unknown", details.message ?? "", details);
   }
   return data as T;
 }

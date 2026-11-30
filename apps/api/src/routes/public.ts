@@ -6,8 +6,10 @@ import type { KeyObject } from "node:crypto";
 import {
   and,
   applyOrderTransition,
+  count,
   endpointHash,
   findBranchByCode,
+  gt,
   inArray,
   insertOrder,
   isNull,
@@ -29,10 +31,43 @@ import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { loadCustomerView, type CustomerViewResult } from "../customer-view.ts";
+import { countUp } from "../counter.ts";
 import { ApiError, notFound } from "../errors.ts";
+import type { Redis } from "ioredis";
 import type { Live } from "../live/index.ts";
 
 const customer: Actor = { kind: "customer" };
+/** New customer-opened orders a branch accepts per minute (decision 39). */
+export const NEW_ORDERS_PER_MINUTE = 20;
+/** Over the cap, an address that already opened this many new numbers here is refused. */
+const OPENED_BEFORE_REFUSED = 2;
+/** Past this many times the cap in a minute, no new number gets in, whatever the address. */
+const HARD_CAP_FACTOR = 3;
+
+/**
+ * The address a limit is counted on. IPv6 hands one connection a whole /64 network, so its
+ * first four groups count as one address; IPv4 (also when mapped into IPv6) is used as is.
+ */
+export function addressGroup(ip: string): string {
+  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(ip);
+  if (mapped) return mapped[1] as string;
+  if (!ip.includes(":")) return ip;
+  const [head = "", tail] = ip.toLowerCase().split("::");
+  const front = head ? head.split(":") : [];
+  const back = tail ? tail.split(":") : [];
+  const groups =
+    tail === undefined
+      ? front
+      : [
+          ...front,
+          ...Array<string>(Math.max(0, 8 - front.length - back.length)).fill("0"),
+          ...back,
+        ];
+  return `${groups
+    .slice(0, 4)
+    .map((g) => g.replace(/^0+(?=.)/, ""))
+    .join(":")}::/64`;
+}
 
 // Malformed codes and tokens answer 404 like unknown ones, without a query: a guesser learns
 // nothing about which part was wrong. (Fastify answers 414 above 100 characters.)
@@ -54,9 +89,20 @@ const MAX_OPEN_ORDERS_PER_ENDPOINT = 2;
 
 export function publicRoutes(
   app: FastifyInstance,
-  deps: { db: Database; live: Live; pushKey: KeyObject | null; queue: OrdersQueue },
+  deps: {
+    db: Database;
+    live: Live;
+    pushKey: KeyObject | null;
+    queue: OrdersQueue;
+    /** Defaults to NEW_ORDERS_PER_MINUTE. */
+    newOrdersPerMinute?: number;
+    /** Counts new orders per client address and branch (the cap's soft part). */
+    redis: Redis;
+    prefix: string;
+  },
 ) {
-  const { db, live, pushKey, queue } = deps;
+  const { db, live, pushKey, queue, redis, prefix } = deps;
+  const newOrdersPerMinute = deps.newOrdersPerMinute ?? NEW_ORDERS_PER_MINUTE;
   const r = app.withTypeProvider<ZodTypeProvider>();
 
   async function branchByCode(code: string) {
@@ -98,6 +144,65 @@ export function publicRoutes(
   });
 
   /**
+   * Decision 39 (2026-11-17): at most newOrdersPerMinute new orders a minute
+   * from customers per branch, so nobody can flood the staff queue with made-up numbers.
+   * Over that, only addresses that already opened numbers here this minute are refused, so
+   * one person flooding can't lock everyone else out; past HARD_CAP_FACTOR times the cap,
+   * every new number waits. Joining an open order is never limited, nor is the staff keypad.
+   */
+  const openedBy = (branchId: string, ip: string) =>
+    `${prefix}:new-orders:${branchId}:${addressGroup(ip)}`;
+
+  /**
+   * Counts this address's new number before anything is checked, so requests sent at the
+   * same moment can't all read "none yet". Returns the count and a way to give it back.
+   */
+  async function reserveNewOrder(branchId: string, ip: string) {
+    const key = openedBy(branchId, ip);
+    const mine = await countUp(redis, key, 60);
+    const release = async () => {
+      if ((await redis.decr(key)) <= 0) await redis.del(key);
+    };
+    return { mine, release };
+  }
+
+  async function capNewOrders(
+    branchId: string,
+    number: string,
+    serviceDate: string,
+    now: Date,
+    mine: number,
+  ) {
+    const [recent] = await db
+      .select({ n: count() })
+      .from(schema.orders)
+      .where(
+        and(
+          eq(schema.orders.branchId, branchId),
+          eq(schema.orders.source, "customer"),
+          gt(schema.orders.createdAt, new Date(now.getTime() - 60_000)),
+        ),
+      );
+    const n = recent?.n ?? 0;
+    if (n < newOrdersPerMinute) return;
+    const [open] = await db
+      .select({ id: schema.orders.id })
+      .from(schema.orders)
+      .where(
+        and(
+          eq(schema.orders.branchId, branchId),
+          eq(schema.orders.number, number),
+          eq(schema.orders.serviceDate, serviceDate),
+          inArray(schema.orders.status, ["WAITING", "READY"]),
+        ),
+      );
+    if (open) return;
+    // `mine` includes this request: refuse once it already opened OPENED_BEFORE_REFUSED here
+    if (n < newOrdersPerMinute * HARD_CAP_FACTOR && mine <= OPENED_BEFORE_REFUSED) return;
+    throw new ApiError(429, "branch_busy", "Lots of orders right now. Try again in a moment.");
+  }
+
+  /**
    * Connect: open (or join) today's order for this number. Limited per address, since each
    * new order appears on the staff queue: 30 a minute still lets a whole room on one Wi-Fi
    * connect at once.
@@ -121,14 +226,26 @@ export function publicRoutes(
         );
       }
       const now = new Date();
-      const { order, created } = await insertOrder(db, {
-        branchId: branch.id,
-        number: parsed.number,
-        serviceDate: serviceDateFor(branch.timezone, now),
-        source: "customer",
-        actor: customer,
-        now,
-      });
+      const serviceDate = serviceDateFor(branch.timezone, now);
+      const { mine, release } = await reserveNewOrder(branch.id, request.ip);
+      let result: Awaited<ReturnType<typeof insertOrder>>;
+      try {
+        await capNewOrders(branch.id, parsed.number, serviceDate, now, mine);
+        result = await insertOrder(db, {
+          branchId: branch.id,
+          number: parsed.number,
+          serviceDate,
+          source: "customer",
+          actor: customer,
+          now,
+        });
+      } catch (error) {
+        await release();
+        throw error;
+      }
+      const { order, created } = result;
+      // Joining an open order doesn't count as opening one
+      if (!created) await release();
       // A new order appears on the staff queue at once (customers never see this change)
       if (created) await live.publishStaff(order, "created");
       return reply

@@ -3,6 +3,7 @@
 // own row: an order in a branch the caller cannot see answers 404, as if it did not exist.
 import {
   applyOrderTransition,
+  desc,
   eq,
   inArray,
   insertOrder,
@@ -40,6 +41,7 @@ import { ApiError, notFound } from "../errors.ts";
 import type { LiveSignal } from "../live/hub.ts";
 import type { Live } from "../live/index.ts";
 import { callerOf } from "../session.ts";
+import { PIN, type StaffPins } from "../staff-pins.ts";
 
 type OrderRow = typeof schema.orders.$inferSelect;
 
@@ -60,6 +62,7 @@ export const toStaffOrderDto = (o: OrderRow) => ({
   collectedAt: o.collectedAt,
   // "On the way" = READY with acknowledged_at set (CLAUDE.md rule 1)
   onTheWay: o.status === "READY" && o.acknowledgedAt !== null,
+  closedAt: o.closedAt,
   recalled: o.recalledAt !== null,
 });
 
@@ -71,6 +74,8 @@ const createBody = z.strictObject({
   ready: z.boolean().optional(),
 });
 const cancelBody = z.strictObject({
+  /** A shared device's staff PIN (Task 17b); a signed-in person needs none. */
+  pin: z.string().regex(PIN).optional(),
   /** The tablet's confirmation dialog was answered "Cancel order" (CLAUDE.md rule 12). */
   confirmed: z.literal(true),
   reason: z.enum(CANCEL_REASONS),
@@ -118,11 +123,12 @@ export function orderRoutes(
     staff: onRequestHookHandler;
     queue: OrdersQueue;
     live: Live;
+    pins: StaffPins;
     /** How often an open device stream checks the device was not revoked. */
     revokeCheckMs?: number;
   },
 ) {
-  const { db, staff, queue, live } = deps;
+  const { db, staff, queue, live, pins } = deps;
   const revokeCheckMs = deps.revokeCheckMs ?? REVOKE_CHECK_MS;
   const r = app.withTypeProvider<ZodTypeProvider>();
 
@@ -207,6 +213,24 @@ export function orderRoutes(
     { onRequest: staff, schema: { params: branchParams } },
     async (request) =>
       openQueue((await visibleBranch(staffOf(request), request.params.branchId)).id),
+  );
+
+  /** History (frame S6): today's closed orders, newest first, for undo and look-ups. */
+  r.get(
+    "/v1/branches/:branchId/orders/closed",
+    { onRequest: staff, schema: { params: branchParams } },
+    async (request) => {
+      const branch = await visibleBranch(staffOf(request), request.params.branchId);
+      const rows = await db
+        .select()
+        .from(schema.orders)
+        .where(
+          sql`${schema.orders.branchId} = ${branch.id} and ${schema.orders.serviceDate} = ${serviceDateFor(branch.timezone, new Date())} and ${inArray(schema.orders.status, ["COLLECTED", "CANCELLED", "EXPIRED"])}`,
+        )
+        .orderBy(desc(schema.orders.closedAt), desc(schema.orders.id))
+        .limit(100);
+      return rows.map(toStaffOrderDto);
+    },
   );
 
   /**
@@ -354,14 +378,22 @@ export function orderRoutes(
     "/v1/orders/:orderId/cancel",
     { onRequest: staff, schema: { params: orderParams, body: cancelBody } },
     async (request) => {
-      // Cancelling names a person (CLAUDE.md rule 12, ux.md §3): a shared device can't, until
-      // staff PINs arrive (Task 17b)
-      if (request.device) {
-        throw new ApiError(403, "forbidden", "Cancelling needs a signed-in person.");
+      // Cancelling names a person (CLAUDE.md rule 12, ux.md §3): on a shared device, their
+      // staff PIN says who. The order must be visible before any PIN is tried.
+      let caller = staffOf(request);
+      const { reason, pin } = request.body;
+      const device = request.device;
+      if (device) {
+        await visibleOrder(caller, request.params.orderId);
+        if (!pin) throw new ApiError(403, "pin_required", "Cancelling needs a staff PIN.");
+        const holder = await pins.verify(device.deviceId, device.branchId, pin);
+        caller = {
+          ...caller,
+          actor: { kind: "staff", deviceId: device.deviceId, staffPinId: holder.id },
+        };
       }
-      const { reason } = request.body;
       return toStaffOrderDto(
-        await transition(staffOf(request), request.params.orderId, (state, now, actor) =>
+        await transition(caller, request.params.orderId, (state, now, actor) =>
           cancel(state, now, actor, { confirmed: true, reason }),
         ),
       );

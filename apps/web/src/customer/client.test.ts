@@ -220,6 +220,21 @@ describe("connect", () => {
     expect(document.activeElement).toBe(input);
     expect(FakeEventSource.all).toHaveLength(0);
   });
+
+  it("says the restaurant is busy when it has too many new numbers this minute", async () => {
+    answer("POST /v1/public/branches/demqr234/connect", {
+      status: 429,
+      body: { code: "branch_busy" },
+    });
+    start();
+    (root.querySelector("#number") as HTMLInputElement).value = "34";
+    root
+      .querySelector("form")
+      ?.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    await flush();
+    expect(text()).toContain("Lots of orders right now");
+    expect(text()).not.toContain("Too many tries");
+  });
 });
 
 describe("live updates", () => {

@@ -40,7 +40,7 @@ export type Screen =
   | { kind: "loading" }
   | { kind: "order"; order: OrderView; comingError: boolean; sending: boolean };
 
-export type ConnectError = "empty" | "format" | "rateLimited" | "generic";
+export type ConnectError = "empty" | "format" | "rateLimited" | "busy" | "generic";
 
 /** What a screen shows, by name: the page reacts when it changes (motion, sound, focus). */
 export type ScreenKey =

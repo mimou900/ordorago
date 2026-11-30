@@ -15,7 +15,7 @@ uses it every service.
 
 | Area | MVP (pilot) | Later |
 | --- | --- | --- |
-| Customer | Web tracking page, live queue position, pager mode, Android web push, 13 languages (30 by Phase 2) | iOS App Clip + Live Activity, Apple Wallet pass, waiting experience (mini-game, leaderboard, trivia; open question 2) |
+| Customer | Web tracking page, live queue position, pager mode, Android web push, 13 languages (30 by Phase 2) | iOS App Clip + Live Activity, Apple Wallet pass, waiting experience (mini-game, leaderboard, trivia; open question 1) |
 | Staff | Order queue, one-tap READY, number keypad, counter screen | Native iPad/iPhone staff app |
 | Owner | Branch setup, branding, QR generator, staff invites | Analytics, multi-branch reports, hardware store |
 | Integrations | Manual mode only | Public Integration API, first POS connector |
@@ -80,7 +80,8 @@ is minimal: no names, no accounts, no phone numbers (decision 34).
 | orders | id, branch_id, number, service_date, source (customer, staff, pos), status, public_token, created_at, ready_pending_until, ready_at, acknowledged_at, closed_at, collected_at, cancelled_at, ready_cycle, recalled_at, pos_external_id | Unique active (branch_id, number, service_date); one order shared by every phone that connects with that number. `ready_cycle` counts READY commits; `recalled_at` is set by a recall and cleared by the next READY (added 2026-11-03) |
 | subscriptions | id, order_id, channel (page, webpush, appclip, liveactivity, sms, wallet), endpoint_encrypted, locale, revoked_at | One row per way to reach the customer |
 | notifications | id, order_id, subscription_id, kind (ready, reminder, cancelled, correction), status (requested, provider_accepted, failed), provider_ref, error, cycle, attempt | Never treat provider_accepted as seen. `cycle` is the order's READY cycle the alert belongs to; `attempt` counts provider retries within it (added 2026-11-03) |
-| order_events | id, order_id, type, actor (staff id or device id, customer, pos, system), payload, created_at | Audit log and metrics source |
+| order_events | id, order_id, type, actor (staff id, or device id plus staff PIN id, customer, pos, system), payload, created_at | Audit log and metrics source |
+| staff_pins | id, branch_id, display_name, pin_hash (keyed), created_by, removed_at | 4-digit PINs that unlock cancelling on shared tablets (decision 40) |
 | devices | id, branch_id, name, mode (queue, counter), key_hash, created_by, last_seen_at, revoked_at | Shared tablets and screens (Task 17); never deleted, only revoked |
 | outbox | id, order_id, event_id, kind, created_at, processed_at, attempts | Written in the same transaction as the order change and its event; only the worker reads it (added 2026-11-02) |
 | qr_codes | id, branch_id, kind (counter, receipt), short_code | Short code resolves to the branch page |
@@ -139,7 +140,7 @@ On load, the page detects what the phone can do and offers exactly one option:
 - **As built (Task 16):** the card's four states are in `docs/design/customer-states.html`
   frames 1, 2, 2b and 2c; a tap that changes the card settles it in with the "micro"
   motion. Below the card, Preparing reserves an empty, hidden slot for the waiting
-  experience (open question 2); it is never shown on READY.
+  experience (open question 1); it is never shown on READY.
 
 **Live updates:** Server-Sent Events, heartbeat every 25 s. On reconnect, always refetch
 the order status before trusting the stream, because Safari suspends connections on a

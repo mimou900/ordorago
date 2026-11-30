@@ -5,12 +5,7 @@ Decisions needed before or during the build. When one is answered, move it to
 
 ## Open
 
-1. **Spam on the staff queue** (raised by the Task 12 security review, 2026-11-09): every
-   number a customer connects with appears in Waiting. Someone with several addresses
-   could open every number in a branch's format (30 connects a minute per address).
-   Options: a per-branch cap on new customer-created orders per minute, a staff "clear
-   untouched orders" action, or both. Decide before the pilot (Task 17 or 18).
-2. **Waiting experience ("I'm bored")** (raised 2026-11-17): the founder wants something
+1. **Waiting experience ("I'm bored")** (raised 2026-11-17): the founder wants something
    to keep customers on the page while they wait (blueprint §2 lists "mini-game,
    leaderboard, trivia" for later). Task 16 reserves its place: an empty, hidden slot below
    the alert card on Preparing (`data-slot="waiting-extras"`). To decide before building:
@@ -223,6 +218,24 @@ Decisions needed before or during the build. When one is answered, move it to
     (`subscriptions.endpoint_hash`, a keyed one-way hash, migration 0008), so real
     subscriptions made once can't be reused against every order. The confirmation has its
     own push topic and tray tag, and READY clears it.
+39. **Spam on the staff queue** (2026-11-17, was open question 1): the founder chose a cap
+    per location. At most 20 new customer-opened numbers a minute per location. Over that,
+    an address (IPv6 counted per /64) that already opened 2 there that minute is refused
+    with "Lots of orders right now"; past 3 times the cap (60 a minute), every new number
+    waits. Joining an order that is already open is never limited, nor is the staff keypad.
+    Tradeoff, raised by the automated security checks: someone with many addresses could
+    hold a location at the ceiling for a while; customers then wait a moment or tell the
+    counter, where staff type the number. Without a ceiling the same person floods the queue.
+40. **Staff PINs** (2026-11-17, Task 17b): a display name and a 4-digit PIN per person per
+    location (`staff_pins`, migration 0010), no account or email. Stored as a keyed hash
+    (HMAC under a key derived from the server secret), not a salted hash: 4 digits can be
+    tried offline in moments, so a copy of the database alone must be useless, and "unique
+    per location" is then a database index. Rotating `BETTER_AUTH_SECRET` voids all PINs.
+    A shared tablet cancels only with a PIN; the history names the tablet and the person
+    (`order_events.actor_staff_pin_id`), never in the event payload. 5 wrong PINs within 5
+    minutes lock that tablet's PIN entry for 5 minutes; each try is counted before it is
+    checked. Owners and the location's manager add and remove PINs at `/owner/pins/<id>`
+    (frame S7); the full team settings stay in Task 18.
 
 ### Skills
 

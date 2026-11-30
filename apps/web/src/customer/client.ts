@@ -616,7 +616,11 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
         return;
       }
       if (res.status === 400) error = "format";
-      else if (res.status === 429) error = "rateLimited";
+      else if (res.status === 429) {
+        // The restaurant is flooded with new numbers (decision 39), or this network is
+        const body = (await res.json().catch(() => null)) as { code?: string } | null;
+        error = body?.code === "branch_busy" ? "busy" : "rateLimited";
+      }
     } catch {
       // network: generic
     }
