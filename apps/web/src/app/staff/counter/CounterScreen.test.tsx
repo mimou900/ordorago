@@ -72,7 +72,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe("counter screen", () => {
   it("speaks the location's languages, shows the QR, and asks once for sound", async () => {
-    const send = fakeApi();
+    fakeApi();
     const { container } = renderWithIntl(<CounterScreen texts={texts} />);
     await vi.waitFor(() => expect(screen.getByText("Paruošta atsiimti")).toBeTruthy());
     expect(screen.getByText("Ready for collection")).toBeTruthy();
