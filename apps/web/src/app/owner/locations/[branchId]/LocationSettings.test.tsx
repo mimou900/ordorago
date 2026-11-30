@@ -59,9 +59,16 @@ const render = (allowed = true) =>
   );
 
 describe("location settings (O1, O2)", () => {
-  it("shows the four sections, the tablets and the links, with no accessibility violations", async () => {
+  it("has no accessibility violations", async () => {
     base();
     const { container } = render();
+    await screen.findByText("Order queue · used 2 minutes ago");
+    expect((await axe(container)).violations).toEqual([]);
+  });
+
+  it("shows the four sections, the tablets and the links", async () => {
+    base();
+    render();
     expect(screen.getByRole("heading", { name: "Vilnius Old Town", level: 1 })).toBeTruthy();
     for (const name of ["Details", "Customer languages", "Order numbers", "Closing"]) {
       expect(screen.getByRole("heading", { name, level: 2 })).toBeTruthy();
@@ -76,7 +83,6 @@ describe("location settings (O1, O2)", () => {
       `/owner/locations/${BRANCH.id}/stand`,
     );
     expect(screen.getByText("034")).toBeTruthy();
-    expect((await axe(container)).violations).toEqual([]);
   });
 
   it("saves every section in one request, then says Saved", async () => {
