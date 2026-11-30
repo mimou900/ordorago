@@ -116,7 +116,8 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
       deviceApi<DeviceInfo>(saved, "/v1/device").then(
         (result) => {
           if (stopped) return;
-          if (result.device.mode !== "queue") return signOut();
+          // A counter screen's key belongs on the counter screen
+          if (result.device.mode !== "queue") return window.location.replace("/staff/counter");
           setInfo(result);
           setPhase("queue");
         },

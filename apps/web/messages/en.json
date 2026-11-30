@@ -120,7 +120,8 @@
     "owner": "Your locations",
     "staff": "Order queue",
     "staffSetup": "Set up a tablet",
-    "staffPins": "Staff PINs"
+    "staffPins": "Staff PINs",
+    "counter": "Counter screen"
   },
   "customer": {
     "titles": {
@@ -314,7 +315,12 @@
       "notAllowed": "Only an owner or a manager can set up a tablet.",
       "noLocations": "Add a location first, then set up its tablet.",
       "failed": "The tablet couldn't be set up. Try again.",
-      "storage": "This browser can't keep the tablet signed in. Turn off private browsing and try again."
+      "storage": "This browser can't keep the tablet signed in. Turn off private browsing and try again.",
+      "use": "What is this screen for?",
+      "useQueue": "Order queue",
+      "useQueueHint": "For staff: keypad, READY and Collected.",
+      "useCounter": "Counter screen",
+      "useCounterHint": "For customers: shows ready numbers. Nothing can be tapped."
     },
     "more": "More for order {number}",
     "cancel": {
@@ -379,5 +385,20 @@
       "failed": "That didn't go through. Try again.",
       "notAllowed": "Only an owner or the location's manager can manage PINs."
     }
+  },
+  "counter": {
+    "title": "Ready for collection",
+    "empty": "Numbers appear here when orders are ready",
+    "emptyLede": "Scan the code to follow your order on your phone.",
+    "scan": "Scan to follow your order",
+    "noApp": "No app",
+    "more": "{count, plural, one {+# more} other {+# more}}",
+    "readyList": "Ready orders: {numbers}",
+    "sound": "Tap to turn on the sound",
+    "soundLede": "A chime plays when a number is ready. You can mute it any time.",
+    "muted": "Sound off. Turn on",
+    "unmuted": "Sound on. Mute",
+    "qr": "QR code to follow your order",
+    "reconnecting": "Reconnecting"
   }
 }

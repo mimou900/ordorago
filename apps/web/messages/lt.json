@@ -120,7 +120,8 @@
     "owner": "Jūsų padaliniai",
     "staff": "Užsakymų eilė",
     "staffSetup": "Nustatyti planšetę",
-    "staffPins": "Darbuotojų PIN kodai"
+    "staffPins": "Darbuotojų PIN kodai",
+    "counter": "Prekystalio ekranas"
   },
   "customer": {
     "titles": {
@@ -314,7 +315,12 @@
       "notAllowed": "Planšetę gali nustatyti tik savininkas arba vadovas.",
       "noLocations": "Pirmiausia pridėkite vietą, tada nustatykite jos planšetę.",
       "failed": "Planšetės nustatyti nepavyko. Bandykite dar kartą.",
-      "storage": "Ši naršyklė negali išlaikyti planšetės prisijungusios. Išjunkite privatų naršymą ir bandykite dar kartą."
+      "storage": "Ši naršyklė negali išlaikyti planšetės prisijungusios. Išjunkite privatų naršymą ir bandykite dar kartą.",
+      "use": "Kam skirtas šis ekranas?",
+      "useQueue": "Užsakymų eilė",
+      "useQueueHint": "Darbuotojams: klaviatūra, PARUOŠTA ir Atsiimta.",
+      "useCounter": "Prekystalio ekranas",
+      "useCounterHint": "Klientams: rodo paruoštus numerius. Nieko spausti nereikia."
     },
     "more": "Daugiau užsakymui {number}",
     "cancel": {
@@ -379,5 +385,20 @@
       "failed": "Nepavyko. Bandykite dar kartą.",
       "notAllowed": "PIN kodus tvarkyti gali tik savininkas arba vietos vadovas."
     }
+  },
+  "counter": {
+    "title": "Paruošta atsiimti",
+    "empty": "Numeriai pasirodys čia, kai užsakymai bus paruošti",
+    "emptyLede": "Nuskenuokite kodą ir sekite užsakymą telefone.",
+    "scan": "Nuskenuokite ir sekite užsakymą",
+    "noApp": "Be programėlės",
+    "more": "{count, plural, one {dar +#} few {dar +#} other {dar +#}}",
+    "readyList": "Paruošti užsakymai: {numbers}",
+    "sound": "Palieskite, kad įjungtumėte garsą",
+    "soundLede": "Kai numeris paruoštas, suskamba signalas. Garsą galite bet kada išjungti.",
+    "muted": "Garsas išjungtas. Įjungti",
+    "unmuted": "Garsas įjungtas. Išjungti",
+    "qr": "QR kodas užsakymui sekti",
+    "reconnecting": "Jungiamasi iš naujo"
   }
 }

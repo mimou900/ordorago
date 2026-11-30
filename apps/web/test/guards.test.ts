@@ -86,6 +86,7 @@ describe("rule 5: every string goes through next-intl", () => {
       min: 1,
       max: 999,
       action: "READY",
+      numbers: "034, 036",
     };
     for (const key of enKeys) {
       const text =
