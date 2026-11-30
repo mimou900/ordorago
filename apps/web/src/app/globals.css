@@ -77,3 +77,46 @@
     color: var(--color-signal-lime);
   }
 }
+
+/*
+ * The stand is paper: the wordmark prints in ink, its O's as outlines and dots. Outside any
+ * layer on purpose, so it wins over the wordmark's own Pearl utility classes.
+ */
+.stand-mark [role="img"] {
+  color: var(--color-ink);
+}
+.stand-mark [data-o] {
+  border-color: var(--color-ink);
+}
+.stand-mark [data-o="done"] {
+  background: var(--color-ink);
+}
+
+/*
+ * The printable QR stand (Task 18b, frame O3): A6 portrait on white paper. In print only the
+ * stand shows; the buttons, the skip link and the dark page around it are left out.
+ */
+@media print {
+  @page {
+    size: A6 portrait;
+    margin: 0;
+  }
+  html:has(.stand-page),
+  html:has(.stand-page) body {
+    background: #fff;
+  }
+  html:has(.stand-page) body > a[href="#main"],
+  .stand-controls {
+    display: none !important;
+  }
+  .stand-page {
+    min-height: 0;
+    padding: 0;
+  }
+  .stand {
+    width: 105mm;
+    max-width: none;
+    height: 148mm;
+    box-shadow: none;
+  }
+}

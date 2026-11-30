@@ -1,0 +1,152 @@
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { axe } from "vitest-axe";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { renderWithIntl } from "../../../../../test/render";
+import { LocationSettings } from "./LocationSettings";
+
+afterEach(() => vi.unstubAllGlobals());
+
+const BRANCH = {
+  id: "b0000000-0000-4000-8000-000000000001",
+  orgId: "o1",
+  name: "Vilnius Old Town",
+  slug: "vilnius",
+  timezone: "Europe/Vilnius",
+  pickupText: "At the counter",
+  defaultLocale: "lt",
+  settings: {
+    numberFormat: { kind: "range" as const, min: 1, max: 999 },
+    languages: ["lt", "en"],
+    autoCloseHours: 4,
+  },
+};
+
+/** The API by method and path; records what was sent. */
+function fakeApi(answers: Record<string, () => Response>) {
+  const calls: { method: string; path: string; body: unknown }[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init: RequestInit = {}) => {
+      const path = new URL(url).pathname;
+      const method = init.method ?? "GET";
+      calls.push({ method, path, body: init.body ? JSON.parse(String(init.body)) : undefined });
+      const answer = answers[`${method} ${path}`];
+      return answer ? answer() : Response.json({ code: "not_found" }, { status: 404 });
+    }),
+  );
+  return calls;
+}
+
+const base = (extra: Record<string, () => Response> = {}) =>
+  fakeApi({
+    [`GET /v1/branches/${BRANCH.id}/devices`]: () =>
+      Response.json([
+        {
+          id: "d1",
+          name: "Front counter",
+          mode: "queue",
+          lastSeenAt: new Date(Date.now() - 120_000).toISOString(),
+        },
+        { id: "d2", name: "Window TV", mode: "counter", lastSeenAt: null },
+      ]),
+    [`GET /v1/branches/${BRANCH.id}/staff-pins`]: () => Response.json([{ id: "p1" }, { id: "p2" }]),
+    ...extra,
+  });
+
+const render = (allowed = true) =>
+  renderWithIntl(
+    <LocationSettings branch={BRANCH} allowed={allowed} locales={["lt", "fr", "en"]} />,
+  );
+
+describe("location settings (O1, O2)", () => {
+  it("shows the four sections, the tablets and the links, with no accessibility violations", async () => {
+    base();
+    const { container } = render();
+    expect(screen.getByRole("heading", { name: "Vilnius Old Town", level: 1 })).toBeTruthy();
+    for (const name of ["Details", "Customer languages", "Order numbers", "Closing"]) {
+      expect(screen.getByRole("heading", { name, level: 2 })).toBeTruthy();
+    }
+    expect(await screen.findByText("Order queue · used 2 minutes ago")).toBeTruthy();
+    expect(screen.getByText("Counter screen · not used yet")).toBeTruthy();
+    expect(await screen.findByText("2 people")).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Staff PINs/ }).getAttribute("href")).toBe(
+      `/owner/pins/${BRANCH.id}`,
+    );
+    expect(screen.getByRole("link", { name: "Print the QR stand" }).getAttribute("href")).toBe(
+      `/owner/locations/${BRANCH.id}/stand`,
+    );
+    expect(screen.getByText("034")).toBeTruthy();
+    expect((await axe(container)).violations).toEqual([]);
+  });
+
+  it("saves every section in one request, then says Saved", async () => {
+    const calls = base({ [`PATCH /v1/branches/${BRANCH.id}`]: () => Response.json(BRANCH) });
+    render();
+    fireEvent.change(screen.getByLabelText("Location name"), { target: { value: " Old Town " } });
+    // Make English the main language, add French
+    fireEvent.click(screen.getByRole("button", { name: "Make English the main language" }));
+    fireEvent.change(screen.getByRole("combobox", { name: "Add a language" }), {
+      target: { value: "fr" },
+    });
+    // A letter, then 3 digits
+    fireEvent.click(screen.getByRole("radio", { name: /A letter, then digits/ }));
+    fireEvent.change(screen.getByLabelText("Letter"), { target: { value: "k" } });
+    expect(screen.getByText("K034")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Close open orders after"), { target: { value: "6" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(await screen.findByText("Saved")).toBeTruthy();
+    expect(calls.find((c) => c.method === "PATCH")?.body).toEqual({
+      name: "Old Town",
+      pickupText: "At the counter",
+      defaultLocale: "en",
+      settings: {
+        languages: ["lt", "en", "fr"],
+        numberFormat: { kind: "prefix", prefix: "K", digits: 3 },
+        autoCloseHours: 6,
+      },
+    });
+  });
+
+  it("checks the fields before saving and says what is wrong in words", async () => {
+    const calls = base();
+    render();
+    fireEvent.change(screen.getByLabelText("From"), { target: { value: "1000" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(await screen.findByText(/From must be a whole number no bigger than To/)).toBeTruthy();
+    expect(screen.getByLabelText("From").getAttribute("aria-invalid")).toBe("true");
+    fireEvent.change(screen.getByLabelText("From"), { target: { value: "1" } });
+    fireEvent.change(screen.getByLabelText("Close open orders after"), { target: { value: "30" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(await screen.findByText("Choose between 1 and 24 hours.")).toBeTruthy();
+    expect(calls.some((c) => c.method === "PATCH")).toBe(false);
+  });
+
+  it("the main language can't be removed; others can", () => {
+    base();
+    render();
+    expect(screen.queryByRole("button", { name: "Remove Lietuvių" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Remove English" }));
+    expect(screen.queryByRole("button", { name: "Remove English" })).toBeNull();
+    // It can be added again
+    const add = screen.getByRole("combobox", { name: "Add a language" });
+    expect(within(add).getByRole("option", { name: "English" })).toBeTruthy();
+  });
+
+  it("signs a tablet out without a dialog and says so in words", async () => {
+    const calls = base({ "POST /v1/devices/d1/revoke": () => new Response(null, { status: 204 }) });
+    render();
+    const row = (await screen.findByText("Front counter")).closest("li") as HTMLElement;
+    fireEvent.click(within(row).getByRole("button", { name: "Sign out Front counter" }));
+    await waitFor(() => expect(within(row).getByText(/Front counter is signed out/)).toBeTruthy());
+    expect(calls.some((c) => c.path === "/v1/devices/d1/revoke")).toBe(true);
+  });
+
+  it("staff members are told who can change settings, and see no form", () => {
+    base();
+    render(false);
+    expect(screen.getByRole("alert").textContent).toMatch(
+      "Only an owner or the location's manager",
+    );
+    expect(screen.queryByRole("button", { name: "Save changes" })).toBeNull();
+  });
+});

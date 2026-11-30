@@ -106,10 +106,11 @@
   },
   "owner": {
     "title": "Vos établissements",
-    "settingsSoon": "Les paramètres des établissements arrivent dans la prochaine mise à jour.",
+    "lede": "Choisissez un établissement pour modifier ses réglages, ses tablettes et les codes du personnel.",
     "signOut": "Se déconnecter",
     "setUpTablet": "Configurer une tablette pour les commandes",
-    "pins": "Codes du personnel"
+    "settings": "Réglages",
+    "settingsFor": "Réglages de {name}"
   },
   "titles": {
     "signIn": "Connexion",
@@ -121,7 +122,9 @@
     "staff": "File des commandes",
     "staffSetup": "Configurer une tablette",
     "staffPins": "Codes du personnel",
-    "counter": "Écran du comptoir"
+    "counter": "Écran du comptoir",
+    "locationSettings": "Réglages de l'établissement",
+    "stand": "Présentoir QR"
   },
   "customer": {
     "titles": {
@@ -400,5 +403,71 @@
     "unmuted": "Son activé. Couper",
     "qr": "QR code pour suivre votre commande",
     "reconnecting": "Reconnexion"
+  },
+  "settings": {
+    "back": "Vos établissements",
+    "lede": "Les changements arrivent aussitôt sur la page client et les tablettes.",
+    "details": "Détails",
+    "name": "Nom de l'établissement",
+    "pickup": "Où les clients récupèrent",
+    "pickupHint": "Affiché sur l'écran PRÊTE. Faites court.",
+    "languages": "Langues pour les clients",
+    "languagesLede": "La page client s'ouvre dans la langue du téléphone si vous la proposez, sinon dans la langue principale.",
+    "main": "Langue principale",
+    "makeMain": "Faire de {language} la langue principale",
+    "makeMainShort": "Principale",
+    "remove": "Retirer {language}",
+    "removeShort": "Retirer",
+    "add": "Ajouter une langue",
+    "addPlaceholder": "Ajouter une langue…",
+    "allOffered": "Toutes les langues disponibles sont proposées.",
+    "numbers": "Numéros de commande",
+    "numbersLede": "Ce qui est imprimé sur vos tickets. Les autres numéros sont refusés.",
+    "range": "Chiffres seulement",
+    "rangeHint": "Par exemple de 1 à 999",
+    "from": "De",
+    "to": "À",
+    "prefix": "Une lettre, puis des chiffres",
+    "prefixHint": "Par exemple A034",
+    "letter": "Lettre",
+    "digits": "Chiffres",
+    "preview": "Les clients tapent",
+    "closing": "Clôture",
+    "closeAfter": "Clôturer les commandes ouvertes après",
+    "hours": "heures",
+    "closeHint": "Une commande que personne n'a récupérée se clôture seule, pour repartir à zéro le lendemain. De 1 à 24 heures.",
+    "save": "Enregistrer",
+    "saved": "Enregistré",
+    "errors": {
+      "nameRequired": "Saisissez le nom de l'établissement.",
+      "pickupRequired": "Indiquez où les clients récupèrent.",
+      "range": "« De » doit être un nombre entier pas plus grand que « À », et « À » au plus 999999.",
+      "prefix": "Une lettre, puis jusqu'à deux lettres ou chiffres, avec 1 à 6 chiffres ensuite.",
+      "hours": "Choisissez entre 1 et 24 heures.",
+      "failed": "L'enregistrement n'est pas passé. Réessayez."
+    },
+    "devices": "Tablettes et écrans",
+    "queue": "File des commandes",
+    "counter": "Écran du comptoir",
+    "usedAgo": "{mode} · utilisée {when}",
+    "neverUsed": "{mode} · pas encore utilisée",
+    "signOut": "Déconnecter",
+    "signOutLabel": "Déconnecter {name}",
+    "signedOut": "{name} est déconnectée. Elle peut être configurée à nouveau à tout moment.",
+    "noDevices": "Aucune tablette ni écran pour l'instant.",
+    "devicesHint": "Pour en ajouter une, ouvrez ORDORAGO sur cette tablette et choisissez « Configurer une tablette ». Une tablette déconnectée s'arrête aussitôt et indique comment la configurer à nouveau.",
+    "more": "Équipe et présentoir",
+    "pins": "Codes du personnel",
+    "pinsCount": "{count, plural, =0 {aucun pour l'instant} one {# personne} other {# personnes}}",
+    "stand": "Imprimer le présentoir QR",
+    "notAllowed": "Seul un propriétaire ou le responsable de l'établissement peut modifier ses réglages."
+  },
+  "stand": {
+    "print": "Imprimer",
+    "back": "Retour",
+    "hint": "S'imprime en A6, ou enregistrez-le en PDF depuis la fenêtre d'impression.",
+    "scan": "Scannez pour suivre votre commande",
+    "noApp": "Sans application",
+    "qr": "QR code pour {url}"
   }
 }

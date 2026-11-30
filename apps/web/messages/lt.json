@@ -106,10 +106,11 @@
   },
   "owner": {
     "title": "Jūsų padaliniai",
-    "settingsSoon": "Padalinių nustatymai bus kitame atnaujinime.",
+    "lede": "Pasirinkite vietą, kad pakeistumėte jos nustatymus, planšetes ir darbuotojų PIN kodus.",
     "signOut": "Atsijungti",
     "setUpTablet": "Nustatyti planšetę užsakymams",
-    "pins": "Darbuotojų PIN kodai"
+    "settings": "Nustatymai",
+    "settingsFor": "{name} nustatymai"
   },
   "titles": {
     "signIn": "Prisijungimas",
@@ -121,7 +122,9 @@
     "staff": "Užsakymų eilė",
     "staffSetup": "Nustatyti planšetę",
     "staffPins": "Darbuotojų PIN kodai",
-    "counter": "Prekystalio ekranas"
+    "counter": "Prekystalio ekranas",
+    "locationSettings": "Vietos nustatymai",
+    "stand": "QR stovelis"
   },
   "customer": {
     "titles": {
@@ -400,5 +403,71 @@
     "unmuted": "Garsas įjungtas. Išjungti",
     "qr": "QR kodas užsakymui sekti",
     "reconnecting": "Jungiamasi iš naujo"
+  },
+  "settings": {
+    "back": "Jūsų vietos",
+    "lede": "Pakeitimai iš karto pasiekia kliento puslapį ir planšetes.",
+    "details": "Informacija",
+    "name": "Vietos pavadinimas",
+    "pickup": "Kur klientai atsiima",
+    "pickupHint": "Rodoma PARUOŠTA ekrane. Rašykite trumpai.",
+    "languages": "Kalbos klientams",
+    "languagesLede": "Kliento puslapis atsidaro telefono kalba, jei ją siūlote, kitaip pagrindine kalba.",
+    "main": "Pagrindinė kalba",
+    "makeMain": "Padaryti {language} pagrindine kalba",
+    "makeMainShort": "Pagrindinė",
+    "remove": "Pašalinti {language}",
+    "removeShort": "Pašalinti",
+    "add": "Pridėti kalbą",
+    "addPlaceholder": "Pridėti kalbą…",
+    "allOffered": "Siūlomos visos veikiančios kalbos.",
+    "numbers": "Užsakymų numeriai",
+    "numbersLede": "Tai, kas spausdinama ant čekių. Kiti numeriai atmetami.",
+    "range": "Tik skaičiai",
+    "rangeHint": "Pavyzdžiui, nuo 1 iki 999",
+    "from": "Nuo",
+    "to": "Iki",
+    "prefix": "Raidė, tada skaitmenys",
+    "prefixHint": "Pavyzdžiui, A034",
+    "letter": "Raidė",
+    "digits": "Skaitmenys",
+    "preview": "Klientai įveda",
+    "closing": "Uždarymas",
+    "closeAfter": "Uždaryti atvirus užsakymus po",
+    "hours": "val.",
+    "closeHint": "Neatsiimtas užsakymas užsidaro pats, kad kita diena prasidėtų švariai. Nuo 1 iki 24 valandų.",
+    "save": "Išsaugoti",
+    "saved": "Išsaugota",
+    "errors": {
+      "nameRequired": "Įveskite vietos pavadinimą.",
+      "pickupRequired": "Nurodykite, kur klientai atsiima.",
+      "range": "„Nuo“ turi būti sveikasis skaičius, ne didesnis už „Iki“, o „Iki“ – ne daugiau kaip 999999.",
+      "prefix": "Viena raidė, tada iki dviejų raidžių ar skaitmenų, o po to 1–6 skaitmenys.",
+      "hours": "Pasirinkite nuo 1 iki 24 valandų.",
+      "failed": "Nepavyko išsaugoti. Bandykite dar kartą."
+    },
+    "devices": "Planšetės ir ekranai",
+    "queue": "Užsakymų eilė",
+    "counter": "Prekystalio ekranas",
+    "usedAgo": "{mode} · naudota {when}",
+    "neverUsed": "{mode} · dar nenaudota",
+    "signOut": "Atjungti",
+    "signOutLabel": "Atjungti {name}",
+    "signedOut": "{name} atjungta. Ją bet kada galima nustatyti iš naujo.",
+    "noDevices": "Planšečių ir ekranų dar nėra.",
+    "devicesHint": "Norėdami pridėti, atidarykite ORDORAGO toje planšetėje ir pasirinkite „Nustatyti planšetę“. Atjungta planšetė iš karto sustoja ir parodo, kaip ją nustatyti iš naujo.",
+    "more": "Darbuotojai ir stovelis",
+    "pins": "Darbuotojų PIN kodai",
+    "pinsCount": "{count, plural, =0 {dar nėra} one {# žmogus} few {# žmonės} other {# žmonių}}",
+    "stand": "Spausdinti QR stovelį",
+    "notAllowed": "Vietos nustatymus keisti gali tik savininkas arba vietos vadovas."
+  },
+  "stand": {
+    "print": "Spausdinti",
+    "back": "Atgal",
+    "hint": "Spausdinama A6 formatu arba išsaugokite PDF spausdinimo lange.",
+    "scan": "Nuskenuokite ir sekite užsakymą",
+    "noApp": "Be programėlės",
+    "qr": "QR kodas adresui {url}"
   }
 }
