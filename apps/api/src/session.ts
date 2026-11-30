@@ -15,6 +15,7 @@ export interface Caller {
 export interface DeviceCaller {
   deviceId: string;
   branchId: string;
+  mode: "queue" | "counter";
 }
 
 declare module "fastify" {
@@ -108,7 +109,7 @@ async function deviceFrom(db: Database, request: FastifyRequest): Promise<Device
 export function requireDevice(db: Database) {
   return async function device(request: FastifyRequest): Promise<void> {
     const row = await deviceFrom(db, request);
-    request.device = { deviceId: row.id, branchId: row.branchId };
+    request.device = { deviceId: row.id, branchId: row.branchId, mode: row.mode };
   };
 }
 
@@ -128,6 +129,6 @@ export function requireStaff(db: Database, signedIn: (request: FastifyRequest) =
     if (row.mode !== "queue") {
       throw new ApiError(403, "forbidden", "This device is a counter screen.");
     }
-    request.device = { deviceId: row.id, branchId: row.branchId };
+    request.device = { deviceId: row.id, branchId: row.branchId, mode: row.mode };
   };
 }

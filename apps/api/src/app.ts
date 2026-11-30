@@ -155,7 +155,6 @@ export async function buildApp(options: {
   const staff = requireStaff(db, signedIn);
   organizationRoutes(app, { db, signedIn });
   branchRoutes(app, { db, signedIn });
-  deviceRoutes(app, { db, signedIn, device: requireDevice(db) });
   const pins = createStaffPins({
     db,
     redis: options.redis,
@@ -177,6 +176,14 @@ export async function buildApp(options: {
   // Open streams would otherwise hold the server open; browsers reconnect elsewhere
   app.addHook("preClose", async () => live.endStreams());
   app.addHook("onClose", async () => live.close());
+
+  deviceRoutes(app, {
+    db,
+    signedIn,
+    device: requireDevice(db),
+    live,
+    ...(options.live?.heartbeatMs ? { revokeCheckMs: options.live.heartbeatMs } : {}),
+  });
 
   orderRoutes(app, {
     db,

@@ -1,13 +1,15 @@
 // Shared devices (Task 17, docs/design/staff-and-counter.html frame S5). An owner or manager
 // sets a tablet up once; the tablet then acts on one branch with its own key, so staff need
 // no accounts. Only a hash of the key is stored, and a device can be revoked at any time.
-import { and, desc, eq, isNull, schema, type Database } from "@ordorago/db";
+import { and, asc, desc, ensureCounterCode, eq, isNull, schema, type Database } from "@ordorago/db";
 import type { FastifyInstance, onRequestHookHandler } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { canEditBranch, canSeeBranch, type Membership } from "../authz.ts";
 import { ApiError, forbidden, notFound } from "../errors.ts";
 import { callerOf, hashDeviceKey, newDeviceKey } from "../session.ts";
+import type { LiveSignal } from "../live/hub.ts";
+import type { Live } from "../live/index.ts";
 import { toBranchDto } from "./branches.ts";
 
 type DeviceRow = typeof schema.devices.$inferSelect;
@@ -43,9 +45,17 @@ export async function manageableBranch(db: Database, memberships: Membership[], 
 
 export function deviceRoutes(
   app: FastifyInstance,
-  deps: { db: Database; signedIn: onRequestHookHandler; device: onRequestHookHandler },
+  deps: {
+    db: Database;
+    signedIn: onRequestHookHandler;
+    device: onRequestHookHandler;
+    live: Live;
+    /** How often an open counter stream checks the device was not revoked. */
+    revokeCheckMs?: number;
+  },
 ) {
-  const { db, signedIn, device } = deps;
+  const { db, signedIn, device, live } = deps;
+  const revokeCheckMs = deps.revokeCheckMs ?? 30_000;
   const r = app.withTypeProvider<ZodTypeProvider>();
 
   const manageable = (memberships: Membership[], branchId: string) =>
@@ -83,7 +93,75 @@ export function deviceRoutes(
       .innerJoin(schema.branches, eq(schema.branches.id, schema.devices.branchId))
       .where(eq(schema.devices.id, deviceId));
     if (!row) throw new ApiError(401, "unauthorized", "Set up this device to continue.");
-    return { device: toDeviceDto(row.device), branch: toBranchDto(row.branch) };
+    return {
+      device: toDeviceDto(row.device),
+      branch: toBranchDto(row.branch),
+      // The counter screen shows the stand's QR code (/r/<code>)
+      counterCode: await ensureCounterCode(db, row.branch.id),
+    };
+  });
+
+  /**
+   * The counter screen's live list (frames C1 to C3): the numbers that are READY, oldest
+   * first, and nothing else. A pending READY is still WAITING, so it never shows (rule 12),
+   * and no order ids, times or tokens leave the API. Sent again whenever it changes.
+   */
+  r.get("/v1/device/counter", { onRequest: device }, async (request, reply) => {
+    const caller = request.device;
+    if (!caller) throw new ApiError(401, "unauthorized", "Set up this device to continue.");
+    if (caller.mode !== "counter") {
+      throw new ApiError(403, "forbidden", "This device is an order queue.");
+    }
+    const readyNumbers = async () =>
+      (
+        await db
+          .select({ number: schema.orders.number })
+          .from(schema.orders)
+          .where(
+            and(eq(schema.orders.branchId, caller.branchId), eq(schema.orders.status, "READY")),
+          )
+          .orderBy(asc(schema.orders.readyAt), asc(schema.orders.number))
+      ).map((o) => o.number);
+
+    const stream = live.openStream(reply);
+    let last = "";
+    const send = async () => {
+      const numbers = await readyNumbers();
+      const text = JSON.stringify(numbers);
+      if (stream.closed || text === last) return;
+      last = text;
+      stream.send("numbers", { numbers });
+    };
+    const onSignal = async (_signal: LiveSignal) => {
+      if (!stream.closed) await send();
+    };
+
+    let stop: (() => Promise<void>) | undefined;
+    stream.onClose(() => void stop?.());
+    // A revoked screen loses its stream within revokeCheckMs, as the order queue does
+    const check = setInterval(() => {
+      void db
+        .select({ revokedAt: schema.devices.revokedAt })
+        .from(schema.devices)
+        .where(eq(schema.devices.id, caller.deviceId))
+        .then(
+          ([row]) => {
+            if (!row || row.revokedAt) stream.close();
+          },
+          () => undefined,
+        );
+    }, revokeCheckMs);
+    stream.onClose(() => clearInterval(check));
+    try {
+      const stopWatching = await live.hub.watch(caller.branchId, onSignal);
+      if (stream.closed) await stopWatching();
+      else stop = stopWatching;
+      await live.hub.run(caller.branchId, send);
+    } catch (error) {
+      request.log.error({ err: error }, "could not start a counter stream");
+      stream.close();
+    }
+    return reply;
   });
 
   /** Devices still signed in at a branch, newest first. */
