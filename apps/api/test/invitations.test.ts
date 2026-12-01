@@ -320,4 +320,43 @@ describe("the daily limit", () => {
     expect(over.statusCode).toBe(429);
     expect(over.json().code).toBe("invitations_limit");
   });
+
+  it("an owner of many organizations still gets 20 a day in all", async () => {
+    const owner = await signIn(ctx, `many-${unique()}@example.com`);
+    const branchOfNewOrg = async () => {
+      const org = (
+        await call("POST", "/v1/organizations", {
+          cookie: owner.cookie,
+          payload: { name: "Shell", country: "lt" },
+        })
+      ).json();
+      return (
+        await call("POST", `/v1/organizations/${org.id}/branches`, {
+          cookie: owner.cookie,
+          payload: {
+            name: "B",
+            slug: `b-${unique()}`,
+            timezone: "Europe/Vilnius",
+            defaultLocale: "lt",
+            pickupText: "Prie prekystalio",
+            settings: { languages: ["lt"], numberFormat: { kind: "range", min: 1, max: 999 } },
+          },
+        })
+      ).json() as { id: string };
+    };
+    const first = await branchOfNewOrg();
+    const second = await branchOfNewOrg();
+    const post = (branchId: string) =>
+      call("POST", `/v1/branches/${branchId}/invitations`, {
+        cookie: owner.cookie,
+        payload: { email: `m-${unique()}@example.com` },
+      });
+    for (let i = 0; i < INVITATIONS_PER_DAY; i += 1) {
+      expect((await post(i % 2 ? first.id : second.id)).statusCode).toBe(201);
+    }
+    const third = await branchOfNewOrg();
+    const over = await post(third.id);
+    expect(over.statusCode).toBe(429);
+    expect(over.json().code).toBe("invitations_limit");
+  });
 });

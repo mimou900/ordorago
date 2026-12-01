@@ -195,9 +195,13 @@ export function invitationRoutes(
 
       const token = randomBytes(32).toString("base64url");
       const invitation = await db.transaction(async (tx) => {
-        // One invitation at a time per organization, so the daily count can't be raced
+        // One invitation at a time per organization and per inviter, so neither daily count
+        // can be raced (always in this order: no deadlock)
         await tx.execute(
           sql`select pg_advisory_xact_lock(hashtext(${`invitations:${branch.orgId}`}))`,
+        );
+        await tx.execute(
+          sql`select pg_advisory_xact_lock(hashtext(${`invitations-by:${caller.userId}`}))`,
         );
         const [pending] = await tx
           .select()
@@ -227,7 +231,21 @@ export function invitationRoutes(
               gt(schema.invitations.createdAt, new Date(now.getTime() - 24 * 60 * 60_000)),
             ),
           );
-        if ((sentToday?.n ?? 0) >= INVITATIONS_PER_DAY) {
+        // Per inviter too, across every organization they own: creating more organizations
+        // must not buy more email (anyone can create one)
+        const [sentByMe] = await tx
+          .select({ n: count() })
+          .from(schema.invitations)
+          .where(
+            and(
+              eq(schema.invitations.invitedByUserId, caller.userId),
+              gt(schema.invitations.createdAt, new Date(now.getTime() - 24 * 60 * 60_000)),
+            ),
+          );
+        if (
+          (sentToday?.n ?? 0) >= INVITATIONS_PER_DAY ||
+          (sentByMe?.n ?? 0) >= INVITATIONS_PER_DAY
+        ) {
           throw new ApiError(429, "invitations_limit", "Too many invitations today. Try tomorrow.");
         }
         // Sending again: the old link stops working
@@ -301,13 +319,23 @@ export function invitationRoutes(
       if (!membership || !membership.branchIds.includes(branch.id)) {
         throw notFound("Manager not found.");
       }
-      const left = membership.branchIds.filter((id) => id !== branch.id);
       const where = and(
         eq(schema.memberships.orgId, branch.orgId),
         eq(schema.memberships.userId, membership.userId),
+        eq(schema.memberships.role, "manager"),
       );
-      if (left.length === 0) await db.delete(schema.memberships).where(where);
-      else await db.update(schema.memberships).set({ branchIds: left }).where(where);
+      // One statement each, so a remove can't undo another remove or an accept in between
+      await db.transaction(async (tx) => {
+        await tx
+          .update(schema.memberships)
+          .set({
+            branchIds: sql`array_remove(${schema.memberships.branchIds}, ${branch.id}::uuid)`,
+          })
+          .where(where);
+        await tx
+          .delete(schema.memberships)
+          .where(and(where, sql`cardinality(${schema.memberships.branchIds}) = 0`));
+      });
       return reply.status(204).send();
     },
   );
