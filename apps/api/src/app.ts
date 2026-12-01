@@ -26,6 +26,7 @@ import { magicLinkConfirmRoutes } from "./magic-link-confirm.ts";
 import { createMailer, type Mailer } from "./mailer.ts";
 import { branchRoutes } from "./routes/branches.ts";
 import { deviceRoutes } from "./routes/devices.ts";
+import { invitationRoutes } from "./routes/invitations.ts";
 import { staffPinRoutes } from "./routes/staff-pins.ts";
 import { orderRoutes } from "./routes/orders.ts";
 import { publicRoutes } from "./routes/public.ts";
@@ -155,6 +156,7 @@ export async function buildApp(options: {
   const staff = requireStaff(db, signedIn);
   organizationRoutes(app, { db, signedIn });
   branchRoutes(app, { db, signedIn });
+  invitationRoutes(app, { db, signedIn, mailer, webUrl: env.WEB_URL });
   const pins = createStaffPins({
     db,
     redis: options.redis,

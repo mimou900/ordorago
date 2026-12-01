@@ -3,11 +3,17 @@
 // order endpoints; neither may ever reach a log line.
 import type { FastifyServerOptions } from "fastify";
 
-/** Replaces any `token` query parameter, and the order token in public paths, with [redacted]. */
+/**
+ * Replaces any `token` query parameter, the order token in public paths and invitation
+ * tokens with [redacted].
+ */
 export const redactUrl = (url: string) =>
   url
     .replace(/([?&]token=)[^&#]*/gi, "$1[redacted]")
-    .replace(/(\/v1\/public\/orders\/)[^/?#]+/g, "$1[redacted]");
+    .replace(/(\/v1\/public\/orders\/)[^/?#]+/g, "$1[redacted]")
+    // Invitation links (Task 18c), also inside a sign-in link's callbackURL
+    .replace(/(\/v1\/(?:public\/)?invitations\/)[A-Za-z0-9_-]{43}/g, "$1[redacted]")
+    .replace(/(%2Finvite%2F|\/invite\/)[A-Za-z0-9_-]{43}/gi, "$1[redacted]");
 
 export function loggerOptions(level: string) {
   return {

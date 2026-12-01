@@ -82,6 +82,7 @@ is minimal: no names, no accounts, no phone numbers (decision 34).
 | notifications | id, order_id, subscription_id, kind (ready, reminder, cancelled, correction), status (requested, provider_accepted, failed), provider_ref, error, cycle, attempt | Never treat provider_accepted as seen. `cycle` is the order's READY cycle the alert belongs to; `attempt` counts provider retries within it (added 2026-11-03) |
 | order_events | id, order_id, type, actor (staff id, or device id plus staff PIN id, customer, pos, system), payload, created_at | Audit log and metrics source |
 | staff_pins | id, branch_id, display_name, pin_hash (keyed), created_by, removed_at | 4-digit PINs that unlock cancelling on shared tablets (decision 40) |
+| invitations | id, org_id, branch_id, email, role, token_hash, invited_by, expires_at, accepted_at, cancelled_at | Owners inviting managers by email (Task 18c); never deleted |
 | devices | id, branch_id, name, mode (queue, counter), key_hash, created_by, last_seen_at, revoked_at | Shared tablets and screens (Task 17); never deleted, only revoked |
 | outbox | id, order_id, event_id, kind, created_at, processed_at, attempts | Written in the same transaction as the order change and its event; only the worker reads it (added 2026-11-02) |
 | qr_codes | id, branch_id, kind (counter, receipt), short_code | Short code resolves to the branch page |

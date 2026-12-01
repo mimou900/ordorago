@@ -50,6 +50,8 @@ const base = (extra: Record<string, () => Response> = {}) =>
         { id: "d2", name: "Window TV", mode: "counter", lastSeenAt: null },
       ]),
     [`GET /v1/branches/${BRANCH.id}/staff-pins`]: () => Response.json([{ id: "p1" }, { id: "p2" }]),
+    [`GET /v1/branches/${BRANCH.id}/managers`]: () =>
+      Response.json({ canInvite: true, managers: [], invitations: [] }),
     ...extra,
   });
 

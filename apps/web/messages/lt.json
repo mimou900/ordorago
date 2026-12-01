@@ -124,7 +124,8 @@
     "staffPins": "Darbuotojų PIN kodai",
     "counter": "Prekystalio ekranas",
     "locationSettings": "Vietos nustatymai",
-    "stand": "QR stovelis"
+    "stand": "QR stovelis",
+    "invite": "Kvietimas"
   },
   "customer": {
     "titles": {
@@ -460,7 +461,31 @@
     "pins": "Darbuotojų PIN kodai",
     "pinsCount": "{count, plural, =0 {dar nėra} one {# žmogus} few {# žmonės} other {# žmonių}}",
     "stand": "Spausdinti QR stovelį",
-    "notAllowed": "Vietos nustatymus keisti gali tik savininkas arba vietos vadovas."
+    "notAllowed": "Vietos nustatymus keisti gali tik savininkas arba vietos vadovas.",
+    "team": {
+      "title": "Vadovai",
+      "lede": "Vadovas gali keisti šios vietos nustatymus, nustatyti planšetes ir tvarkyti darbuotojų PIN kodus. Vadovus pridėti ar pašalinti gali tik savininkas.",
+      "none": "Vadovų dar nėra.",
+      "invited": "Pakviesta {when} · nuoroda galios dar {days, plural, one {# dieną} few {# dienas} other {# dienų}}",
+      "remove": "Pašalinti",
+      "removeLabel": "Pašalinti {name} iš vadovų",
+      "removed": "{name} čia nebėra vadovas.",
+      "cancel": "Atšaukti",
+      "cancelLabel": "Atšaukti kvietimą adresu {email}",
+      "cancelled": "Kvietimas adresu {email} atšauktas.",
+      "invite": "Pakviesti vadovą",
+      "inviteHint": "Žmogus gaus laišką su nuoroda, galiojančia 7 dienas.",
+      "send": "Siųsti kvietimą",
+      "sent": "Kvietimas išsiųstas adresu {email}.",
+      "errors": {
+        "email": "Įveskite visą el. pašto adresą, pvz., vardas@restoranas.lt.",
+        "alreadyMember": "Šis žmogus jau valdo šią vietą.",
+        "alreadyInvited": "Šis adresas pakviestas mažiau nei prieš dieną. Kvietimą galėsite siųsti dar kartą rytoj.",
+        "limit": "Šiandien jau išsiųsta 20 kvietimų. Bandykite rytoj.",
+        "email_failed": "Laiško išsiųsti nepavyko. Patikrinkite adresą ir bandykite dar kartą.",
+        "failed": "Nepavyko. Bandykite dar kartą."
+      }
+    }
   },
   "stand": {
     "print": "Spausdinti",
@@ -469,5 +494,22 @@
     "scan": "Nuskenuokite ir sekite užsakymą",
     "noApp": "Be programėlės",
     "qr": "QR kodas adresui {url}"
+  },
+  "invite": {
+    "title": "Valdyti {branch}",
+    "lede": "{inviter} pakvietė {email} valdyti šią vietą ({org}).",
+    "accept": "Priimti",
+    "signedInAs": "Prisijungta kaip {email}",
+    "signInTitle": "Prisijunkite, kad priimtumėte",
+    "signInLede": "Šis kvietimas skirtas {email}. Prisijunkite šiuo adresu, kad jį priimtumėte.",
+    "sendLink": "Atsiųsti prisijungimo nuorodą",
+    "linkSent": "Patikrinkite {email}: prisijungimo nuoroda grąžins jus čia.",
+    "otherAccount": "Jūs prisijungę kaip {email}.",
+    "signOut": "Atsijungti",
+    "otherAccountAfter": "Pirmiausia atsijunkite, tada dar kartą atidarykite kvietimo nuorodą.",
+    "unusableTitle": "Šio kvietimo naudoti negalima",
+    "unusableLede": "Jis nebegalioja, buvo atšauktas arba jau priimtas. Paprašykite savininko atsiųsti naują.",
+    "goSignIn": "Eiti į prisijungimą",
+    "failed": "Nepavyko. Bandykite dar kartą."
   }
 }

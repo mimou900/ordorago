@@ -90,6 +90,10 @@ describe("rule 5: every string goes through next-intl", () => {
       mode: "Order queue",
       when: "2 min ago",
       url: "ordorago.com/r/demqr234",
+      days: 5,
+      branch: "Vilnius",
+      org: "Kepykla",
+      inviter: "Anna",
     };
     for (const key of enKeys) {
       const text =

@@ -167,7 +167,7 @@ input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{ou
 <header class="board-head">
   <h1>Owner settings — mockups for approval (Phase 1, Task 18b)</h1>
   <p>Phone frames (390 px), the same look as onboarding: Pearl-on-Ink primary buttons, 44 px targets, no lime except the logo's last O. English source copy; every string goes through next-intl.</p>
-  <p><b>What is left out, and why:</b> "reminder delay" and "maximum reminders" are not offered because nothing uses them (decision 36 fixed re-alerts at every 30 s, up to 10). The logo needs file storage (a new service) and opening hours a data change: both later. Inviting managers is Task 18c.</p>
+  <p><b>What is left out, and why:</b> "reminder delay" and "maximum reminders" are not offered because nothing uses them (decision 36 fixed re-alerts at every 30 s, up to 10). The logo needs file storage (a new service) and opening hours a data change: both later. Inviting managers is Task 18c: frames O4 to O6 below.</p>
 </header>
 
 <div class="frames">
@@ -266,6 +266,83 @@ input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{ou
     <li>The phone's own Print dialog also saves it as a PDF: no PDF library. Only the stand prints; the buttons and page frame are hidden in print.</li>
     <li>Two languages like the counter screen: main, then the second customer language. The short link is there for people who would rather type it.</li>
     <li>"Done when" for Task 18: one printed, put in a stand, and scanned with a real phone.</li>
+  </ul>
+</figure>
+
+<!-- O4 · Managers -->
+<figure>
+  <figcaption>O4 · Managers <span>/owner/locations/&lt;id&gt;, below "Staff and stand" — owners only (Task 18c)</span></figcaption>
+  <div class="screen long">
+    <section class="section" aria-labelledby="s-managers" style="border-top:0;padding-top:4px">
+      <h2 id="s-managers">Managers</h2>
+      <p class="sub">A manager can change this location's settings, set up tablets and manage staff PINs. Only you can add or remove managers.</p>
+      <div class="row"><div><b>Tomas Petraitis</b><small>tomas@kepykla.lt</small></div><button class="secondary" type="button">Remove</button></div>
+      <div class="row" style="background:transparent;border:1.5px dashed var(--border)"><div><b>greta@kepykla.lt</b><small>Invited 2 days ago · link works 5 more days</small></div><button class="secondary" type="button">Cancel</button></div>
+      <form style="display:flex;flex-direction:column;gap:12px;margin-top:8px">
+        <div class="field"><label for="inv">Invite a manager</label><input id="inv" type="email" placeholder="name@restaurant.com"><p class="hint">They get an email with a link that works for 7 days.</p></div>
+        <button class="primary" type="submit">Send invitation</button>
+      </form>
+      <div class="field invalid" style="margin-top:8px"><input type="email" value="tomas@kepykla.lt" aria-label="Invite a manager"><p class="error"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 4.5v4M8 11v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Tomas Petraitis already manages this location.</p></div>
+    </section>
+  </div>
+  <ul class="notes">
+    <li>Managers see this section without Invite, Remove or Cancel: the list only.</li>
+    <li>Sent: the address joins the list as "Invited just now" and the field empties; the status line says "Invitation sent to greta@kepykla.lt" for screen readers.</li>
+    <li>Remove and Cancel have no dialog (rule 12 keeps dialogs for cancelling orders): the row says "Removed" in words; the person can be invited again.</li>
+    <li>Errors in words: not an email address; already a manager or owner here; already invited (with "Send again" as the row action after 24 hours); 20 invitations today, try tomorrow.</li>
+  </ul>
+</figure>
+
+<!-- O5 · The invitation email -->
+<figure>
+  <figcaption>O5 · Invitation email <span>sent by Resend, in the location's main language</span></figcaption>
+  <div style="width:390px;background:#fff;color:#14161F;border-radius:16px;padding:28px 26px;font:15px/1.5 var(--ui);box-shadow:0 2px 10px rgba(0,0,0,.12)">
+    <p style="margin:0 0 4px;color:#4A4E60;font-size:13px">From: ORDORAGO · Subject: You're invited to manage Vilnius Old Town</p>
+    <hr style="border:0;border-top:1px solid #e3e1da;margin:12px 0 18px">
+    <p style="margin:0 0 14px;font:700 22px/1.2 var(--display)">Manage Vilnius Old Town on ORDORAGO</p>
+    <p style="margin:0 0 14px">Anna (anna@kepykla.lt) invited you to manage <b>Vilnius Old Town</b> at Kepykla: its settings, its tablets and its staff PINs.</p>
+    <p style="margin:0 0 18px"><span style="display:inline-block;background:#14161F;color:#F6F4EE;border-radius:999px;padding:13px 22px;font-weight:600">Accept the invitation</span></p>
+    <p style="margin:0 0 8px;color:#4A4E60;font-size:13.5px">The link works for 7 days, once, for greta@kepykla.lt only. If you weren't expecting this, ignore it: nothing happens.</p>
+  </div>
+  <ul class="notes">
+    <li>Plain words, one button, no images or tracking pixels. The same layout as the sign-in email.</li>
+    <li>The owner's name and email are shown so the person can tell it is genuine.</li>
+  </ul>
+</figure>
+
+<!-- O6 · Accepting -->
+<figure>
+  <figcaption>O6 · Accept <span>/invite/&lt;link&gt; — three states</span></figcaption>
+  <div class="frames" style="gap:16px">
+    <div class="screen" style="min-height:560px">
+      <div class="top"><span class="mark" role="img" aria-label="ORDORAGO"><span class="o" aria-hidden="true"></span><span aria-hidden="true">RD</span><span class="o" aria-hidden="true"></span><span aria-hidden="true">RAG</span><span class="o ready" aria-hidden="true"></span></span></div>
+      <div class="body">
+        <div><h1>Manage Vilnius Old Town</h1><p class="lede">Anna invited <strong>greta@kepykla.lt</strong> to manage this location at Kepykla.</p></div>
+        <button class="primary" type="button">Accept</button>
+        <p class="fine">Signed in as greta@kepykla.lt</p>
+      </div>
+    </div>
+    <div class="screen" style="min-height:560px">
+      <div class="top"><span class="mark" role="img" aria-label="ORDORAGO"><span class="o" aria-hidden="true"></span><span aria-hidden="true">RD</span><span class="o" aria-hidden="true"></span><span aria-hidden="true">RAG</span><span class="o ready" aria-hidden="true"></span></span></div>
+      <div class="body">
+        <div><h1>Sign in to accept</h1><p class="lede">This invitation is for <strong>greta@kepykla.lt</strong>. Sign in with that address to accept it.</p></div>
+        <button class="primary" type="button">Email me a sign-in link</button>
+        <p class="fine">You're signed in as tomas@kepykla.lt. <a class="link" href="#">Sign out</a> first, then use the link again.</p>
+      </div>
+    </div>
+    <div class="screen" style="min-height:560px">
+      <div class="top"><span class="mark" role="img" aria-label="ORDORAGO"><span class="o" aria-hidden="true"></span><span aria-hidden="true">RD</span><span class="o" aria-hidden="true"></span><span aria-hidden="true">RAG</span><span class="o ready" aria-hidden="true"></span></span></div>
+      <div class="body">
+        <div><h1>This invitation can't be used</h1><p class="lede">It has expired, was cancelled, or was already accepted. Ask the owner to send a new one.</p></div>
+        <a class="secondary" href="#" style="display:grid;place-items:center;text-decoration:none">Go to sign in</a>
+      </div>
+    </div>
+  </div>
+  <ul class="notes" style="max-width:820px">
+    <li>Signed in with the invited address: one button, Accept, then straight to their locations (/owner).</li>
+    <li>Not signed in: "Email me a sign-in link" is sent to the invited address only (no field to change it); the link brings them back here.</li>
+    <li>Signed in as someone else: the page says so plainly and offers Sign out; the invitation can't be accepted by another account.</li>
+    <li>Expired, cancelled or used: one message for all three, so the page reveals nothing about which.</li>
   </ul>
 </figure>
 

@@ -124,7 +124,8 @@
     "staffPins": "Codes du personnel",
     "counter": "Écran du comptoir",
     "locationSettings": "Réglages de l'établissement",
-    "stand": "Présentoir QR"
+    "stand": "Présentoir QR",
+    "invite": "Invitation"
   },
   "customer": {
     "titles": {
@@ -460,7 +461,31 @@
     "pins": "Codes du personnel",
     "pinsCount": "{count, plural, =0 {aucun pour l'instant} one {# personne} other {# personnes}}",
     "stand": "Imprimer le présentoir QR",
-    "notAllowed": "Seul un propriétaire ou le responsable de l'établissement peut modifier ses réglages."
+    "notAllowed": "Seul un propriétaire ou le responsable de l'établissement peut modifier ses réglages.",
+    "team": {
+      "title": "Responsables",
+      "lede": "Un responsable peut modifier les réglages de cet établissement, configurer des tablettes et gérer les codes du personnel. Seul le propriétaire peut ajouter ou retirer des responsables.",
+      "none": "Aucun responsable pour l'instant.",
+      "invited": "Invité {when} · lien valable encore {days, plural, one {# jour} other {# jours}}",
+      "remove": "Retirer",
+      "removeLabel": "Retirer {name} des responsables",
+      "removed": "{name} n'est plus responsable ici.",
+      "cancel": "Annuler",
+      "cancelLabel": "Annuler l'invitation envoyée à {email}",
+      "cancelled": "L'invitation envoyée à {email} est annulée.",
+      "invite": "Inviter un responsable",
+      "inviteHint": "La personne reçoit un e‑mail avec un lien valable 7 jours.",
+      "send": "Envoyer l'invitation",
+      "sent": "Invitation envoyée à {email}.",
+      "errors": {
+        "email": "Saisissez une adresse e‑mail complète, comme nom@restaurant.com.",
+        "alreadyMember": "Cette personne gère déjà cet établissement.",
+        "alreadyInvited": "Cette adresse a été invitée il y a moins d'un jour. Vous pourrez renvoyer l'invitation demain.",
+        "limit": "Cela fait 20 invitations aujourd'hui. Réessayez demain.",
+        "email_failed": "L'e‑mail n'a pas pu être envoyé. Vérifiez l'adresse et réessayez.",
+        "failed": "Ça n'est pas passé. Réessayez."
+      }
+    }
   },
   "stand": {
     "print": "Imprimer",
@@ -469,5 +494,22 @@
     "scan": "Scannez pour suivre votre commande",
     "noApp": "Sans application",
     "qr": "QR code pour {url}"
+  },
+  "invite": {
+    "title": "Gérer {branch}",
+    "lede": "{inviter} a invité {email} à gérer cet établissement de {org}.",
+    "accept": "Accepter",
+    "signedInAs": "Connecté en tant que {email}",
+    "signInTitle": "Connectez-vous pour accepter",
+    "signInLede": "Cette invitation est pour {email}. Connectez-vous avec cette adresse pour l'accepter.",
+    "sendLink": "M'envoyer un lien de connexion",
+    "linkSent": "Consultez {email} : le lien de connexion vous ramène ici.",
+    "otherAccount": "Vous êtes connecté en tant que {email}.",
+    "signOut": "Se déconnecter",
+    "otherAccountAfter": "Déconnectez-vous d'abord, puis rouvrez le lien d'invitation.",
+    "unusableTitle": "Cette invitation ne peut pas être utilisée",
+    "unusableLede": "Elle a expiré, a été annulée ou a déjà été acceptée. Demandez au propriétaire d'en envoyer une nouvelle.",
+    "goSignIn": "Aller à la connexion",
+    "failed": "Ça n'est pas passé. Réessayez."
   }
 }

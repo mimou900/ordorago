@@ -24,6 +24,20 @@ describe("redactUrl", () => {
     ["/v1/public/orders/AbCdEfGhIjKlMnOpQrStUv/stream", "/v1/public/orders/[redacted]/stream"],
     ["/v1/public/orders/AbCd?x=1", "/v1/public/orders/[redacted]?x=1"],
     ["/v1/orders/0f9c/ready", "/v1/orders/0f9c/ready"],
+    // Invitation links (Task 18c), in the API's paths and in a sign-in link's callbackURL
+    [
+      "/v1/public/invitations/kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk",
+      "/v1/public/invitations/[redacted]",
+    ],
+    [
+      "/v1/invitations/kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk/accept",
+      "/v1/invitations/[redacted]/accept",
+    ],
+    [
+      "/v1/auth/magic-link/confirm?callbackURL=http%3A%2F%2Fweb%2Finvite%2Fkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk",
+      "/v1/auth/magic-link/confirm?callbackURL=http%3A%2F%2Fweb%2Finvite%2F[redacted]",
+    ],
+    ["/v1/invitations/0f9c-uuid/cancel", "/v1/invitations/0f9c-uuid/cancel"],
   ])("%s", (url, expected) => {
     expect(redactUrl(url)).toBe(expected);
   });
