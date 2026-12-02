@@ -172,6 +172,17 @@ fly secrets import --config fly.staging.toml < .env.staging
 `fly scale count worker=0` pauses the worker, and `worker=1` starts it again. After
 editing `.env.staging`, the last command updates the secrets and restarts the machines.
 
+### When the customer page stays on "Connecting"
+
+Check Redis first: `fly status -a ordorago-staging-redis` and the API log
+(`getaddrinfo ENOTFOUND ordorago-staging-redis.internal` means it is down). On 2 December
+2026 it had been stopped for a week: the repeating jobs kept every finished run (131,000
+of them), Redis outgrew its 256 MB and was killed on every start until Fly gave up. The
+worker now deletes finished runs (`scheduleRepeatingJobs`), and Redis should stay near
+3 MB. If it ever fills again: `fly machine update <id> --vm-memory 512 -a
+ordorago-staging-redis`, start it, find what grew (`redis-cli --scan`), clean it, then
+set the memory back to 256.
+
 ## Costs (November 2026, roughly)
 
 - Fly.io: two `shared-cpu-1x` machines with 512 MB, about $4–6 a month.
