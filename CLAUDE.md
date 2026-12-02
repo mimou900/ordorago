@@ -149,6 +149,7 @@ At the start of each task, name the skills you'll use in one line.
 - `pnpm --filter @ordorago/web dev` — run the web app on http://localhost:3000 (needs the API running; sign in at `/sign-in`). It also rebuilds the customer page's inline script when `src/customer/view.ts` or `client.ts` change; the customer page is `/r/<counter code>` (`/r/demqr234` after `pnpm db:reset`)
 - Staff tablet locally: sign in as the owner, open `/owner` → "Set up a tablet for orders", then `/staff`, or choose "Counter screen" for `/staff/counter` (the device keeps its key in local storage; revoke with `POST /v1/devices/<id>/revoke`)
 - `pnpm format` / `pnpm format:check` — Prettier (Markdown is excluded)
+- `pnpm --filter @ordorago/web test:e2e:stack` — the whole product against the real stack (API, worker, Postgres, Redis, the web build): a phone, the staff tablet and the counter screen; needs `docker compose up -d` and ports 4000 and 3299 free (it resets the local database through `pnpm --filter @ordorago/db db:seed-e2e`)
 - `pnpm --filter @ordorago/web test:e2e` — the customer page and the lab as a phone in Chromium (Chrome, Brave, Edge, Samsung), WebKit (Safari, every iPhone browser) and Firefox, against a fake API; first time: `pnpm --filter @ordorago/web exec playwright install chromium firefox webkit`
 
 ## Progress
