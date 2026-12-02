@@ -1,5 +1,5 @@
 // Worker process: READY commits (BullMQ), the pending sweep, the outbox reader, web push
-// alerts and the hourly purge of push endpoints.
+// alerts, the hourly purge of push endpoints, order expiry and the daily history clean-up.
 import { existsSync } from "node:fs";
 import { connect, secretKey } from "@ordorago/db";
 import { DEFAULT_LIVE_PREFIX } from "@ordorago/shared/live";
@@ -29,6 +29,14 @@ await queue.upsertJobScheduler(
   JOB.purgeEndpoints,
   { every: 60 * 60_000 },
   { name: JOB.purgeEndpoints },
+);
+// Rule 11: open orders close at their branch's auto-close time; checked every 5 minutes
+await queue.upsertJobScheduler(JOB.expireOrders, { every: 5 * 60_000 }, { name: JOB.expireOrders });
+// Blueprint §11: order history is kept 24 months; cleaned once a day
+await queue.upsertJobScheduler(
+  JOB.purgeEvents,
+  { every: 24 * 60 * 60_000 },
+  { name: JOB.purgeEvents },
 );
 
 // Web push (Task 15): on only when its keys are set
