@@ -204,7 +204,8 @@
     },
     "sound": {
       "mute": "Sound on. Mute",
-      "unmute": "Sound off. Unmute"
+      "unmute": "Sound off. Unmute",
+      "asleep": "Tap anywhere to turn sound back on."
     },
     "poweredBy": "Powered by",
     "notFound": {

@@ -204,7 +204,8 @@
     },
     "sound": {
       "mute": "Garsas įjungtas. Išjungti",
-      "unmute": "Garsas išjungtas. Įjungti"
+      "unmute": "Garsas išjungtas. Įjungti",
+      "asleep": "Palieskite bet kur, kad vėl įjungtumėte garsą."
     },
     "poweredBy": "Veikia su",
     "notFound": {

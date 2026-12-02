@@ -50,9 +50,17 @@ export interface PushBridge {
 }
 
 export interface Chime {
-  /** Called on the first tap: browsers only allow sound after one. */
-  unlock(): void;
+  /**
+   * Called on every tap: browsers only allow sound after one. Settles once the sound is
+   * awake (or could not be woken).
+   */
+  unlock(): void | Promise<void>;
   play(): void;
+  /**
+   * True when sound was on but the phone has stopped it (iOS after a lock), so nothing
+   * rings until the next tap. False before the first tap.
+   */
+  asleep(): boolean;
 }
 
 /** Everything the page touches in the browser, so tests can stand in for it. */
@@ -125,6 +133,8 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
   let alertsOn = false;
   let pushFailed = false;
   let pagerOn = false;
+  /** "Tap anywhere to turn sound back on" is on screen. */
+  let hintShown = false;
   let releaseScreen: (() => void) | null = null;
   /** Set by a tap that changes the card, so only that change animates (one moment). */
   let animateCard = false;
@@ -175,6 +185,15 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
     );
   }
 
+  /** Sound the phone stopped while the order can still ring: the page asks for a tap. */
+  function soundAsleep() {
+    const open =
+      screen.kind === "order" &&
+      (screen.order.status === "WAITING" || screen.order.status === "READY");
+    hintShown = open && !muted && env.chime.asleep();
+    return hintShown;
+  }
+
   function render() {
     const hadFocus = root.contains(doc.activeElement) && doc.activeElement !== root;
     root.innerHTML = renderScreen(screen, {
@@ -184,6 +203,7 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
       muted,
       reconnectingSince: reconnecting && lastUpdate !== null ? timeLabel(lastUpdate) : null,
       alerts: alertState(),
+      soundAsleep: soundAsleep(),
     });
     doc.title = screenTitle(screen, t, branch);
     if (animateCard) {
@@ -718,7 +738,11 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
 
   // Browsers allow sound only after a tap. Any tap anywhere counts, so a page reopened from
   // the saved order (no Connect tap this time) can still ring when READY comes.
-  const unlockSound = () => env.chime.unlock();
+  const unlockSound = () => {
+    const woke = env.chime.unlock();
+    // The tap woke the sound: take the hint away once it has
+    if (hintShown) void Promise.resolve(woke).then(() => hintShown && render());
+  };
   const UNLOCK_EVENTS = ["click", "touchend", "keydown"] as const;
   for (const type of UNLOCK_EVENTS) doc.addEventListener(type, unlockSound, true);
 
@@ -808,6 +832,12 @@ export function webAudioChime(win: Window): Chime {
           // older Safari: Web Audio follows the silent switch
         }
       }
+      // After a lock, iOS can leave the sound "interrupted" for good: resume() is accepted
+      // and nothing plays (staging iPhone, 2 December 2026). Inside a tap, a new one works
+      if (context && context.state !== "running") {
+        void context.close().catch(() => undefined);
+        context = null;
+      }
       if (!context) {
         context = new Ctor();
         // iPhone only unlocks sound once something has played inside the tap
@@ -816,7 +846,11 @@ export function webAudioChime(win: Window): Chime {
         silence.connect(context.destination);
         silence.start(0);
       }
-      if (context.state !== "running") void context.resume().catch(() => undefined);
+      if (context.state !== "running") return context.resume().catch(() => undefined);
+      return undefined;
+    },
+    asleep() {
+      return context !== null && context.state !== "running";
     },
     play() {
       const ctx = context;
