@@ -37,6 +37,41 @@ export function createOrdersQueue(connection: ConnectionOptions, prefix?: string
 /** The queue type, so callers need no direct BullMQ dependency. */
 export type OrdersQueue = ReturnType<typeof createOrdersQueue>;
 
+type RepeatingJob =
+  | typeof JOB.sweepPending
+  | typeof JOB.purgeEndpoints
+  | typeof JOB.expireOrders
+  | typeof JOB.purgeEvents;
+
+/** How often each repeating job runs, in milliseconds. */
+export const REPEAT_EVERY: Record<RepeatingJob, number> = {
+  [JOB.sweepPending]: 10_000,
+  // Rule 4: push endpoints go 24 h after the order closes; checked every hour
+  [JOB.purgeEndpoints]: 60 * 60_000,
+  // Rule 11: open orders close at their branch's auto-close time; checked every 5 minutes
+  [JOB.expireOrders]: 5 * 60_000,
+  // Blueprint §11: order history is kept 24 months; cleaned once a day
+  [JOB.purgeEvents]: 24 * 60 * 60_000,
+};
+
+/**
+ * Starts (or updates) the repeating jobs. A finished run is deleted at once and only the
+ * last 50 failures of each are kept: the sweep runs 8,640 times a day, and kept runs once
+ * filled staging's Redis until it ran out of memory.
+ */
+export async function scheduleRepeatingJobs(
+  queue: OrdersQueue,
+  every: Record<RepeatingJob, number> = REPEAT_EVERY,
+) {
+  for (const [name, ms] of Object.entries(every)) {
+    await queue.upsertJobScheduler(
+      name,
+      { every: ms },
+      { name, opts: { removeOnComplete: true, removeOnFail: { count: 50 } } },
+    );
+  }
+}
+
 /**
  * Schedules the commit for one READY tap. The job id is derived from the order and its
  * window, so a retried request schedules nothing new, while a tap after an undo (a new

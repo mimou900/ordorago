@@ -10,7 +10,7 @@ import { createLivePublisher } from "./live.ts";
 import { createLogger, describeError } from "./log.ts";
 import { startOutboxLoop, type Dispatch } from "./outbox.ts";
 import { createPushAlerts, createPushJobs, webPushSender } from "./push.ts";
-import { JOB, createOrdersQueue, schedulePushAlert } from "./queue.ts";
+import { createOrdersQueue, schedulePushAlert, scheduleRepeatingJobs } from "./queue.ts";
 
 const envFile = new URL("../../../.env", import.meta.url);
 if (existsSync(envFile)) process.loadEnvFile(envFile);
@@ -23,21 +23,8 @@ const redis = new Redis(env.REDIS_URL, { maxRetriesPerRequest: null });
 redis.on("error", (error) => log.error("redis", { error: describeError(error) }));
 
 const queue = createOrdersQueue(redis);
-await queue.upsertJobScheduler(JOB.sweepPending, { every: 10_000 }, { name: JOB.sweepPending });
-// Rule 4: push endpoints go 24 h after the order closes; checked every hour
-await queue.upsertJobScheduler(
-  JOB.purgeEndpoints,
-  { every: 60 * 60_000 },
-  { name: JOB.purgeEndpoints },
-);
-// Rule 11: open orders close at their branch's auto-close time; checked every 5 minutes
-await queue.upsertJobScheduler(JOB.expireOrders, { every: 5 * 60_000 }, { name: JOB.expireOrders });
-// Blueprint §11: order history is kept 24 months; cleaned once a day
-await queue.upsertJobScheduler(
-  JOB.purgeEvents,
-  { every: 24 * 60 * 60_000 },
-  { name: JOB.purgeEvents },
-);
+// The sweep, the purge of push endpoints, order expiry and the history clean-up
+await scheduleRepeatingJobs(queue);
 
 // Web push (Task 15): on only when its keys are set
 const push = env.push
