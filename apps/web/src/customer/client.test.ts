@@ -436,6 +436,21 @@ describe("resuming on this phone", () => {
     expect(store.has("ordorago:order:demqr234")).toBe(false);
     expect(source.closed).toBe(true);
   });
+
+  it("after Collected the customer can track another order (the phone keeps it a day)", async () => {
+    // Found on the staging phone run: a collected order reopened from the saved token had
+    // no way back to Connect, so the next visit the same day was stuck on it
+    answer(`GET /v1/public/orders/${TOKEN}`, {
+      status: 200,
+      body: view({ status: "COLLECTED", queuePosition: null }),
+    });
+    start(true);
+    await flush();
+    expect(text()).toContain("Collected.");
+    (root.querySelector('[data-action="again"]') as HTMLElement).click();
+    expect(root.querySelector("form")).not.toBeNull();
+    expect(store.has("ordorago:order:demqr234")).toBe(false);
+  });
 });
 
 describe("decision 35: the page never relies on the live stream alone", () => {

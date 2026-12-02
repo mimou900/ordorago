@@ -449,7 +449,7 @@ ${top(ctx, "")}
 <div>${heading(t("collected.title"), "end-title")}<p class="end-sub">${escapeHtml(t("collected.subtitle"))}</p></div>
 <p class="lede">${escapeHtml(t("collected.note", { number: o.number }))}</p>
 </div>
-<div class="foot">${poweredBy(t)}</div>
+<div class="foot"><button class="primary" type="button" data-action="again">${escapeHtml(t("trackAnother"))}</button>${poweredBy(t)}</div>
 </div>`;
 }
 
