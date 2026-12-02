@@ -37,6 +37,9 @@ describe("assertResettable", () => {
     "postgres://u:p@db.ordorago.com:5432/ordorago",
     "postgres://u:p@ep-cool-name.eu-central-1.aws.neon.tech/neondb",
     "postgres://u:p@10.0.0.5/ordorago",
+    // A local host name with the real server chosen in the query
+    "postgres://u:p@localhost/ordorago?host=db.ordorago.com",
+    "postgres://u:p@127.0.0.1/ordorago?sslmode=require&hostaddr=10.0.0.5",
   ])("refuses anything that is not on this computer: %s", (target) => {
     expect(() => assertResettable(target, "development")).toThrow(/only resets a local database/);
   });
