@@ -1,8 +1,9 @@
 // The BullMQ worker for the "orders" queue: READY commits, the pending sweep, web push
-// re-alerts and the hourly purge of push endpoints.
-import { purgeClosedOrderEndpoints, type Database } from "@ordorago/db";
+// re-alerts, the hourly purge of push endpoints, order expiry and the history clean-up.
+import { purgeClosedOrderEndpoints, purgeExpiredOrderEvents, type Database } from "@ordorago/db";
 import { DelayedError, Worker, type ConnectionOptions, type Job } from "bullmq";
 import { runCommitReady, sweepPendingReady } from "./commit-ready.ts";
+import { expireDueOrders } from "./expire.ts";
 import { describeError, type Logger } from "./log.ts";
 import type { PushJobs } from "./push.ts";
 import { JOB, ORDERS_QUEUE, commitReadyData, pushAlertData, pushVerifyData } from "./queue.ts";
@@ -52,6 +53,16 @@ export function createOrdersWorker(
       const deleted = await purgeClosedOrderEndpoints(db);
       if (deleted > 0) options.log.info("purged push endpoints", { deleted });
       return deleted;
+    }
+    if (job.name === JOB.expireOrders) {
+      const expired = await expireDueOrders(db, now());
+      if (expired > 0) options.log.info("expired open orders", { expired });
+      return expired;
+    }
+    if (job.name === JOB.purgeEvents) {
+      const purged = await purgeExpiredOrderEvents(db);
+      options.log.info("purged old order history", { ...purged });
+      return purged;
     }
     throw new Error(`unknown job ${job.name}`);
   }

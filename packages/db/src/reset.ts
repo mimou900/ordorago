@@ -20,9 +20,16 @@ const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
 
 export function assertResettable(url: string, nodeEnv: string | undefined) {
   if (nodeEnv === "production") throw new Error("db:reset never runs in production.");
-  const host = new URL(url).hostname;
+  const parsed = new URL(url);
+  const host = parsed.hostname;
   if (!LOCAL_HOSTS.has(host)) {
     throw new Error(`db:reset only resets a local database (got host "${host}").`);
+  }
+  // The driver lets these query parameters choose the server instead of the host above
+  for (const name of ["host", "hostaddr"]) {
+    if (parsed.searchParams.has(name)) {
+      throw new Error(`db:reset only resets a local database (the URL sets "${name}").`);
+    }
   }
 }
 

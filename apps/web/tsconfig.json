@@ -19,6 +19,8 @@
     "src/**/*.tsx",
     "test/**/*.ts",
     "test/**/*.tsx",
+    "e2e/**/*.ts",
+    "e2e-stack/**/*.ts",
     "*.ts",
     ".next/types/**/*.ts"
   ],

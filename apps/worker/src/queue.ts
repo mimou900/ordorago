@@ -16,6 +16,10 @@ export const JOB = {
   pushVerify: "push-verify",
   /** Hourly: deletes push endpoints 24 h after their order closed (rule 4). */
   purgeEndpoints: "purge-endpoints",
+  /** Every 5 minutes: closes orders past their branch's auto-close time (Task 19). */
+  expireOrders: "expire-orders",
+  /** Daily: deletes order history older than 24 months (Blueprint §11). */
+  purgeEvents: "purge-events",
 } as const;
 
 /** Job data comes back from Redis, so it is checked before use. */
