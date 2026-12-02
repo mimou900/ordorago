@@ -11,7 +11,8 @@
     "typecheck": "node scripts/build-customer-client.mjs && tsc --noEmit",
     "lint": "node scripts/build-customer-client.mjs && eslint .",
     "test": "node scripts/build-customer-client.mjs && vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:e2e:stack": "playwright test --config playwright.stack.config.ts"
   },
   "dependencies": {
     "@ordorago/shared": "workspace:^",

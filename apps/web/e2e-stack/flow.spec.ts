@@ -1,0 +1,157 @@
+// The whole product against the real stack (Task 19, the "pilot-ready" gate): a customer's
+// phone, the staff tablet and the counter screen, with the real API, worker, Postgres and
+// Redis in between. Nothing is faked: READY commits after the server's 3-second window,
+// alerts travel through the outbox and the live streams.
+import { expect, test, type Browser, type Page } from "@playwright/test";
+
+/** packages/db/src/cli/seed-e2e.ts (test values for the local database only). */
+const SEED = {
+  queueKey: "e2eQueueTabletKeyForLocalTestsOnly000000000",
+  counterKey: "e2eCounterScreenKeyForLocalTestsOnly0000000",
+  pin: "4821",
+  counterCode: "demqr234",
+} as const;
+
+let next = 100 + Math.floor(Math.random() * 400);
+/** A number no other test has used in this run (the demo branch takes 1 to 999). */
+const freshNumber = () => String((next += 7) % 999 || 1);
+const padded = (n: string) => n.padStart(3, "0");
+
+async function device(browser: Browser, key: string, viewport: { width: number; height: number }) {
+  const context = await browser.newContext({ viewport, isMobile: false, hasTouch: false });
+  await context.addInitScript((k) => localStorage.setItem("ordorago:device-key", k), key);
+  return context.newPage();
+}
+
+async function customer(browser: Browser, number: string) {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  await page.goto(`/r/${SEED.counterCode}`);
+  await page.getByLabel("Order number").fill(number);
+  await page.getByRole("button", { name: "Track my order" }).click();
+  await expect(page.getByText(`#${padded(number)}`)).toBeVisible();
+  await expect(page.getByText("Being prepared").first()).toBeVisible();
+  return page;
+}
+
+async function tablet(browser: Browser) {
+  const page = await device(browser, SEED.queueKey, { width: 1180, height: 820 });
+  await page.goto("/staff");
+  await expect(page.getByText("Live")).toBeVisible();
+  return page;
+}
+
+const card = (staff: Page, number: string, state = "") =>
+  staff.getByRole("article", { name: new RegExp(`^Order ${padded(number)}${state}`) });
+
+test("connect, READY after the server's window, I'm coming, Collected; the counter follows", async ({
+  browser,
+}) => {
+  const number = freshNumber();
+  const phone = await customer(browser, number);
+  const staff = await tablet(browser);
+  const counter = await device(browser, SEED.counterKey, { width: 1280, height: 720 });
+  await counter.goto("/staff/counter");
+  await counter.getByRole("button", { name: /Tap to turn on the sound/ }).click();
+  const tile = counter.locator(".counter-number", { hasText: padded(number) });
+
+  // The customer's order is on the tablet, in Waiting
+  await card(staff, number).getByRole("button", { name: "READY" }).click();
+  await expect(card(staff, number, ", READY in")).toBeVisible();
+  // Inside the window nobody but staff knows
+  await expect(phone.locator(".screen.ready")).toHaveCount(0);
+  await expect(tile).toHaveCount(0);
+  // After it: the customer's READY screen, the counter's number, the tablet's Ready column
+  await expect(phone.getByRole("heading", { name: "Your order is ready!" })).toBeVisible({
+    timeout: 20_000,
+  });
+  await expect(tile).toBeVisible();
+  await expect(card(staff, number, ", ready")).toBeVisible();
+
+  await phone.getByRole("button", { name: "I'm coming" }).click();
+  await expect(phone.getByText("You're on your way!")).toBeVisible();
+  await expect(card(staff, number, ", customer on the way")).toBeVisible();
+
+  await card(staff, number, ", customer on the way")
+    .getByRole("button", { name: "Collected" })
+    .click();
+  await expect(phone.getByRole("heading", { name: "Collected." })).toBeVisible();
+  await expect(tile).toHaveCount(0);
+  await expect(card(staff, number)).toHaveCount(0);
+});
+
+test("Not ready yet takes READY back; the customer is told, then READY comes again", async ({
+  browser,
+}) => {
+  const number = freshNumber();
+  const phone = await customer(browser, number);
+  const staff = await tablet(browser);
+  await card(staff, number).getByRole("button", { name: "READY" }).click();
+  await expect(phone.getByRole("heading", { name: "Your order is ready!" })).toBeVisible({
+    timeout: 20_000,
+  });
+  await card(staff, number, ", ready").getByRole("button", { name: "Not ready yet" }).click();
+  // Back to Being prepared, with the recall message
+  await expect(phone.getByRole("heading", { name: "Being prepared" })).toBeVisible();
+  await expect(
+    phone.getByRole("paragraph").filter({ hasText: "Your order needs a little more time" }),
+  ).toBeVisible();
+  await expect(card(staff, number).getByText("Recalled")).toBeVisible();
+  await card(staff, number).getByRole("button", { name: "READY" }).click();
+  await expect(phone.getByRole("heading", { name: "Your order is ready!" })).toBeVisible({
+    timeout: 20_000,
+  });
+});
+
+test("cancelling on the tablet needs a staff PIN; the customer sees the reason", async ({
+  browser,
+}) => {
+  const number = freshNumber();
+  const phone = await customer(browser, number);
+  const staff = await tablet(browser);
+  await staff.getByRole("button", { name: `More for order ${padded(number)}` }).click();
+  const pin = staff.getByRole("dialog", { name: "Enter your PIN" });
+  // A wrong PIN first
+  for (const d of "0000") await pin.getByRole("button", { name: d, exact: true }).click();
+  await staff
+    .getByRole("dialog", { name: /Cancel order/ })
+    .getByRole("button", { name: "Cancel order" })
+    .click();
+  await expect(
+    staff.getByRole("dialog", { name: "Enter your PIN" }).getByRole("alert"),
+  ).toContainText("That PIN isn't right");
+  for (const d of SEED.pin) {
+    await staff
+      .getByRole("dialog", { name: "Enter your PIN" })
+      .getByRole("button", { name: d, exact: true })
+      .click();
+  }
+  const reasons = staff.getByRole("dialog", { name: `Cancel order ${padded(number)}?` });
+  await reasons.getByRole("radio", { name: "The kitchen is closed" }).check();
+  await reasons.getByRole("button", { name: "Cancel order" }).click();
+  await expect(
+    phone.getByRole("heading", { name: `Order #${padded(number)} was cancelled` }),
+  ).toBeVisible();
+  await expect(phone.getByText("The kitchen has closed")).toBeVisible();
+  await expect(card(staff, number)).toHaveCount(0);
+});
+
+test("the keypad: a number nobody connected to, READY, then the customer joins it already ready", async ({
+  browser,
+}) => {
+  const number = freshNumber();
+  const staff = await tablet(browser);
+  const keypad = staff.getByRole("complementary", { name: "Order number" });
+  await keypad.getByRole("button", { name: "Clear" }).click();
+  for (const d of number) await keypad.getByRole("button", { name: d, exact: true }).click();
+  await keypad.getByRole("button", { name: "READY" }).click();
+  await expect(card(staff, number, ", ready")).toBeVisible({ timeout: 20_000 });
+
+  // One shared order: the customer who types the number later sees it ready at once
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const phone = await context.newPage();
+  await phone.goto(`/r/${SEED.counterCode}`);
+  await phone.getByLabel("Order number").fill(number);
+  await phone.getByRole("button", { name: "Track my order" }).click();
+  await expect(phone.getByRole("heading", { name: "Your order is ready!" })).toBeVisible();
+});

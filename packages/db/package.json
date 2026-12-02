@@ -16,6 +16,7 @@
     "lint": "eslint .",
     "test": "vitest run --coverage",
     "db:reset": "node src/cli/reset.ts",
+    "db:seed-e2e": "node src/cli/seed-e2e.ts",
     "db:migrate:deploy": "node src/cli/migrate.ts"
   },
   "dependencies": {
