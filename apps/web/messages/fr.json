@@ -204,7 +204,8 @@
     },
     "sound": {
       "mute": "Son activé. Couper le son",
-      "unmute": "Son coupé. Activer le son"
+      "unmute": "Son coupé. Activer le son",
+      "asleep": "Touchez l’écran pour réactiver le son."
     },
     "poweredBy": "Propulsé par",
     "notFound": {

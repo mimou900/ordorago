@@ -81,7 +81,11 @@ const fakeFetch = vi.fn(async (url: string, init?: RequestInit) => {
 
 let store: Map<string, string>;
 let now: number;
-let chime: { unlock: ReturnType<typeof vi.fn>; play: ReturnType<typeof vi.fn> };
+let chime: {
+  unlock: ReturnType<typeof vi.fn>;
+  play: ReturnType<typeof vi.fn>;
+  asleep: ReturnType<typeof vi.fn>;
+};
 let vibrate: ReturnType<typeof vi.fn<(pattern: number[]) => void>>;
 
 function env(): Env {
@@ -155,7 +159,7 @@ beforeEach(() => {
   calls = [];
   store = new Map();
   now = Date.parse("2026-11-09T14:05:00Z");
-  chime = { unlock: vi.fn(), play: vi.fn() };
+  chime = { unlock: vi.fn(), play: vi.fn(), asleep: vi.fn(() => false) };
   vibrate = vi.fn<(pattern: number[]) => void>();
   document.body.innerHTML = `<div id="announce-assertive" aria-live="assertive"></div><div id="announce-polite" aria-live="polite"></div><main id="app"></main>`;
   root = document.getElementById("app") as HTMLElement;
@@ -626,15 +630,70 @@ describe("sound unlocking", () => {
     document.body.dispatchEvent(new Event("touchend", { bubbles: true }));
     expect(chime.unlock).toHaveBeenCalledTimes(2);
   });
+
+  describe("after a lock (iOS stops the sound until the next tap)", () => {
+    const HINT = "Tap anywhere to turn sound back on.";
+    function wake() {
+      Object.defineProperty(document, "visibilityState", { configurable: true, value: "visible" });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }
+
+    it("says so when the page comes back and its sound is asleep", async () => {
+      await connected();
+      expect(text()).not.toContain(HINT);
+      chime.asleep.mockReturnValue(true);
+      answer(`GET /v1/public/orders/${TOKEN}`, { status: 200, body: view() });
+      wake();
+      await flush();
+      expect(text()).toContain(HINT);
+      expect(root.querySelector('[role="status"]')?.textContent).toContain(HINT);
+    });
+
+    it("the hint goes at the first tap, which wakes the sound", async () => {
+      await connected();
+      chime.asleep.mockReturnValue(true);
+      answer(`GET /v1/public/orders/${TOKEN}`, { status: 200, body: view({ status: "READY" }) });
+      wake();
+      await flush();
+      expect(text()).toContain(HINT);
+      chime.unlock.mockImplementation(() => chime.asleep.mockReturnValue(false));
+      document.body.dispatchEvent(new Event("touchend", { bubbles: true }));
+      await flush();
+      expect(text()).not.toContain(HINT);
+      expect(chime.unlock).toHaveBeenCalled();
+    });
+
+    it("no hint when the customer muted the page, or once the order is collected", async () => {
+      await connected();
+      chime.asleep.mockReturnValue(true);
+      (root.querySelector('[data-action="mute"]') as HTMLElement).click();
+      chime.asleep.mockReturnValue(true);
+      answer(`GET /v1/public/orders/${TOKEN}`, { status: 200, body: view() });
+      wake();
+      await flush();
+      expect(text()).not.toContain(HINT);
+      (root.querySelector('[data-action="mute"]') as HTMLElement).click();
+      chime.asleep.mockReturnValue(true);
+      answer(`GET /v1/public/orders/${TOKEN}`, {
+        status: 200,
+        body: view({ status: "COLLECTED", queuePosition: null }),
+      });
+      wake();
+      await flush();
+      expect(text()).not.toContain(HINT);
+    });
+  });
 });
 
 describe("webAudioChime: the pager sound in a real browser", () => {
   class FakeAudioContext {
     static made: FakeAudioContext[] = [];
-    state: "suspended" | "running" | "interrupted" = "suspended";
+    state: "suspended" | "running" | "interrupted" | "closed" = "suspended";
     currentTime = 10;
     destination = {};
     resumed = 0;
+    /** Like an iPhone after a lock: resume() is accepted but the sound stays off. */
+    stuck = false;
     oscillators: { type: string; frequency: number; start: number; stop: number }[] = [];
     buffersPlayed = 0;
     constructor() {
@@ -642,7 +701,11 @@ describe("webAudioChime: the pager sound in a real browser", () => {
     }
     resume() {
       this.resumed += 1;
-      this.state = "running";
+      if (!this.stuck) this.state = "running";
+      return Promise.resolve();
+    }
+    close() {
+      this.state = "closed";
       return Promise.resolve();
     }
     createOscillator() {
@@ -731,6 +794,36 @@ describe("webAudioChime: the pager sound in a real browser", () => {
     // Shorter than the 3-second repeat, so bursts never overlap
     const last = Math.max(...ctx.oscillators.map((o) => o.stop));
     expect(last - ctx.currentTime).toBeLessThan(3);
+  });
+
+  it("a tap after a lock replaces sound iOS will not wake (found on the staging iPhone)", async () => {
+    const chimeIn = webAudioChime(fakeWindow());
+    chimeIn.unlock();
+    const first = FakeAudioContext.made[0] as FakeAudioContext;
+    // The phone was locked: iOS interrupts the sound and resume() no longer brings it back
+    first.state = "interrupted";
+    first.stuck = true;
+    expect(chimeIn.asleep()).toBe(true);
+    chimeIn.unlock();
+    expect(first.state).toBe("closed");
+    const fresh = FakeAudioContext.made[1] as FakeAudioContext;
+    expect(fresh.buffersPlayed).toBe(1);
+    expect(chimeIn.asleep()).toBe(false);
+    chimeIn.play();
+    await Promise.resolve();
+    expect(fresh.oscillators).toHaveLength(8);
+    expect(first.oscillators).toHaveLength(0);
+  });
+
+  it("a tap leaves working sound alone", () => {
+    const chimeIn = webAudioChime(fakeWindow());
+    chimeIn.unlock();
+    chimeIn.unlock();
+    expect(FakeAudioContext.made).toHaveLength(1);
+  });
+
+  it("is not asleep before the first tap: the page asks for that tap in its own way", () => {
+    expect(webAudioChime(fakeWindow()).asleep()).toBe(false);
   });
 
   it("does nothing before the first tap (browsers would block it anyway)", () => {

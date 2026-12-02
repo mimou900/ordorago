@@ -257,6 +257,8 @@ export interface RenderContext {
   /** Set while the page is waiting for the server: "Last update at …". */
   reconnectingSince: string | null;
   alerts?: AlertState;
+  /** The phone stopped the sound (iOS after a lock): the next tap turns it back on. */
+  soundAsleep?: boolean;
 }
 
 function restaurant(branch: BranchInfo) {
@@ -306,6 +308,12 @@ export function queueText(t: Translate, order: OrderView): string {
 function reconnectBanner(ctx: RenderContext) {
   if (!ctx.reconnectingSince) return "";
   return `<div class="banner" role="status">${ICONS.signal}<div>${escapeHtml(ctx.t("reconnecting.title"))}<small>${escapeHtml(ctx.t("reconnecting.detail", { time: ctx.reconnectingSince }))}</small></div></div>`;
+}
+
+/** One banner at a time: while reconnecting, that one says more. */
+function soundBanner(ctx: RenderContext) {
+  if (!ctx.soundAsleep || ctx.reconnectingSince) return "";
+  return `<div class="banner" role="status">${ICONS.soundOff}<div>${escapeHtml(ctx.t("sound.asleep"))}</div></div>`;
 }
 
 const numberBlock = (t: Translate, number: string, changeLink: boolean, cls = "big") =>
@@ -405,7 +413,7 @@ function preparingScreen(ctx: RenderContext, o: OrderView, recalled: boolean) {
     : "";
   return `<div class="screen">
 ${top(ctx, muteButton(ctx))}
-${reconnectBanner(ctx)}
+${reconnectBanner(ctx)}${soundBanner(ctx)}
 <div class="body spread">
 ${numberBlock(t, o.number, !recalled)}
 <div class="${dim ? "dim" : ""}">
@@ -429,7 +437,7 @@ function readyScreen(ctx: RenderContext, s: Extract<Screen, { kind: "order" }>) 
     : `${s.comingError ? `<p class="error on-lime">${ICONS.error}<span>${escapeHtml(t("ready.comingError"))}</span></p>` : ""}<button class="coming" type="button" data-action="coming"${s.sending ? " disabled" : ""}>${escapeHtml(t("ready.coming"))}</button>`;
   return `<div class="screen ready">
 ${top(ctx, muteButton(ctx))}
-${reconnectBanner(ctx)}
+${reconnectBanner(ctx)}${soundBanner(ctx)}
 <div class="body center">
 <span class="check-circle" aria-hidden="true">${ICONS.check}</span>
 ${heading(t("ready.title"), "ready-title")}

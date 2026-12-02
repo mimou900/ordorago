@@ -135,7 +135,13 @@ const STATES: [string, Screen, Partial<RenderContext>?][] = [
   ["loading", { kind: "loading" }],
   ["preparing", of(order())],
   ["preparing, reconnecting", of(order()), { reconnectingSince: "14:05" }],
+  ["preparing, sound asleep after a lock", of(order()), { soundAsleep: true }],
   ["recalled", of(order({ recalled: true, queuePosition: null }))],
+  [
+    "ready, sound asleep after a lock",
+    of(order({ status: "READY", queuePosition: null })),
+    { soundAsleep: true },
+  ],
   ["ready", of(order({ status: "READY", queuePosition: null }))],
   ["on the way", of(order({ status: "READY", acknowledged: true, queuePosition: null }))],
   ["collected", of(order({ status: "COLLECTED", queuePosition: null }))],
