@@ -46,7 +46,7 @@ you saw). Date and initial each run.
 
 | Device | Browser or mode | Steps 1–9 | Notes | Date / by |
 | --- | --- | --- | --- | --- |
-| iPhone, recent iOS (26.x) | Safari, pager mode | 1–7, 9 ✅ after fixes; 8 not run | Silent after a lock until reload: fixed in Task 19d (re-test after deploy). Rings on the silent switch. Locked iPhone: App Clip | 2026-12-02 / founder + Claude |
+| iPhone, recent iOS (26.x) | Safari, pager mode | 1–7, 9 ✅ after fixes; 8 not run | Silent after a lock until reload: Task 19d did not fix it (iOS still reports the sound as running); Task 19e rebuilds it at the next tap after any hide (re-test after deploy). Rings on the silent switch. Locked iPhone: App Clip | 2026-12-02 / founder + Claude |
 | iPhone, recent iOS | Chrome | | | |
 | iPhone, older iOS (16.4–17) | Safari | | | |
 | Android (Samsung) | Samsung Internet | | | |
@@ -72,7 +72,9 @@ Write what failed and what was changed here, newest first, so the next run knows
   - Android: after Collected there was no way to start a new order the same day. Fixed
     in Task 19c (#49): "Track another order".
   - iPhone: after the phone was locked, the page made no sound until reloaded (iOS
-    leaves the sound stopped). Fixed in Task 19d: a dead sound is replaced at the next
-    tap, and the page says "Tap anywhere to turn sound back on" until then.
+    leaves the sound stopped). Task 19d replaced sound that iOS reports as stopped: not
+    enough, the re-test stayed silent because iOS still said "running". Task 19e: on
+    iPhone and iPad, sound is rebuilt at the first tap after the page was hidden, and
+    the page says "Tap anywhere to turn sound back on" until then.
   - Not run yet: step 8 (cancel needs a staff PIN on staging), the other Android browsers,
     iPhone Chrome, older iOS, Huawei, in-app browsers, tablet and counter screen.

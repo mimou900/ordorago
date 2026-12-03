@@ -61,6 +61,8 @@ export interface Chime {
    * rings until the next tap. False before the first tap.
    */
   asleep(): boolean;
+  /** The page was hidden (lock, app switch): on iPhone its sound can no longer be trusted. */
+  pageHidden(): void;
 }
 
 /** Everything the page touches in the browser, so tests can stand in for it. */
@@ -728,7 +730,10 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
   });
 
   const onVisibility = () => {
-    if (doc.visibilityState !== "visible") return;
+    if (doc.visibilityState !== "visible") {
+      env.chime.pageHidden();
+      return;
+    }
     // The system lets go of the screen lock when the page hides: take it again
     releaseScreen = null;
     void holdScreen();
@@ -796,6 +801,16 @@ export function webAudioChime(win: Window): Chime {
     (win as unknown as { AudioContext?: AudioCtor; webkitAudioContext?: AudioCtor }).AudioContext ??
     (win as unknown as { webkitAudioContext?: AudioCtor }).webkitAudioContext;
   let context: AudioContext | null = null;
+  /**
+   * iPhone and iPad (every browser there is Safari underneath): after the page has been
+   * hidden, the sound may report "running" and play nothing (staging iPhone, 3 December
+   * 2026). Only a context made fresh inside a tap rings again, so it is not trusted.
+   */
+  const nav = win.navigator as Navigator | undefined;
+  const ua = nav?.userAgent ?? "";
+  const apple =
+    /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && (nav?.maxTouchPoints ?? 0) > 1);
+  let distrusted = false;
 
   function beeps(ctx: AudioContext) {
     const start = ctx.currentTime + 0.02;
@@ -834,10 +849,11 @@ export function webAudioChime(win: Window): Chime {
       }
       // After a lock, iOS can leave the sound "interrupted" for good: resume() is accepted
       // and nothing plays (staging iPhone, 2 December 2026). Inside a tap, a new one works
-      if (context && context.state !== "running") {
+      if (context && (distrusted || context.state !== "running")) {
         void context.close().catch(() => undefined);
         context = null;
       }
+      distrusted = false;
       if (!context) {
         context = new Ctor();
         // iPhone only unlocks sound once something has played inside the tap
@@ -850,7 +866,10 @@ export function webAudioChime(win: Window): Chime {
       return undefined;
     },
     asleep() {
-      return context !== null && context.state !== "running";
+      return context !== null && (distrusted || context.state !== "running");
+    },
+    pageHidden() {
+      if (apple && context) distrusted = true;
     },
     play() {
       const ctx = context;
