@@ -85,6 +85,7 @@ let chime: {
   unlock: ReturnType<typeof vi.fn>;
   play: ReturnType<typeof vi.fn>;
   asleep: ReturnType<typeof vi.fn>;
+  pageHidden: ReturnType<typeof vi.fn>;
 };
 let vibrate: ReturnType<typeof vi.fn<(pattern: number[]) => void>>;
 
@@ -159,7 +160,7 @@ beforeEach(() => {
   calls = [];
   store = new Map();
   now = Date.parse("2026-11-09T14:05:00Z");
-  chime = { unlock: vi.fn(), play: vi.fn(), asleep: vi.fn(() => false) };
+  chime = { unlock: vi.fn(), play: vi.fn(), asleep: vi.fn(() => false), pageHidden: vi.fn() };
   vibrate = vi.fn<(pattern: number[]) => void>();
   document.body.innerHTML = `<div id="announce-assertive" aria-live="assertive"></div><div id="announce-polite" aria-live="polite"></div><main id="app"></main>`;
   root = document.getElementById("app") as HTMLElement;
@@ -638,6 +639,13 @@ describe("sound unlocking", () => {
       document.dispatchEvent(new Event("visibilitychange"));
     }
 
+    it("tells the sound when the page hides (lock, app switch)", async () => {
+      await connected();
+      Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" });
+      document.dispatchEvent(new Event("visibilitychange"));
+      expect(chime.pageHidden).toHaveBeenCalledTimes(1);
+    });
+
     it("says so when the page comes back and its sound is asleep", async () => {
       await connected();
       expect(text()).not.toContain(HINT);
@@ -743,11 +751,14 @@ describe("webAudioChime: the pager sound in a real browser", () => {
     }
   }
 
-  function fakeWindow(audioSession?: { type: string }) {
+  const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15";
+  const ANDROID = "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 Chrome/142.0";
+
+  function fakeWindow(audioSession?: { type: string }, userAgent = ANDROID) {
     FakeAudioContext.made = [];
     return {
       AudioContext: FakeAudioContext,
-      navigator: audioSession ? { audioSession } : {},
+      navigator: { userAgent, maxTouchPoints: 5, ...(audioSession ? { audioSession } : {}) },
     } as unknown as Window;
   }
 
@@ -813,6 +824,49 @@ describe("webAudioChime: the pager sound in a real browser", () => {
     await Promise.resolve();
     expect(fresh.oscillators).toHaveLength(8);
     expect(first.oscillators).toHaveLength(0);
+  });
+
+  it("iPhone: once the page was hidden its sound is not trusted, even if it says running", async () => {
+    // Staging iPhone, 3 December 2026: after a lock the context still reported "running"
+    // and played nothing; only a context made fresh inside a tap (a reload) rang
+    const chimeIn = webAudioChime(fakeWindow(undefined, IPHONE));
+    chimeIn.unlock();
+    const first = FakeAudioContext.made[0] as FakeAudioContext;
+    chimeIn.pageHidden();
+    expect(first.state).toBe("running");
+    expect(chimeIn.asleep()).toBe(true);
+    chimeIn.unlock();
+    expect(first.state).toBe("closed");
+    const fresh = FakeAudioContext.made[1] as FakeAudioContext;
+    expect(fresh.buffersPlayed).toBe(1);
+    expect(chimeIn.asleep()).toBe(false);
+    chimeIn.play();
+    await Promise.resolve();
+    expect(fresh.oscillators).toHaveLength(8);
+  });
+
+  it("iPad in desktop mode counts as an iPhone (it says Macintosh, with touch)", () => {
+    const chimeIn = webAudioChime(
+      fakeWindow(undefined, "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15"),
+    );
+    chimeIn.unlock();
+    chimeIn.pageHidden();
+    expect(chimeIn.asleep()).toBe(true);
+  });
+
+  it("Android keeps its sound when the page hides: no rebuild, no hint", () => {
+    const chimeIn = webAudioChime(fakeWindow());
+    chimeIn.unlock();
+    chimeIn.pageHidden();
+    expect(chimeIn.asleep()).toBe(false);
+    chimeIn.unlock();
+    expect(FakeAudioContext.made).toHaveLength(1);
+  });
+
+  it("hidden before the first tap: nothing to distrust yet", () => {
+    const chimeIn = webAudioChime(fakeWindow(undefined, IPHONE));
+    chimeIn.pageHidden();
+    expect(chimeIn.asleep()).toBe(false);
   });
 
   it("a tap leaves working sound alone", () => {
