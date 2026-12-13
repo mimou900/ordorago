@@ -578,7 +578,7 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
   const snackBar = snack ? (
     <div
       role="status"
-      className="sticky bottom-4 flex items-center justify-between gap-4 rounded-pill bg-pearl py-1 ps-[22px] pe-1 text-[17px] font-semibold text-ink lg:col-span-3"
+      className="sticky bottom-4 flex items-center justify-between gap-4 self-end rounded-pill bg-pearl py-1 ps-[22px] pe-1 text-[17px] font-semibold text-ink lg:col-span-3"
     >
       <span>{t("snack.collected", { number: snack.order.number })}</span>
       <button
@@ -738,7 +738,7 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
         tabIndex={-1}
         className="relative grid flex-1 grid-cols-1 gap-4 p-4 ps-6 outline-none lg:grid-cols-[repeat(3,minmax(0,1fr))_352px]"
       >
-        <div className="lg:order-last">
+        <div className="lg:col-start-4 lg:row-span-2 lg:row-start-1">
           <Keypad
             digits={digits}
             format={format ?? { kind: "range", min: 1, max: 999 }}

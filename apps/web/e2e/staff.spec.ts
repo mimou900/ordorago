@@ -62,6 +62,40 @@ test("timing: 34 then READY puts the server's window on the card at once", async
   expect(errors).toEqual([]);
 });
 
+test("the Undo bar after Collected stays one line and covers no other order", async ({ page }) => {
+  await page.goto("/staff");
+  await expect(page.getByText("Live")).toBeVisible();
+  const first = freshNumber().padStart(3, "0");
+  let second = freshNumber().padStart(3, "0");
+  while (second === first) second = freshNumber().padStart(3, "0");
+  // The first order is ready, the second still waits
+  await page.request.post(
+    `http://127.0.0.1:4199/v1/branches/e2e00000-0000-4000-8000-000000000001/orders`,
+    { headers: { authorization: `Device ${KEY}` }, data: { number: first, ready: true } },
+  );
+  await page.request.post(
+    `http://127.0.0.1:4199/v1/branches/e2e00000-0000-4000-8000-000000000001/orders`,
+    { headers: { authorization: `Device ${KEY}` }, data: { number: second } },
+  );
+  const ready = page.getByRole("article", { name: `Order ${first}, ready` });
+  await expect(ready).toBeVisible({ timeout: 8_000 });
+  await ready.getByRole("button", { name: "Collected" }).click();
+  const bar = page.getByRole("status").filter({ hasText: `${first} collected` });
+  await expect(bar).toBeVisible();
+  // Staging, 2026-12-13: on a wide screen the bar grew as tall as the keypad and hid the cards
+  const box = await bar.boundingBox();
+  expect(box?.height).toBeLessThan(100);
+  // ...and pushed the keypad down beside it
+  const keypad = await page.getByRole("complementary", { name: "Order number" }).boundingBox();
+  expect(keypad?.y).toBeLessThan(150);
+  // Playwright refuses the click if anything lies on top of the button
+  const waiting = page.getByRole("article", { name: `Order ${second}` });
+  await waiting.getByRole("button", { name: "READY" }).click({ timeout: 3_000 });
+  await expect(
+    page.getByRole("article", { name: new RegExp(`Order ${second}, (READY in|ready)`) }),
+  ).toBeVisible();
+});
+
 test("offline: a tap is saved on the tablet and sent when the connection is back", async ({
   page,
   context,
