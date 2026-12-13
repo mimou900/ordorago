@@ -1,5 +1,6 @@
 import { schema } from "@ordorago/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { ORGANIZATIONS_PER_ACCOUNT } from "../src/routes/organizations.ts";
 import { WEB_URL, buildTestApp, freshIp, signIn, type TestContext } from "./helpers.ts";
 
 let ctx: TestContext;
@@ -92,6 +93,45 @@ describe("organizations", () => {
       id: string;
     }[];
     expect(list.map((o) => o.id)).not.toContain(org.id);
+  });
+
+  it(`one account owns at most ${ORGANIZATIONS_PER_ACCOUNT}`, async () => {
+    const owner = await signIn(ctx, `owner-${unique()}@example.com`);
+    const create = () =>
+      call("POST", "/v1/organizations", owner.cookie, { name: "Kepykla", country: "lt" });
+    for (let i = 0; i < ORGANIZATIONS_PER_ACCOUNT; i += 1) {
+      expect((await create()).statusCode).toBe(201);
+    }
+    const over = await create();
+    expect(over.statusCode).toBe(403);
+    expect(over.json()).toMatchObject({ code: "organizations_limit" });
+    const list = (await call("GET", "/v1/organizations", owner.cookie)).json() as unknown[];
+    expect(list).toHaveLength(ORGANIZATIONS_PER_ACCOUNT);
+  });
+
+  it("requests sent at the same moment can't go past the limit", async () => {
+    const owner = await signIn(ctx, `owner-${unique()}@example.com`);
+    const results = await Promise.all(
+      Array.from({ length: ORGANIZATIONS_PER_ACCOUNT + 3 }, () =>
+        call("POST", "/v1/organizations", owner.cookie, { name: "Kepykla", country: "lt" }),
+      ),
+    );
+    const codes = results.map((r) => r.statusCode).sort();
+    expect(codes.filter((c) => c === 201)).toHaveLength(ORGANIZATIONS_PER_ACCOUNT);
+    expect(codes.filter((c) => c === 403)).toHaveLength(3);
+  });
+
+  it("being a manager or staff elsewhere doesn't count", async () => {
+    const { manager, staff } = await setup();
+    for (const person of [manager, staff]) {
+      for (let i = 0; i < ORGANIZATIONS_PER_ACCOUNT; i += 1) {
+        const res = await call("POST", "/v1/organizations", person.cookie, {
+          name: "Kepykla",
+          country: "lt",
+        });
+        expect(res.statusCode).toBe(201);
+      }
+    }
   });
 
   it("validates the body", async () => {
