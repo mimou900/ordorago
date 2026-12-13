@@ -1,0 +1,119 @@
+import Foundation
+import Testing
+@testable import OrdoragoKit
+
+/// Answers requests for one made-up host per test, so tests can run in parallel.
+final class StubProtocol: URLProtocol, @unchecked Sendable {
+  struct Reply { var status: Int; var body: String }
+  nonisolated(unsafe) private static var replies: [String: (URLRequest) -> Reply] = [:]
+  nonisolated(unsafe) private static var seen: [String: [URLRequest]] = [:]
+  private static let lock = NSLock()
+
+  static func host(_ answer: @escaping (URLRequest) -> Reply) -> String {
+    let host = "t\(UUID().uuidString.prefix(8).lowercased()).test"
+    lock.withLock { replies[host] = answer }
+    return host
+  }
+
+  static func requests(to host: String) -> [URLRequest] { lock.withLock { seen[host] ?? [] } }
+
+  override class func canInit(with request: URLRequest) -> Bool { true }
+  override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+  override func startLoading() {
+    var request = request
+    if let stream = request.httpBodyStream {  // URLSession moves the body into a stream
+      stream.open()
+      var data = Data()
+      var buffer = [UInt8](repeating: 0, count: 4096)
+      while stream.hasBytesAvailable {
+        let n = stream.read(&buffer, maxLength: buffer.count)
+        if n <= 0 { break }
+        data.append(buffer, count: n)
+      }
+      stream.close()
+      request.httpBody = data
+    }
+    let host = request.url?.host ?? ""
+    let answer = Self.lock.withLock {
+      Self.seen[host, default: []].append(request)
+      return Self.replies[host]
+    }
+    let reply = answer?(request) ?? Reply(status: 500, body: "")
+    let response = HTTPURLResponse(
+      url: request.url!, statusCode: reply.status, httpVersion: "HTTP/1.1",
+      headerFields: ["content-type": "application/json"])!
+    client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+    client?.urlProtocol(self, didLoad: Data(reply.body.utf8))
+    client?.urlProtocolDidFinishLoading(self)
+  }
+  override func stopLoading() {}
+}
+
+struct PublicAPITests {
+  static let token = "AbCdEfGhIjKlMnOpQrSt_-"
+  static let session: URLSession = {
+    let configuration = URLSessionConfiguration.ephemeral
+    configuration.protocolClasses = [StubProtocol.self]
+    return URLSession(configuration: configuration)
+  }()
+
+  private func api(_ answer: @escaping (URLRequest) -> StubProtocol.Reply) -> (PublicAPI, String) {
+    let host = StubProtocol.host(answer)
+    return (PublicAPI(base: URL(string: "https://\(host)")!, session: Self.session), host)
+  }
+
+  @Test func `connect returns the order's token and view`() async throws {
+    let (api, host) = api { _ in
+      .init(status: 201, body: "{\"token\":\"\(Self.token)\",\"order\":\(ModelsTests.preparing)}")
+    }
+    let connection = try await api.connect(code: "gbd7byn4", number: "34")
+    #expect(connection.token == Self.token)
+    #expect(connection.order.number == "034")
+    let sent = try #require(StubProtocol.requests(to: host).first)
+    #expect(sent.httpMethod == "POST")
+    #expect(sent.url?.path == "/v1/public/branches/gbd7byn4/connect")
+    #expect(String(decoding: sent.httpBody ?? Data(), as: UTF8.self) == "{\"number\":\"34\"}")
+  }
+
+  @Test func `a token that isn't a token is never used in a request path`() async throws {
+    let (api, host) = api { _ in
+      .init(status: 201, body: "{\"token\":\"../../x\",\"order\":\(ModelsTests.preparing)}")
+    }
+    await #expect(throws: APIError.invalidResponse) {
+      try await api.connect(code: "gbd7byn4", number: "34")
+    }
+    await #expect(throws: APIError.notFound) { try await api.order(token: "../branches") }
+    #expect(StubProtocol.requests(to: host).count == 1)
+  }
+
+  @Test(arguments: [
+    (400, "number_out_of_format", APIError.numberOutOfFormat),
+    (429, "rate_limited", APIError.rateLimited),
+    (429, "branch_busy", APIError.busy),
+    (404, "not_found", APIError.notFound),
+    (503, "internal_error", APIError.http(503)),
+  ])
+  func `the server's refusals become errors the screen can explain`(
+    status: Int, code: String, expected: APIError
+  ) async throws {
+    let (api, _) = api { _ in .init(status: status, body: "{\"code\":\"\(code)\",\"message\":\"x\"}") }
+    await #expect(throws: expected) { try await api.connect(code: "gbd7byn4", number: "34") }
+  }
+
+  @Test func `I'm coming posts to the order and returns its view`() async throws {
+    let (api, host) = api { _ in .init(status: 200, body: ModelsTests.preparing) }
+    _ = try await api.acknowledge(token: Self.token)
+    let sent = try #require(StubProtocol.requests(to: host).first)
+    #expect(sent.httpMethod == "POST")
+    #expect(sent.url?.path == "/v1/public/orders/\(Self.token)/acknowledge")
+  }
+
+  @Test func `the App Clip hands over its APNs token in lowercase hex`() async throws {
+    let (api, host) = api { _ in .init(status: 201, body: "{\"status\":\"subscribed\"}") }
+    try await api.subscribe(token: Self.token, deviceToken: Data([0xAB, 0x01, 0xFF]), locale: "fr")
+    let sent = try #require(StubProtocol.requests(to: host).first)
+    #expect(sent.url?.path == "/v1/public/orders/\(Self.token)/subscriptions")
+    let body = try JSONSerialization.jsonObject(with: sent.httpBody ?? Data()) as? [String: String]
+    #expect(body == ["channel": "appclip", "deviceToken": "ab01ff", "locale": "fr"])
+  }
+}
