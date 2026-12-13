@@ -32,3 +32,5 @@ Thumbs.db
 apps/ios/*.xcodeproj/
 apps/ios/**/.build/
 apps/ios/**/DerivedData/
+apps/ios/build/
+apps/ios/shots/

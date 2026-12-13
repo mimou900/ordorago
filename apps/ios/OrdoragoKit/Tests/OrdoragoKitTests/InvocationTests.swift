@@ -37,3 +37,14 @@ struct InvocationTests {
     #expect(branchCode(from: url) == nil)
   }
 }
+
+struct CounterCodeTests {
+  @Test(arguments: [
+    ("gbd7byn4", "gbd7byn4"),
+    ("gbd7byn4?x", nil), ("gbd7byn4#x", nil), ("../orders", nil), ("GBD7BYN4", nil),
+    ("gbd7byn", nil), ("gbd7byn40", nil), ("gbd7byl4", nil), ("", nil),
+  ] as [(String, String?)])
+  func `only a real counter code is accepted, as it is`(raw: String, expected: String?) {
+    #expect(counterCode(raw) == expected)
+  }
+}

@@ -1,0 +1,164 @@
+import Foundation
+
+/// Why a request didn't work, in the terms the screens explain.
+public enum APIError: Error, Sendable, Equatable {
+  case notFound
+  case numberOutOfFormat
+  case rateLimited
+  case busy
+  case conflict(String)
+  case invalidResponse
+  case http(Int)
+}
+
+/// An order's private token: 22 URL-safe characters (apps/api/src/routes/public.ts). It goes
+/// into request paths, so nothing else is ever used as one.
+public func isOrderToken(_ value: String) -> Bool {
+  value.utf8.count == 22
+    && value.unicodeScalars.allSatisfy {
+      ("A"..."Z").contains($0) || ("a"..."z").contains($0) || ("0"..."9").contains($0)
+        || $0 == "_" || $0 == "-"
+    }
+}
+
+/// An APNs device token as the server stores it: lowercase hex.
+public func hexToken(_ data: Data) -> String {
+  data.map { String(format: "%02x", $0) }.joined()
+}
+
+/// What the App Clip needs from the server; the screens' logic is tested against a fake.
+@MainActor
+public protocol OrderService {
+  func branch(code: String) async throws -> Branch
+  func connect(code: String, number: String) async throws -> Connection
+  func order(token: String) async throws -> OrderView
+  func acknowledge(token: String) async throws -> OrderView
+  func updates(token: String) -> AsyncThrowingStream<OrderUpdate, any Error>
+}
+
+/// The public API, the same one the customer page uses.
+public struct PublicAPI: Sendable {
+  public let base: URL
+  public let session: URLSession
+
+  public init(base: URL, session: URLSession = .shared) {
+    self.base = base
+    self.session = session
+  }
+
+  public func branch(code: String) async throws -> Branch {
+    guard let code = counterCode(code) else { throw APIError.notFound }
+    return try await send("v1/public/branches/\(code)")
+  }
+
+  public func connect(code: String, number: String) async throws -> Connection {
+    guard let code = counterCode(code) else { throw APIError.notFound }
+    let connection: Connection = try await send(
+      "v1/public/branches/\(code)/connect", method: "POST", body: ["number": number])
+    guard isOrderToken(connection.token) else { throw APIError.invalidResponse }
+    return connection
+  }
+
+  public func order(token: String) async throws -> OrderView {
+    guard isOrderToken(token) else { throw APIError.notFound }
+    return try await send("v1/public/orders/\(token)")
+  }
+
+  public func acknowledge(token: String) async throws -> OrderView {
+    guard isOrderToken(token) else { throw APIError.notFound }
+    return try await send("v1/public/orders/\(token)/acknowledge", method: "POST")
+  }
+
+  /// Hands over the App Clip's APNs token so READY reaches the locked phone (Task 20a).
+  public func subscribe(token: String, deviceToken: Data, locale: String) async throws {
+    guard isOrderToken(token) else { throw APIError.notFound }
+    let _: Ignored = try await send(
+      "v1/public/orders/\(token)/subscriptions", method: "POST",
+      body: ["channel": "appclip", "deviceToken": hexToken(deviceToken), "locale": locale])
+  }
+
+  /// The live stream: the current view at once, then each change, pings, and `end`.
+  public func updates(token: String) -> AsyncThrowingStream<OrderUpdate, any Error> {
+    let (stream, continuation) = AsyncThrowingStream<OrderUpdate, any Error>.makeStream()
+    guard isOrderToken(token) else {
+      continuation.finish(throwing: APIError.notFound)
+      return stream
+    }
+    var request = URLRequest(url: base.appending(path: "v1/public/orders/\(token)/stream"))
+    request.setValue("text/event-stream", forHTTPHeaderField: "accept")
+    request.timeoutInterval = 60
+    let session = session
+    let task = Task {
+      do {
+        let (bytes, response) = try await session.bytes(for: request)
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        if status == 204 {  // the order is already over
+          continuation.yield(.end)
+          continuation.finish()
+          return
+        }
+        guard status == 200 else { throw APIError.http(status) }
+        var parser = ServerSentEventParser()
+        var chunk: [UInt8] = []
+        for try await byte in bytes {
+          chunk.append(byte)
+          guard byte == 0x0A else { continue }
+          for event in parser.feed(chunk) {
+            switch event.event {
+            case "order":
+              // A malformed event is skipped; the next one or a status check puts it right
+              if let view = try? JSONDecoder().decode(OrderView.self, from: Data(event.data.utf8)) {
+                continuation.yield(.order(view))
+              }
+            case "ping": continuation.yield(.ping)
+            case "end": continuation.yield(.end)
+            default: break
+            }
+          }
+          chunk.removeAll(keepingCapacity: true)
+        }
+        continuation.finish()  // the server closed it (its maximum lifetime)
+      } catch {
+        continuation.finish(throwing: error)
+      }
+    }
+    continuation.onTermination = { _ in task.cancel() }
+    return stream
+  }
+
+  private struct Ignored: Decodable {}
+  private struct Refusal: Decodable { var code: String? }
+
+  private func send<T: Decodable>(
+    _ path: String, method: String = "GET", body: [String: String]? = nil
+  ) async throws -> T {
+    var request = URLRequest(url: base.appending(path: path))
+    request.httpMethod = method
+    request.timeoutInterval = 15
+    if let body {
+      request.setValue("application/json", forHTTPHeaderField: "content-type")
+      request.httpBody = try JSONSerialization.data(withJSONObject: body, options: [.sortedKeys])
+    }
+    let (data, response) = try await session.data(for: request)
+    let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+    guard (200..<300).contains(status) else {
+      let code = (try? JSONDecoder().decode(Refusal.self, from: data))?.code
+      switch (status, code) {
+      case (404, _): throw APIError.notFound
+      case (400, "number_out_of_format"): throw APIError.numberOutOfFormat
+      case (429, "branch_busy"): throw APIError.busy
+      case (429, _): throw APIError.rateLimited
+      case (409, let code?): throw APIError.conflict(code)
+      default: throw APIError.http(status)
+      }
+    }
+    do {
+      return try JSONDecoder().decode(T.self, from: data)
+    } catch {
+      throw APIError.invalidResponse
+    }
+  }
+}
+
+// In an extension, so the protocol's main actor doesn't spread to the whole client
+extension PublicAPI: OrderService {}
