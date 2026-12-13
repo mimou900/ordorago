@@ -36,6 +36,8 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        # Portrait only, never in iPad split view (Apple asks for this or all four sides)
+        UIRequiresFullScreen: true
         # HTTPS only, no encryption of our own: TestFlight and the App Store ask nothing
         ITSAppUsesNonExemptEncryption: false
     entitlements:
@@ -64,6 +66,10 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        # Portrait only, never in iPad split view (Apple asks for this or all four sides)
+        UIRequiresFullScreen: true
+        # XcodeGen leaves the App Clip's package type out; the App Store needs APPL
+        CFBundlePackageType: APPL
         # HTTPS only, no encryption of our own: TestFlight and the App Store ask nothing
         ITSAppUsesNonExemptEncryption: false
         OrdoragoAPIURL: https://api.staging.ordorago.com
@@ -102,6 +108,11 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    # An extension inside an App Clip must be on-demand install capable too
+    entitlements:
+      path: LiveActivity/OrdoragoLiveActivity.entitlements
+      properties:
+        com.apple.developer.on-demand-install-capable: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.ordorago.app.Clip.LiveActivity
