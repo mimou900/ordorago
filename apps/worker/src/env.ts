@@ -59,7 +59,11 @@ const schema = z
         message: "APNS_PRIVATE_KEY must be the .p8 file (a P-256 key) in base64",
       })
       .optional(),
-    APNS_TOPIC: z.string().min(1).default(APP_CLIP_BUNDLE_ID),
+    /** The App Clip's bundle ID; it goes into a request header, so nothing else is accepted. */
+    APNS_TOPIC: z
+      .string()
+      .regex(/^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/, "APNS_TOPIC must be a bundle ID")
+      .default(APP_CLIP_BUNDLE_ID),
     /** Production unless a build run from Xcode needs the sandbox. */
     APNS_URL: z
       .enum(["https://api.push.apple.com", "https://api.sandbox.push.apple.com"], {

@@ -124,6 +124,10 @@ describe("worker environment", () => {
       expect(() =>
         parseEnv({ ...base, ...push, ...apns, APNS_URL: "https://example.com" }),
       ).toThrow(/APNS_URL/);
+      // It goes into a request header: a bundle ID only (security review note)
+      expect(() =>
+        parseEnv({ ...base, ...push, ...apns, APNS_TOPIC: "com.ordorago\r\nx: y" }),
+      ).toThrow(/APNS_TOPIC/);
     });
 
     it("needs web push's encryption key, which sealed the App Clip tokens", () => {
