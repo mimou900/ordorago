@@ -45,9 +45,14 @@ jobs:
           unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP/xcodegen"
           echo "$RUNNER_TEMP/xcodegen/xcodegen/bin" >> "$GITHUB_PATH"
 
+      # Through Xcode's build, not `swift test`: only Xcode compiles the String Catalog
+      # (Localizable.xcstrings) into the package's bundle, as it does for the App Clip
       - name: Shared code tests (OrdoragoKit)
         working-directory: apps/ios/OrdoragoKit
-        run: swift test
+        run: |
+          xcodebuild -list
+          xcodebuild test -scheme OrdoragoKit -destination "platform=macOS" \
+            CODE_SIGNING_ALLOWED=NO
 
       - name: Generate the Xcode project
         working-directory: apps/ios
