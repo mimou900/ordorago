@@ -13,7 +13,9 @@ struct OrdoragoClipApp: App {
   var body: some Scene {
     WindowGroup {
       Group {
-        if let code = code ?? (lastCode.isEmpty ? nil : lastCode) {
+        if let demo = demoRoot {
+          demo
+        } else if let code = code ?? (lastCode.isEmpty ? nil : lastCode) {
           ClipRoot(code: code, alerts: delegate.alerts).id(code)
         } else {
           Brand.ink.ignoresSafeArea()
@@ -26,6 +28,17 @@ struct OrdoragoClipApp: App {
       .onOpenURL { url in open(branchCode(from: url)) }
       .onChange(of: delegate.alerts.openedCode) { _, opened in open(opened) }
     }
+  }
+
+  private var demoRoot: ClipRoot? {
+    #if DEBUG
+      if let screen = Demo.screen {
+        if delegate.alerts.status != .ephemeral { delegate.alerts.status = .ephemeral }
+        return ClipRoot(code: "gbd7byn4", alerts: delegate.alerts,
+                        service: DemoService(screen: screen), tokens: DemoTokens(screen: screen))
+      }
+    #endif
+    return nil
   }
 
   private func open(_ code: String?) {
@@ -47,10 +60,12 @@ struct ClipRoot: View {
     base: URL(string: Bundle.main.object(forInfoDictionaryKey: "OrdoragoAPIURL") as? String
       ?? "https://api.staging.ordorago.com")!)
 
-  init(code: String, alerts: AlertsHub) {
+  init(code: String, alerts: AlertsHub, service: (any OrderService)? = nil,
+       tokens: (any TokenStore)? = nil) {
     self.code = code
     self.alerts = alerts
-    _model = State(initialValue: OrderModel(code: code, service: Self.api, tokens: SavedOrders()))
+    _model = State(initialValue: OrderModel(
+      code: code, service: service ?? Self.api, tokens: tokens ?? SavedOrders()))
   }
 
   private var t: Strings {
@@ -65,7 +80,7 @@ struct ClipRoot: View {
     OrderScreens(model: model, alerts: alerts, t: t)
       .environment(\.locale, t.locale)
       .task {
-        await alerts.refreshStatus()
+        if alerts.status != .ephemeral { await alerts.refreshStatus() }
         await model.start()
       }
       .onChange(of: phase) { _, now in

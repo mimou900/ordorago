@@ -64,3 +64,41 @@ jobs:
           xcodebuild build -project Ordorago.xcodeproj -scheme Ordorago \
             -destination "generic/platform=iOS Simulator" \
             CODE_SIGNING_ALLOWED=NO
+
+      # Every App Clip screen in the simulator (debug build, `-OrdoragoDemo`), so a reviewer
+      # can see them without a Mac. Pull requests only.
+      - name: Screenshots of the App Clip screens (simulator)
+        if: github.event_name == 'pull_request'
+        working-directory: apps/ios
+        run: |
+          udid=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"]
+          runtimes = sorted((k for k in devices if "iOS" in k), reverse=True)
+          print(next(d["udid"] for k in runtimes for d in devices[k] if d["name"].startswith("iPhone 1")))')
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b >/dev/null
+          xcodebuild build -project Ordorago.xcodeproj -scheme OrdoragoClip \
+            -destination "id=$udid" -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet
+          xcrun simctl install "$udid" "$(find build/Build/Products -maxdepth 2 -name OrdoragoClip.app | head -1)"
+          xcrun simctl status_bar "$udid" override --time 12:41 --batteryState charged --batteryLevel 100
+          mkdir -p shots
+          shoot() {
+            xcrun simctl terminate "$udid" com.ordorago.app.Clip 2>/dev/null || true
+            xcrun simctl launch "$udid" com.ordorago.app.Clip -OrdoragoDemo "$2" -AppleLanguages "($1)" >/dev/null
+            sleep 4
+            xcrun simctl io "$udid" screenshot "shots/$1-$2.png" >/dev/null
+          }
+          for screen in connect preparing recalled ready onTheWay collected cancelled expired notFound; do
+            shoot en "$screen"
+          done
+          shoot fr ready
+          shoot lt preparing
+
+      - name: Upload the screenshots
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: app-clip-screens
+          path: apps/ios/shots
+          retention-days: 7
