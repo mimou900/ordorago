@@ -13,7 +13,7 @@ nonisolated struct OrderActivity: ActivityAttributes {
 
 /// "I'm coming" on the card. Runs in the App Clip, which finds the order through its counter
 /// code: the card never holds the order's token.
-nonisolated struct ComingIntent: LiveActivityIntent {
+struct ComingIntent: LiveActivityIntent {
   static let title: LocalizedStringResource = "customer.ready.coming"
   static let isDiscoverable = false
 

@@ -147,6 +147,35 @@ describe("the token an App Clip sends (Task 20a)", () => {
   });
 });
 
+describe("the order card's push token (Live Activity, Task 20b)", () => {
+  const pushToken = "b2".repeat(40);
+
+  it("accepts the card's push token in lowercase hex, with the language", () => {
+    expect(
+      subscribeBodySchema.parse({ channel: "liveactivity", pushToken, locale: "lt" }),
+    ).toEqual({ channel: "liveactivity", pushToken, locale: "lt" });
+  });
+
+  it.each<[string, unknown]>([
+    ["too short", "b2".repeat(31)],
+    ["uppercase", "B2".repeat(40)],
+    ["not a string", 42],
+  ])("refuses a token %s", (_name, token) => {
+    expect(() =>
+      subscribeBodySchema.parse({ channel: "liveactivity", pushToken: token, locale: "en" }),
+    ).toThrow();
+  });
+
+  it("refuses a card token under the App Clip's name, and the other way round", () => {
+    expect(() =>
+      subscribeBodySchema.parse({ channel: "liveactivity", deviceToken: pushToken, locale: "en" }),
+    ).toThrow();
+    expect(() =>
+      subscribeBodySchema.parse({ channel: "appclip", pushToken, locale: "en" }),
+    ).toThrow();
+  });
+});
+
 describe("pushMessage", () => {
   const values = { number: "021", pickupText: "Collect it at the counter", code: "gbd7byn4" };
 
