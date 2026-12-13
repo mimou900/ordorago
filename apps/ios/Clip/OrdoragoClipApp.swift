@@ -1,24 +1,103 @@
 import OrdoragoKit
 import SwiftUI
 
-/// The App Clip a counter QR opens. For now it only reads which counter it was opened for;
-/// following the order comes in the next PR.
+/// The App Clip a counter QR opens. No install, no account; READY reaches the locked phone.
 @main
 struct OrdoragoClipApp: App {
+  @UIApplicationDelegateAdaptor(ClipDelegate.self) private var delegate
+  /// The last counter, so the App Clip reopened from a notification or the App Library
+  /// still knows which order to show.
+  @AppStorage("ordorago.lastCode") private var lastCode = ""
   @State private var code: String?
 
   var body: some Scene {
     WindowGroup {
-      ZStack {
-        Brand.ink.ignoresSafeArea()
-        Text(verbatim: code ?? "ORDORAGO")
-          .font(.largeTitle.bold())
-          .foregroundStyle(Brand.pearl)
+      Group {
+        if let code = code ?? (lastCode.isEmpty ? nil : lastCode) {
+          ClipRoot(code: code, alerts: delegate.alerts).id(code)
+        } else {
+          Brand.ink.ignoresSafeArea()
+        }
       }
+      .preferredColorScheme(.dark)
       .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
-        if let url = activity.webpageURL { code = branchCode(from: url) }
+        if let url = activity.webpageURL { open(branchCode(from: url)) }
       }
-      .onOpenURL { url in code = branchCode(from: url) }
+      .onOpenURL { url in open(branchCode(from: url)) }
+      .onChange(of: delegate.alerts.openedCode) { _, opened in open(opened) }
+    }
+  }
+
+  private func open(_ code: String?) {
+    guard let code else { return }
+    self.code = code
+    lastCode = code
+  }
+}
+
+/// One counter's order: the screens, the live connection, and the alert hand-over.
+struct ClipRoot: View {
+  let code: String
+  @Bindable var alerts: AlertsHub
+  @State private var model: OrderModel
+  @State private var registration = AlertRegistration()
+  @Environment(\.scenePhase) private var phase
+
+  private static let api = PublicAPI(
+    base: URL(string: Bundle.main.object(forInfoDictionaryKey: "OrdoragoAPIURL") as? String
+      ?? "https://api.staging.ordorago.com")!)
+
+  init(code: String, alerts: AlertsHub) {
+    self.code = code
+    self.alerts = alerts
+    _model = State(initialValue: OrderModel(code: code, service: Self.api, tokens: SavedOrders()))
+  }
+
+  private var t: Strings {
+    let branch = model.branch
+    return Strings(language: chooseLanguage(
+      preferred: Locale.preferredLanguages,
+      offered: branch?.languages ?? liveLanguages,
+      main: branch?.defaultLocale ?? "en"))
+  }
+
+  var body: some View {
+    OrderScreens(model: model, alerts: alerts, t: t)
+      .environment(\.locale, t.locale)
+      .task {
+        await alerts.refreshStatus()
+        await model.start()
+      }
+      .onChange(of: phase) { _, now in
+        switch now {
+        case .active:
+          Task {
+            await alerts.refreshStatus()
+            await model.resume()  // rule 9: the status first, then the stream
+          }
+        case .background: model.pause()
+        default: break
+        }
+      }
+      .onChange(of: model.screen) { before, after in
+        if after == .ready, before != .ready {
+          alerts.ringReady()
+          AccessibilityNotification.Announcement(t("customer.ready.title")).post()
+        }
+        if after.isFinal || after == .collected { alerts.orderOver() }
+      }
+      .task(id: "\(model.token ?? "")|\(alerts.deviceToken.map(hexToken) ?? "")") {
+        await handOver()
+      }
+  }
+
+  /// READY on the locked phone: the order's server learns this App Clip's APNs token.
+  private func handOver() async {
+    guard let pending = registration.next(order: model.token, device: alerts.deviceToken) else { return }
+    do {
+      try await Self.api.subscribe(token: pending.order, deviceToken: pending.device, locale: t.language)
+    } catch {
+      registration.failed(pending)
     }
   }
 }

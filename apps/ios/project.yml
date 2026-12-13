@@ -59,6 +59,7 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        OrdoragoAPIURL: https://api.staging.ordorago.com
         NSAppClip:
           NSAppClipRequestEphemeralUserNotification: true
           NSAppClipRequestLocationConfirmation: false
