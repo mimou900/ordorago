@@ -1,4 +1,4 @@
-import { ensureCounterCode, inArray, schema, type Database } from "@ordorago/db";
+import { and, count, ensureCounterCode, eq, inArray, schema, type Database } from "@ordorago/db";
 import { branchCreateSchema, organizationCreateSchema } from "@ordorago/shared/schemas";
 import type { FastifyInstance, onRequestHookHandler } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
@@ -8,6 +8,13 @@ import { ApiError, forbidden, isUniqueViolation, notFound } from "../errors.ts";
 import { callerOf } from "../session.ts";
 import { toBranchDto } from "./branches.ts";
 
+/**
+ * Organizations one account can own. Without a cap, one signed-in account could create
+ * them without end, each with its own branches and per-organization limits. The app's
+ * onboarding only offers the first one, so only direct API calls reach this.
+ */
+export const ORGANIZATIONS_PER_ACCOUNT = 3;
+
 export function organizationRoutes(
   app: FastifyInstance,
   deps: { db: Database; signedIn: onRequestHookHandler },
@@ -15,13 +22,33 @@ export function organizationRoutes(
   const { db, signedIn } = deps;
   const r = app.withTypeProvider<ZodTypeProvider>();
 
-  /** Creates an organization; the caller becomes its owner. */
+  /** Creates an organization; the caller becomes its owner, up to the per-account limit. */
   r.post(
     "/v1/organizations",
     { onRequest: signedIn, schema: { body: organizationCreateSchema } },
     async (request, reply) => {
       const caller = callerOf(request);
       const org = await db.transaction(async (tx) => {
+        // Lock the caller's user row first, so requests sent at the same moment are counted
+        // one after another instead of all seeing the same count
+        await tx
+          .select({ id: schema.user.id })
+          .from(schema.user)
+          .where(eq(schema.user.id, caller.userId))
+          .for("update");
+        const [owned] = await tx
+          .select({ n: count() })
+          .from(schema.memberships)
+          .where(
+            and(eq(schema.memberships.userId, caller.userId), eq(schema.memberships.role, "owner")),
+          );
+        if ((owned?.n ?? 0) >= ORGANIZATIONS_PER_ACCOUNT) {
+          throw new ApiError(
+            403,
+            "organizations_limit",
+            `One account can own at most ${ORGANIZATIONS_PER_ACCOUNT} organizations.`,
+          );
+        }
         const [created] = (await tx
           .insert(schema.organizations)
           .values(request.body)

@@ -29,6 +29,8 @@ export type ErrorCode =
   | "invitation_unusable"
   | "wrong_account"
   | "email_failed"
+  // One account owns at most 3 organizations (Task 19g)
+  | "organizations_limit"
   // Refusals from the order state machine (409), passed through as they are
   | TransitionErrorCode;
 
