@@ -11,7 +11,7 @@ Frankfurt.
 | Redis | Fly.io app `ordorago-staging-redis`, region `fra`, 1 GB volume | private network only |
 | Email | Resend, EU region | sends from a subdomain of `<domain>` |
 
-`<domain>` is your own domain. The web app and the API must share it: the API sets the
+`<domain>` is your own domain: `ordorago.com` (decision 42). The web app and the API must share it: the API sets the
 sign-in cookie for `staging.<domain>` (`COOKIE_DOMAIN`), and the web app's server forwards
 it. On free `*.vercel.app` and `*.fly.dev` addresses the staff sign-in cannot work.
 
@@ -28,7 +28,12 @@ sibling `mail.<domain>` for that reason.
   Actions tab (`Run workflow`, branch `main`).
 - **Web app:** Vercel builds `main` itself through its Git integration. It does not wait
   for CI, so a broken commit can reach the web app for a few minutes. CI still has to
-  pass before anything merges.
+  pass before anything merges. Vercel only builds commits whose GitHub author is linked to
+  the Vercel account (Account Settings → Authentication → GitHub); otherwise it refuses
+  with "Git author … must have access to the project". Until that link is back, deploy by
+  hand from a clean export of `main`: `git archive main | tar -x -C <empty folder>`, then
+  in that folder `vercel link --project ordorago-staging` and `vercel deploy --prod`, and
+  delete the folder (the link writes a token to `.env.local`).
 
 ## One-time setup
 
@@ -152,6 +157,28 @@ rotate `BETTER_AUTH_SECRET`.
 4. Preview deployments get `*.vercel.app` addresses, which the API does not accept (CORS
    and cookies). Ignore them, or turn them off under Git settings, until previews get their
    own API.
+
+### 7b. DNS records for ordorago.com (GoDaddy)
+
+Created on 2026-12-13 from what Vercel (`vercel domains verify staging.ordorago.com`), Fly
+(`fly certs add api.staging.ordorago.com`) and Resend (domain `mail.ordorago.com`, Ireland)
+asked for. Names are relative to `ordorago.com`. None of these values is secret.
+
+| Type | Name | Value | For |
+| --- | --- | --- | --- |
+| CNAME | `staging` | `b373a01a779fc98a.vercel-dns-017.com` | web app |
+| A | `api.staging` | `66.241.125.243` | API |
+| AAAA | `api.staging` | `2a09:8280:1::1f4:ddb6:0` | API |
+| TXT | `resend._domainkey.mail` | the DKIM key Resend shows (`p=MIGfMA0…`) | email signature |
+| CNAME | `rsend.mail` | `rsend-euw1.forge.rmta.net` | email sending |
+| CNAME | `send.mail` | `send.forge.rmta.net` | email sending |
+| TXT | `_dmarc` | `v=DMARC1; p=none;` | email policy |
+
+No MX record: staging only sends email. Check with `fly certs check
+api.staging.ordorago.com --config fly.staging.toml`, `vercel domains verify
+staging.ordorago.com` and Resend's "Verify" button. Then set the step 4 values to these
+addresses, `EMAIL_FROM=ORDORAGO Staging <login@mail.ordorago.com>`, re-import the Fly
+secrets, and set `API_URL=https://api.staging.ordorago.com` in Vercel.
 
 ### 8. First sign-in
 

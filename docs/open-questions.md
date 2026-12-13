@@ -236,6 +236,23 @@ Decisions needed before or during the build. When one is answered, move it to
     minutes lock that tablet's PIN entry for 5 minutes; each try is counted before it is
     checked. Owners and the location's manager add and remove PINs at `/owner/pins/<id>`
     (frame S7); the full team settings stay in Task 18.
+41. **iPhone on the web: pager mode only** (2026-12-03): on staging, after the iPhone was
+    locked and unlocked, the page stayed silent until reloaded. Two fixes (Tasks 19d and
+    19e) did not bring the sound back on the founder's iPhone. The founder concluded that
+    a locked iPhone, and sound after a lock, need the App Clip (decision 36). Until then the
+    web fallback is pager mode with the screen on, which rings and repeats until "I'm
+    coming", also with the silent switch on. No more web tricks for the locked case unless
+    the founder reopens it. The 19d/19e code stays: it is harmless and covered by tests.
+42. **Domain and Apple account** (2026-12-13): the domain is `ordorago.com`, registered at
+    GoDaddy (the registrar holds only the domain and its DNS, no customer data). Staging
+    uses `staging.ordorago.com` (Vercel), `api.staging.ordorago.com` (Fly.io) and sends email
+    from `mail.ordorago.com` (Resend, EU), as in decision 33. The Apple Developer account
+    is enrolled as an individual (Team ID `ZDUL8RVQSJ`), so the App Store shows the
+    founder's name as seller; Apple can move it to a company later. Registered App IDs:
+    `com.ordorago.app` (the small iPhone app an App Clip must ship inside) and
+    `com.ordorago.app.Clip`, both with Associated Domains and Push Notifications. No App
+    Store Connect record yet: it waits for the company question. Still needed for the
+    App Clip: a Mac.
 
 ### Skills
 

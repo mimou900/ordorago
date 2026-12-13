@@ -17,7 +17,8 @@ you saw). Date and initial each run.
 - Staging is up: `https://ordorago-staging.vercel.app/r/<counter code>` opens the
   customer page. The test location "Test counter" has the code `gbd7byn4`.
 - The staff side (tablet, counter screen, owner settings) needs staff sign-in on staging,
-  which needs the domain (decision 33). Until then, press READY from a computer on the
+  which needs `staging.ordorago.com` (decisions 33 and 42; its DNS records are not live
+  yet). Until then, press READY from a computer on the
   local stack, or ask Claude to press it on staging.
 - Sound on, not on silent, battery saver off for the first pass; then repeat the READY
   steps with battery saver on.
@@ -46,7 +47,7 @@ you saw). Date and initial each run.
 
 | Device | Browser or mode | Steps 1–9 | Notes | Date / by |
 | --- | --- | --- | --- | --- |
-| iPhone, recent iOS (26.x) | Safari, pager mode | 1–7, 9 ✅ after fixes; 8 not run | Silent after a lock until reload: Task 19d did not fix it (iOS still reports the sound as running); Task 19e rebuilds it at the next tap after any hide (re-test after deploy). Rings on the silent switch. Locked iPhone: App Clip | 2026-12-02 / founder + Claude |
+| iPhone, recent iOS (26.x) | Safari, pager mode | 1–7, 9 ✅ after fixes; 8 not run | ⚠️ Silent after a lock until reload: Tasks 19d and 19e did not fix it. With the screen on it rings and repeats, also on the silent switch. Locked iPhone and sound after a lock: App Clip (decision 41) | 2026-12-03 / founder + Claude |
 | iPhone, recent iOS | Chrome | | | |
 | iPhone, older iOS (16.4–17) | Safari | | | |
 | Android (Samsung) | Samsung Internet | | | |
@@ -64,6 +65,12 @@ The App Clip row (§15) waits for Phase 3.
 ## Results
 
 Write what failed and what was changed here, newest first, so the next run knows.
+
+- **2026-12-03, iPhone re-test after Task 19e:** still no sound after a lock, and the
+  "Tap anywhere to turn sound back on" line did not show. The cause is not known. The
+  founder stopped the web work here (decision 41): iPhone customers use pager mode with
+  the screen on until the App Clip. The staff side waits for `staging.ordorago.com`
+  (decision 42).
 
 - **2026-12-02, first run (staging, customer side; staff side pressed by Claude):**
   - Every phone stayed on "Connecting": staging Redis had run out of memory (the
