@@ -86,6 +86,8 @@ targets:
         com.apple.developer.parent-application-identifiers:
           - $(AppIdentifierPrefix)com.ordorago.app
         aps-environment: production
+        # READY rings through Focus modes (Sleep, Do Not Disturb), like a pager
+        com.apple.developer.usernotifications.time-sensitive: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.ordorago.app.Clip

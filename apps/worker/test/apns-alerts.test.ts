@@ -134,6 +134,7 @@ describe("READY on an App Clip", () => {
       pushType: "alert",
       priority: 10,
       ttlSeconds: 900,
+      interruptionLevel: "time-sensitive",
       data: { kind: "ready", code },
     });
     expect(sent?.message.title).toContain(order.number);
@@ -165,6 +166,7 @@ describe("READY on an App Clip", () => {
     expect(scheduled[0]).toMatchObject({ delayMs: REALERT_EVERY_MS, data: { seq: 1 } });
     await jobs.run({ orderId: order.id, kind: "reminder", cycle: 1, seq: 1 });
     expect(toClips.map((s) => s.message.data?.kind)).toEqual(["ready", "reminder"]);
+    expect(toClips[1]?.message.interruptionLevel).toBe("time-sensitive");
     await applyOrderTransition(db, order.id, (s) =>
       acknowledge(s, new Date(), { kind: "customer" }),
     );
@@ -185,6 +187,12 @@ describe("READY on an App Clip", () => {
     await jobs.onOutbox({ orderId: order.id, kind: "order.cancelled" });
     await drain();
     expect(toClips.map((s) => s.message.data?.kind)).toEqual(["ready", "correction", "cancelled"]);
+    // "Not ready after all" must reach someone already on the way; a cancellation can wait
+    expect(toClips.map((s) => s.message.interruptionLevel)).toEqual([
+      "time-sensitive",
+      "time-sensitive",
+      "active",
+    ]);
   });
 });
 

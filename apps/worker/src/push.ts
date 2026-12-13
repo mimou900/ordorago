@@ -99,6 +99,9 @@ const transient = (status: number | null) => status === null || status === 429 |
 /** How long a push is worth delivering: a READY alert an hour late helps no one. */
 const TTL_SECONDS = { ready: 900, reminder: 60, correction: 900, cancelled: 3600 } as const;
 
+/** The alerts that must reach the customer now, through Focus modes: a pager's job. */
+const TIME_SENSITIVE = new Set<keyof typeof TTL_SECONDS>(["ready", "reminder", "correction"]);
+
 /** APNs refusals that mean the token itself is dead or not ours: stop using it. */
 const deadToken = (status: number | null, reason: string | null) =>
   status === 410 ||
@@ -266,6 +269,7 @@ export function createPushAlerts(
             ttlSeconds: TTL_SECONDS[kind],
             priority: 10,
             collapseId: topic,
+            interruptionLevel: TIME_SENSITIVE.has(kind) ? "time-sensitive" : "active",
             data: { kind: payload.kind, code: payload.code },
           });
         }

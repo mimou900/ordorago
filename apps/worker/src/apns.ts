@@ -44,6 +44,11 @@ export interface ApnsMessage {
   priority: 10 | 5;
   /** A newer message with the same ID replaces an older one still showing. */
   collapseId: string;
+  /**
+   * Alerts only. "time-sensitive" rings through Focus modes (Sleep, Do Not Disturb), like
+   * a pager; "active" (the default) is silenced by them.
+   */
+  interruptionLevel?: "active" | "time-sensitive";
   /** Read by the App Clip: what happened and which branch page to open. */
   data?: { kind: string; code: string };
   /** The order card's new state (pushType "liveactivity" only). */
@@ -135,7 +140,7 @@ export function apnsSender(
                 aps: {
                   alert: { title: message.title, body: message.body },
                   sound: "default",
-                  "interruption-level": "active",
+                  "interruption-level": message.interruptionLevel ?? "active",
                 },
                 ...message.data,
               }
