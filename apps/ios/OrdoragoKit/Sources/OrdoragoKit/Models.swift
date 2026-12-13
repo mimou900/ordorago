@@ -34,6 +34,14 @@ public struct OrderView: Decodable, Sendable, Equatable {
   public var queuePosition: Int?
   public var cancelReason: String?
   public var branch: BranchSummary
+  /// When the order was placed (ISO 8601), for the order card's waiting time.
+  public var since: String?
+
+  public var sinceDate: Date? {
+    guard let since else { return nil }
+    return (try? Date(since, strategy: .iso8601.year().month().day().time(includingFractionalSeconds: true)))
+      ?? (try? Date(since, strategy: .iso8601))
+  }
 }
 
 /// A branch's public details (`GET /v1/public/branches/:code`).

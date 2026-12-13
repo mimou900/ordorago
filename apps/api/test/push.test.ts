@@ -333,6 +333,64 @@ describe("subscribing a phone to web push", () => {
   });
 });
 
+describe("subscribing the App Clip's order card (Live Activity, Task 20b)", () => {
+  const pushToken = () => randomBytes(40).toString("hex");
+  const card = (token: string, push: string, locale = "lt") =>
+    call(ctx, "POST", `/v1/public/orders/${token}/subscriptions`, {
+      channel: "liveactivity",
+      pushToken: push,
+      locale,
+    });
+
+  it("stores the card's token sealed, as a liveactivity row, and queues verification", async () => {
+    const { token, orderId } = await connect();
+    const push = pushToken();
+    expect((await card(token, push, "fr")).statusCode).toBe(201);
+    const rows = await stored(orderId);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ channel: "liveactivity", locale: "fr", verifiedAt: null });
+    expect(rows[0]?.endpointEncrypted).not.toContain(push);
+    const opened = JSON.parse(openSecret(secretKey(KEY), rows[0]?.endpointEncrypted as string));
+    expect(opened).toEqual({ pushToken: push });
+    expect(await ctx.queue.getJob(`push-verify-${rows[0]?.id}`)).toBeTruthy();
+  });
+
+  it("the card and the App Clip on one phone are separate rows; the same card again adds nothing", async () => {
+    const { token, orderId } = await connect();
+    const push = pushToken();
+    expect((await card(token, push)).statusCode).toBe(201);
+    expect((await card(token, push)).statusCode).toBe(201);
+    expect(
+      (
+        await call(ctx, "POST", `/v1/public/orders/${token}/subscriptions`, {
+          channel: "appclip",
+          deviceToken: randomBytes(32).toString("hex"),
+          locale: "lt",
+        })
+      ).statusCode,
+    ).toBe(201);
+    const channels = (await stored(orderId)).map((r) => r.channel).sort();
+    expect(channels).toEqual(["appclip", "liveactivity"]);
+  });
+
+  it("a card token can't pose as an App Clip token: each channel has its own hash", async () => {
+    const { token, orderId } = await connect();
+    const same = randomBytes(32).toString("hex");
+    expect((await card(token, same)).statusCode).toBe(201);
+    expect(
+      (
+        await call(ctx, "POST", `/v1/public/orders/${token}/subscriptions`, {
+          channel: "appclip",
+          deviceToken: same,
+          locale: "lt",
+        })
+      ).statusCode,
+    ).toBe(201);
+    const rows = await stored(orderId);
+    expect(new Set(rows.map((r) => r.endpointHash)).size).toBe(2);
+  });
+});
+
 describe("subscribing an App Clip to APNs (Task 20a)", () => {
   const deviceToken = () => randomBytes(32).toString("hex");
   const clip = (token: string, device: string, locale = "lt") =>

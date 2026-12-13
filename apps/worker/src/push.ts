@@ -25,7 +25,13 @@ import {
   sql,
   type Database,
 } from "@ordorago/db";
-import { isAlertCurrent, type AlertKind, type OrderState } from "@ordorago/shared/orders";
+import {
+  COLLECTED_UNDO_WINDOW_MS,
+  customerView,
+  isAlertCurrent,
+  type AlertKind,
+  type OrderState,
+} from "@ordorago/shared/orders";
 import { MAX_REALERTS, REALERT_EVERY_MS, pushMessage } from "@ordorago/shared/push";
 import webpush from "web-push";
 import type { ApnsSend } from "./apns.ts";
@@ -99,9 +105,26 @@ const deadToken = (status: number | null, reason: string | null) =>
   (status === 400 && (reason === "BadDeviceToken" || reason === "DeviceTokenNotForTopic"));
 
 type Subscription = typeof schema.subscriptions.$inferSelect;
-/** Where a subscription is reached: a browser's push endpoint, or an App Clip's token. */
+type Order = typeof schema.orders.$inferSelect;
+type NotificationKind = (typeof schema.notifications.$inferSelect)["kind"];
+/** Where a subscription is reached: a browser's push endpoint, an App Clip's token, or its
+ * order card's (Live Activity) token. */
 type Address =
-  { channel: "webpush"; target: PushTarget } | { channel: "appclip"; deviceToken: string };
+  | { channel: "webpush"; target: PushTarget }
+  | { channel: "appclip"; deviceToken: string }
+  | { channel: "liveactivity"; pushToken: string };
+
+/** One push to the order card: the state after an outbox event (seq), or its end. */
+export interface PushCardJob {
+  orderId: string;
+  /** The outbox event that changed the order, kept within the notifications' integer seq. */
+  seq: number;
+  /** The end after the 2-minute undo of COLLECTED. */
+  end: boolean;
+}
+
+/** An ended card (cancelled, expired) stays this long on the Lock Screen. */
+const CARD_KEEP_S = 15 * 60;
 
 export function createPushAlerts(
   db: Database,
@@ -118,6 +141,10 @@ export function createPushAlerts(
       if (subscription.channel === "appclip") {
         const deviceToken = (sealed as { deviceToken?: unknown }).deviceToken;
         return typeof deviceToken === "string" ? { channel: "appclip", deviceToken } : null;
+      }
+      if (subscription.channel === "liveactivity") {
+        const pushToken = (sealed as { pushToken?: unknown }).pushToken;
+        return typeof pushToken === "string" ? { channel: "liveactivity", pushToken } : null;
       }
       return { channel: "webpush", target: sealed as PushTarget };
     } catch {
@@ -210,6 +237,7 @@ export function createPushAlerts(
         failed += 1;
         continue;
       }
+      if (address.channel === "liveactivity") continue; // never alerted: see card()
       if (address.channel === "appclip" && !apns) {
         // APNs isn't set up on this worker: recorded once, never retried
         await mark(claimed.id, "failed", "apns_off");
@@ -283,7 +311,7 @@ export function createPushAlerts(
     orderId: string,
     subscriptionId: string,
     channel: Subscription["channel"],
-    kind: AlertKind,
+    kind: NotificationKind,
     cycle: number,
     seq: number,
   ) {
@@ -372,7 +400,7 @@ export function createPushAlerts(
       return "rejected";
     }
     // APNs isn't set up: the App Clip keeps its slot, unverified, until it is
-    if (address.channel === "appclip" && !apns) return "not_verified";
+    if (address.channel !== "webpush" && !apns) return "not_verified";
     const payload = pushMessage(subscription.locale, "subscribed", {
       number: row.order.number,
       pickupText: row.pickupText,
@@ -386,6 +414,23 @@ export function createPushAlerts(
           ttlSeconds: 300,
           urgency: "normal",
           topic,
+        });
+      } else if (address.channel === "liveactivity") {
+        // The card's first push shows the order as it is: Apple accepts it only for a real
+        // card of our App Clip
+        const state = await cardState(row.order);
+        await (apns as ApnsSend)(address.pushToken, {
+          pushType: "liveactivity",
+          title: "",
+          body: "",
+          ttlSeconds: 300,
+          priority: 5,
+          collapseId: topic,
+          liveActivity: {
+            event: "update",
+            contentState: state,
+            timestamp: Math.floor(Date.now() / 1000),
+          },
         });
       } else {
         // A silent background push: Apple accepts it only for a real token of our App Clip
@@ -431,6 +476,128 @@ export function createPushAlerts(
     return "verified";
   }
 
+  /** What the order card shows (OrderCardState in the App Clip): the customer's view only. */
+  async function cardState(order: Order) {
+    const view = customerView(order as unknown as OrderState);
+    let cancelReason: string | null = null;
+    if (view.status === "CANCELLED") {
+      const [event] = await db
+        .select({ payload: schema.orderEvents.payload })
+        .from(schema.orderEvents)
+        .where(
+          and(eq(schema.orderEvents.orderId, order.id), eq(schema.orderEvents.type, "cancelled")),
+        )
+        .orderBy(desc(schema.orderEvents.id))
+        .limit(1);
+      const reason = event?.payload.reason;
+      cancelReason = typeof reason === "string" ? reason : null;
+    }
+    return {
+      status: view.status,
+      acknowledged: view.acknowledged,
+      recalled: view.recalled,
+      cancelReason,
+    };
+  }
+
+  /**
+   * Brings every order card following the order to its current state (Task 20b). The state
+   * is read when the push goes out, so a late or retried push never shows an older one. The
+   * card never rings: READY rings once, through the App Clip's alert.
+   */
+  async function card(job: PushCardJob): Promise<AlertResult> {
+    const row = await load(job.orderId);
+    if (!row) return { result: "stale" };
+    const order = row.order;
+    // The end after COLLECTED: only if the order is still collected (the undo may have run)
+    if (job.end && order.status !== "COLLECTED") return { result: "stale" };
+    const state = await cardState(order);
+    const closed = order.status === "CANCELLED" || order.status === "EXPIRED";
+    const event: "update" | "end" = job.end || closed ? "end" : "update";
+    const now = Math.floor(Date.now() / 1000);
+    // At once for READY and cancelled, the moments that matter; otherwise when convenient
+    const urgent =
+      (state.status === "READY" && !state.acknowledged) || state.status === "CANCELLED";
+
+    const live = await db
+      .select()
+      .from(schema.subscriptions)
+      .where(
+        and(
+          eq(schema.subscriptions.orderId, job.orderId),
+          eq(schema.subscriptions.channel, "liveactivity"),
+          isNull(schema.subscriptions.revokedAt),
+        ),
+      );
+    let sent = 0;
+    let failed = 0;
+    let skipped = 0;
+    let retry = 0;
+    for (const subscription of live) {
+      const claimed = await claim(
+        job.orderId,
+        subscription.id,
+        "liveactivity",
+        event,
+        order.readyCycle,
+        job.seq,
+      );
+      if (!claimed) {
+        skipped += 1;
+        continue;
+      }
+      const address = open(subscription);
+      if (!address || address.channel !== "liveactivity") {
+        await mark(claimed.id, "failed", "unreadable_subscription");
+        failed += 1;
+        continue;
+      }
+      if (!apns) {
+        await mark(claimed.id, "failed", "apns_off");
+        failed += 1;
+        continue;
+      }
+      try {
+        await apns(address.pushToken, {
+          pushType: "liveactivity",
+          title: "",
+          body: "",
+          ttlSeconds: closed ? CARD_KEEP_S : 900,
+          priority: urgent ? 10 : 5,
+          collapseId: `c${job.seq}${order.id.replaceAll("-", "").slice(0, 24)}`,
+          liveActivity: {
+            event,
+            contentState: state,
+            timestamp: now,
+            ...(event === "end" ? { dismissalDate: closed ? now + CARD_KEEP_S : now } : {}),
+          },
+        });
+        await mark(claimed.id, "provider_accepted", null);
+        sent += 1;
+      } catch (error) {
+        const status = error instanceof PushSendError ? error.statusCode : null;
+        const code = status === null ? "network" : `http_${status}`;
+        await mark(claimed.id, "failed", code);
+        failed += 1;
+        if (transient(status) && claimed.attempt < MAX_ATTEMPTS) retry += 1;
+        if (deadToken(status, reasonOf(error))) {
+          await db
+            .update(schema.subscriptions)
+            .set({ revokedAt: new Date(), endpointEncrypted: null })
+            .where(eq(schema.subscriptions.id, subscription.id));
+        }
+        log.warn("card push failed", {
+          orderId: job.orderId,
+          event,
+          attempt: claimed.attempt,
+          error: code,
+          ...(reasonOf(error) ? { reason: reasonOf(error) } : {}),
+        });
+      }
+    }
+    return { result: "done", sent, failed, skipped, retry };
+  }
+
   async function mark(id: string, status: "provider_accepted" | "failed", error: string | null) {
     await db
       .update(schema.notifications)
@@ -438,7 +605,7 @@ export function createPushAlerts(
       .where(eq(schema.notifications.id, id));
   }
 
-  return { alert, verify };
+  return { alert, verify, card };
 }
 
 export type PushAlerts = ReturnType<typeof createPushAlerts>;
@@ -464,12 +631,36 @@ export class PushRetryLater extends Error {
  * books the next, until "I'm coming" (or the order moving on) makes it stale, or
  * MAX_REALERTS is reached.
  */
+/** Outbox events that change what the order card shows. */
+const CARD_EVENTS = new Set([
+  "order.ready",
+  "order.recalled",
+  "order.acknowledged",
+  "order.collected",
+  "order.reopened",
+  "order.cancelled",
+  "order.expired",
+]);
+/** The notifications' seq is a 32-bit integer; an order's own events never come near this. */
+const SEQ_SPACE = 2_147_483_647;
+/** A little after the undo window, so the end never races the undo. */
+const CARD_END_AFTER_MS = COLLECTED_UNDO_WINDOW_MS + 5_000;
+
 export function createPushJobs(
   db: Database,
   alerts: PushAlerts,
   schedule: (job: PushAlertJob, delayMs: number) => Promise<void>,
+  scheduleCard: (job: PushCardJob, delayMs: number) => Promise<void> = async () => {},
 ) {
-  async function onOutbox(row: { orderId: string; kind: string }) {
+  async function onOutbox(row: { orderId: string; kind: string; eventId?: number }) {
+    // The order card first: it follows every change, not only the alerts
+    if (row.eventId !== undefined && CARD_EVENTS.has(row.kind)) {
+      const seq = row.eventId % SEQ_SPACE;
+      await scheduleCard({ orderId: row.orderId, seq, end: false }, 0);
+      if (row.kind === "order.collected") {
+        await scheduleCard({ orderId: row.orderId, seq, end: true }, CARD_END_AFTER_MS);
+      }
+    }
     const kind: AlertKind | null =
       row.kind === "order.ready"
         ? "ready"
@@ -500,7 +691,18 @@ export function createPushJobs(
     return outcome;
   }
 
-  return { onOutbox, run, verify: (subscriptionId: string) => alerts.verify(subscriptionId) };
+  async function card(job: PushCardJob) {
+    const outcome = await alerts.card(job);
+    if (outcome.result === "done" && outcome.retry > 0) throw new PushRetryLater(outcome.retry);
+    return outcome;
+  }
+
+  return {
+    onOutbox,
+    run,
+    card,
+    verify: (subscriptionId: string) => alerts.verify(subscriptionId),
+  };
 }
 
 export type PushJobs = ReturnType<typeof createPushJobs>;

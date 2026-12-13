@@ -117,6 +117,48 @@ describe("sending to APNs", () => {
     });
   });
 
+  it("an order card update goes to the card's topic, with its state, no alert and no sound", async () => {
+    const apns = make();
+    const state = { status: "READY", acknowledged: false, recalled: false, cancelReason: null };
+    await apns.send(token, {
+      pushType: "liveactivity",
+      title: "",
+      body: "",
+      ttlSeconds: 900,
+      priority: 10,
+      collapseId: "c1abc",
+      liveActivity: { event: "update", contentState: state, timestamp: 1_800_000_000 },
+    });
+    await apns.send(token, {
+      pushType: "liveactivity",
+      title: "",
+      body: "",
+      ttlSeconds: 900,
+      priority: 10,
+      collapseId: "c2abc",
+      liveActivity: {
+        event: "end",
+        contentState: { ...state, status: "CANCELLED" },
+        timestamp: 1_800_000_000,
+        dismissalDate: 1_800_000_900,
+      },
+    });
+    apns.close();
+    expect(seen[0]?.headers["apns-topic"]).toBe("com.ordorago.app.Clip.push-type.liveactivity");
+    expect(seen[0]?.headers["apns-push-type"]).toBe("liveactivity");
+    expect(JSON.parse(seen[0]?.body ?? "")).toEqual({
+      aps: { timestamp: 1_800_000_000, event: "update", "content-state": state },
+    });
+    expect(JSON.parse(seen[1]?.body ?? "")).toEqual({
+      aps: {
+        timestamp: 1_800_000_000,
+        event: "end",
+        "content-state": { ...state, status: "CANCELLED" },
+        "dismissal-date": 1_800_000_900,
+      },
+    });
+  });
+
   it("a background push carries no alert and no sound", async () => {
     const apns = make();
     await apns.send(token, {

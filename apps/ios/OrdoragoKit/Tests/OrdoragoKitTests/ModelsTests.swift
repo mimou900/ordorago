@@ -10,6 +10,16 @@ struct ModelsTests {
      "pickupText":"Collect it at the counter"}}
     """
 
+  @Test func `the time the order was placed, when the server sends it`() throws {
+    let json = ModelsTests.preparing.replacingOccurrences(
+      of: #""number":"034","#, with: #""number":"034","since":"2026-12-13T12:34:56.789Z","#)
+    let view = try JSONDecoder().decode(OrderView.self, from: Data(json.utf8))
+    let since = try #require(view.sinceDate)
+    #expect(abs(since.timeIntervalSince1970 - 1_797_165_296.789) < 0.001)
+    let old = try JSONDecoder().decode(OrderView.self, from: Data(ModelsTests.preparing.utf8))
+    #expect(old.sinceDate == nil)  // no time: no waiting time shown, never an invented one
+  }
+
   @Test func `decodes an order view`() throws {
     let view = try JSONDecoder().decode(OrderView.self, from: Data(Self.preparing.utf8))
     #expect(view.number == "034")

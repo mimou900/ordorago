@@ -77,6 +77,20 @@ public struct PublicAPI: Sendable {
       body: ["channel": "appclip", "deviceToken": hexToken(deviceToken), "locale": locale])
   }
 
+  /// The order card's (Live Activity's) own push token, so the server can keep the card
+  /// current while the App Clip is closed.
+  public func subscribeCard(token: String, pushToken: Data, locale: String) async throws {
+    guard isOrderToken(token) else { throw APIError.notFound }
+    let _: Ignored = try await send(
+      "v1/public/orders/\(token)/subscriptions", method: "POST",
+      body: ["channel": "liveactivity", "pushToken": hexToken(pushToken), "locale": locale])
+  }
+
+  /// The API in the app's Info.plist (`OrdoragoAPIURL`), staging until launch.
+  public static let configured = PublicAPI(
+    base: URL(string: Bundle.main.object(forInfoDictionaryKey: "OrdoragoAPIURL") as? String
+      ?? "https://api.staging.ordorago.com")!)
+
   /// The live stream: the current view at once, then each change, pings, and `end`.
   public func updates(token: String) -> AsyncThrowingStream<OrderUpdate, any Error> {
     let (stream, continuation) = AsyncThrowingStream<OrderUpdate, any Error>.makeStream()

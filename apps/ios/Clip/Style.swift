@@ -3,18 +3,6 @@ import SwiftUI
 
 // The customer page's look (docs/design.md, docs/design/customer-states.html), in SwiftUI.
 
-extension Font {
-  /// Outfit: headings and order numbers. Scales with Dynamic Type.
-  static func display(_ size: CGFloat, relativeTo style: Font.TextStyle = .title) -> Font {
-    .custom("Outfit", size: size, relativeTo: style).weight(.bold)
-  }
-  /// Inter: everything else.
-  static func ui(_ size: CGFloat = 16, relativeTo style: Font.TextStyle = .body,
-                 weight: Font.Weight = .regular) -> Font {
-    .custom("Inter", size: size, relativeTo: style).weight(weight)
-  }
-}
-
 /// The restaurant first, and the mute button once there is something to ring for.
 struct TopBar: View {
   let name: String

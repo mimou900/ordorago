@@ -237,6 +237,10 @@
         "body": "Leave this page open on the table. The screen stays on and it will ring when your order is ready.",
         "off": "Turn off pager mode"
       }
+    },
+    "liveActivity": {
+      "waiting": "Waiting",
+      "ready": "Ready"
     }
   },
   "staff": {

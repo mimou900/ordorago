@@ -266,6 +266,15 @@ Decisions needed before or during the build. When one is answered, move it to
       APNs tokens on the subscriptions endpoint, and an APNs sender in the worker (Node's
       own `http2` and `crypto`, no new dependency). Then the iOS project (20b), TestFlight
       (20c) and the Live Activity (20d).
+44. **The order card's pushes are recorded like alerts** (2026-12-13, Task 20b PR 3,
+    approved by the founder): `notification_kind` gains `update` (the card shows a new
+    state) and `end` (the card ends). Each push is a `notifications` row with the same
+    claims, retries and idempotency key as the alerts (rules 2 and 3); `seq` is the outbox
+    event that changed the order. Additive migration only (two enum values). The card's
+    APNs token is its own `liveactivity` subscription, sealed and hashed apart from the
+    App Clip's, deleted 24 hours after the order closes like the others. The customer
+    view also gains `since` (when the order was placed), so the card's waiting time is
+    counted on the phone from real data (rule 10).
 
 ### Skills
 

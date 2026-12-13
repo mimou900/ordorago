@@ -11,7 +11,12 @@ import { createLivePublisher } from "./live.ts";
 import { createLogger, describeError } from "./log.ts";
 import { startOutboxLoop, type Dispatch } from "./outbox.ts";
 import { createPushAlerts, createPushJobs, webPushSender } from "./push.ts";
-import { createOrdersQueue, schedulePushAlert, scheduleRepeatingJobs } from "./queue.ts";
+import {
+  createOrdersQueue,
+  schedulePushAlert,
+  schedulePushCard,
+  scheduleRepeatingJobs,
+} from "./queue.ts";
 
 const envFile = new URL("../../../.env", import.meta.url);
 if (existsSync(envFile)) process.loadEnvFile(envFile);
@@ -42,6 +47,7 @@ const push = env.push
         log,
       }),
       (job, delayMs) => schedulePushAlert(queue, job, delayMs),
+      (job, delayMs) => schedulePushCard(queue, job, delayMs),
     )
   : null;
 if (!push) log.warn("web push is off: PUSH_ENCRYPTION_KEY and VAPID keys are not set");

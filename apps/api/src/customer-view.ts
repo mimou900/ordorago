@@ -14,6 +14,9 @@ export interface CustomerOrderView {
   recalled: boolean;
   queuePosition: number | null;
   cancelReason: string | null;
+  /** When the order was placed (ISO 8601): the App Clip's order card counts the real
+   * waiting time from it on the phone. */
+  since: string;
   branch: { code: string | null; name: string; logoUrl: string | null; pickupText: string };
 }
 
@@ -117,6 +120,7 @@ export async function loadCustomerViews(
         recalled: view.recalled,
         queuePosition: inLine(order) ? (positions.get(order.id) ?? 0) : null,
         cancelReason: view.status === "CANCELLED" ? (reasons.get(order.id) ?? null) : null,
+        since: order.createdAt.toISOString(),
         branch: {
           code: codes.get(branch.id) ?? null,
           name: branch.name,

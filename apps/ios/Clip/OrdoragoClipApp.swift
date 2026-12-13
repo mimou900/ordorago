@@ -13,7 +13,9 @@ struct OrdoragoClipApp: App {
   var body: some Scene {
     WindowGroup {
       Group {
-        if let demo = demoRoot {
+        if let gallery = demoGallery {
+          gallery
+        } else if let demo = demoRoot {
           demo
         } else if let code = code ?? (lastCode.isEmpty ? nil : lastCode) {
           ClipRoot(code: code, alerts: delegate.alerts).id(code)
@@ -27,6 +29,13 @@ struct OrdoragoClipApp: App {
       .onOpenURL { url in open(branchCode(from: url)) }
       .onChange(of: delegate.alerts.openedCode) { _, opened in open(opened) }
     }
+  }
+
+  private var demoGallery: AnyView? {
+    #if DEBUG
+      if let screen = Demo.screen, screen.hasPrefix("cards") { return AnyView(CardGallery(page: screen)) }
+    #endif
+    return nil
   }
 
   private var demoRoot: ClipRoot? {
@@ -53,11 +62,10 @@ struct ClipRoot: View {
   @Bindable var alerts: AlertsHub
   @State private var model: OrderModel
   @State private var registration = AlertRegistration()
+  @State private var cards = OrderCards()
   @Environment(\.scenePhase) private var phase
 
-  private static let api = PublicAPI(
-    base: URL(string: Bundle.main.object(forInfoDictionaryKey: "OrdoragoAPIURL") as? String
-      ?? "https://api.staging.ordorago.com")!)
+  private static let api = PublicAPI.configured
 
   init(code: String, alerts: AlertsHub, service: (any OrderService)? = nil,
        tokens: (any TokenStore)? = nil) {
@@ -105,6 +113,25 @@ struct ClipRoot: View {
       .task(id: "\(model.token ?? "")|\(alerts.deviceToken.map(hexToken) ?? "")") {
         await handOver()
       }
+      .task(id: cardKey) { await syncCard() }
+  }
+
+  /// What the order card shows; a change brings the card in line.
+  private var cardKey: String {
+    "\(model.token ?? "")|\(model.number ?? "")|\(String(describing: model.card))|\(t.language)"
+  }
+
+  /// The order card on the Lock Screen. Needs the real time the order was placed: without
+  /// it there is no card rather than an invented waiting time (rule 10).
+  private func syncCard() async {
+    guard
+      let token = model.token, let number = model.number, let state = model.card,
+      let since = model.since, let branch = model.branch
+    else { return }
+    let info = OrderCardInfo(
+      code: code, number: number, branchName: branch.name,
+      pickupText: model.pickupText ?? branch.pickupText, language: t.language, since: since)
+    await cards.sync(info: info, state: state, token: token)
   }
 
   /// READY on the locked phone: the order's server learns this App Clip's APNs token.

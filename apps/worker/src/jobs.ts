@@ -6,7 +6,14 @@ import { runCommitReady, sweepPendingReady } from "./commit-ready.ts";
 import { expireDueOrders } from "./expire.ts";
 import { describeError, type Logger } from "./log.ts";
 import type { PushJobs } from "./push.ts";
-import { JOB, ORDERS_QUEUE, commitReadyData, pushAlertData, pushVerifyData } from "./queue.ts";
+import {
+  JOB,
+  ORDERS_QUEUE,
+  commitReadyData,
+  pushAlertData,
+  pushCardData,
+  pushVerifyData,
+} from "./queue.ts";
 
 export function createOrdersWorker(
   db: Database,
@@ -43,6 +50,11 @@ export function createOrdersWorker(
       if (!options.push) return "push_off";
       const outcome = await options.push.run(data);
       return outcome.result;
+    }
+    if (job.name === JOB.pushCard) {
+      const data = pushCardData.parse(job.data);
+      if (!options.push) return "push_off";
+      return (await options.push.card(data)).result;
     }
     if (job.name === JOB.pushVerify) {
       const data = pushVerifyData.parse(job.data);

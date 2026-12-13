@@ -15,6 +15,7 @@ const CUSTOMER_KEYS = [
   "number",
   "queuePosition",
   "recalled",
+  "since",
   "status",
 ];
 

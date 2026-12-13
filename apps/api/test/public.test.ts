@@ -213,8 +213,18 @@ describe("order status", () => {
       "number",
       "queuePosition",
       "recalled",
+      "since",
       "status",
     ]);
+  });
+
+  it("says when the order was placed, for the App Clip's order card (never an estimate)", async () => {
+    const { token } = await connect();
+    const [row] = await ctx.db
+      .select({ createdAt: schema.orders.createdAt })
+      .from(schema.orders)
+      .where(eq(schema.orders.id, await orderIdOf(token)));
+    expect((await status(token)).json().since).toBe(row?.createdAt.toISOString());
   });
 
   it("counts real orders still waiting ahead today, and none once it is READY", async () => {

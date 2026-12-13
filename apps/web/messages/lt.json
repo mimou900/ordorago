@@ -237,6 +237,10 @@
         "body": "Palikite šį puslapį atidarytą ant stalo. Ekranas liks įjungtas ir suskambės, kai užsakymas bus paruoštas.",
         "off": "Išjungti pranešiklio režimą"
       }
+    },
+    "liveActivity": {
+      "waiting": "Laukiate",
+      "ready": "Paruoštas"
     }
   },
   "staff": {

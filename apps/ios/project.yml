@@ -48,9 +48,10 @@ targets:
   OrdoragoClip:
     type: application.on-demand-install-capable
     platform: iOS
-    sources: [Clip]
+    sources: [Clip, Shared]
     dependencies:
       - package: OrdoragoKit
+      - target: OrdoragoLiveActivity
     info:
       path: Clip/Info.plist
       properties:
@@ -60,6 +61,7 @@ targets:
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         OrdoragoAPIURL: https://api.staging.ordorago.com
+        NSSupportsLiveActivities: true
         NSAppClip:
           NSAppClipRequestEphemeralUserNotification: true
           NSAppClipRequestLocationConfirmation: false
@@ -75,6 +77,27 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.ordorago.app.Clip
+  # The order card on the Lock Screen and in the Dynamic Island (Live Activity), shipped
+  # inside the App Clip (docs/design/live-activity.html)
+  OrdoragoLiveActivity:
+    type: app-extension
+    platform: iOS
+    sources: [LiveActivity, Shared]
+    dependencies:
+      - package: OrdoragoKit
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+    info:
+      path: LiveActivity/Info.plist
+      properties:
+        CFBundleDisplayName: ORDORAGO
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.ordorago.app.Clip.LiveActivity
 schemes:
   Ordorago:
     build:

@@ -23,8 +23,19 @@ export interface ApnsConfig {
   url: string;
 }
 
+/** An update to the App Clip's order card (Live Activity, Task 20b). Never a sound. */
+export interface LiveActivityUpdate {
+  event: "update" | "end";
+  /** Decoded by the card as OrderCardState (apps/ios/OrdoragoKit). */
+  contentState: Record<string, unknown>;
+  /** Seconds: iOS ignores an update older than the one it shows. */
+  timestamp: number;
+  /** Seconds: when an ended card leaves the Lock Screen. */
+  dismissalDate?: number;
+}
+
 export interface ApnsMessage {
-  pushType: "alert" | "background";
+  pushType: "alert" | "background" | "liveactivity";
   title: string;
   body: string;
   /** Seconds Apple may hold the message for a phone that is offline. */
@@ -35,6 +46,8 @@ export interface ApnsMessage {
   collapseId: string;
   /** Read by the App Clip: what happened and which branch page to open. */
   data?: { kind: string; code: string };
+  /** The order card's new state (pushType "liveactivity" only). */
+  liveActivity?: LiveActivityUpdate;
 }
 
 export type ApnsSend = (deviceToken: string, message: ApnsMessage) => Promise<void>;
@@ -106,17 +119,27 @@ export function apnsSender(
 
   const send: ApnsSend = (deviceToken, message) =>
     new Promise<void>((resolve, reject) => {
+      const la = message.liveActivity;
       const payload =
-        message.pushType === "alert"
+        message.pushType === "liveactivity" && la
           ? {
               aps: {
-                alert: { title: message.title, body: message.body },
-                sound: "default",
-                "interruption-level": "active",
+                timestamp: la.timestamp,
+                event: la.event,
+                "content-state": la.contentState,
+                ...(la.dismissalDate === undefined ? {} : { "dismissal-date": la.dismissalDate }),
               },
-              ...message.data,
             }
-          : { aps: { "content-available": 1 }, ...message.data };
+          : message.pushType === "alert"
+            ? {
+                aps: {
+                  alert: { title: message.title, body: message.body },
+                  sound: "default",
+                  "interruption-level": "active",
+                },
+                ...message.data,
+              }
+            : { aps: { "content-available": 1 }, ...message.data };
       let settled = false;
       const done = (error?: Error) => {
         if (settled) return;
@@ -130,7 +153,11 @@ export function apnsSender(
           ":method": "POST",
           ":path": `/3/device/${deviceToken}`,
           authorization: `bearer ${bearer()}`,
-          "apns-topic": config.topic,
+          // The order card has its own topic, derived from the App Clip's bundle ID
+          "apns-topic":
+            message.pushType === "liveactivity"
+              ? `${config.topic}.push-type.liveactivity`
+              : config.topic,
           "apns-push-type": message.pushType,
           "apns-priority": String(message.priority),
           "apns-expiration": String(Math.floor(now() / 1000) + message.ttlSeconds),

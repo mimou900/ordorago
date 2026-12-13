@@ -90,7 +90,7 @@ export const apnsDeviceTokenSchema = z.string().regex(/^[0-9a-f]{64,200}$/, "not
 
 const localeSchema = z.string().refine(isLocale, "unknown language");
 
-/** A browser's web push subscription, or the App Clip's APNs token. */
+/** A browser's web push subscription, the App Clip's APNs token, or its order card's. */
 export const subscribeBodySchema = z.union([
   z.strictObject({
     channel: z.literal("webpush").optional(),
@@ -100,6 +100,12 @@ export const subscribeBodySchema = z.union([
   z.strictObject({
     channel: z.literal("appclip"),
     deviceToken: apnsDeviceTokenSchema,
+    locale: localeSchema,
+  }),
+  // The App Clip's order card (Live Activity, Task 20b) has its own APNs token
+  z.strictObject({
+    channel: z.literal("liveactivity"),
+    pushToken: apnsDeviceTokenSchema,
     locale: localeSchema,
   }),
 ]);
