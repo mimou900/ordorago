@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ORDORAGO order card (Live Activity) — mockups</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Tokens: packages/shared/src/tokens.ts */
+:root{
+  --ink:#14161F; --pearl:#F6F4EE; --lime:#C8F031; --amber:#F2B64D; --coral:#FF5A4E;
+  --surface:#1E2130; --border:#3A3E50; --muted:#4A4E60; --text-2:#A3A6B4; --text-3:#8C90A0;
+  --display:"Outfit",Inter,system-ui,sans-serif; --ui:Inter,system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+/* Board around the frames (not part of the product) */
+html{background:#EDEBE5;color:#1f1e1d;font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+body{margin:0;padding:40px 32px 64px}
+.board-head{max-width:1100px;margin:0 0 32px}
+.board-head h1{font:600 22px/1.2 system-ui;margin:0 0 6px}
+.board-head p{margin:0 0 6px;color:#55534e;max-width:92ch}
+h2{font:600 17px system-ui;margin:40px 0 16px}
+.frames{display:flex;flex-wrap:wrap;gap:40px 32px;align-items:flex-start}
+figure{margin:0}
+figcaption{font-size:13px;font-weight:600;color:#55534e;margin:0 0 10px}
+figcaption span{font-weight:400}
+.notes{max-width:390px;margin:12px 0 0;padding:0 0 0 16px;color:#55534e;font-size:12.5px}
+.notes li{margin:0 0 4px}
+
+/* iPhone Lock Screen (iOS draws the clock; we draw only the card) */
+.lock{width:390px;height:470px;border-radius:44px;padding:56px 15px 22px;position:relative;overflow:hidden;
+  background:radial-gradient(120% 80% at 30% 10%,#3b3f55 0%,#1b1d27 55%,#0d0e13 100%);color:#fff;
+  display:flex;flex-direction:column;justify-content:space-between}
+.clock{text-align:center;font:600 15px/1 -apple-system,system-ui,sans-serif;opacity:.85}
+.clock b{display:block;font:700 84px/1 -apple-system,system-ui,sans-serif;letter-spacing:-.02em;margin-top:6px;opacity:1}
+
+/* ---------------------------------------------------------------- product: the order card */
+.card{border-radius:24px;padding:14px 18px;font:15px/1.3 var(--ui);display:flex;flex-direction:column;gap:10px}
+.card.ink{background:var(--ink);color:var(--pearl)}
+.card.lime{background:var(--lime);color:var(--ink)}
+.card.recalled{box-shadow:inset 0 0 0 1.5px var(--amber)}
+.head{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px}
+.who{display:flex;align-items:center;gap:8px;font-weight:600}
+.who i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:700 11px var(--display);font-style:normal;background:#2B2F40;color:var(--pearl)}
+.lime .who i{background:rgba(20,22,31,.14);color:var(--ink)}
+.ink .head .time{color:var(--text-2)}
+.time b{font:600 13px var(--ui);font-variant-numeric:tabular-nums}
+.body{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.num{font:700 42px/1 var(--display);letter-spacing:.01em;flex:none}
+.state{display:flex;align-items:center;gap:8px;font:600 19px/1.15 var(--display);text-align:end}
+.state .dot{width:12px;height:12px;border-radius:50%;flex:none}
+.amber{color:var(--amber)} .amber .dot{background:var(--amber)}
+.title{font:700 18px/1.15 var(--display);margin:0}
+.sub{margin:2px 0 0;font-size:14px}
+.lime .sub{color:#2a2d22}
+.ink .sub{color:var(--text-2)}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;list-style:none;margin:0;padding:0}
+.steps li{font-size:11.5px;color:var(--text-3)}
+.steps li::before{content:"";display:block;height:5px;border-radius:3px;background:var(--muted);margin-bottom:5px}
+.steps li.done{color:var(--pearl)} .steps li.done::before{background:var(--pearl)}
+.steps li.now{color:var(--amber);font-weight:600} .steps li.now::before{background:var(--amber)}
+.coming{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:999px;border:0;
+  background:var(--ink);color:var(--lime);font:600 16px var(--ui)}
+.check{width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--lime);display:grid;place-items:center;flex:none}
+.ic{width:30px;height:30px;border-radius:50%;background:var(--surface);display:grid;place-items:center;flex:none}
+.row{display:flex;align-items:center;gap:12px}
+.mark{display:inline-flex;align-items:baseline;font:700 12px/1 var(--display);letter-spacing:-0.01em;color:var(--text-3)}
+.mark .o{display:inline-block;width:.72em;height:.72em;border-radius:50%;border:.115em solid var(--text-3);margin:0 .035em}
+.mark .o.ready{background:var(--lime);border-color:var(--lime)}
+
+/* Dynamic Island */
+.island-stage{width:390px;background:#f3f2ee;border-radius:28px;padding:18px 0;display:flex;flex-direction:column;align-items:center;gap:18px}
+.pill{background:#000;color:#fff;border-radius:999px;height:37px;display:flex;align-items:center;justify-content:space-between;padding:0 14px 0 16px;width:252px;font:600 15px var(--display)}
+.pill .cam{width:12px;height:12px;border-radius:50%;background:#16171c;margin:0 auto}
+.pill .lead{min-width:56px}
+.pill .trail{display:flex;align-items:center;gap:6px;min-width:56px;justify-content:flex-end;font:600 14px var(--ui);font-variant-numeric:tabular-nums}
+.pill .dot{width:10px;height:10px;border-radius:50%}
+.minimal{width:37px;height:37px;border-radius:50%;background:#000;display:grid;place-items:center}
+.minimal .dot{width:12px;height:12px;border-radius:50%}
+.expanded{width:370px;background:#000;color:#fff;border-radius:44px;padding:20px 22px 18px;display:flex;flex-direction:column;gap:12px}
+.expanded .num{color:var(--lime)}
+.expanded .title{color:#fff}
+.expanded .sub{color:#c9cbd4}
+.expanded .coming{background:var(--lime);color:var(--ink)}
+.side{display:flex;gap:28px;align-items:center}
+.side small{display:block;text-align:center;color:#55534e;font-size:12px;margin-top:6px}
+</style>
+</head>
+<body>
+
+<header class="board-head">
+  <h1>Order card on the Lock Screen and in the Dynamic Island (Live Activity) — approved 2026-12-13 (Task 20b, PR 3)</h1>
+  <p>Shown by the App Clip, so the customer installs nothing. It appears once the order is known and stays up to 8 hours. iOS draws the clock and the frame; we draw only the card. Same words as the customer page (<code>apps/web/messages</code>), so every language follows.</p>
+  <p><b>Colour means state:</b> Ink with Amber while it's being prepared, the whole card turns <b>Lime</b> only at READY (rule 8). <b>Real data only:</b> the waiting time is counted by the phone from the moment the order was placed. There's no estimate, no progress percentage and no queue position, which would need a push for every order on every change.</p>
+  <p><b>Sound:</b> READY rings once, through the App Clip notification. The card changes colour at the same moment and never rings on its own, so nothing rings twice. <b>Motion:</b> only iOS's own cross-fade between states, which follows Reduce Motion. We add no animation.</p>
+</header>
+
+<h2>Lock Screen</h2>
+<div class="frames">
+
+<!-- 1 · Preparing -->
+<figure>
+  <figcaption>1 · Being prepared <span>after the customer connects</span></figcaption>
+  <div class="lock">
+    <div class="clock">Saturday 13 December<b>12:41</b></div>
+    <section class="card ink" aria-label="Order 034, Kepykla. Being prepared. Waiting 6 minutes.">
+      <div class="head"><span class="who"><i aria-hidden="true">K</i>Kepykla</span><span class="time">Waiting <b>6:12</b></span></div>
+      <div class="body">
+        <span class="num">#034</span>
+        <span class="state amber"><span class="dot" aria-hidden="true"></span>Being prepared</span>
+      </div>
+      <ol class="steps" aria-hidden="true">
+        <li class="done">Order received</li><li class="now">Being prepared</li><li>Ready for collection</li>
+      </ol>
+    </section>
+  </div>
+  <ul class="notes">
+    <li>The steps are the order's real states, not a progress bar: the middle one stays Amber until staff press READY.</li>
+    <li>"Waiting 6:12" counts up on the phone (<code>Text(timerInterval:)</code>), with no push needed.</li>
+    <li>Tapping the card opens the App Clip on this order.</li>
+  </ul>
+</figure>
+
+<!-- 2 · READY -->
+<figure>
+  <figcaption>2 · READY <span>staff pressed READY (after the 3 s undo)</span></figcaption>
+  <div class="lock">
+    <div class="clock">Saturday 13 December<b>12:48</b></div>
+    <section class="card lime" aria-label="Order 034 is ready. Collect it at the counter.">
+      <div class="head"><span class="who"><i aria-hidden="true">K</i>Kepykla</span></div>
+      <div class="body">
+        <span class="num">#034</span>
+        <div style="text-align:end"><p class="title">Your order is ready!</p><p class="sub">Collect it at the counter</p></div>
+      </div>
+      <button class="coming" type="button">I'm coming</button>
+    </section>
+  </div>
+  <ul class="notes">
+    <li>The whole card turns Lime: the one moment Lime appears. The screen lights up with the App Clip notification's sound.</li>
+    <li>"Collect it at the counter" is the branch's own pickup text from the owner settings.</li>
+    <li>"I'm coming" works from the Lock Screen if iOS allows it for an App Clip (to check on the iPhone in 20c). If not, the button opens the App Clip with the same button.</li>
+  </ul>
+</figure>
+
+<!-- 3 · On the way -->
+<figure>
+  <figcaption>3 · On the way <span>after "I'm coming"</span></figcaption>
+  <div class="lock">
+    <div class="clock">Saturday 13 December<b>12:49</b></div>
+    <section class="card lime" aria-label="Order 034. You're on your way. The restaurant knows you're coming.">
+      <div class="head"><span class="who"><i aria-hidden="true">K</i>Kepykla</span></div>
+      <div class="body">
+        <span class="num">#034</span>
+        <div class="row">
+          <div style="text-align:end"><p class="title">You're on your way!</p><p class="sub">The restaurant knows you're coming.</p></div>
+          <span class="check" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+        </div>
+      </div>
+    </section>
+  </div>
+  <ul class="notes">
+    <li>Still Lime: the order is still READY, now with "I'm coming" recorded (rule 1).</li>
+  </ul>
+</figure>
+
+<!-- 4 · Recalled -->
+<figure>
+  <figcaption>4 · Almost! <span>staff recalled READY</span></figcaption>
+  <div class="lock">
+    <div class="clock">Saturday 13 December<b>12:49</b></div>
+    <section class="card ink recalled" aria-label="Order 034. Almost! Your order needs a little more time.">
+      <div class="head"><span class="who"><i aria-hidden="true">K</i>Kepykla</span><span class="time">Waiting <b>8:40</b></span></div>
+      <div class="body">
+        <span class="num">#034</span>
+        <div style="text-align:end"><p class="title amber">Almost!</p><p class="sub">Your order needs a little more time.</p></div>
+      </div>
+    </section>
+  </div>
+  <ul class="notes">
+    <li>Decision 28: back to Ink, no sound, no vibration. The next READY turns it Lime again.</li>
+  </ul>
+</figure>
+
+<!-- 5 · Collected -->
+<figure>
+  <figcaption>5 · Collected <span>then it disappears</span></figcaption>
+  <div class="lock">
+    <div class="clock">Saturday 13 December<b>12:51</b></div>
+    <section class="card ink" aria-label="Order 034 collected. Enjoy your meal!">
+      <div class="body">
+        <div><p class="title">Collected.</p><p class="sub">Enjoy your meal!</p></div>
+        <span class="num" style="font-size:34px;color:var(--text-2)">#034</span>
+      </div>
+      <div class="head"><span class="time">Kepykla</span><span class="mark" role="img" aria-label="ORDORAGO"><span class="o" aria-hidden="true"></span><span aria-hidden="true">RD</span><span class="o" aria-hidden="true"></span><span aria-hidden="true">RAG</span><span class="o ready" aria-hidden="true"></span></span></div>
+    </section>
+  </div>
+  <ul class="notes">
+    <li>Stays 2 minutes, the time staff have to undo Collected, then iOS removes it.</li>
+    <li>The only Lime here is the logo's last O, which rule 8 allows.</li>
+  </ul>
+</figure>
+
+<!-- 6 · Cancelled -->
+<figure>
+  <figcaption>6 · Cancelled <span>with the restaurant's reason</span></figcaption>
+  <div class="lock">
+    <div class="clock">Saturday 13 December<b>12:44</b></div>
+    <section class="card ink" aria-label="Order 034 was cancelled. Please talk to the staff at the counter.">
+      <div class="row">
+        <span class="ic" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FF5A4E" stroke-width="2.6" stroke-linecap="round"><path d="M12 7v6"/><path d="M12 17h.01"/></svg></span>
+        <div><p class="title">Order #034 was cancelled</p><p class="sub">Please talk to the staff at the counter.</p></div>
+      </div>
+      <div class="head"><span class="time">Kepykla · Out of stock</span></div>
+    </section>
+  </div>
+  <ul class="notes">
+    <li>Coral only on the icon, always with text. The reason comes from the staff's choice.</li>
+    <li>It rings through the App Clip notification, as on the web. The card stays 15 minutes.</li>
+  </ul>
+</figure>
+</div>
+
+<h2>Dynamic Island (iPhone 14 Pro and later)</h2>
+<div class="frames">
+<figure>
+  <figcaption>7 · Compact and minimal <span>while another app is open</span></figcaption>
+  <div class="island-stage">
+    <div class="pill" aria-label="Order 034, being prepared, waiting 6 minutes"><span class="lead">#034</span><span class="cam" aria-hidden="true"></span><span class="trail"><span class="dot" style="background:var(--amber)" aria-hidden="true"></span>6:12</span></div>
+    <div class="pill" aria-label="Order 034 is ready"><span class="lead" style="color:var(--lime)">#034</span><span class="cam" aria-hidden="true"></span><span class="trail" style="color:var(--lime)"><span class="dot" style="background:var(--lime)" aria-hidden="true"></span>Ready</span></div>
+    <div class="side">
+      <div><div class="minimal"><span class="dot" style="background:var(--amber)"></span></div><small>Preparing</small></div>
+      <div><div class="minimal"><span class="dot" style="background:var(--lime)"></span></div><small>READY</small></div>
+    </div>
+  </div>
+  <ul class="notes">
+    <li>Compact: the number on the left, the state on the right (an Amber dot and the waiting time, then Lime "Ready").</li>
+    <li>Minimal (when another app also uses the Island): just the coloured dot.</li>
+  </ul>
+</figure>
+
+<figure>
+  <figcaption>8 · Expanded at READY <span>long press, or shown by iOS when READY arrives</span></figcaption>
+  <div class="island-stage">
+    <section class="expanded" aria-label="Order 034 is ready. Collect it at the counter.">
+      <div class="body">
+        <span class="num">#034</span>
+        <div style="text-align:end"><p class="title">Your order is ready!</p><p class="sub">Collect it at the counter</p></div>
+      </div>
+      <button class="coming" type="button">I'm coming</button>
+    </section>
+  </div>
+  <ul class="notes">
+    <li>On the Island's black, the number and "I'm coming" are Lime: both are READY elements that rule 8 allows.</li>
+    <li>While the order is being prepared, the expanded view is card 1 on black.</li>
+  </ul>
+</figure>
+</div>
+
+</body>
+</html>
