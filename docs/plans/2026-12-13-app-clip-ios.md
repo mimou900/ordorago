@@ -199,7 +199,7 @@ PR 2 then goes through the usual checks.
 
 ### PR 3: the order card on the Lock Screen (Live Activity)
 
-Built only after the founder approves `docs/design/live-activity.html`.
+Design: `docs/design/live-activity.html`, approved by the founder on 2026-12-13.
 
 #### Task 6: server side
 
