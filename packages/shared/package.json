@@ -13,7 +13,8 @@
     "./auth": "./src/auth.ts",
     "./service-date": "./src/service-date.ts",
     "./live": "./src/live.ts",
-    "./push": "./src/push.ts"
+    "./push": "./src/push.ts",
+    "./apple": "./src/apple.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
