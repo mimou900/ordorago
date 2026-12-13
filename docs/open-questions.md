@@ -253,6 +253,19 @@ Decisions needed before or during the build. When one is answered, move it to
     `com.ordorago.app.Clip`, both with Associated Domains and Push Notifications. No App
     Store Connect record yet: it waits for the company question. Still needed for the
     App Clip: a Mac.
+43. **Building the App Clip without a Mac** (2026-12-13): the founder chose:
+    - **GitHub Actions macOS runners** build and test the iOS project on every push, in
+      place of a Mac. The repository is private, so each Mac minute counts as 10 of the
+      2,000 free minutes a month (about 20–40 builds); more costs about $0.06–0.08 a
+      minute.
+    - **XcodeGen** generates the Xcode project from a short text file on the runner. It is
+      a build tool only; nothing of it ships in the app.
+    - **App Store Connect as an individual now**, so TestFlight can put the App Clip on
+      the founder's iPhone; Apple can move the account to a company later.
+    - **Server side first (Task 20a):** the App Clip link file on ordorago.com, App Clip
+      APNs tokens on the subscriptions endpoint, and an APNs sender in the worker (Node's
+      own `http2` and `crypto`, no new dependency). Then the iOS project (20b), TestFlight
+      (20c) and the Live Activity (20d).
 
 ### Skills
 

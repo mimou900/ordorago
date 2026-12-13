@@ -132,6 +132,34 @@ fly secrets import --config fly.staging.toml < .env.staging
 Then set `VAPID_PUBLIC_KEY` (the public half only) in Vercel's Production variables. It
 is public by design: browsers need it to subscribe.
 
+### 5c. APNs key for the App Clip (Task 20a)
+
+The worker sends App Clip alerts through Apple Push Notification service (APNs). It needs
+one key from the Apple Developer site. The key works for every app of the team, and it
+does not expire.
+
+1. Open developer.apple.com → Certificates, IDs & Profiles → **Keys** → **+**.
+2. Name it `ORDORAGO APNs`, tick **Apple Push Notification service (APNs)**, choose
+   **Configure** → Environment **Sandbox & Production**, then Continue → Register.
+3. Note the **Key ID** (10 characters) and **Download** the `.p8` file. Apple lets you
+   download it **only once**: keep it in your password manager, never in the repository.
+4. Add it to `.env.staging` and send it to Fly, without showing it:
+
+```bash
+echo "APNS_KEY_ID=<the Key ID>" >> .env.staging
+echo "APNS_TEAM_ID=ZDUL8RVQSJ" >> .env.staging
+echo "APNS_PRIVATE_KEY=$(base64 -w0 ~/Downloads/AuthKey_<Key ID>.p8)" >> .env.staging
+fly secrets import --config fly.staging.toml < .env.staging
+```
+
+Then delete the `.p8` from Downloads. The worker logs `APNs is off` at start while the key
+is missing. TestFlight and App Store builds use Apple's production service, the default;
+set `APNS_URL=https://api.sandbox.push.apple.com` only to test a build run from Xcode.
+
+The web app serves `/.well-known/apple-app-site-association`, which tells iOS that links
+to this domain may open the App Clip (`ZDUL8RVQSJ.com.ordorago.app.Clip`). Nothing to
+set up for it.
+
 ### 6. GitHub (automatic deploys)
 
 ```bash
