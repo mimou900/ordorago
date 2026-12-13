@@ -33,7 +33,7 @@ final class DemoService: OrderService {
       default: ("WAITING", false, false, "2", "null")
       }
     return decode("""
-      {"number":"034","status":"\(status)","acknowledged":\(ack),"recalled":\(recalled),
+      {"number":"034","since":"2026-12-13T12:35:00Z","status":"\(status)","acknowledged":\(ack),"recalled":\(recalled),
        "queuePosition":\(queue),"cancelReason":\(reason),"branch":{"code":"gbd7byn4",
        "name":"Kepykla","logoUrl":null,"pickupText":"Collect it at the counter"}}
       """)
@@ -63,5 +63,83 @@ final class DemoTokens: TokenStore {
   func load(code: String) -> String? { screen == "connect" ? nil : "DemoDemoDemoDemoDemo01" }
   func save(_ token: String, code: String) {}
   func forget(code: String) {}
+}
+#endif
+
+#if DEBUG
+import SwiftUI
+
+/// Debug builds only: the order card in each state, drawn by the same views as the Live
+/// Activity, so CI can screenshot it (the simulator can't be locked from a script).
+struct CardGallery: View {
+  let page: String
+  private static let since = Date().addingTimeInterval(-372)  // "Waiting 6:12"
+  private let info = OrderCardInfo(
+    code: "gbd7byn4", number: "034", branchName: "Kepykla",
+    pickupText: "Collect it at the counter", language: Demo.language, since: CardGallery.since)
+
+  private func state(_ status: OrderStatus, ack: Bool = false, recalled: Bool = false,
+                     reason: String? = nil) -> OrderCardState {
+    OrderCardState(status: status, acknowledged: ack, recalled: recalled, cancelReason: reason)
+  }
+
+  var body: some View {
+    let t = Strings(language: info.language)
+    ScrollView {
+      VStack(spacing: 14) {
+        if page == "cards" {
+          card(state(.waiting))
+          card(state(.ready))
+          card(state(.ready, ack: true))
+          card(state(.waiting, recalled: true))
+        } else {
+          card(state(.collected, ack: true))
+          card(state(.cancelled, reason: "out_of_stock"))
+          card(state(.expired))
+          VStack(spacing: 12) {
+            pill(state(.waiting))
+            pill(state(.ready))
+            HStack(spacing: 24) {
+              IslandDot(card: .preparing).frame(width: 37, height: 37).background(Circle().fill(.black))
+              IslandDot(card: .ready).frame(width: 37, height: 37).background(Circle().fill(.black))
+            }
+            IslandExpanded(info: info, state: state(.ready)) { ComingLabel(t: t, onBlack: true) }
+              .padding(20).background(RoundedRectangle(cornerRadius: 44).fill(.black))
+          }
+          .padding(.vertical, 12).frame(maxWidth: .infinity)
+          .background(RoundedRectangle(cornerRadius: 28).fill(Color(white: 0.93)))
+        }
+      }
+      .padding(.horizontal, 15).padding(.top, 70)
+    }
+    .background(
+      RadialGradient(colors: [Color(white: 0.24), Color(white: 0.06)], center: .top,
+                     startRadius: 0, endRadius: 900).ignoresSafeArea())
+    .preferredColorScheme(.dark)
+  }
+
+  private func card(_ s: OrderCardState) -> some View {
+    OrderCardView(info: info, state: s) { ComingLabel(t: Strings(language: info.language)) }
+      .clipShape(RoundedRectangle(cornerRadius: 24))
+  }
+
+  private func pill(_ s: OrderCardState) -> some View {
+    HStack {
+      IslandNumber(info: info, state: s)
+      Spacer()
+      IslandStatus(info: info, state: s)
+    }
+    .padding(.horizontal, 16).frame(width: 252, height: 37)
+    .background(Capsule().fill(.black))
+  }
+}
+
+extension Demo {
+  static var language: String {
+    let args = ProcessInfo.processInfo.arguments
+    guard let i = args.firstIndex(of: "-AppleLanguages"), i + 1 < args.count else { return "en" }
+    let raw = args[i + 1].trimmingCharacters(in: CharacterSet(charactersIn: "() "))
+    return chooseLanguage(preferred: [raw], offered: liveLanguages, main: "en")
+  }
 }
 #endif

@@ -306,3 +306,60 @@ public struct IslandDot: View {
       .accessibilityHidden(true)
   }
 }
+
+/// The Dynamic Island, expanded: the card's content on the Island's black. At READY the
+/// number and "I'm coming" are Lime, both READY elements (rule 8).
+public struct IslandExpanded<Coming: View>: View {
+  let info: OrderCardInfo
+  let card: OrderCard
+  let coming: Coming
+
+  public init(info: OrderCardInfo, state: OrderCardState, @ViewBuilder coming: () -> Coming) {
+    self.info = info
+    self.card = OrderCard(state)
+    self.coming = coming()
+  }
+
+  public var body: some View {
+    let t = Strings(language: info.language)
+    VStack(spacing: 12) {
+      HStack(spacing: 12) {
+        CardNumber(text: t("customer.order.number", info.number))
+          .foregroundStyle(card.isLime ? Brand.signalLime : .white)
+        Spacer(minLength: 0)
+        switch card {
+        case .preparing:
+          VStack(alignment: .trailing, spacing: 4) {
+            HStack(spacing: 8) {
+              IslandDot(card: card)
+              Text(t("customer.preparing.status")).font(.display(18, relativeTo: .headline))
+            }
+            .foregroundStyle(Brand.amber)
+            WaitingTime(since: info.since, t: t)
+          }
+        case .recalled:
+          Titled(title: t("customer.recalled.title"), sub: t("customer.recalled.body"),
+                 titleColor: Brand.amber, subColor: Brand.textOnInkCard)
+        case .ready:
+          Titled(title: t("customer.ready.title"), sub: info.pickupText, titleColor: .white,
+                 subColor: Brand.textOnInkCard)
+        case .onTheWay:
+          Titled(title: t("customer.ready.onTheWayTitle"), sub: t("customer.ready.onTheWayBody"),
+                 titleColor: .white, subColor: Brand.textOnInkCard)
+        case .collected:
+          Titled(title: t("customer.collected.title"), sub: t("customer.collected.subtitle"),
+                 titleColor: .white, subColor: Brand.textOnInkCard)
+        case .cancelled:
+          Titled(title: t("customer.cancelled.title", info.number), sub: t("customer.cancelled.lede"),
+                 titleColor: .white, subColor: Brand.textOnInkCard)
+        case .expired:
+          Titled(title: t("customer.expired.title", info.number), sub: t("customer.expired.lede"),
+                 titleColor: .white, subColor: Brand.textOnInkCard)
+        }
+      }
+      if card == .ready { coming }
+    }
+    .foregroundStyle(.white)
+    .environment(\.locale, t.locale)
+  }
+}

@@ -37,6 +37,9 @@ public final class OrderModel {
   public private(set) var connectProblem: ConnectProblem?
   public private(set) var comingFailed = false
   public private(set) var token: String?
+  /// The order card's state and the time the order was placed, for the Live Activity.
+  public private(set) var card: OrderCardState?
+  public private(set) var since: Date?
 
   @ObservationIgnored private let service: any OrderService
   @ObservationIgnored private let tokens: any TokenStore
@@ -138,12 +141,16 @@ public final class OrderModel {
     tokens.forget(code: code)
     token = nil
     number = nil
+    card = nil
+    since = nil
     screen = .connect
   }
 
   private func apply(_ view: OrderView) {
     number = view.number
     pickupText = view.branch.pickupText
+    card = OrderCardState(view)
+    if let date = view.sinceDate { since = date }
     if let next = OrderScreen(view) { screen = next }
     if screen.isFinal {
       closeStream()

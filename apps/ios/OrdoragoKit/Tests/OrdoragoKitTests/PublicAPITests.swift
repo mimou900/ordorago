@@ -123,4 +123,13 @@ struct PublicAPITests {
     let body = try JSONSerialization.jsonObject(with: sent.httpBody ?? Data()) as? [String: String]
     #expect(body == ["channel": "appclip", "deviceToken": "ab01ff", "locale": "fr"])
   }
+
+  @Test func `the order card hands over its own push token`() async throws {
+    let (api, host) = api { _ in .init(status: 201, body: "{\"status\":\"subscribed\"}") }
+    try await api.subscribeCard(token: Self.token, pushToken: Data([0xAB, 0x01, 0xFF]), locale: "lt")
+    let sent = try #require(StubProtocol.requests(to: host).first)
+    #expect(sent.url?.path == "/v1/public/orders/\(Self.token)/subscriptions")
+    let body = try JSONSerialization.jsonObject(with: sent.httpBody ?? Data()) as? [String: String]
+    #expect(body == ["channel": "liveactivity", "pushToken": "ab01ff", "locale": "lt"])
+  }
 }

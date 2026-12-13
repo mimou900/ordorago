@@ -110,6 +110,7 @@ struct OrderModelTests {
     #expect(service.calls == ["branch", "connect 34", "stream"])
     #expect(tokens.saved["gbd7byn4"] == PublicAPITests.token)
     #expect(model.number == "034")
+    #expect(model.card == OrderCardState(status: .waiting, acknowledged: false, recalled: false, cancelReason: nil))
   }
 
   @Test func `an empty number is refused before asking the server`() async {
