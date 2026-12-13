@@ -181,20 +181,23 @@ base64 -w0 ~/Downloads/AuthKey_<Key ID>.p8 | gh secret set ASC_KEY_P8
 ```
 
    Delete the `.p8` from Downloads afterwards.
-3. **First run:** GitHub → Actions → **TestFlight** → Run workflow (branch `main`). It
+3. **One iPhone as a device:** automatic signing builds the archive with a development
+   profile first, and Apple makes one only when the team has a registered device. On
+   Windows, plug the iPhone in, open the **Apple Devices** app, and click the serial
+   number until it shows the **UDID**. Add it in developer.apple.com → Devices → **+**
+   (platform iOS, name it after the phone). The upload re-signs the build for TestFlight.
+4. **First run:** GitHub → Actions → **TestFlight** → Run workflow (branch `main`). It
    registers the app, App Clip and card identifiers with their capabilities, then stops
    at the upload with an error about a missing app: that is expected the first time.
-   The archive is signed with the distribution certificate, so no iPhone has to be
-   registered as a development device.
-4. **App record:** App Store Connect → Apps → **+** → New App: iOS, name `ORDORAGO` (if
+5. **App record:** App Store Connect → Apps → **+** → New App: iOS, name `ORDORAGO` (if
    taken, `ORDORAGO Pager`), primary language English, bundle ID `com.ordorago.app`, SKU
    `ordorago`. Nothing is published by creating it.
-5. **Second run** of the workflow: it uploads. Apple processes the build in 5–30 minutes
+6. **Second run** of the workflow: it uploads. Apple processes the build in 5–30 minutes
    and emails you.
-6. **TestFlight:** App Store Connect → the app → TestFlight → **Internal Testing** → +
+7. **TestFlight:** App Store Connect → the app → TestFlight → **Internal Testing** → +
    group `Founders`, add yourself, add the build. On the iPhone, install **TestFlight**
    from the App Store and accept the invitation.
-7. **Open the App Clip:** in TestFlight → the build → **App Clip** → add an invocation
+8. **Open the App Clip:** in TestFlight → the build → **App Clip** → add an invocation
    with the URL `https://staging.ordorago.com/r/<counter code>` and title `Counter`. In
    the TestFlight app on the iPhone, open ORDORAGO → App Clips → **Counter**. A real QR
    scan opens it only after the App Clip experience is set up for release (later).
