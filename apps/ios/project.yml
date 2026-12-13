@@ -1,0 +1,86 @@
+# The iOS project, generated on the Mac runner by XcodeGen (decision 43): `xcodegen generate`
+# in apps/ios writes Ordorago.xcodeproj, which is never committed.
+name: Ordorago
+options:
+  bundleIdPrefix: com.ordorago
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    DEVELOPMENT_TEAM: ZDUL8RVQSJ
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "6.0"
+    SWIFT_APPROACHABLE_CONCURRENCY: YES
+    SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+    TARGETED_DEVICE_FAMILY: "1"
+packages:
+  OrdoragoKit:
+    path: OrdoragoKit
+targets:
+  # The small app an App Clip must ship inside; the staff app grows here later
+  Ordorago:
+    type: application
+    platform: iOS
+    sources: [App]
+    dependencies:
+      - package: OrdoragoKit
+      - target: OrdoragoClip
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: ORDORAGO
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+    entitlements:
+      path: App/Ordorago.entitlements
+      properties:
+        com.apple.developer.associated-domains:
+          - appclips:staging.ordorago.com
+          - appclips:ordorago.com
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.ordorago.app
+  # The App Clip a counter QR opens: no install, alerts without a prompt for 8 hours
+  OrdoragoClip:
+    type: application.on-demand-install-capable
+    platform: iOS
+    sources: [Clip]
+    dependencies:
+      - package: OrdoragoKit
+    info:
+      path: Clip/Info.plist
+      properties:
+        CFBundleDisplayName: ORDORAGO
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        NSAppClip:
+          NSAppClipRequestEphemeralUserNotification: true
+          NSAppClipRequestLocationConfirmation: false
+    entitlements:
+      path: Clip/OrdoragoClip.entitlements
+      properties:
+        com.apple.developer.associated-domains:
+          - appclips:staging.ordorago.com
+          - appclips:ordorago.com
+        com.apple.developer.parent-application-identifiers:
+          - $(AppIdentifierPrefix)com.ordorago.app
+        aps-environment: development
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.ordorago.app.Clip
+schemes:
+  Ordorago:
+    build:
+      targets:
+        Ordorago: all
+        OrdoragoClip: all
+  OrdoragoClip:
+    build:
+      targets:
+        OrdoragoClip: all

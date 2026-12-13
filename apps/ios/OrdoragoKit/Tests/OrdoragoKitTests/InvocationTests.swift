@@ -1,0 +1,39 @@
+import Foundation
+import Testing
+@testable import OrdoragoKit
+
+/// The App Clip opens from a counter QR: `https://<our host>/r/<counter code>`.
+/// Anything else must not be read as a code (it would reach the API as a branch lookup).
+struct InvocationTests {
+  @Test(arguments: [
+    "https://staging.ordorago.com/r/gbd7byn4",
+    "https://ordorago.com/r/gbd7byn4",
+    "https://ordorago.com/r/gbd7byn4/",
+    "https://ordorago.com/r/gbd7byn4?src=qr",
+  ])
+  func `reads the counter code from our QR links`(link: String) throws {
+    let url = try #require(URL(string: link))
+    #expect(branchCode(from: url) == "gbd7byn4")
+  }
+
+  @Test(arguments: [
+    "http://ordorago.com/r/gbd7byn4",  // not https
+    "https://evil.example/r/gbd7byn4",  // another host
+    "https://ordorago.com.evil.example/r/gbd7byn4",
+    "https://www.ordorago.com/r/gbd7byn4",  // not a host the App Clip is linked to
+    "https://ordorago.com/r/gbd7byn",  // too short
+    "https://ordorago.com/r/gbd7byn45",  // too long
+    "https://ordorago.com/r/GBD7BYN4",  // codes are lowercase
+    "https://ordorago.com/r/gbd7by_4",
+    "https://ordorago.com/r/gbd7byl4",  // l, o, i, 0 and 1 are never in a code
+    "https://ordorago.com/r/gbd7byn4/extra",
+    "https://ordorago.com/x/gbd7byn4",
+    "https://ordorago.com/",
+    "https://user@ordorago.com/r/gbd7byn4",
+    "https://ordorago.com:8443/r/gbd7byn4",
+  ])
+  func `refuses anything that isn't one of our QR links`(link: String) throws {
+    let url = try #require(URL(string: link))
+    #expect(branchCode(from: url) == nil)
+  }
+}

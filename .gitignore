@@ -27,3 +27,8 @@ Thumbs.db
 !.vscode/extensions.json
 .idea/
 *.tsbuildinfo
+
+# iOS: XcodeGen writes the project on the Mac runner
+apps/ios/*.xcodeproj/
+apps/ios/**/.build/
+apps/ios/**/DerivedData/
