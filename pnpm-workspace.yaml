@@ -37,7 +37,9 @@ auditConfig:
 
 # Exact versions for packages we don't depend on directly, each with its reason. Remove an
 # entry once the package that pulls it in requires a fixed version itself.
-# cross-spawn 7.1.0 (pulled in by eslint): fixes GHSA-ghv9-86vm-4v8m, a critical command
-#   injection on Windows; approved by the founder on 2026-12-01.
+# cross-spawn 7.1.2 (pulled in by eslint): fixes GHSA-ghv9-86vm-4v8m, a critical command
+#   injection on Windows (7.1.0, approved by the founder on 2026-12-01), and
+#   GHSA-w3gc-668g-rf8f, a high one in 7.0.0 to 7.1.0 (patch bump on 2026-12-13; same
+#   dependencies, no install scripts).
 overrides:
-  cross-spawn: 7.1.0
+  cross-spawn: 7.1.2
