@@ -275,6 +275,14 @@ Decisions needed before or during the build. When one is answered, move it to
     App Clip's, deleted 24 hours after the order closes like the others. The customer
     view also gains `since` (when the order was placed), so the card's waiting time is
     counted on the phone from real data (rule 10).
+45. **READY rings through Focus modes** (2026-12-14, after the first iPhone test; the
+    founder: "it should work in all cases"): App Clip alerts for READY, the reminder and
+    the "not ready after all" correction are Time Sensitive (APNs `interruption-level`,
+    plus the App Clip's time-sensitive entitlement), so Sleep and Do Not Disturb no
+    longer silence them. A cancellation stays "active". Silent mode still mutes the sound
+    (only Apple's Critical Alerts can override it, and Apple grants those only to
+    medical, safety and security apps); the phone still vibrates there unless the
+    customer has turned that off.
 
 ### Skills
 
