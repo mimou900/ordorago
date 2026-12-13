@@ -1,9 +1,10 @@
 // Worker process: READY commits (BullMQ), the pending sweep, the outbox reader, web push
-// alerts, the hourly purge of push endpoints, order expiry and the daily history clean-up.
+// alerts (and APNs for the App Clip), the hourly purge of push endpoints, order expiry and the daily history clean-up.
 import { existsSync } from "node:fs";
 import { connect, secretKey } from "@ordorago/db";
 import { DEFAULT_LIVE_PREFIX } from "@ordorago/shared/live";
 import { Redis } from "ioredis";
+import { apnsSender } from "./apns.ts";
 import { parseEnv } from "./env.ts";
 import { createOrdersWorker } from "./jobs.ts";
 import { createLivePublisher } from "./live.ts";
@@ -26,6 +27,10 @@ const queue = createOrdersQueue(redis);
 // The sweep, the purge of push endpoints, order expiry and the history clean-up
 await scheduleRepeatingJobs(queue);
 
+// APNs for the App Clip (Task 20a): on only when its key is set
+const apns = env.apns ? apnsSender(env.apns) : null;
+if (!apns) log.warn("APNs is off: App Clip alerts are not sent (APNS_* not set)");
+
 // Web push (Task 15): on only when its keys are set
 const push = env.push
   ? createPushJobs(
@@ -33,6 +38,7 @@ const push = env.push
       createPushAlerts(db, {
         key: secretKey(env.push.encryptionKey),
         send: webPushSender(env.push.vapid),
+        apns: apns?.send ?? null,
         log,
       }),
       (job, delayMs) => schedulePushAlert(queue, job, delayMs),
@@ -59,6 +65,7 @@ async function shutdown(signal: string) {
   await outbox.stop();
   await worker.close();
   await queue.close();
+  apns?.close();
   redis.disconnect();
   await closeDb();
   process.exit(0);

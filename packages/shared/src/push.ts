@@ -82,10 +82,28 @@ export const webPushSubscriptionSchema = z.object({
 });
 export type WebPushSubscription = z.infer<typeof webPushSubscriptionSchema>;
 
-export const subscribeBodySchema = z.strictObject({
-  subscription: webPushSubscriptionSchema,
-  locale: z.string().refine(isLocale, "unknown language"),
-});
+/**
+ * An APNs device token from the App Clip (Task 20a), as lowercase hex. 32 bytes today; Apple
+ * says the length may change, so up to 100 bytes are accepted.
+ */
+export const apnsDeviceTokenSchema = z.string().regex(/^[0-9a-f]{64,200}$/, "not a device token");
+
+const localeSchema = z.string().refine(isLocale, "unknown language");
+
+/** A browser's web push subscription, or the App Clip's APNs token. */
+export const subscribeBodySchema = z.union([
+  z.strictObject({
+    channel: z.literal("webpush").optional(),
+    subscription: webPushSubscriptionSchema,
+    locale: localeSchema,
+  }),
+  z.strictObject({
+    channel: z.literal("appclip"),
+    deviceToken: apnsDeviceTokenSchema,
+    locale: localeSchema,
+  }),
+]);
+export type SubscribeBody = z.infer<typeof subscribeBodySchema>;
 
 // "subscribed": the quiet confirmation that also verifies a new subscription is real
 export const pushKinds = ["ready", "reminder", "cancelled", "correction", "subscribed"] as const;

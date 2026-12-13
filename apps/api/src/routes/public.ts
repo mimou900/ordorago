@@ -272,6 +272,8 @@ export function publicRoutes(
    * Web push (Task 15): a phone hands over its subscription so READY reaches it with the
    * page closed or the phone locked. Stored encrypted (rule 4); only real push services are
    * accepted (the server will send requests to that address). Same phone again: nothing new.
+   * The App Clip (Task 20a) hands over its APNs device token the same way, as channel
+   * "appclip": same sealing, limits and verification push.
    */
   r.post(
     "/v1/public/orders/:token/subscriptions",
@@ -285,12 +287,30 @@ export function publicRoutes(
       if (order.status !== "WAITING" && order.status !== "READY") {
         throw new ApiError(409, "order_closed", "This order is no longer followed.");
       }
-      const { subscription, locale } = request.body;
-      const sealed = sealSecret(
-        pushKey,
-        JSON.stringify({ endpoint: subscription.endpoint, keys: subscription.keys }),
-      );
-      const hash = endpointHash(pushKey, subscription.endpoint);
+      const body = request.body;
+      const { locale } = body;
+      // A browser's web push subscription, or the App Clip's APNs token (Task 20a). Both are
+      // sealed (rule 4) and found again by a keyed hash; the limits below hold per channel.
+      const reach =
+        "deviceToken" in body
+          ? {
+              channel: "appclip" as const,
+              address: `apns:${body.deviceToken}`,
+              sealed: sealSecret(pushKey, JSON.stringify({ deviceToken: body.deviceToken })),
+            }
+          : {
+              channel: "webpush" as const,
+              address: body.subscription.endpoint,
+              sealed: sealSecret(
+                pushKey,
+                JSON.stringify({
+                  endpoint: body.subscription.endpoint,
+                  keys: body.subscription.keys,
+                }),
+              ),
+            };
+      const sealed = reach.sealed;
+      const hash = endpointHash(pushKey, reach.address);
       const outcome = await db.transaction(async (tx) => {
         // One at a time per phone (endpoint), then per order, so parallel requests count right
         // (security review: the limits are checked and written under the same locks)
@@ -320,18 +340,20 @@ export function publicRoutes(
           .where(
             and(
               eq(schema.subscriptions.orderId, order.id),
-              eq(schema.subscriptions.channel, "webpush"),
+              eq(schema.subscriptions.channel, reach.channel),
               isNull(schema.subscriptions.revokedAt),
             ),
           );
         const same = existing.find((row) => {
           if (row.endpointHash) return row.endpointHash === hash;
+          // Every App Clip row has its hash; only old web push rows lack one
+          if (reach.channel !== "webpush") return false;
           // Rows from before the hash existed: compare by decrypting
           try {
             const stored = JSON.parse(openSecret(pushKey, row.endpointEncrypted ?? "")) as {
               endpoint?: string;
             };
-            return stored.endpoint === subscription.endpoint;
+            return stored.endpoint === reach.address;
           } catch {
             return false;
           }
@@ -381,7 +403,7 @@ export function publicRoutes(
           .insert(schema.subscriptions)
           .values({
             orderId: order.id,
-            channel: "webpush",
+            channel: reach.channel,
             endpointEncrypted: sealed,
             endpointHash: hash,
             locale,

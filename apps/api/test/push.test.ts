@@ -332,3 +332,75 @@ describe("subscribing a phone to web push", () => {
     expect(res.json().code).toBe("push_unavailable");
   });
 });
+
+describe("subscribing an App Clip to APNs (Task 20a)", () => {
+  const deviceToken = () => randomBytes(32).toString("hex");
+  const clip = (token: string, device: string, locale = "lt") =>
+    call(ctx, "POST", `/v1/public/orders/${token}/subscriptions`, {
+      channel: "appclip",
+      deviceToken: device,
+      locale,
+    });
+
+  it("stores the token sealed, as an appclip row with its language, and queues verification", async () => {
+    const { token, orderId } = await connect();
+    const device = deviceToken();
+    const res = await clip(token, device, "fr");
+    expect(res.statusCode).toBe(201);
+    const rows = await stored(orderId);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ channel: "appclip", locale: "fr", verifiedAt: null });
+    // Never in clear in the database (rule 4)
+    expect(rows[0]?.endpointEncrypted).not.toContain(device);
+    const opened = JSON.parse(openSecret(secretKey(KEY), rows[0]?.endpointEncrypted as string));
+    expect(opened).toEqual({ deviceToken: device });
+    const job = await ctx.queue.getJob(`push-verify-${rows[0]?.id}`);
+    expect(job?.data).toEqual({ subscriptionId: rows[0]?.id });
+  });
+
+  it("the same App Clip registering again stores nothing new", async () => {
+    const { token, orderId } = await connect();
+    const device = deviceToken();
+    expect((await clip(token, device)).statusCode).toBe(201);
+    expect((await clip(token, device, "en")).statusCode).toBe(201);
+    const rows = await stored(orderId);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.locale).toBe("en");
+  });
+
+  it("a web push phone and an App Clip on the same order are kept apart", async () => {
+    const { token, orderId } = await connect();
+    expect((await subscribe(token, sub())).statusCode).toBe(201);
+    expect((await clip(token, deviceToken())).statusCode).toBe(201);
+    const channels = (await stored(orderId)).map((r) => r.channel).sort();
+    expect(channels).toEqual(["appclip", "webpush"]);
+  });
+
+  it("an 11th App Clip gets in and the order keeps 10, as for web push", async () => {
+    const { token, orderId } = await connect();
+    for (let i = 0; i < 11; i += 1) expect((await clip(token, deviceToken())).statusCode).toBe(201);
+    expect(await stored(orderId)).toHaveLength(10);
+  });
+
+  it("one App Clip follows at most 2 open orders", async () => {
+    const device = deviceToken();
+    const orders = await Promise.all(Array.from({ length: 4 }, () => connect()));
+    const results = await Promise.all(orders.map((o) => clip(o.token, device)));
+    expect(results.filter((r) => r.statusCode === 201)).toHaveLength(2);
+    expect(results.filter((r) => r.statusCode === 409)).toHaveLength(2);
+  });
+
+  it("a closed order takes no App Clip (409), and a bad token is refused (400)", async () => {
+    const { token, orderId } = await connect();
+    expect((await clip(token, "not-a-token")).statusCode).toBe(400);
+    await call(
+      ctx,
+      "POST",
+      `/v1/orders/${orderId}/cancel`,
+      { confirmed: true, reason: "other" },
+      staffCookie,
+    );
+    expect((await clip(token, deviceToken())).statusCode).toBe(409);
+    expect(await stored(orderId)).toHaveLength(0);
+  });
+});

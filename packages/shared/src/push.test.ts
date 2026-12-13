@@ -102,6 +102,51 @@ describe("the subscription a browser sends", () => {
   });
 });
 
+describe("the token an App Clip sends (Task 20a)", () => {
+  const deviceToken = "a1".repeat(32);
+
+  it("accepts an APNs device token in lowercase hex, with the language", () => {
+    expect(subscribeBodySchema.parse({ channel: "appclip", deviceToken, locale: "fr" })).toEqual({
+      channel: "appclip",
+      deviceToken,
+      locale: "fr",
+    });
+  });
+
+  it("still accepts a browser's subscription with or without channel webpush", () => {
+    const subscription = { endpoint: "https://fcm.googleapis.com/fcm/send/x", keys };
+    expect(subscribeBodySchema.parse({ subscription, locale: "en" })).toMatchObject({
+      locale: "en",
+    });
+    expect(
+      subscribeBodySchema.parse({ channel: "webpush", subscription, locale: "en" }),
+    ).toMatchObject({ channel: "webpush" });
+  });
+
+  it.each<[string, unknown]>([
+    ["too short", "a1".repeat(31)],
+    ["too long", "a".repeat(201)],
+    ["not hex", "z1".repeat(32)],
+    ["uppercase", "A1".repeat(32)],
+    ["not a string", 42],
+  ])("refuses a token %s", (_name, token) => {
+    expect(() =>
+      subscribeBodySchema.parse({ channel: "appclip", deviceToken: token, locale: "en" }),
+    ).toThrow();
+  });
+
+  it("refuses mixing the two shapes and unknown languages", () => {
+    const subscription = { endpoint: "https://fcm.googleapis.com/fcm/send/x", keys };
+    expect(() =>
+      subscribeBodySchema.parse({ channel: "appclip", deviceToken, subscription, locale: "en" }),
+    ).toThrow();
+    expect(() => subscribeBodySchema.parse({ deviceToken, locale: "en" })).toThrow();
+    expect(() =>
+      subscribeBodySchema.parse({ channel: "appclip", deviceToken, locale: "xx" }),
+    ).toThrow();
+  });
+});
+
 describe("pushMessage", () => {
   const values = { number: "021", pickupText: "Collect it at the counter", code: "gbd7byn4" };
 
