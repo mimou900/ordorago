@@ -15,6 +15,7 @@ settings:
     SWIFT_APPROACHABLE_CONCURRENCY: YES
     SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
     TARGETED_DEVICE_FAMILY: "1"
+    CODE_SIGN_STYLE: Automatic
 packages:
   OrdoragoKit:
     path: OrdoragoKit
@@ -35,6 +36,8 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        # HTTPS only, no encryption of our own: TestFlight and the App Store ask nothing
+        ITSAppUsesNonExemptEncryption: false
     entitlements:
       path: App/Ordorago.entitlements
       properties:
@@ -44,6 +47,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.ordorago.app
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
   # The App Clip a counter QR opens: no install, alerts without a prompt for 8 hours
   OrdoragoClip:
     type: application.on-demand-install-capable
@@ -60,6 +64,8 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        # HTTPS only, no encryption of our own: TestFlight and the App Store ask nothing
+        ITSAppUsesNonExemptEncryption: false
         OrdoragoAPIURL: https://api.staging.ordorago.com
         NSSupportsLiveActivities: true
         NSAppClip:
@@ -73,10 +79,11 @@ targets:
           - appclips:ordorago.com
         com.apple.developer.parent-application-identifiers:
           - $(AppIdentifierPrefix)com.ordorago.app
-        aps-environment: development
+        aps-environment: production
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.ordorago.app.Clip
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
   # The order card on the Lock Screen and in the Dynamic Island (Live Activity), shipped
   # inside the App Clip (docs/design/live-activity.html)
   OrdoragoLiveActivity:
