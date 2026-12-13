@@ -8,6 +8,15 @@ let appClipHosts: Set<String> = ["staging.ordorago.com", "ordorago.com"]
 let counterCodeAlphabet = Set("23456789abcdefghjkmnpqrstuvwxyz")
 let counterCodeLength = 8
 
+/// The code itself if it is a real counter code (same length and alphabet as the server's),
+/// else nil. Everything that puts a code in a request path goes through this.
+public func counterCode(_ raw: String) -> String? {
+  guard raw.count == counterCodeLength, raw.allSatisfy(counterCodeAlphabet.contains) else {
+    return nil
+  }
+  return raw
+}
+
 /// The counter code in a QR link that opened the App Clip, or nil if the link isn't ours.
 public func branchCode(from url: URL) -> String? {
   guard
@@ -19,9 +28,5 @@ public func branchCode(from url: URL) -> String? {
 
   let segments = parts.path.split(separator: "/", omittingEmptySubsequences: true)
   guard segments.count == 2, segments[0] == "r" else { return nil }
-  let code = segments[1]
-  guard code.count == counterCodeLength, code.allSatisfy(counterCodeAlphabet.contains) else {
-    return nil
-  }
-  return String(code)
+  return counterCode(String(segments[1]))
 }

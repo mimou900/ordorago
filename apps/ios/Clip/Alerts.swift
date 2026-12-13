@@ -75,11 +75,9 @@ final class ClipDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCen
   nonisolated func userNotificationCenter(
     _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse
   ) async {
-    let code = response.notification.request.content.userInfo["code"] as? String
+    let code = (response.notification.request.content.userInfo["code"] as? String).flatMap(counterCode)
     await MainActor.run {
-      if let code, branchCode(from: URL(string: "https://ordorago.com/r/\(code)")!) != nil {
-        alerts.openedCode = code
-      }
+      if let code { alerts.openedCode = code }
     }
   }
 }

@@ -23,13 +23,18 @@ public final class SavedOrders: TokenStore {
 
   private func key(_ code: String) -> String { "ordorago.order.\(code)" }
 
+  /// The saved token, if still fresh. An expired or damaged one is deleted (rule 4: nothing
+  /// kept past the order).
   public func load(code: String) -> String? {
+    guard let saved = defaults.dictionary(forKey: key(code)) else { return nil }
     guard
-      let saved = defaults.dictionary(forKey: key(code)),
       let token = saved["token"] as? String, isOrderToken(token),
       let at = saved["at"] as? Double,
       now().timeIntervalSince1970 - at <= Self.keep
-    else { return nil }
+    else {
+      forget(code: code)
+      return nil
+    }
     return token
   }
 

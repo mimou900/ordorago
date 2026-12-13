@@ -47,10 +47,12 @@ public struct PublicAPI: Sendable {
   }
 
   public func branch(code: String) async throws -> Branch {
-    try await send("v1/public/branches/\(code)")
+    guard let code = counterCode(code) else { throw APIError.notFound }
+    return try await send("v1/public/branches/\(code)")
   }
 
   public func connect(code: String, number: String) async throws -> Connection {
+    guard let code = counterCode(code) else { throw APIError.notFound }
     let connection: Connection = try await send(
       "v1/public/branches/\(code)/connect", method: "POST", body: ["number": number])
     guard isOrderToken(connection.token) else { throw APIError.invalidResponse }

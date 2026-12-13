@@ -219,6 +219,16 @@ struct TokenStoreTests {
     #expect(store.load(code: "gbd7byn4") == nil)
   }
 
+  @Test func `an expired saved order is deleted, not only ignored`() throws {
+    let defaults = try #require(UserDefaults(suiteName: "test-\(UUID().uuidString)"))
+    var now = Date(timeIntervalSince1970: 1_000_000)
+    let store = SavedOrders(defaults: defaults, now: { now })
+    store.save(PublicAPITests.token, code: "gbd7byn4")
+    now += 24 * 3600 + 1
+    _ = store.load(code: "gbd7byn4")
+    #expect(defaults.dictionary(forKey: "ordorago.order.gbd7byn4") == nil)
+  }
+
   @Test func `a damaged saved token is ignored`() throws {
     let defaults = try #require(UserDefaults(suiteName: "test-\(UUID().uuidString)"))
     let store = SavedOrders(defaults: defaults, now: Date.init)

@@ -86,6 +86,13 @@ struct PublicAPITests {
     #expect(StubProtocol.requests(to: host).count == 1)
   }
 
+  @Test func `a counter code that isn't one is never used in a request path`() async throws {
+    let (api, host) = api { _ in .init(status: 200, body: "{}") }
+    await #expect(throws: APIError.notFound) { try await api.branch(code: "../orders") }
+    await #expect(throws: APIError.notFound) { try await api.connect(code: "gbd7byn4?x", number: "34") }
+    #expect(StubProtocol.requests(to: host).isEmpty)
+  }
+
   @Test(arguments: [
     (400, "number_out_of_format", APIError.numberOutOfFormat),
     (429, "rate_limited", APIError.rateLimited),
