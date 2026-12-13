@@ -10,10 +10,10 @@ struct OrdoragoClipApp: App {
   var body: some Scene {
     WindowGroup {
       ZStack {
-        Color(red: 0x14 / 255, green: 0x16 / 255, blue: 0x1F / 255).ignoresSafeArea()
+        Brand.ink.ignoresSafeArea()
         Text(verbatim: code ?? "ORDORAGO")
           .font(.largeTitle.bold())
-          .foregroundStyle(Color(red: 0xF6 / 255, green: 0xF4 / 255, blue: 0xEE / 255))
+          .foregroundStyle(Brand.pearl)
       }
       .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
         if let url = activity.webpageURL { code = branchCode(from: url) }

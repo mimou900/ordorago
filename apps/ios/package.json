@@ -1,0 +1,23 @@
+{
+  "name": "@ordorago/ios",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The iPhone parent app and App Clip (Swift, built on GitHub's Macs) and the script that gives them the web's texts and brand colours",
+  "scripts": {
+    "generate": "node scripts/generate.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@ordorago/shared": "workspace:^"
+  },
+  "devDependencies": {
+    "@ordorago/config": "workspace:^",
+    "@types/node": "^22.20.5",
+    "eslint": "10.14.0",
+    "typescript": "6.0.3",
+    "vitest": "5.0.5"
+  }
+}

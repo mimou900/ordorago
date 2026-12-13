@@ -5,10 +5,12 @@ import PackageDescription
 
 let package = Package(
   name: "OrdoragoKit",
+  defaultLocalization: "en",
   platforms: [.iOS(.v17), .macOS(.v14)],
   products: [.library(name: "OrdoragoKit", targets: ["OrdoragoKit"])],
   targets: [
-    .target(name: "OrdoragoKit"),
+    // Resources/Localizable.xcstrings and Generated/Brand.swift come from scripts/generate.ts
+    .target(name: "OrdoragoKit", resources: [.process("Resources")]),
     .testTarget(name: "OrdoragoKitTests", dependencies: ["OrdoragoKit"]),
   ]
 )
