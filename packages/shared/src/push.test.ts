@@ -151,9 +151,9 @@ describe("the order card's push token (Live Activity, Task 20b)", () => {
   const pushToken = "b2".repeat(40);
 
   it("accepts the card's push token in lowercase hex, with the language", () => {
-    expect(
-      subscribeBodySchema.parse({ channel: "liveactivity", pushToken, locale: "lt" }),
-    ).toEqual({ channel: "liveactivity", pushToken, locale: "lt" });
+    expect(subscribeBodySchema.parse({ channel: "liveactivity", pushToken, locale: "lt" })).toEqual(
+      { channel: "liveactivity", pushToken, locale: "lt" },
+    );
   });
 
   it.each<[string, unknown]>([

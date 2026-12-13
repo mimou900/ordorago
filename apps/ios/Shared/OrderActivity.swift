@@ -29,10 +29,14 @@ struct ComingIntent: LiveActivityIntent {
       return .result()
     }
     let view = try await PublicAPI.configured.acknowledge(token: token)
-    let state = OrderCardState(view)
+    await Self.show(OrderCardState(view), code: code)
+    return .result()
+  }
+
+  /// The card turns to "on the way" at once; the server's push confirms it.
+  @concurrent private static func show(_ state: OrderCardState, code: String) async {
     for activity in Activity<OrderActivity>.activities where activity.attributes.info.code == code {
       await activity.update(ActivityContent(state: state, staleDate: nil))
     }
-    return .result()
   }
 }

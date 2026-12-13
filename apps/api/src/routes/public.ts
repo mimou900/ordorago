@@ -273,7 +273,8 @@ export function publicRoutes(
    * page closed or the phone locked. Stored encrypted (rule 4); only real push services are
    * accepted (the server will send requests to that address). Same phone again: nothing new.
    * The App Clip (Task 20a) hands over its APNs device token the same way, as channel
-   * "appclip": same sealing, limits and verification push.
+   * "appclip", and its order card (Task 20b) its own token as "liveactivity": same
+   * sealing, limits and verification push.
    */
   r.post(
     "/v1/public/orders/:token/subscriptions",
@@ -291,24 +292,32 @@ export function publicRoutes(
       const { locale } = body;
       // A browser's web push subscription, or the App Clip's APNs token (Task 20a). Both are
       // sealed (rule 4) and found again by a keyed hash; the limits below hold per channel.
+      // The order card (Task 20b) has its own token and channel, hashed apart from the App
+      // Clip's so one can never be taken for the other.
       const reach =
-        "deviceToken" in body
+        "pushToken" in body
           ? {
-              channel: "appclip" as const,
-              address: `apns:${body.deviceToken}`,
-              sealed: sealSecret(pushKey, JSON.stringify({ deviceToken: body.deviceToken })),
+              channel: "liveactivity" as const,
+              address: `apns-liveactivity:${body.pushToken}`,
+              sealed: sealSecret(pushKey, JSON.stringify({ pushToken: body.pushToken })),
             }
-          : {
-              channel: "webpush" as const,
-              address: body.subscription.endpoint,
-              sealed: sealSecret(
-                pushKey,
-                JSON.stringify({
-                  endpoint: body.subscription.endpoint,
-                  keys: body.subscription.keys,
-                }),
-              ),
-            };
+          : "deviceToken" in body
+            ? {
+                channel: "appclip" as const,
+                address: `apns:${body.deviceToken}`,
+                sealed: sealSecret(pushKey, JSON.stringify({ deviceToken: body.deviceToken })),
+              }
+            : {
+                channel: "webpush" as const,
+                address: body.subscription.endpoint,
+                sealed: sealSecret(
+                  pushKey,
+                  JSON.stringify({
+                    endpoint: body.subscription.endpoint,
+                    keys: body.subscription.keys,
+                  }),
+                ),
+              };
       const sealed = reach.sealed;
       const hash = endpointHash(pushKey, reach.address);
       const outcome = await db.transaction(async (tx) => {

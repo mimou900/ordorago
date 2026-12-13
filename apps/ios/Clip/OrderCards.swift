@@ -13,25 +13,19 @@ final class OrderCards {
 
   func sync(info: OrderCardInfo, state: OrderCardState, token: String) async {
     let card = OrderCard(state)
-    let all = Activity<OrderActivity>.activities
     // Another order at this counter (the number was changed): that card goes now
-    for old in all where old.attributes.info.code == info.code && old.attributes.info.number != info.number {
-      await old.end(nil, dismissalPolicy: .immediate)
-    }
-    let current = all.first { $0.attributes.info == info }
+    await Self.endOthers(code: info.code, keeping: info.number)
 
     guard card.isOpen else {
       // Collected stays for the 2-minute undo, cancelled and expired for 15 minutes
       let keep: TimeInterval = card == .collected ? 120 : 15 * 60
-      await current?.end(ActivityContent(state: state, staleDate: nil),
-                         dismissalPolicy: .after(.now + keep))
+      await Self.end(info: info, state: state, after: keep)
       return
     }
-    if let current {
-      if current.content.state != state {
-        await current.update(ActivityContent(state: state, staleDate: nil))
+    if await Self.update(info: info, state: state) {
+      if let current = Activity<OrderActivity>.activities.first(where: { $0.attributes.info == info }) {
+        watch(current, token: token, language: info.language)
       }
-      watch(current, token: token, language: info.language)
       return
     }
     guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
@@ -44,6 +38,32 @@ final class OrderCards {
     } catch {
       // Not allowed now (Live Activities off, too many): the App Clip still alerts
     }
+  }
+
+  // iOS's card calls run off the main actor, each on a card it looks up itself, so no card
+  // object is shared across actors (Swift 6 data-race safety).
+
+  @concurrent private static func endOthers(code: String, keeping number: String) async {
+    for old in Activity<OrderActivity>.activities
+    where old.attributes.info.code == code && old.attributes.info.number != number {
+      await old.end(nil, dismissalPolicy: .immediate)
+    }
+  }
+
+  @concurrent private static func end(info: OrderCardInfo, state: OrderCardState, after: TimeInterval) async {
+    guard let card = Activity<OrderActivity>.activities.first(where: { $0.attributes.info == info }) else { return }
+    await card.end(ActivityContent(state: state, staleDate: nil), dismissalPolicy: .after(.now + after))
+  }
+
+  /// Brings an existing card up to date. False when there is no card for this order yet.
+  @concurrent private static func update(info: OrderCardInfo, state: OrderCardState) async -> Bool {
+    guard let card = Activity<OrderActivity>.activities.first(where: { $0.attributes.info == info }) else {
+      return false
+    }
+    if card.content.state != state {
+      await card.update(ActivityContent(state: state, staleDate: nil))
+    }
+    return true
   }
 
   private func watch(_ activity: Activity<OrderActivity>, token: String, language: String) {
