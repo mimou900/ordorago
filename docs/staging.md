@@ -184,6 +184,8 @@ base64 -w0 ~/Downloads/AuthKey_<Key ID>.p8 | gh secret set ASC_KEY_P8
 3. **First run:** GitHub → Actions → **TestFlight** → Run workflow (branch `main`). It
    registers the app, App Clip and card identifiers with their capabilities, then stops
    at the upload with an error about a missing app: that is expected the first time.
+   The archive is signed with the distribution certificate, so no iPhone has to be
+   registered as a development device.
 4. **App record:** App Store Connect → Apps → **+** → New App: iOS, name `ORDORAGO` (if
    taken, `ORDORAGO Pager`), primary language English, bundle ID `com.ordorago.app`, SKU
    `ordorago`. Nothing is published by creating it.

@@ -53,7 +53,8 @@ jobs:
           umask 077
           echo "$ASC_KEY_P8" | base64 --decode > "$RUNNER_TEMP/AuthKey.p8"
 
-      # The build number is this workflow's run number, so every upload is new to Apple
+      # The build number is this workflow's run number, so every upload is new to Apple.
+      # Signed for distribution: a development profile would need a registered device.
       - name: Archive (signed by Apple's automatic signing)
         working-directory: apps/ios
         env:
@@ -67,6 +68,7 @@ jobs:
             -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" \
             -authenticationKeyID "$ASC_KEY_ID" \
             -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            CODE_SIGN_IDENTITY="Apple Distribution" \
             CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER"
 
       - name: Upload to TestFlight
