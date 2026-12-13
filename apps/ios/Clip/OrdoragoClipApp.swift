@@ -18,10 +18,9 @@ struct OrdoragoClipApp: App {
         } else if let code = code ?? (lastCode.isEmpty ? nil : lastCode) {
           ClipRoot(code: code, alerts: delegate.alerts).id(code)
         } else {
-          Brand.ink.ignoresSafeArea()
+          Brand.ink.ignoresSafeArea().preferredColorScheme(.dark)
         }
       }
-      .preferredColorScheme(.dark)
       .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
         if let url = activity.webpageURL { open(branchCode(from: url)) }
       }
@@ -79,6 +78,8 @@ struct ClipRoot: View {
   var body: some View {
     OrderScreens(model: model, alerts: alerts, t: t)
       .environment(\.locale, t.locale)
+      // Dark status bar text on the Lime READY screen, light text on Ink everywhere else
+      .preferredColorScheme(model.screen == .ready || model.screen == .onTheWay ? .light : .dark)
       .task {
         if alerts.status != .ephemeral { await alerts.refreshStatus() }
         await model.start()
