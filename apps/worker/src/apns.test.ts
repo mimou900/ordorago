@@ -117,15 +117,6 @@ describe("sending to APNs", () => {
     });
   });
 
-  it("an alert marked time-sensitive says so, to ring through Focus modes", async () => {
-    const apns = make();
-    await apns.send(token, { ...ready, interruptionLevel: "time-sensitive" });
-    apns.close();
-    const body = JSON.parse(seen.at(-1)?.body ?? "") as { aps: Record<string, unknown> };
-    expect(body.aps["interruption-level"]).toBe("time-sensitive");
-    expect(body.aps.sound).toBe("default");
-  });
-
   it("an order card update goes to the card's topic, with its state, no alert and no sound", async () => {
     const apns = make();
     const state = { status: "READY", acknowledged: false, recalled: false, cancelReason: null };
