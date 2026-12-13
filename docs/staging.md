@@ -160,6 +160,47 @@ The web app serves `/.well-known/apple-app-site-association`, which tells iOS th
 to this domain may open the App Clip (`ZDUL8RVQSJ.com.ordorago.app.Clip`). Nothing to
 set up for it.
 
+### 5d. TestFlight: the App Clip on your iPhone (Task 20c)
+
+GitHub's Mac builds the app with its App Clip and order card, signs it and uploads it to
+TestFlight (`.github/workflows/testflight.yml`). It needs one App Store Connect API key,
+and the APNs key from 5c on Fly so the alerts and the card reach the phone.
+
+1. **APNs key:** do 5c if `fly secrets list --config fly.staging.toml` shows no
+   `APNS_KEY_ID`.
+2. **API key:** appstoreconnect.apple.com → Users and Access → **Integrations** → App
+   Store Connect API → **Team Keys** → **+**. Name it `ORDORAGO CI`, access **Admin**
+   (automatic signing creates the certificate and profiles). Note the **Issuer ID** above
+   the list and the **Key ID**, and **Download** the `.p8` (only once; keep it in your
+   password manager). Then, without showing it:
+
+```bash
+gh secret set ASC_ISSUER_ID --body "<the Issuer ID>"
+gh secret set ASC_KEY_ID --body "<the Key ID>"
+base64 -w0 ~/Downloads/AuthKey_<Key ID>.p8 | gh secret set ASC_KEY_P8
+```
+
+   Delete the `.p8` from Downloads afterwards.
+3. **First run:** GitHub → Actions → **TestFlight** → Run workflow (branch `main`). It
+   registers the app, App Clip and card identifiers with their capabilities, then stops
+   at the upload with an error about a missing app: that is expected the first time.
+4. **App record:** App Store Connect → Apps → **+** → New App: iOS, name `ORDORAGO` (if
+   taken, `ORDORAGO Pager`), primary language English, bundle ID `com.ordorago.app`, SKU
+   `ordorago`. Nothing is published by creating it.
+5. **Second run** of the workflow: it uploads. Apple processes the build in 5–30 minutes
+   and emails you.
+6. **TestFlight:** App Store Connect → the app → TestFlight → **Internal Testing** → +
+   group `Founders`, add yourself, add the build. On the iPhone, install **TestFlight**
+   from the App Store and accept the invitation.
+7. **Open the App Clip:** in TestFlight → the build → **App Clip** → add an invocation
+   with the URL `https://staging.ordorago.com/r/<counter code>` and title `Counter`. In
+   the TestFlight app on the iPhone, open ORDORAGO → App Clips → **Counter**. A real QR
+   scan opens it only after the App Clip experience is set up for release (later).
+
+What to check on the iPhone: the alert at READY with the phone locked, the card on the
+Lock Screen and in the Dynamic Island (Amber while it is prepared, Lime at READY), "I'm
+coming" from the card, and that the card goes away after Collected.
+
 ### 6. GitHub (automatic deploys)
 
 ```bash
