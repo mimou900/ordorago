@@ -10,11 +10,25 @@
 //
 // Sends run in their own "push-alert" jobs, never inside the outbox transaction: a slow push
 // service must not hold up live updates for every branch (security review).
+//
+// The App Clip (Task 20a) is alerted the same way through APNs: same records, claims, retries
+// and stale checks; only the transport differs, picked by the subscription's channel.
 import type { KeyObject } from "node:crypto";
-import { and, desc, eq, isNull, openSecret, schema, sql, type Database } from "@ordorago/db";
+import {
+  and,
+  desc,
+  eq,
+  inArray,
+  isNull,
+  openSecret,
+  schema,
+  sql,
+  type Database,
+} from "@ordorago/db";
 import { isAlertCurrent, type AlertKind, type OrderState } from "@ordorago/shared/orders";
 import { MAX_REALERTS, REALERT_EVERY_MS, pushMessage } from "@ordorago/shared/push";
 import webpush from "web-push";
+import type { ApnsSend } from "./apns.ts";
 import type { Logger } from "./log.ts";
 
 export interface PushTarget {
@@ -79,12 +93,43 @@ const transient = (status: number | null) => status === null || status === 429 |
 /** How long a push is worth delivering: a READY alert an hour late helps no one. */
 const TTL_SECONDS = { ready: 900, reminder: 60, correction: 900, cancelled: 3600 } as const;
 
+/** APNs refusals that mean the token itself is dead or not ours: stop using it. */
+const deadToken = (status: number | null, reason: string | null) =>
+  status === 410 ||
+  (status === 400 && (reason === "BadDeviceToken" || reason === "DeviceTokenNotForTopic"));
+
+type Subscription = typeof schema.subscriptions.$inferSelect;
+/** Where a subscription is reached: a browser's push endpoint, or an App Clip's token. */
+type Address =
+  { channel: "webpush"; target: PushTarget } | { channel: "appclip"; deviceToken: string };
+
 export function createPushAlerts(
   db: Database,
-  options: { key: KeyObject; send: PushSend; log: Logger },
+  options: { key: KeyObject; send: PushSend; apns?: ApnsSend | null; log: Logger },
 ) {
   const { key, send, log } = options;
+  const apns = options.apns ?? null;
   let lastKeyErrorAt = 0;
+
+  /** Opens the sealed address; null when it can't be read (another key, damaged). */
+  function open(subscription: Subscription): Address | null {
+    try {
+      const sealed = JSON.parse(openSecret(key, subscription.endpointEncrypted ?? "")) as unknown;
+      if (subscription.channel === "appclip") {
+        const deviceToken = (sealed as { deviceToken?: unknown }).deviceToken;
+        return typeof deviceToken === "string" ? { channel: "appclip", deviceToken } : null;
+      }
+      return { channel: "webpush", target: sealed as PushTarget };
+    } catch {
+      return null;
+    }
+  }
+
+  /** Apple's reason for a refusal, when APNs gave one. */
+  const reasonOf = (error: unknown) => {
+    const reason = (error as { reason?: unknown } | null)?.reason;
+    return typeof reason === "string" ? reason : null;
+  };
 
   async function load(orderId: string) {
     const [row] = await db
@@ -112,7 +157,7 @@ export function createPushAlerts(
       .where(
         and(
           eq(schema.subscriptions.orderId, orderId),
-          eq(schema.subscriptions.channel, "webpush"),
+          inArray(schema.subscriptions.channel, ["webpush", "appclip"]),
           isNull(schema.subscriptions.revokedAt),
         ),
       );
@@ -152,18 +197,22 @@ export function createPushAlerts(
     let skipped = 0;
     let retry = 0;
     for (const subscription of await recipients(orderId, kind, cycle)) {
-      const claimed = await claim(orderId, subscription.id, kind, cycle, seq);
+      const claimed = await claim(orderId, subscription.id, subscription.channel, kind, cycle, seq);
       if (!claimed) {
         skipped += 1;
         continue;
       }
 
-      let target: PushTarget;
-      try {
-        target = JSON.parse(openSecret(key, subscription.endpointEncrypted ?? "")) as PushTarget;
-      } catch {
+      const address = open(subscription);
+      if (!address) {
         // Sealed with another key (rotated) or damaged: this phone can't be reached
         await mark(claimed.id, "failed", "unreadable_subscription");
+        failed += 1;
+        continue;
+      }
+      if (address.channel === "appclip" && !apns) {
+        // APNs isn't set up on this worker: recorded once, never retried
+        await mark(claimed.id, "failed", "apns_off");
         failed += 1;
         continue;
       }
@@ -172,13 +221,26 @@ export function createPushAlerts(
         pickupText: row.pickupText,
         code: row.code,
       });
+      // Re-alerts replace an undelivered earlier one for the same order
+      const topic = `o${row.order.readyCycle}${row.order.id.replaceAll("-", "").slice(0, 24)}`;
       try {
-        await send(target, JSON.stringify(payload), {
-          ttlSeconds: TTL_SECONDS[kind],
-          urgency: "high",
-          // Re-alerts replace an undelivered earlier one for the same order
-          topic: `o${row.order.readyCycle}${row.order.id.replaceAll("-", "").slice(0, 24)}`,
-        });
+        if (address.channel === "webpush") {
+          await send(address.target, JSON.stringify(payload), {
+            ttlSeconds: TTL_SECONDS[kind],
+            urgency: "high",
+            topic,
+          });
+        } else {
+          await (apns as ApnsSend)(address.deviceToken, {
+            pushType: "alert",
+            title: payload.title,
+            body: payload.body,
+            ttlSeconds: TTL_SECONDS[kind],
+            priority: 10,
+            collapseId: topic,
+            data: { kind: payload.kind, code: payload.code },
+          });
+        }
         await mark(claimed.id, "provider_accepted", null);
         sent += 1;
       } catch (error) {
@@ -187,15 +249,27 @@ export function createPushAlerts(
         await mark(claimed.id, "failed", code);
         failed += 1;
         if (transient(status) && claimed.attempt < MAX_ATTEMPTS) retry += 1;
-        // Gone for good (the phone unsubscribed or the browser was reset): stop trying it,
-        // and keep no more of it than needed (rule 4)
-        if (status === 404 || status === 410) {
+        // Gone for good (the phone unsubscribed, the browser was reset, the App Clip was
+        // removed): stop trying it, and keep no more of it than needed (rule 4)
+        const gone =
+          address.channel === "webpush"
+            ? status === 404 || status === 410
+            : deadToken(status, reasonOf(error));
+        if (gone) {
           await db
             .update(schema.subscriptions)
             .set({ revokedAt: new Date(), endpointEncrypted: null })
             .where(eq(schema.subscriptions.id, subscription.id));
         }
-        log.warn("push failed", { orderId, kind, seq, attempt: claimed.attempt, error: code });
+        log.warn("push failed", {
+          orderId,
+          kind,
+          seq,
+          attempt: claimed.attempt,
+          channel: address.channel,
+          error: code,
+          ...(reasonOf(error) ? { reason: reasonOf(error) } : {}),
+        });
       }
     }
     return { result: "done", sent, failed, skipped, retry };
@@ -208,6 +282,7 @@ export function createPushAlerts(
   async function claim(
     orderId: string,
     subscriptionId: string,
+    channel: Subscription["channel"],
     kind: AlertKind,
     cycle: number,
     seq: number,
@@ -219,7 +294,7 @@ export function createPushAlerts(
         .values({
           orderId,
           subscriptionId,
-          channel: "webpush",
+          channel,
           kind,
           cycle,
           seq,
@@ -236,7 +311,7 @@ export function createPushAlerts(
         and(
           eq(schema.notifications.orderId, orderId),
           eq(schema.notifications.subscriptionId, subscriptionId),
-          eq(schema.notifications.channel, "webpush"),
+          eq(schema.notifications.channel, channel),
           eq(schema.notifications.kind, kind),
           eq(schema.notifications.cycle, cycle),
           eq(schema.notifications.seq, seq),
@@ -291,28 +366,46 @@ export function createPushAlerts(
       return "skipped";
     }
 
-    let target: PushTarget;
-    try {
-      target = JSON.parse(openSecret(key, subscription.endpointEncrypted ?? "")) as PushTarget;
-    } catch {
+    const address = open(subscription);
+    if (!address) {
       await db.delete(schema.subscriptions).where(eq(schema.subscriptions.id, subscriptionId));
       return "rejected";
     }
+    // APNs isn't set up: the App Clip keeps its slot, unverified, until it is
+    if (address.channel === "appclip" && !apns) return "not_verified";
     const payload = pushMessage(subscription.locale, "subscribed", {
       number: row.order.number,
       pickupText: row.pickupText,
       code: row.code,
     });
+    // Its own topic: it can never replace a READY waiting at the push service
+    const topic = `v${row.order.id.replaceAll("-", "").slice(0, 24)}`;
     try {
-      await send(target, JSON.stringify(payload), {
-        ttlSeconds: 300,
-        urgency: "normal",
-        // Its own topic: it can never replace a READY waiting at the push service
-        topic: `v${row.order.id.replaceAll("-", "").slice(0, 24)}`,
-      });
+      if (address.channel === "webpush") {
+        await send(address.target, JSON.stringify(payload), {
+          ttlSeconds: 300,
+          urgency: "normal",
+          topic,
+        });
+      } else {
+        // A silent background push: Apple accepts it only for a real token of our App Clip
+        await (apns as ApnsSend)(address.deviceToken, {
+          pushType: "background",
+          title: "",
+          body: "",
+          ttlSeconds: 300,
+          priority: 5,
+          collapseId: topic,
+          data: { kind: "subscribed", code: row.code },
+        });
+      }
     } catch (error) {
       const status = error instanceof PushSendError ? error.statusCode : null;
-      if (status === 400 || status === 404 || status === 410) {
+      const refused =
+        address.channel === "webpush"
+          ? status === 400 || status === 404 || status === 410
+          : deadToken(status, reasonOf(error));
+      if (refused) {
         await db.delete(schema.subscriptions).where(eq(schema.subscriptions.id, subscriptionId));
         return "rejected";
       }
@@ -322,7 +415,12 @@ export function createPushAlerts(
       const now = Date.now();
       if (now - lastKeyErrorAt > 60_000) {
         lastKeyErrorAt = now;
-        log.error("push verification refused: check the VAPID keys", { error: `http_${status}` });
+        log.error(
+          address.channel === "webpush"
+            ? "push verification refused: check the VAPID keys"
+            : "App Clip verification refused: check the APNs key",
+          { error: `http_${status}`, ...(reasonOf(error) ? { reason: reasonOf(error) } : {}) },
+        );
       }
       return "not_verified";
     }
