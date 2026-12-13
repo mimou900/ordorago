@@ -85,6 +85,13 @@
       "when": 1796077790355,
       "tag": "0011_invitations",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797188765996,
+      "tag": "0012_bizarre_vindicator",
+      "breakpoints": true
     }
   ]
 }

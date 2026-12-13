@@ -14,6 +14,8 @@ export const JOB = {
   pushAlert: "push-alert",
   /** A first, quiet push to a new subscription: accepted means it is a real browser's. */
   pushVerify: "push-verify",
+  /** The App Clip's order card (Live Activity) brought to the order's state (Task 20b). */
+  pushCard: "push-card",
   /** Hourly: deletes push endpoints 24 h after their order closed (rule 4). */
   purgeEndpoints: "purge-endpoints",
   /** Every 5 minutes: closes orders past their branch's auto-close time (Task 19). */
@@ -111,6 +113,29 @@ export async function schedulePushAlert(queue: OrdersQueue, data: PushAlertData,
   const parsed = pushAlertData.parse(data);
   await queue.add(JOB.pushAlert, parsed, {
     jobId: `push-${parsed.kind}-${parsed.orderId}-${parsed.cycle}-${parsed.seq}`,
+    delay: delayMs,
+    attempts: 3,
+    backoff: { type: "exponential", delay: 2_000 },
+    removeOnComplete: { age: 24 * 3600 },
+    removeOnFail: { age: 7 * 24 * 3600 },
+  });
+}
+
+export const pushCardData = z.strictObject({
+  orderId: z.uuid(),
+  seq: z.number().int().min(0).max(2_147_483_647),
+  end: z.boolean(),
+});
+export type PushCardData = z.infer<typeof pushCardData>;
+
+/**
+ * Queues one order card push. The id names the order, the event and update or end, so a
+ * replayed outbox row adds nothing; already accepted cards are skipped on a retry.
+ */
+export async function schedulePushCard(queue: OrdersQueue, data: PushCardData, delayMs: number) {
+  const parsed = pushCardData.parse(data);
+  await queue.add(JOB.pushCard, parsed, {
+    jobId: `push-card-${parsed.orderId}-${parsed.seq}-${parsed.end ? "end" : "update"}`,
     delay: delayMs,
     attempts: 3,
     backoff: { type: "exponential", delay: 2_000 },

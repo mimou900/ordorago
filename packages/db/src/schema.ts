@@ -388,6 +388,10 @@ export const notificationKind = pgEnum("notification_kind", [
   "cancelled",
   // "Small delay": after a recall, only to channels that received that cycle's READY alert
   "correction",
+  // The App Clip's order card (Live Activity, Task 20b): a new state, and the card's end.
+  // Added 2026-12-13.
+  "update",
+  "end",
 ]);
 export const notificationStatus = pgEnum("notification_status", [
   "requested",

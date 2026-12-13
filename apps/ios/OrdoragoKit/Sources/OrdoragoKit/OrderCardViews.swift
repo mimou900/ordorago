@@ -195,10 +195,9 @@ struct Titled: View {
   var body: some View {
     VStack(alignment: alignment, spacing: 2) {
       Text(title).font(.display(18, relativeTo: .headline)).foregroundStyle(titleColor)
-      Text(sub).font(.ui(14)).foregroundStyle(subColor)
+      Text(sub).font(.ui(14)).foregroundStyle(subColor).lineLimit(3)
     }
     .multilineTextAlignment(alignment == .leading ? .leading : .trailing)
-    .lineLimit(2)
   }
 }
 
