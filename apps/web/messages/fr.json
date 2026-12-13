@@ -237,6 +237,10 @@
         "body": "Laissez cette page ouverte sur la table. L'écran reste allumé et il sonnera quand votre commande sera prête.",
         "off": "Désactiver le mode bipeur"
       }
+    },
+    "liveActivity": {
+      "waiting": "Attente",
+      "ready": "Prête"
     }
   },
   "staff": {
