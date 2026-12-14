@@ -122,8 +122,8 @@
 }
 
 /*
- * Public website (ordorago.com). The home page shows a phone at READY and marks the "your
- * phone rings" step: both mean READY, the only meaning lime has (CLAUDE.md rule 8).
+ * Public website (ordorago.com). The home page shows a phone at READY, in the hero and in the
+ * demo: both mean READY, the only meaning lime has (CLAUDE.md rule 8).
  */
 @layer components {
   .site-ready-screen {
@@ -134,8 +134,42 @@
     background: var(--color-ink);
     color: var(--color-signal-lime);
   }
-  .site-ready-step {
-    border-color: var(--color-signal-lime);
+  /* The ORDORAGO icon's dot in the demo's lock-screen alert, and the wordmark's last O */
+  .site-ready-dot {
     background: var(--color-signal-lime);
+  }
+  /* The demo's undo bar empties toward the start side, in both reading directions */
+  .site-undo-fill {
+    transform-origin: 0 50%;
+  }
+  [dir="rtl"] .site-undo-fill {
+    transform-origin: 100% 50%;
+  }
+  /* The demo phone's screens fade in (reveal), the READY number lands (bounce): ux.md §8 */
+  .site-fade {
+    animation: site-fade 450ms ease-out both;
+  }
+  .site-bounce {
+    animation: site-bounce 350ms cubic-bezier(0.34, 1.4, 0.64, 1) both;
+  }
+  /* The home page statement: words light up as it scrolls into view (opacity only) */
+  .site-word {
+    opacity: 0.22;
+    transition: opacity 450ms ease-out;
+  }
+  .site-word[data-on] {
+    opacity: 1;
+  }
+}
+
+@keyframes site-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes site-bounce {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
   }
 }
