@@ -118,6 +118,13 @@ describe("sending to APNs", () => {
     });
   });
 
+  it("an alert may name a sound file in the app", async () => {
+    const apns = make();
+    await apns.send(token, { ...ready, sound: "ready.caf" });
+    apns.close();
+    expect(JSON.parse(seen[0]?.body ?? "").aps.sound).toBe("ready.caf");
+  });
+
   it("an order card update goes to the card's topic, with its state, no alert and no sound", async () => {
     const apns = make();
     const state = { status: "READY", acknowledged: false, recalled: false, cancelReason: null };

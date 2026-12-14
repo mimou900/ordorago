@@ -8,7 +8,8 @@
     "generate": "node scripts/generate.ts",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "sound": "node scripts/ready-sound.ts"
   },
   "dependencies": {
     "@ordorago/shared": "workspace:^"

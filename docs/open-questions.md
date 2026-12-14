@@ -290,6 +290,18 @@ Decisions needed before or during the build. When one is answered, move it to
     the sealed address (no new column), so the worker sends to its topic, and its READY,
     reminder and correction alerts are Time Sensitive: they ring through Focus modes.
     Cancelled stays a normal alert. The App Clip's alerts are unchanged (decision 45).
+47. **READY rings until "I'm coming"** (2026-12-14, after the founder's iPhone test: the open
+    app rang once, the locked phone not at all, although READY and two reminders reached
+    Apple): iOS plays one sound per notification and cannot loop it, so both apps ship a
+    25-second ring (`Customer/Sounds/ready.caf`; iOS allows up to 30 s) that READY and every
+    reminder play. With a reminder every 30 s the locked phone rings almost without a break
+    until "I'm coming" or the reminders end (about 5 minutes). With the app open, READY
+    vibrates and chimes every 2.4 s until then (mute stops the chime, never the buzz), and
+    the notification stays quiet. An App Clip's 8-hour permission can come without sound,
+    so the order screen offers "Turn on alerts" (iOS's own question) whenever sound is off,
+    in the App Clip too. The ring is generated (`pnpm --filter @ordorago/ios sound`) and
+    stands in until the commissioned chime. Silent mode still mutes the ring (only Critical
+    Alerts override it); vibration remains.
     Both apps open on the same home when started with no link (scan the QR in the app, type
     the code under it, or reopen an order of the last 24 hours), never an empty screen: the
     one App Clip rejection reviewers report is a clip that shows nothing (Task 21b).

@@ -10,6 +10,12 @@ import UserNotifications
 final class AlertsHub {
   var deviceToken: Data?
   var status: UNAuthorizationStatus = .notDetermined
+  /// Whether notifications may play a sound. An App Clip's 8-hour permission can come
+  /// without it, which leaves a locked phone silent at READY.
+  var soundOn = false
+  /// READY is on screen and the phone rings until "I'm coming".
+  private(set) var ringing = false
+  private var ringTask: Task<Void, Never>?
   /// The counter a tapped notification was for, when the App Clip opens from it.
   var openedCode: String?
 
@@ -23,13 +29,16 @@ final class AlertsHub {
   }
 
   var notificationsOn: Bool { status == .ephemeral || status == .authorized || status == .provisional }
-  /// The full app hasn't asked yet: it offers alerts first, pager mode second.
-  var offersPush: Bool { AppKind.current == .full && status == .notDetermined && !pager }
+  /// Not asked yet, or allowed without sound: "Turn on alerts" first, pager mode second.
+  /// The App Clip may ask too (Apple's "Request explicit permission"); a yes adds the sound.
+  var offersPush: Bool { !pager && (status == .notDetermined || (status == .ephemeral && !soundOn)) }
   /// Without notifications, the phone can still be a pager.
   var offersPager: Bool { !notificationsOn && !pager && status != .notDetermined }
 
   func refreshStatus() async {
-    status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+    let settings = await UNUserNotificationCenter.current().notificationSettings()
+    status = settings.authorizationStatus
+    soundOn = settings.soundSetting == .enabled
   }
 
   /// The full app's one question, asked only when the customer taps "Turn on alerts". A no
@@ -39,14 +48,42 @@ final class AlertsHub {
     await refreshStatus()
   }
 
-  /// READY while the App Clip is open: a haptic, and a sound unless muted.
-  func ringReady() {
-    UINotificationFeedbackGenerator().notificationOccurred(.success)
-    if !muted { AudioServicesPlayAlertSound(SystemSoundID(1005)) }
+  /// READY on screen: vibrate, and chime unless muted, every few seconds until "I'm coming"
+  /// (or the reminders' end, as on a locked phone). Mute silences the chime, not the buzz.
+  func startRinging() {
+    guard !ringing else { return }
+    ringing = true
+    ringTask = Task { [weak self] in
+      let started = ContinuousClock.now
+      while !Task.isCancelled, let self, ContinuousClock.now - started < Self.ringFor {
+        AudioServicesPlaySystemSound(kSystemSoundID_Vibrate)
+        if !self.muted, let chime = Self.chime { AudioServicesPlaySystemSound(chime) }
+        try? await Task.sleep(for: .seconds(2.4))
+      }
+      // Ran its time out (a stopped ring was cancelled, and a new one may have started)
+      if !Task.isCancelled { self?.ringing = false }
+    }
   }
 
+  func stopRinging() {
+    ringing = false
+    ringTask?.cancel()
+    ringTask = nil
+  }
+
+  /// As long as the server's reminders: the first alert and ten more, 30 s apart.
+  private static let ringFor = Duration.seconds(330)
+  private static let chime: SystemSoundID? = {
+    guard let url = Bundle.main.url(forResource: "chime", withExtension: "caf") else { return nil }
+    var id: SystemSoundID = 0
+    return AudioServicesCreateSystemSoundID(url as CFURL, &id) == kAudioServicesNoError ? id : nil
+  }()
+
   /// The order is over: the screen may sleep again.
-  func orderOver() { pager = false }
+  func orderOver() {
+    pager = false
+    stopRinging()
+  }
 }
 
 /// Registers for APNs at launch and handles notifications while the app is open or when one
@@ -72,12 +109,12 @@ final class OrderDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCe
     // No APNs (the simulator, or no network yet): the App Clip still follows the order live
   }
 
-  /// Open: the screen already shows READY and rings; the notification only adds its sound.
+  /// Open: the READY screen already rings on its own, so the notification stays quiet.
   nonisolated func userNotificationCenter(
     _ center: UNUserNotificationCenter, willPresent notification: UNNotification
   ) async -> UNNotificationPresentationOptions {
-    let muted = await MainActor.run { alerts.muted }
-    return muted ? [] : [.sound]
+    let quiet = await MainActor.run { alerts.muted || alerts.ringing }
+    return quiet ? [] : [.sound]
   }
 
   /// Tapped: open the order of the counter the notification was for.

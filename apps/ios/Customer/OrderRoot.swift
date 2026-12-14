@@ -43,16 +43,22 @@ struct OrderRoot: View {
           Task {
             await alerts.refreshStatus()
             await model.resume()  // rule 9: the status first, then the stream
+            if model.screen == .ready { alerts.startRinging() }
           }
-        case .background: model.pause()
+        case .background:
+          // The notifications ring from here on; the app can't while it's away
+          alerts.stopRinging()
+          model.pause()
         default: break
         }
       }
       .onChange(of: model.screen) { before, after in
         if after == .ready, before != .ready {
-          alerts.ringReady()
+          alerts.startRinging()
           AccessibilityNotification.Announcement(t("customer.ready.title")).post()
         }
+        // "I'm coming", a recall or the end of the order: the ringing stops
+        if after != .ready { alerts.stopRinging() }
         if after.isFinal || after == .collected { alerts.orderOver() }
       }
       .task(id: "\(model.token ?? "")|\(alerts.deviceToken.map(hexToken) ?? "")") {
