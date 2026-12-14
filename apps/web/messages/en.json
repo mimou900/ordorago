@@ -586,34 +586,17 @@
         "goTo": "Show step {count}",
         "stepsLabel": "What the customer sees"
       },
-      "uses": {
-        "label": "Where it works",
-        "takeaway": "Takeaway counters",
-        "foodCourts": "Food courts",
-        "coffee": "Coffee shops",
-        "bakeries": "Bakeries",
-        "streetFood": "Street food",
-        "events": "Events and festivals"
-      },
       "demo": {
-        "kicker": "Try it yourself",
         "title": "You're the kitchen. Call order 034.",
-        "tag": "Demo",
-        "place": "Kebab House, lunch rush",
         "soundOn": "Sound on",
         "soundOff": "Sound off",
         "restart": "Restart",
-        "where": "Where is the customer's phone?",
         "modeLocked": "Locked in a pocket",
         "modeApp": "In another app",
         "modePage": "On the order page",
         "tabletLabel": "Staff tablet",
         "phoneLabel": "Customer's phone",
-        "counterLabel": "Counter screen",
-        "orders": "Orders",
-        "preparingCount": "{count, plural, one {# preparing} other {# preparing}}",
         "order": "Order {number}",
-        "atTable": "At a table",
         "statusPreparing": "Preparing",
         "statusReady": "Ready",
         "ready": "READY",
@@ -629,7 +612,6 @@
         "stepReceived": "Received",
         "stepPreparing": "Preparing",
         "stepReady": "Ready",
-        "appName": "ORDORAGO",
         "now": "now",
         "notification": "Order {number} is ready. Collect it at the counter.",
         "otherApp": "Another app is open",
@@ -642,7 +624,6 @@
         "doneTitle": "Collected. Enjoy your meal!",
         "counterPreparing": "Preparing",
         "counterReady": "Ready to collect",
-        "stepLabel": "Step {count} of 4",
         "hintReady": "Tap READY on order 034.",
         "hintUndo": "3 seconds to undo. The customer hears nothing yet.",
         "hintComing": "Their phone rings. Tap \"I'm coming\" on it.",
@@ -650,10 +631,10 @@
         "hintDone": "Done. Now try another place for the phone.",
         "replayCta": "Get this at my counter",
         "replayAgain": "Play again",
-        "note": "This demo runs in your browser with made-up orders."
+        "note": "This demo runs in your browser with made-up orders.",
+        "where": "Where is the customer's phone?"
       },
       "compare": {
-        "kicker": "Why restaurants switch",
         "title": "Buzzer pagers vs. their own phone",
         "colPagers": "Buzzer pagers",
         "colUs": "ORDORAGO",
@@ -673,16 +654,6 @@
             "pagers": "You pay for them",
             "us": "Nothing to lose"
           },
-          "clean": {
-            "label": "Between customers",
-            "pagers": "Wipe and recharge",
-            "us": "Nothing to do"
-          },
-          "language": {
-            "label": "Language",
-            "pagers": "A beep",
-            "us": "Their language"
-          },
           "coming": {
             "label": "Know they're coming",
             "pagers": "No",
@@ -697,7 +668,6 @@
         "numberGo": "Follow"
       },
       "staff": {
-        "kicker": "For your staff",
         "title": "Built for a busy counter.",
         "ready": {
           "title": "One tap: READY",
@@ -725,7 +695,6 @@
         }
       },
       "privacy": {
-        "kicker": "Privacy by design",
         "title": "We don't want your customers' data.",
         "names": {
           "title": "No names",
@@ -741,7 +710,6 @@
         }
       },
       "faq": {
-        "kicker": "Questions owners ask",
         "title": "Before you book a demo",
         "app": {
           "q": "Do my customers need to download an app?",
@@ -765,7 +733,6 @@
         }
       },
       "book": {
-        "kicker": "Book a demo",
         "title": "See it at your counter.",
         "sub": "15 minutes on a call or at your restaurant. We show you the staff tablet and your customers' screen, and answer your questions.",
         "pointReply": "We usually reply within two working days",
@@ -791,7 +758,6 @@
         "cta": "Book a demo"
       },
       "surfaces": {
-        "kicker": "Every screen",
         "title": "Wherever the phone is, it rings.",
         "lock": {
           "title": "Lock screen",
@@ -801,26 +767,24 @@
           "title": "Dynamic Island",
           "body": "The number stays in view while they use other apps."
         },
-        "browser": {
-          "title": "Any phone",
-          "body": "Android or iPhone, right in the browser."
-        },
         "counter": {
           "title": "Counter screen",
           "body": "Ready numbers on a TV, for a flat battery."
+        }
+      },
+      "how": {
+        "title": "Three steps. No app, no buzzer.",
+        "scan": {
+          "title": "They scan",
+          "body": "The QR at your counter, then the number on their receipt."
         },
-        "language": {
-          "title": "Their language",
-          "body": "Each phone in its own language."
+        "sit": {
+          "title": "They sit down",
+          "body": "Phone locked, in a pocket or on the table."
         },
-        "coming": {
-          "title": "\"I'm coming\"",
-          "body": "Your staff see who's on the way."
-        },
-        "samples": {
-          "en": "Your order is ready!",
-          "fr": "Votre commande est prête !",
-          "lt": "Jūsų užsakymas paruoštas!"
+        "ring": {
+          "title": "It rings",
+          "body": "Your staff tap READY. Their own phone rings."
         }
       }
     },

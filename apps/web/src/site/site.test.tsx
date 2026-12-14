@@ -38,7 +38,7 @@ describe("public website", () => {
     20_000,
   );
 
-  it("the home page leads with one ask, the journey, every screen and the comparison", () => {
+  it("the home page leads with one ask, the journey, three steps, the screens and the comparison", () => {
     renderWithIntl(<HomePage />);
     // "Book a demo" in the header and the hero, both to the form
     for (const link of screen.getAllByRole("link", { name: "Book a demo" })) {
@@ -54,16 +54,12 @@ describe("public website", () => {
       within(screens)
         .getAllByRole("heading", { level: 3 })
         .map((h) => h.textContent),
-    ).toEqual([
-      "Lock screen",
-      "Dynamic Island",
-      "Any phone",
-      "Counter screen",
-      "Their language",
-      '"I\'m coming"',
-    ]);
+    ).toEqual(["Lock screen", "Dynamic Island", "Counter screen"]);
+    // How it works, in three steps
+    const how = screen.getByRole("region", { name: "Three steps. No app, no buzzer." });
+    expect(within(how).getAllByRole("listitem")).toHaveLength(3);
     const compare = screen.getByRole("region", { name: "Buzzer pagers vs. their own phone" });
-    expect(within(compare).getAllByRole("term")).toHaveLength(6);
+    expect(within(compare).getAllByRole("term")).toHaveLength(4);
     // No prices on the site yet
     expect(document.body.textContent).not.toMatch(/€|\$|EUR/);
   });

@@ -5,13 +5,13 @@
 // product step by step: READY is held 3 seconds for Undo (CLAUDE.md rule 12), then the phone
 // rings on the surface iOS would use (the notification and the order card on the lock screen,
 // the Dynamic Island over another app, the READY screen on the page), "I'm coming" shows on
-// the tablet, and Collected closes the order everywhere. Made-up orders, run in the browser.
+// the tablet, and Collected closes the order. One order, one button at a time. Made-up order,
+// run in the browser.
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { confirmClick, counterChime, unlockSound } from "@/staff/sound";
 import {
   Banner,
-  CounterScreen,
   IslandOpen,
   IslandPill,
   LockScreen,
@@ -90,12 +90,12 @@ export function DemoSimulator() {
   const coming = () => setStage("coming");
 
   const hint = {
-    waiting: [1, t("hintReady")],
-    pending: [2, t("hintUndo")],
-    ready: [3, t("hintComing")],
-    coming: [4, t("hintCollect")],
-    done: [4, t("hintDone")],
-  }[stage] as [number, string];
+    waiting: t("hintReady"),
+    pending: t("hintUndo"),
+    ready: t("hintComing"),
+    coming: t("hintCollect"),
+    done: t("hintDone"),
+  }[stage];
 
   const waiting = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`;
   const comingButton = (onLime: boolean) => (
@@ -139,216 +139,139 @@ export function DemoSimulator() {
   }
 
   return (
-    <div className="rounded-[32px] border border-border bg-surface p-4 sm:p-7">
-      <div className="mb-5 flex flex-wrap items-center gap-3">
-        <span className="rounded-md bg-pearl px-2 py-1 text-xs font-bold tracking-[0.08em] text-ink uppercase">
-          {t("tag")}
-        </span>
-        <span className="font-display text-lg font-bold sm:text-xl">{t("place")}</span>
-        <div className="ms-auto flex gap-2">
-          <button
-            type="button"
-            aria-pressed={sound}
-            onClick={() => setSound((s) => !s)}
-            className="inline-flex min-h-11 items-center gap-2 rounded-pill border-[1.5px] border-control-border px-3.5 text-sm font-semibold"
-          >
-            <SoundIcon on={sound} />
-            {sound ? t("soundOn") : t("soundOff")}
-          </button>
-          <button
-            type="button"
-            onClick={restart}
-            className="inline-flex min-h-11 items-center rounded-pill border-[1.5px] border-control-border px-3.5 text-sm font-semibold"
-          >
-            {t("restart")}
-          </button>
-        </div>
-      </div>
+    <div className="mt-5">
+      <p
+        aria-live="polite"
+        className="m-0 min-h-[1.6em] text-[18px] text-text-secondary sm:text-[20px]"
+      >
+        {hint}
+      </p>
 
       {/* Where the customer's phone is: each one shows another real surface */}
-      <div role="group" aria-labelledby="demo-where" className="mb-4">
-        <p id="demo-where" className="m-0 mb-2 text-sm font-semibold text-text-secondary">
-          {t("where")}
-        </p>
-        <div className="grid grid-cols-3 gap-2">
-          {MODES.map((m) => (
-            <button
-              key={m}
-              type="button"
-              aria-pressed={mode === m}
-              onClick={() => setMode(m)}
-              className={`flex min-h-16 flex-col items-center justify-center gap-1 rounded-2xl border-[1.5px] px-2 py-2 text-center text-[13px] leading-tight font-semibold sm:flex-row sm:gap-2 sm:text-[15px] ${mode === m ? "border-pearl bg-pearl text-ink" : "border-control-border"}`}
-            >
-              <ModeIcon mode={m} />
-              {t(m === "locked" ? "modeLocked" : m === "app" ? "modeApp" : "modePage")}
-            </button>
-          ))}
-        </div>
-      </div>
-
       <div
-        aria-live="polite"
-        className="mb-6 flex min-h-14 items-center gap-3 rounded-2xl border border-border bg-ink px-4 py-3"
+        role="group"
+        aria-label={t("where")}
+        className="mx-auto mt-8 grid w-full max-w-[680px] grid-cols-3 gap-1 rounded-pill bg-surface p-1.5"
       >
-        <span
-          aria-label={t("stepLabel", { count: hint[0] })}
-          role="img"
-          className="grid size-8 flex-none place-items-center rounded-full bg-pearl font-display text-sm font-bold text-ink"
-        >
-          {hint[0]}
-        </span>
-        <p className="m-0 font-medium">{hint[1]}</p>
-      </div>
-
-      <div className="grid items-start gap-8 lg:grid-cols-[1.25fr_1fr]">
-        {/* Staff tablet */}
-        <div className="lg:col-start-1 lg:row-start-1">
-          <p className="m-0 mb-2 text-sm text-text-secondary">{t("tabletLabel")}</p>
-          <div className="rounded-[26px] border-[8px] border-[#07080b] bg-ink p-3 shadow-[0_0_0_1.5px_#3a3e50] sm:p-4">
-            <div className="mb-3 flex items-center justify-between text-sm text-text-secondary">
-              <span className="font-display text-lg font-bold text-pearl">{t("orders")}</span>
-              <span>{t("preparingCount", { count: open ? 2 : 1 })}</span>
-            </div>
-            <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2">
-              <TabletOrder number="031" ready className="hidden sm:flex">
-                <button type="button" disabled className={secondaryAction}>
-                  {t("collected")}
-                </button>
-              </TabletOrder>
-              {stage !== "done" ? (
-                <TabletOrder number={NUMBER} ready={!open} atTable coming={stage === "coming"}>
-                  {stage === "waiting" ? (
-                    <button type="button" onClick={ready} className={primaryAction}>
-                      {t("ready")}
-                    </button>
-                  ) : stage === "pending" ? (
-                    <div className="flex min-h-16 items-center gap-3">
-                      <span className="h-1.5 flex-1 overflow-hidden rounded bg-divider">
-                        <span ref={fill} className="site-undo-fill block h-full bg-pearl" />
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setStage("waiting")}
-                        className="min-h-11 rounded-pill border-[1.5px] border-control-border px-4 font-semibold"
-                      >
-                        {t("undo")}
-                      </button>
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setStage("done")}
-                      className={secondaryAction}
-                    >
-                      {t("collected")}
-                    </button>
-                  )}
-                </TabletOrder>
-              ) : null}
-              <TabletOrder number="036" className="hidden sm:flex">
-                <button type="button" disabled className={`${primaryAction} opacity-45`}>
-                  {t("ready")}
-                </button>
-              </TabletOrder>
-            </ul>
-          </div>
-        </div>
-
-        {/* Customer's phone */}
-        <div className="flex flex-col items-center lg:col-start-2 lg:row-span-2 lg:row-start-1">
-          <p className="m-0 mb-3 text-sm text-text-secondary">{t("phoneLabel")}</p>
-          <div className="relative">
-            <span aria-hidden="true" className="site-glow absolute -inset-8 sm:-inset-16" />
-            <div
-              ref={phone}
-              key={stage === "ready" ? "ring" : "calm"}
-              className={stage === "ready" ? "site-buzz" : ""}
-            >
-              <Phone island={island}>{screen}</Phone>
-            </div>
-          </div>
-        </div>
-
-        {/* Counter screen */}
-        <div className="lg:col-start-1 lg:row-start-2">
-          <CounterScreen
-            label={t("counterLabel")}
-            preparing={open ? ["034", "036"] : ["036"]}
-            ready={open || stage === "done" ? ["031"] : ["031", "034"]}
-          />
-        </div>
-      </div>
-
-      {stage === "done" ? (
-        <div className="mt-8 flex flex-wrap justify-center gap-3">
-          <a
-            href="#book"
-            className="inline-flex min-h-[52px] items-center rounded-pill bg-pearl px-6 font-semibold text-ink"
-          >
-            {t("replayCta")}
-          </a>
+        {MODES.map((m) => (
           <button
+            key={m}
             type="button"
-            onClick={restart}
-            className="inline-flex min-h-[52px] items-center rounded-pill border-[1.5px] border-control-border px-6 font-semibold"
+            aria-pressed={mode === m}
+            onClick={() => setMode(m)}
+            className={`flex min-h-12 items-center justify-center gap-2 rounded-pill px-2 text-[13px] leading-tight font-semibold transition-colors duration-150 sm:text-[15px] ${mode === m ? "bg-pearl text-ink" : "text-text-secondary hover:text-pearl"}`}
           >
-            {t("replayAgain")}
+            <ModeIcon mode={m} />
+            {t(m === "locked" ? "modeLocked" : m === "app" ? "modeApp" : "modePage")}
           </button>
+        ))}
+      </div>
+
+      <div className="mx-auto mt-12 grid max-w-[980px] items-center gap-12 lg:grid-cols-2 lg:gap-16">
+        {/* The staff tablet's order card */}
+        <div
+          role="group"
+          aria-label={t("order", { number: NUMBER })}
+          className="flex flex-col gap-5 rounded-[32px] bg-surface p-6 text-start sm:p-8"
+        >
+          <span className="text-[15px] font-semibold text-text-secondary">{t("tabletLabel")}</span>
+          <div className="flex items-end justify-between gap-4">
+            <span className="font-display text-[88px] leading-[0.85] font-bold tracking-[-0.03em] sm:text-[112px]">
+              {NUMBER}
+            </span>
+            {stage === "coming" ? (
+              <span className="site-bounce mb-2 rounded-pill bg-pearl px-3.5 py-1.5 text-[15px] font-semibold text-ink">
+                {t("onTheWay")}
+              </span>
+            ) : null}
+          </div>
+          <span className="flex items-center gap-2.5 text-[17px] text-text-secondary">
+            <span
+              aria-hidden="true"
+              className={`size-3 rounded-full ${open ? "bg-amber" : stage === "done" ? "bg-text-tertiary" : "bg-pearl"}`}
+            />
+            {open ? t("statusPreparing") : stage === "done" ? t("collected") : t("statusReady")}
+          </span>
+          {stage === "waiting" ? (
+            <button type="button" onClick={ready} className={primaryAction}>
+              {t("ready")}
+            </button>
+          ) : stage === "pending" ? (
+            <div className="flex min-h-[72px] items-center gap-4">
+              <span className="h-2 flex-1 overflow-hidden rounded bg-divider">
+                <span ref={fill} className="site-undo-fill block h-full bg-pearl" />
+              </span>
+              <button
+                type="button"
+                onClick={() => setStage("waiting")}
+                className="min-h-12 rounded-pill bg-ink px-6 text-[17px] font-semibold"
+              >
+                {t("undo")}
+              </button>
+            </div>
+          ) : stage === "done" ? (
+            <div className="flex min-h-[72px] flex-wrap items-center gap-3">
+              <a
+                href="#book"
+                className="inline-flex min-h-12 items-center rounded-pill bg-pearl px-6 font-semibold text-ink"
+              >
+                {t("replayCta")}
+              </a>
+              <button
+                type="button"
+                onClick={restart}
+                className="inline-flex min-h-12 items-center rounded-pill px-4 font-semibold hover:underline"
+              >
+                {t("replayAgain")}
+              </button>
+            </div>
+          ) : (
+            <button type="button" onClick={() => setStage("done")} className={secondaryAction}>
+              {t("collected")}
+            </button>
+          )}
         </div>
-      ) : null}
-      <p className="m-0 mt-6 text-center text-xs text-text-tertiary">{t("note")}</p>
+
+        {/* The customer's phone */}
+        <div className="relative flex justify-center">
+          <span aria-hidden="true" className="site-glow absolute -inset-6 sm:-inset-14" />
+          <div
+            ref={phone}
+            key={stage === "ready" ? "ring" : "calm"}
+            className={`relative ${stage === "ready" ? "site-buzz" : ""}`}
+          >
+            <Phone island={island}>{screen}</Phone>
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-10 flex items-center justify-center gap-2">
+        <button
+          type="button"
+          aria-pressed={sound}
+          onClick={() => setSound((s) => !s)}
+          className="inline-flex min-h-11 items-center gap-2 rounded-pill px-3 text-[15px] font-semibold text-text-secondary hover:text-pearl"
+        >
+          <SoundIcon on={sound} />
+          {sound ? t("soundOn") : t("soundOff")}
+        </button>
+        <button
+          type="button"
+          onClick={restart}
+          className="inline-flex min-h-11 items-center rounded-pill px-3 text-[15px] font-semibold text-text-secondary hover:text-pearl"
+        >
+          {t("restart")}
+        </button>
+      </div>
+      <p className="m-0 mt-2 text-xs text-text-tertiary">{t("note")}</p>
     </div>
   );
 }
 
 const primaryAction =
-  "min-h-16 w-full rounded-pill bg-pearl text-[19px] font-semibold text-ink transition-transform duration-150 ease-out active:scale-[0.97] disabled:cursor-not-allowed";
+  "min-h-[72px] w-full rounded-pill bg-pearl text-[22px] font-bold tracking-[0.02em] text-ink transition-transform duration-150 ease-out active:scale-[0.97]";
 const secondaryAction =
-  "min-h-16 w-full rounded-pill border-[1.5px] border-control-border text-[19px] font-semibold transition-transform duration-150 ease-out active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-45";
-
-function TabletOrder({
-  number,
-  ready,
-  atTable,
-  coming,
-  className = "flex",
-  children,
-}: {
-  number: string;
-  ready?: boolean;
-  atTable?: boolean;
-  coming?: boolean;
-  className?: string;
-  children: ReactNode;
-}) {
-  const t = useTranslations("site.home.demo");
-  return (
-    <li
-      aria-label={t("order", { number })}
-      className={`relative flex-col gap-3 rounded-[20px] border border-border bg-surface p-4 ${className}`}
-    >
-      {atTable ? (
-        <span className="absolute end-3 top-3 rounded-pill border border-border px-2 py-0.5 text-xs font-semibold text-text-secondary">
-          {t("atTable")}
-        </span>
-      ) : null}
-      <span className="font-display text-[44px] leading-none font-bold">{number}</span>
-      <span className="flex items-center gap-2 text-sm text-text-secondary">
-        <span
-          aria-hidden="true"
-          className={`size-2.5 rounded-full ${ready ? "bg-pearl" : "bg-amber"}`}
-        />
-        {ready ? t("statusReady") : t("statusPreparing")}
-      </span>
-      {coming ? (
-        <span className="site-bounce self-start rounded-pill bg-pearl px-3 py-1 text-sm font-semibold text-ink">
-          {t("onTheWay")}
-        </span>
-      ) : null}
-      {children}
-    </li>
-  );
-}
+  "min-h-[72px] w-full rounded-pill bg-ink text-[20px] font-semibold transition-transform duration-150 ease-out active:scale-[0.97]";
 
 /** The customer's order page (browser or App Clip). */
 export function OrderPage({ stage, onComing }: { stage: Stage; onComing?: ReactNode }) {
@@ -377,7 +300,7 @@ export function OrderPage({ stage, onComing }: { stage: Stage; onComing?: ReactN
           </span>
           <span className="text-sm text-text-secondary">{t("ahead", { count: 1 })}</span>
         </div>
-        <p className="m-0 rounded-2xl border border-border bg-surface px-3.5 py-3 text-[13px] text-text-on-ink-card">
+        <p className="m-0 rounded-2xl bg-surface px-3.5 py-3 text-[13px] text-text-on-ink-card">
           {t("alertsOn")}
         </p>
       </div>
@@ -447,7 +370,7 @@ function ModeIcon({ mode }: { mode: Mode }) {
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
-      className="flex-none"
+      className="hidden flex-none sm:block"
     >
       {mode === "locked" ? (
         <>

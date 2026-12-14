@@ -11,8 +11,7 @@ vi.mock("@/staff/sound", () => ({
   unlockSound: vi.fn(),
 }));
 
-const order = (n: string) => screen.queryByRole("listitem", { name: `Order ${n}` });
-const card = (n: string) => screen.getByRole("listitem", { name: `Order ${n}` });
+const card = (n: string) => screen.getByRole("group", { name: `Order ${n}` });
 const tapReady = () => fireEvent.click(within(card("034")).getByRole("button", { name: "READY" }));
 
 describe("home page demo", () => {
@@ -45,11 +44,13 @@ describe("home page demo", () => {
     expect(within(card("034")).getByText("On the way")).toBeTruthy();
 
     fireEvent.click(within(card("034")).getByRole("button", { name: "Collected" }));
-    expect(order("034")).toBeNull();
+    expect(within(card("034")).queryByRole("button", { name: "Collected" })).toBeNull();
     expect(screen.getByText("Collected. Enjoy your meal!")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Get this at my counter" }).getAttribute("href")).toBe(
-      "#book",
-    );
+    expect(
+      within(card("034"))
+        .getByRole("link", { name: "Get this at my counter" })
+        .getAttribute("href"),
+    ).toBe("#book");
     fireEvent.click(screen.getByRole("button", { name: "Play again" }));
     expect(within(card("034")).getByRole("button", { name: "READY" })).toBeTruthy();
   });

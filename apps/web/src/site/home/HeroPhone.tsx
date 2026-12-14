@@ -48,7 +48,7 @@ export function HeroPhone() {
         {scene === "coming" ? (
           <span
             aria-hidden="true"
-            className="site-drop absolute -start-2 bottom-[18%] flex items-center gap-2.5 rounded-2xl border border-border bg-surface py-2.5 ps-2.5 pe-4 text-[13px] leading-tight shadow-[0_14px_30px_-14px_rgb(0_0_0/0.8)] sm:-start-16"
+            className="site-drop absolute -start-2 bottom-[18%] flex items-center gap-2.5 rounded-2xl bg-surface py-2.5 ps-2.5 pe-4 text-[13px] leading-tight shadow-[0_14px_30px_-14px_rgb(0_0_0/0.8)] sm:-start-16"
           >
             <span className="grid size-9 place-items-center rounded-[10px] bg-pearl font-display text-[13px] font-bold text-ink">
               {NUMBER}
@@ -104,7 +104,7 @@ function SceneScreen({ scene }: { scene: Scene }) {
   const t = useTranslations("site.home.hero");
   const td = useTranslations("site.home.demo");
   const ts = useTranslations("site.home.steps");
-  const size = "w-[min(296px,72vw)]";
+  const size = "w-[min(300px,74vw)]";
 
   if (scene === "scan") {
     return (

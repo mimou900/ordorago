@@ -12,7 +12,7 @@ export function Phone({
   children,
   island,
   className = "",
-  size = "w-[min(276px,74vw)]",
+  size = "w-[min(290px,74vw)]",
 }: {
   children: ReactNode;
   island?: ReactNode;
@@ -251,32 +251,41 @@ export function CounterScreen({
   preparing,
   ready,
   label,
+  large,
 }: {
   preparing: string[];
   ready: string[];
   label?: string;
+  /** Bigger numbers, for a TV shown on its own. */
+  large?: boolean;
 }) {
   const t = useTranslations("site.home.demo");
   return (
     <figure className="m-0">
       {label ? <figcaption className="mb-2 text-sm text-text-secondary">{label}</figcaption> : null}
-      <div className="grid min-h-[130px] grid-cols-2 gap-px overflow-hidden rounded-[12px] border-[6px] border-[#07080b] bg-divider shadow-[0_0_0_1.5px_#3a3e50]">
-        <div className="bg-[#000] p-3">
+      <div
+        className={`grid grid-cols-2 gap-px overflow-hidden rounded-[14px] border-[7px] border-[#07080b] bg-divider shadow-[0_0_0_1.5px_#3a3e50,0_40px_80px_-30px_rgb(0_0_0/0.9)] ${large ? "aspect-[16/9]" : "min-h-[130px]"}`}
+      >
+        <div className={`bg-[#000] ${large ? "p-5" : "p-3"}`}>
           <p className="m-0 mb-2 flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.06em] text-amber uppercase">
             <span aria-hidden="true" className="size-2 rounded-full bg-amber" />
             {t("counterPreparing")}
           </p>
-          <ul className="m-0 flex list-none flex-wrap gap-x-3 gap-y-1 p-0 font-display text-[22px] font-bold text-text-secondary">
+          <ul
+            className={`m-0 flex list-none flex-wrap gap-x-3 gap-y-1 p-0 font-display font-bold text-text-secondary ${large ? "text-[clamp(22px,5vw,34px)]" : "text-[22px]"}`}
+          >
             {preparing.map((n) => (
               <li key={n}>{n}</li>
             ))}
           </ul>
         </div>
-        <div className="bg-[#000] p-3">
+        <div className={`bg-[#000] ${large ? "p-5" : "p-3"}`}>
           <p className="m-0 mb-2 text-[11px] font-semibold tracking-[0.06em] text-pearl uppercase">
             {t("counterReady")}
           </p>
-          <ul className="m-0 flex list-none flex-wrap gap-x-3 gap-y-1 p-0 font-display text-[30px] leading-tight font-bold">
+          <ul
+            className={`m-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 font-display leading-tight font-bold ${large ? "text-[clamp(32px,8vw,56px)]" : "text-[30px]"}`}
+          >
             {ready.map((n) => (
               <li key={n} className="site-ready-text site-bounce">
                 {n}
