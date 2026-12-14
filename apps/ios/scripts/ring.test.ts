@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { REALERT_EVERY_MS } from "@ordorago/shared/push";
 import { CLIP_S, IOS_LIMIT_S, ringOrder } from "./ring.ts";
 
 describe("the READY ring", () => {
-  it("fills 25 seconds with the two pager sounds taking turns, the louder first", () => {
+  it("fills the 10 s between reminders with the two pager sounds taking turns, the louder first", () => {
+    expect(ringOrder(10)).toEqual([0, 1]);
     expect(ringOrder(25)).toEqual([0, 1, 0, 1, 0]);
   });
 
@@ -12,8 +14,8 @@ describe("the READY ring", () => {
     }
   });
 
-  it("rings long enough to bridge the 30 s between reminders almost without a break", () => {
-    expect(ringOrder(25).length * CLIP_S).toBeGreaterThanOrEqual(20);
+  it("rings until the next reminder, without a gap", () => {
+    expect(ringOrder(REALERT_EVERY_MS / 1000).length * CLIP_S).toBe(REALERT_EVERY_MS / 1000);
   });
 
   it("plays one pager sound for a single ring", () => {

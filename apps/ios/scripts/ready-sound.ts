@@ -1,8 +1,8 @@
 // Writes the READY sounds the iPhone plays, from the pager clips in scripts/sounds/ (ring.ts):
-//   Customer/Sounds/ready.caf  25 s of the two pager sounds taking turns, for READY and
-//                              reminder notifications. iOS plays a notification sound for up
-//                              to 30 s, and a reminder follows every 30 s, so a locked phone
-//                              keeps ringing until "I'm coming".
+//   Customer/Sounds/ready.caf  10 s of the two pager sounds taking turns, for READY and
+//                              reminder notifications. A reminder follows every 10 s, each
+//                              with a buzz, so a locked phone rings and buzzes until "I'm
+//                              coming".
 //   Customer/Sounds/chime.caf  one pager sound, which the open app repeats with a vibration.
 // Both clips are brought to the same loudness first (the second was recorded 9 dB softer).
 // Needs ffmpeg on the PATH (IMA4 CAF, the compressed format iOS accepts for these sounds).
@@ -42,6 +42,6 @@ function write(name: string, order: number[]) {
   ]);
 }
 
-write("ready", ringOrder(25));
+write("ready", ringOrder(10));
 write("chime", ringOrder(CLIP_S));
 console.log("Wrote Customer/Sounds/ready.caf and chime.caf");
