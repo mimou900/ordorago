@@ -192,7 +192,7 @@ Decisions needed before or during the build. When one is answered, move it to
     all, so no web page can be relied on to buzz a phone. The founder chose:
     - **Android: web push now (Task 15).** One "Allow" tap at Connect; notifications
       vibrate through the phone's notification settings, on by default; they repeat
-      every 10 s until "I'm coming", at most 30 (`notifications.seq`, migration 0006; every
+      every 5 s until "I'm coming", at most 60 (`notifications.seq`, migration 0006; every
       30 s at first, see decision 47).
     - **iPhone: the App Clip, brought forward** from Phase 3: the only zero-effort way to
       vibrate and alert a locked iPhone. Needs the domain, an Apple Developer account and
@@ -294,10 +294,12 @@ Decisions needed before or during the build. When one is answered, move it to
 47. **READY rings until "I'm coming"** (2026-12-14, after the founder's iPhone test: the open
     app rang once, the locked phone not at all, although READY and two reminders reached
     Apple): iOS plays one sound per notification and cannot loop it, and buzzes only when
-    an alert arrives, never during its sound. So both apps ship a 10-second ring
+    an alert arrives, never during its sound. So both apps ship a 5-second ring
     (`Customer/Sounds/ready.caf`) that READY and every reminder play, and reminders come
-    every 10 s (they came every 30 s, which left the locked phone buzzing too rarely to
-    notice): the locked phone rings and buzzes every 10 s until "I'm coming" or the
+    every 5 s (they came every 30 s, then 10 s; the founder still felt a buzz then 8 s of
+    nothing and asked for one every 2 s, which push alerts cannot do: Apple would throttle
+    them, and AlarmKit cannot be started by a push): the locked phone rings and buzzes every
+    5 s until "I'm coming" or the
     reminders end (5 minutes). With the app open, READY plays the pager sound on repeat and
     buzzes every 2.5 s until then (mute stops the sound, never the buzz), and
     the notification stays quiet. An App Clip's 8-hour permission rang silently on the

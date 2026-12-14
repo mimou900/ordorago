@@ -1,5 +1,5 @@
 // The READY ring's plan (decision 47): two ElevenLabs drafts of a restaurant pager going off
-// (a pager rattling on a table, with beeps), taking turns, 10 s per alert. A stand-in until the commissioned
+// (a pager rattling on a table, with beeps), taking turns when a ring is longer than one; one per 5 s alert. A stand-in until the commissioned
 // chime (CLAUDE.md). ready-sound.ts turns the plan into the files the iPhone plays.
 
 /** iOS plays a notification sound for at most 30 s; anything longer is the default sound. */

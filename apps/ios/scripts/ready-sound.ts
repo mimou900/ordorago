@@ -1,6 +1,6 @@
 // Writes the READY sounds the iPhone plays, from the pager clips in scripts/sounds/ (ring.ts):
-//   Customer/Sounds/ready.caf  10 s of the two pager sounds taking turns, for READY and
-//                              reminder notifications. A reminder follows every 10 s, each
+//   Customer/Sounds/ready.caf  one pager sound (5 s), for READY and reminder
+//                              notifications. A reminder follows every 5 s, each
 //                              with a buzz, so a locked phone rings and buzzes until "I'm
 //                              coming".
 //   Customer/Sounds/chime.caf  one pager sound, which the open app repeats with a vibration.
@@ -11,6 +11,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { REALERT_EVERY_MS } from "@ordorago/shared/push";
 import { CLIPS, CLIP_S, ringOrder } from "./ring.ts";
 
 const sources = fileURLToPath(new URL("./sounds/", import.meta.url));
@@ -42,6 +43,6 @@ function write(name: string, order: number[]) {
   ]);
 }
 
-write("ready", ringOrder(10));
+write("ready", ringOrder(REALERT_EVERY_MS / 1000));
 write("chime", ringOrder(CLIP_S));
 console.log("Wrote Customer/Sounds/ready.caf and chime.caf");

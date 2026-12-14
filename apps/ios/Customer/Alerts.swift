@@ -84,8 +84,8 @@ final class AlertsHub {
     ringTask = nil
   }
 
-  /// As long as the server's reminders: the first alert and thirty more, 10 s apart.
-  private static let ringFor = Duration.seconds(310)
+  /// As long as the server's reminders: the first alert and sixty more, 5 s apart.
+  private static let ringFor = Duration.seconds(305)
   private static let chime: SystemSoundID? = {
     guard let url = Bundle.main.url(forResource: "chime", withExtension: "caf") else { return nil }
     var id: SystemSoundID = 0

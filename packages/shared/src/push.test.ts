@@ -230,7 +230,7 @@ describe("pushMessage", () => {
     );
   });
 
-  it("re-alerts every 10 s, at most 30 times (5 minutes)", () => {
+  it("re-alerts every 5 s, at most 60 times (5 minutes)", () => {
     expect(REALERT_EVERY_MS * MAX_REALERTS).toBe(5 * 60_000);
   });
 });

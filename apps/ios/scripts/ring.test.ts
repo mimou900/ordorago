@@ -3,7 +3,7 @@ import { REALERT_EVERY_MS } from "@ordorago/shared/push";
 import { CLIP_S, IOS_LIMIT_S, ringOrder } from "./ring.ts";
 
 describe("the READY ring", () => {
-  it("fills the 10 s between reminders with the two pager sounds taking turns, the louder first", () => {
+  it("takes turns between the two pager sounds, the louder first, for a longer ring", () => {
     expect(ringOrder(10)).toEqual([0, 1]);
     expect(ringOrder(25)).toEqual([0, 1, 0, 1, 0]);
   });
