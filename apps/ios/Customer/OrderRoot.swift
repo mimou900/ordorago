@@ -65,6 +65,10 @@ struct OrderRoot: View {
         await handOver()
       }
       .task(id: cardKey) { await syncCard() }
+      // Joined (or back to a saved order): iOS's notification question, once
+      .task(id: model.token) {
+        if model.token != nil { await alerts.askOnJoin() }
+      }
   }
 
   /// What the order card shows; a change brings the card in line.
