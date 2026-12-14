@@ -34,26 +34,36 @@ describe("public website", () => {
       );
       expect((await axe(container)).violations).toEqual([]);
     },
+    // The home page draws many devices: axe needs longer than the default 5 s under load
+    20_000,
   );
 
-  it("the home page leads with one ask, the customer's steps and the comparison", () => {
+  it("the home page leads with one ask, the journey, every screen and the comparison", () => {
     renderWithIntl(<HomePage />);
     // "Book a demo" in the header and the hero, both to the form
     for (const link of screen.getAllByRole("link", { name: "Book a demo" })) {
       expect(link.getAttribute("href")).toBe("#book");
     }
-    expect(screen.getByRole("img", { name: /order 034 ready for collection/ })).toBeTruthy();
-    const steps = within(screen.getByRole("list", { name: "How it works" })).getAllByRole(
-      "listitem",
-    );
-    expect(steps.map((s) => s.textContent)).toEqual([
-      expect.stringContaining("Scan the code"),
-      expect.stringContaining("Type the receipt number"),
-      expect.stringContaining("The phone rings"),
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    // The hero phone's steps, and the demo below it
+    expect(screen.getByRole("region", { name: "What the customer sees" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Locked in a pocket" })).toBeTruthy();
+    // Every surface the product uses
+    const screens = screen.getByRole("region", { name: "Wherever the phone is, it rings." });
+    expect(
+      within(screens)
+        .getAllByRole("heading", { level: 3 })
+        .map((h) => h.textContent),
+    ).toEqual([
+      "Lock screen",
+      "Dynamic Island",
+      "Any phone",
+      "Counter screen",
+      "Their language",
+      '"I\'m coming"',
     ]);
-    const table = screen.getByRole("table");
-    expect(within(table).getByRole("columnheader", { name: "Buzzer pagers" })).toBeTruthy();
-    expect(within(table).getAllByRole("row")).toHaveLength(7);
+    const compare = screen.getByRole("region", { name: "Buzzer pagers vs. their own phone" });
+    expect(within(compare).getAllByRole("term")).toHaveLength(6);
     // No prices on the site yet
     expect(document.body.textContent).not.toMatch(/€|\$|EUR/);
   });

@@ -30,7 +30,7 @@ export function StickyCta({ text, cta }: { text: string; cta: string }) {
         <p className="m-0 hidden text-[15px] text-text-secondary sm:block">{text}</p>
         <a
           href="#book"
-          className="ms-auto inline-flex min-h-12 items-center rounded-pill bg-pearl px-6 font-semibold text-ink"
+          className="inline-flex min-h-12 w-full items-center justify-center rounded-pill bg-pearl px-6 font-semibold text-ink sm:ms-auto sm:w-auto"
         >
           {cta}
         </a>
