@@ -82,6 +82,8 @@ struct InfoCard: View {
         Text(title).font(.display(19, relativeTo: .headline))
         Text(text).font(.ui(15)).foregroundStyle(Brand.textSecondary)
       }
+      // Wraps instead of being cut off when the screen is busy (the alerts offer, large text)
+      .fixedSize(horizontal: false, vertical: true)
       Spacer(minLength: 0)
     }
     .padding(.vertical, 18).padding(.horizontal, 20)
