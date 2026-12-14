@@ -70,11 +70,17 @@ describe("location settings (O1, O2)", () => {
     expect((await axe(container)).violations).toEqual([]);
   });
 
-  it("shows the four sections, the tablets and the links", async () => {
+  it("shows the five sections, the tablets and the links", async () => {
     base();
     render();
     expect(screen.getByRole("heading", { name: "Vilnius Old Town", level: 1 })).toBeTruthy();
-    for (const name of ["Details", "Customer languages", "Order numbers", "Closing"]) {
+    for (const name of [
+      "Details",
+      "Customer languages",
+      "Order numbers",
+      "Closing",
+      "Reviews and social",
+    ]) {
       expect(screen.getByRole("heading", { name, level: 2 })).toBeTruthy();
     }
     expect(await screen.findByText("Order queue · used 2 minutes ago")).toBeTruthy();
@@ -114,7 +120,57 @@ describe("location settings (O1, O2)", () => {
         numberFormat: { kind: "prefix", prefix: "K", digits: 3 },
         autoCloseHours: 6,
       },
+      links: { review: null, instagram: null, facebook: null, tiktok: null, website: null },
     });
+  });
+
+  it("saves the review and social links tidied, and empties remove them", async () => {
+    const calls = base({ [`PATCH /v1/branches/${BRANCH.id}`]: () => Response.json(BRANCH) });
+    renderWithIntl(
+      <LocationSettings
+        branch={{ ...BRANCH, links: { tiktok: "https://www.tiktok.com/@old" } }}
+        allowed
+        locales={["lt", "fr", "en"]}
+      />,
+    );
+    expect((screen.getByLabelText("TikTok") as HTMLInputElement).value).toBe(
+      "https://www.tiktok.com/@old",
+    );
+    fireEvent.change(screen.getByLabelText("Google Maps review link"), {
+      target: { value: " https://g.page/r/CU1abc/review " },
+    });
+    fireEvent.change(screen.getByLabelText("Instagram"), {
+      target: { value: "instagram.com/oldtown" },
+    });
+    fireEvent.change(screen.getByLabelText("TikTok"), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(await screen.findByText("Saved")).toBeTruthy();
+    expect((calls.find((c) => c.method === "PATCH")?.body as { links: unknown }).links).toEqual({
+      review: "https://g.page/r/CU1abc/review",
+      instagram: "https://instagram.com/oldtown",
+      facebook: null,
+      tiktok: null,
+      website: null,
+    });
+    expect((screen.getByLabelText("Instagram") as HTMLInputElement).value).toBe(
+      "https://instagram.com/oldtown",
+    );
+  });
+
+  it("says under each link what is wrong, focuses the first one and saves nothing", async () => {
+    const calls = base();
+    render();
+    fireEvent.change(screen.getByLabelText("Facebook"), {
+      target: { value: "https://example.com/oldtown" },
+    });
+    fireEvent.change(screen.getByLabelText("Website"), { target: { value: "http://oldtown.lt" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    const facebook = screen.getByLabelText("Facebook");
+    expect(await screen.findByText("Use a facebook.com address.")).toBeTruthy();
+    expect(screen.getByText("Use an address that starts with https://.")).toBeTruthy();
+    expect(facebook.getAttribute("aria-invalid")).toBe("true");
+    expect(document.activeElement).toBe(facebook);
+    expect(calls.some((c) => c.method === "PATCH")).toBe(false);
   });
 
   it("checks the fields before saving and says what is wrong in words", async () => {

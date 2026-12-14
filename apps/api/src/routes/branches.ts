@@ -10,6 +10,7 @@ import {
   sql,
   type Database,
 } from "@ordorago/db";
+import type { BranchLinks, BranchLinksUpdate } from "@ordorago/shared/links";
 import { branchSettingsSchema, branchUpdateSchema } from "@ordorago/shared/schemas";
 
 import type { FastifyInstance, onRequestHookHandler } from "fastify";
@@ -22,6 +23,29 @@ import { callerOf } from "../session.ts";
 
 type BranchRow = typeof schema.branches.$inferSelect;
 
+/** A branch's public links (review and social), by kind. */
+export const linksOf = (b: BranchRow): BranchLinks => ({
+  review: b.reviewUrl,
+  instagram: b.instagramUrl,
+  facebook: b.facebookUrl,
+  tiktok: b.tiktokUrl,
+  website: b.websiteUrl,
+});
+
+/** The columns a links update writes: only the kinds that were sent. */
+function linkColumns(links: BranchLinksUpdate | undefined) {
+  if (!links) return {};
+  const columns: Partial<
+    Pick<BranchRow, "reviewUrl" | "instagramUrl" | "facebookUrl" | "tiktokUrl" | "websiteUrl">
+  > = {};
+  if (links.review !== undefined) columns.reviewUrl = links.review;
+  if (links.instagram !== undefined) columns.instagramUrl = links.instagram;
+  if (links.facebook !== undefined) columns.facebookUrl = links.facebook;
+  if (links.tiktok !== undefined) columns.tiktokUrl = links.tiktok;
+  if (links.website !== undefined) columns.websiteUrl = links.website;
+  return columns;
+}
+
 /** What the API returns for a branch: no internal timestamps. */
 export const toBranchDto = (b: BranchRow) => ({
   id: b.id,
@@ -32,6 +56,7 @@ export const toBranchDto = (b: BranchRow) => ({
   defaultLocale: b.defaultLocale,
   pickupText: b.pickupText,
   logoUrl: b.logoUrl,
+  links: linksOf(b),
   settings: b.settings,
   standPrintedAt: b.standPrintedAt?.toISOString() ?? null,
   liveAt: b.liveAt?.toISOString() ?? null,
@@ -79,7 +104,7 @@ export function branchRoutes(
       if (!branch || !canSeeBranch(caller.memberships, branch)) throw notFound("Branch not found.");
       if (!canEditBranch(caller.memberships, branch)) throw forbidden();
 
-      const { settings: settingsUpdate, ...fields } = request.body;
+      const { settings: settingsUpdate, links, ...fields } = request.body;
       // Validate the merged result as a whole, so the stored settings are always complete
       const settings = branchSettingsSchema.parse({ ...branch.settings, ...settingsUpdate });
       const defaultLocale = fields.defaultLocale ?? branch.defaultLocale;
@@ -94,7 +119,7 @@ export function branchRoutes(
       try {
         const [updated] = (await db
           .update(schema.branches)
-          .set({ ...fields, settings, updatedAt: new Date() })
+          .set({ ...fields, ...linkColumns(links), settings, updatedAt: new Date() })
           .where(eq(schema.branches.id, branch.id))
           .returning()) as [BranchRow];
         return toBranchDto(updated);

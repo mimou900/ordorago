@@ -34,6 +34,7 @@ import { loadCustomerView, type CustomerViewResult } from "../customer-view.ts";
 import { countUp } from "../counter.ts";
 import { ApiError, notFound } from "../errors.ts";
 import { reviewStatusOfBranch } from "../review.ts";
+import { linksOf } from "./branches.ts";
 import type { Redis } from "ioredis";
 import type { Live } from "../live/index.ts";
 
@@ -141,6 +142,8 @@ export function publicRoutes(
       name: branch.name,
       logoUrl: branch.logoUrl,
       pickupText: branch.pickupText,
+      // Shown after collecting; checked when the owner saved them (packages/shared/links)
+      links: linksOf(branch),
       defaultLocale: branch.defaultLocale,
       languages: settings.languages,
       numberFormat: settings.numberFormat,

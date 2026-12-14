@@ -135,6 +135,15 @@ export const branches = pgTable(
     defaultLocale: text("default_locale").notNull(),
     pickupText: text("pickup_text").notNull(),
     logoUrl: text("logo_url"),
+    /**
+     * Public links shown to customers after they collect an order (docs/design/review-links.html).
+     * Checked by packages/shared/src/links.ts: https only, each on its own site. Null when not set.
+     */
+    reviewUrl: text("review_url"),
+    instagramUrl: text("instagram_url"),
+    facebookUrl: text("facebook_url"),
+    tiktokUrl: text("tiktok_url"),
+    websiteUrl: text("website_url"),
     settings: jsonb("settings").$type<BranchSettings>().notNull(),
     // The setup guide on /owner (decision 50): steps the data can't show by itself
     /** When the owner said the QR stand is printed and on the counter. */

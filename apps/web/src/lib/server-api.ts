@@ -39,6 +39,10 @@ export interface Branch {
   /** Setup guide (decision 50): set by the owner's "I've printed it" and "We're live". */
   standPrintedAt: string | null;
   liveAt: string | null;
+  /** Review and social links shown after collecting; absent on older answers. */
+  links?: Partial<
+    Record<"review" | "instagram" | "facebook" | "tiktok" | "website", string | null>
+  >;
   settings: {
     numberFormat:
       | { kind: "range"; min: number; max: number }

@@ -111,6 +111,7 @@ describe("the counter QR code", () => {
       name: "Vilnius Old Town",
       logoUrl: null,
       pickupText: "Atsiimkite prie prekystalio",
+      links: { review: null, instagram: null, facebook: null, tiktok: null, website: null },
       defaultLocale: "lt",
       languages: ["lt", "en"],
       numberFormat: { kind: "range", min: 1, max: 999 },

@@ -566,6 +566,14 @@
     "closeAfter": "Uždaryti atvirus užsakymus po",
     "hours": "val.",
     "closeHint": "Neatsiimtas užsakymas užsidaro pats, kad kita diena prasidėtų švariai. Nuo 1 iki 24 valandų.",
+    "links": "Atsiliepimai ir socialiniai tinklai",
+    "linksLede": "Atsiėmę užsakymą, klientai kviečiami palikti atsiliepimą „Google Maps“ ir sekti jus. Palikite lauką tuščią, kad jo nerodytume.",
+    "linkReview": "„Google Maps“ atsiliepimo nuoroda",
+    "linkReviewHint": "Savo „Google“ įmonės profilyje pasirinkite „Prašyti atsiliepimų“ ir nukopijuokite nuorodą.",
+    "linkInstagram": "Instagram",
+    "linkFacebook": "Facebook",
+    "linkTiktok": "TikTok",
+    "linkWebsite": "Svetainė",
     "save": "Išsaugoti",
     "saved": "Išsaugota",
     "errors": {
@@ -574,7 +582,17 @@
       "range": "„Nuo“ turi būti sveikasis skaičius, ne didesnis už „Iki“, o „Iki“ – ne daugiau kaip 999999.",
       "prefix": "Viena raidė, tada iki dviejų raidžių ar skaitmenų, o po to 1–6 skaitmenys.",
       "hours": "Pasirinkite nuo 1 iki 24 valandų.",
-      "failed": "Nepavyko išsaugoti. Bandykite dar kartą."
+      "failed": "Nepavyko išsaugoti. Bandykite dar kartą.",
+      "linkHttps": "Naudokite adresą, prasidedantį https://.",
+      "linkInvalid": "Šio interneto adreso negalime naudoti.",
+      "linkTooLong": "Šis adresas per ilgas.",
+      "linkHost": {
+        "review": "Naudokite „Google Maps“ atsiliepimo nuorodą, pvz., g.page/r/… arba maps.app.goo.gl/….",
+        "instagram": "Naudokite instagram.com adresą.",
+        "facebook": "Naudokite facebook.com adresą.",
+        "tiktok": "Naudokite tiktok.com adresą.",
+        "website": "Šio interneto adreso negalime naudoti."
+      }
     },
     "devices": "Planšetės ir ekranai",
     "queue": "Užsakymų eilė",

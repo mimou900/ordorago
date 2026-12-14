@@ -4,6 +4,7 @@
 // sections with one Save, then its tablets and screens (Sign out, no dialog), its staff PINs
 // and its printable QR stand. Errors show under the field in words; nothing animates.
 import type { Locale } from "@ordorago/shared/locales";
+import { LINK_KINDS, normalizeLink, type LinkError, type LinkKind } from "@ordorago/shared/links";
 import { numberFormatSchema } from "@ordorago/shared/schemas";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
@@ -78,6 +79,14 @@ export function LocationSettings({
   const [hours, setHours] = useState(
     String((branch.settings as { autoCloseHours?: number }).autoCloseHours ?? 4),
   );
+  const [links, setLinks] = useState<Record<LinkKind, string>>(() => ({
+    review: branch.links?.review ?? "",
+    instagram: branch.links?.instagram ?? "",
+    facebook: branch.links?.facebook ?? "",
+    tiktok: branch.links?.tiktok ?? "",
+    website: branch.links?.website ?? "",
+  }));
+  const [linkErrors, setLinkErrors] = useState<Partial<Record<LinkKind, LinkError>>>({});
   const [problem, setProblem] = useState<Problem | null>(null);
   const [pending, setPending] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -119,8 +128,19 @@ export function LocationSettings({
           : !Number.isInteger(h) || h < 1 || h > 24
             ? "hours"
             : null;
+    // The same checks the API makes, so each mistake shows under its own field
+    const checked: Partial<Record<LinkKind, string | null>> = {};
+    const errors: Partial<Record<LinkKind, LinkError>> = {};
+    for (const k of LINK_KINDS) {
+      const r = normalizeLink(k, links[k]);
+      if (r.ok) checked[k] = r.url;
+      else errors[k] = r.error;
+    }
+    setLinkErrors(errors);
     setProblem(next);
-    if (next || !parsedFormat.success) return;
+    const firstBadLink = LINK_KINDS.find((k) => errors[k]);
+    if (!next && firstBadLink) document.getElementById(`link-${firstBadLink}`)?.focus();
+    if (next || firstBadLink || !parsedFormat.success) return;
     setPending(true);
     try {
       await api(`/v1/branches/${branch.id}`, {
@@ -130,7 +150,16 @@ export function LocationSettings({
           pickupText: pickup.trim(),
           defaultLocale: main,
           settings: { languages, numberFormat: parsedFormat.data, autoCloseHours: h },
+          links: checked,
         },
+      });
+      // Show the tidied addresses (https:// added) as they were saved
+      setLinks({
+        review: checked.review ?? "",
+        instagram: checked.instagram ?? "",
+        facebook: checked.facebook ?? "",
+        tiktok: checked.tiktok ?? "",
+        website: checked.website ?? "",
       });
       setSaved(true);
     } catch {
@@ -372,6 +401,18 @@ export function LocationSettings({
               </div>
             </Section>
 
+            <Section title={t("links")} lede={t("linksLede")}>
+              {LINK_KINDS.map((k) => (
+                <LinkField
+                  key={k}
+                  kind={k}
+                  value={links[k]}
+                  error={linkErrors[k]}
+                  onChange={(v) => setLinks((l) => ({ ...l, [k]: v }))}
+                />
+              ))}
+            </Section>
+
             <div className="flex flex-col gap-3 pt-2">
               {problem === "failed" ? <ErrorText alert>{t("errors.failed")}</ErrorText> : null}
               <p role="status" className="m-0 min-h-0">
@@ -406,6 +447,66 @@ export function LocationSettings({
         </>
       )}
     </Screen>
+  );
+}
+
+const LINK_LABELS = {
+  review: "linkReview",
+  instagram: "linkInstagram",
+  facebook: "linkFacebook",
+  tiktok: "linkTiktok",
+  website: "linkWebsite",
+} as const;
+
+function LinkField({
+  kind,
+  value,
+  error,
+  onChange,
+}: {
+  kind: LinkKind;
+  value: string;
+  error: LinkError | undefined;
+  onChange(value: string): void;
+}) {
+  const t = useTranslations("settings");
+  const id = `link-${kind}`;
+  const hintId = useId();
+  const errorId = useId();
+  const hint = kind === "review" ? t("linkReviewHint") : null;
+  const message =
+    error === "host"
+      ? t(`errors.linkHost.${kind}`)
+      : error === "https"
+        ? t("errors.linkHttps")
+        : error === "tooLong"
+          ? t("errors.linkTooLong")
+          : error
+            ? t("errors.linkInvalid")
+            : null;
+  const describedBy = [message ? errorId : null, hint ? hintId : null].filter(Boolean).join(" ");
+  return (
+    <div className="flex flex-col gap-2">
+      <label htmlFor={id} className={labelClass}>
+        {t(LINK_LABELS[kind])}
+      </label>
+      <input
+        id={id}
+        type="url"
+        inputMode="url"
+        autoComplete="url"
+        spellCheck={false}
+        dir="ltr"
+        maxLength={1000}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        aria-invalid={message ? true : undefined}
+        aria-describedby={describedBy || undefined}
+        className={inputClass}
+      />
+      {message ? <ErrorText id={errorId}>{message}</ErrorText> : null}
+      {hint ? <Hint id={hintId}>{hint}</Hint> : null}
+    </div>
   );
 }
 
