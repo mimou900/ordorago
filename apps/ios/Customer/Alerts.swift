@@ -84,7 +84,7 @@ final class OrderDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCe
   nonisolated func userNotificationCenter(
     _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse
   ) async {
-    let code = (response.notification.request.content.userInfo["code"] as? String).flatMap(counterCode)
+    let code = (response.notification.request.content.userInfo["code"] as? String).flatMap { counterCode($0) }
     await MainActor.run {
       if let code { alerts.openedCode = code }
     }
