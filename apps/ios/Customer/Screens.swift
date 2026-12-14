@@ -214,7 +214,7 @@ struct AlertCard: View {
           .font(.ui(15, weight: .medium)).foregroundStyle(Brand.textSecondary).frame(minHeight: 44)
       }
     } else if alerts.offersPush {
-      // Not asked yet, or allowed without sound (an App Clip's 8 hours can be silent): one tap
+      // Not asked yet, or only an App Clip's 8 hours (silent on a locked phone): one tap
       // brings iOS's question; pager mode stays the other way
       VStack(spacing: 10) {
         InfoCard(icon: "bell", title: t("customer.alerts.offerPush.title"), text: t("customer.alerts.offerPush.body"))

@@ -297,9 +297,11 @@ Decisions needed before or during the build. When one is answered, move it to
     reminder play. With a reminder every 30 s the locked phone rings almost without a break
     until "I'm coming" or the reminders end (about 5 minutes). With the app open, READY
     vibrates and chimes every 2.4 s until then (mute stops the chime, never the buzz), and
-    the notification stays quiet. An App Clip's 8-hour permission can come without sound,
-    so the order screen offers "Turn on alerts" (iOS's own question) whenever sound is off,
-    in the App Clip too. The ring is generated (`pnpm --filter @ordorago/ios sound`) and
+    the notification stays quiet. An App Clip's 8-hour permission rang silently on the
+    founder's locked iPhone (second test, same day: no sound, no vibration, while Apple
+    accepted every alert), so both apps ask iOS's own question once when the customer joins
+    an order, and keep "Turn on alerts" on screen while the App Clip has only the 8 hours.
+    A no leaves pager mode on offer; alerts are never required. The ring is generated (`pnpm --filter @ordorago/ios sound`) and
     stands in until the commissioned chime. Silent mode still mutes the ring (only Critical
     Alerts override it); vibration remains.
     Both apps open on the same home when started with no link (scan the QR in the app, type

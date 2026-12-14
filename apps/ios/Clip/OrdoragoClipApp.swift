@@ -45,9 +45,9 @@ struct OrdoragoClipApp: App {
   private var demoRoot: OrderRoot? {
     #if DEBUG
       if let screen = Demo.screen {
-        if delegate.alerts.status != .ephemeral {
-          delegate.alerts.status = .ephemeral
-          delegate.alerts.soundOn = true
+        if delegate.alerts.asksOnJoin {
+          delegate.alerts.status = .authorized
+          delegate.alerts.asksOnJoin = false
         }
         return OrderRoot(code: "gbd7byn4", alerts: delegate.alerts,
                         service: DemoService(screen: screen), tokens: DemoTokens(screen: screen))

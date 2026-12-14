@@ -10,9 +10,9 @@ import UserNotifications
 final class AlertsHub {
   var deviceToken: Data?
   var status: UNAuthorizationStatus = .notDetermined
-  /// Whether notifications may play a sound. An App Clip's 8-hour permission can come
-  /// without it, which leaves a locked phone silent at READY.
-  var soundOn = false
+  /// Ask iOS's question once, when the customer joins an order (off for the screenshot demos)
+  var asksOnJoin = true
+  private var asked = false
   /// READY is on screen and the phone rings until "I'm coming".
   private(set) var ringing = false
   private var ringTask: Task<Void, Never>?
@@ -29,20 +29,28 @@ final class AlertsHub {
   }
 
   var notificationsOn: Bool { status == .ephemeral || status == .authorized || status == .provisional }
-  /// Not asked yet, or allowed without sound: "Turn on alerts" first, pager mode second.
-  /// The App Clip may ask too (Apple's "Request explicit permission"); a yes adds the sound.
-  var offersPush: Bool { !pager && (status == .notDetermined || (status == .ephemeral && !soundOn)) }
+  /// Not asked yet, or only an App Clip's 8-hour permission: "Turn on alerts" first, pager
+  /// mode second. The 8 hours rang silently on a locked iPhone (device test, 14 Dec 2026), so
+  /// the App Clip asks like the full app (Apple's "Request explicit permission"); a yes rings.
+  var offersPush: Bool { !pager && (status == .notDetermined || status == .ephemeral) }
   /// Without notifications, the phone can still be a pager.
   var offersPager: Bool { !notificationsOn && !pager && status != .notDetermined }
 
   func refreshStatus() async {
     let settings = await UNUserNotificationCenter.current().notificationSettings()
     status = settings.authorizationStatus
-    soundOn = settings.soundSetting == .enabled
   }
 
-  /// The full app's one question, asked only when the customer taps "Turn on alerts". A no
-  /// leaves pager mode on offer: alerts are never required (App Review 4.5.4).
+  /// The customer has joined an order: ask iOS's question once, right then, so READY rings
+  /// on the locked phone. A no keeps "Turn on alerts" and pager mode on offer (App Review 4.5.4).
+  func askOnJoin() async {
+    guard asksOnJoin, !asked, !pager, status == .notDetermined || status == .ephemeral else { return }
+    asked = true
+    await requestAlerts()
+  }
+
+  /// iOS's one question: when an order is joined, or when the customer taps "Turn on alerts".
+  /// A no leaves pager mode on offer: alerts are never required (App Review 4.5.4).
   func requestAlerts() async {
     _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
     await refreshStatus()

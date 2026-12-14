@@ -51,6 +51,8 @@ struct OrdoragoApp: App {
           .init(code: "pqrs7892", number: "087", branch: "Kepykla", status: .collected),
         ]), open: { _ in }))
       default:
+        // The offer card, not iOS's own question over it
+        if delegate.alerts.asksOnJoin { delegate.alerts.asksOnJoin = false }
         return AnyView(
           OrderRoot(code: "gbd7byn4", alerts: delegate.alerts,
                     service: DemoService(screen: screen), tokens: DemoTokens(screen: screen))
