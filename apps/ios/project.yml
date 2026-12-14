@@ -138,13 +138,16 @@ targets:
   OrdoragoAppLiveActivity:
     type: app-extension
     platform: iOS
-    sources: [LiveActivity, Shared]
+    sources:
+      # The same views, without the App Clip card's own plist and entitlements
+      - path: LiveActivity
+        excludes: [Info.plist, "*.entitlements"]
+      - Shared
     dependencies:
       - package: OrdoragoKit
       - sdk: WidgetKit.framework
       - sdk: SwiftUI.framework
     info:
-      # Its own folder: a second plist inside LiveActivity/ would be copied into the other card
       path: AppLiveActivity/Info.plist
       properties:
         CFBundleDisplayName: ORDORAGO
