@@ -586,34 +586,17 @@
         "goTo": "Afficher l'étape {count}",
         "stepsLabel": "Ce que voit le client"
       },
-      "uses": {
-        "label": "Où ça marche",
-        "takeaway": "Vente à emporter",
-        "foodCourts": "Food courts",
-        "coffee": "Cafés",
-        "bakeries": "Boulangeries",
-        "streetFood": "Street food",
-        "events": "Événements et festivals"
-      },
       "demo": {
-        "kicker": "Essayez vous-même",
         "title": "Vous êtes en cuisine. Appelez la commande 034.",
-        "tag": "Démo",
-        "place": "Kebab House, coup de feu du midi",
         "soundOn": "Son activé",
         "soundOff": "Son coupé",
         "restart": "Recommencer",
-        "where": "Où est le téléphone du client ?",
         "modeLocked": "Verrouillé en poche",
         "modeApp": "Dans une autre appli",
         "modePage": "Sur la page de commande",
         "tabletLabel": "Tablette de l'équipe",
         "phoneLabel": "Téléphone du client",
-        "counterLabel": "Écran comptoir",
-        "orders": "Commandes",
-        "preparingCount": "{count, plural, one {# en préparation} other {# en préparation}}",
         "order": "Commande {number}",
-        "atTable": "À table",
         "statusPreparing": "En préparation",
         "statusReady": "Prête",
         "ready": "PRÊTE",
@@ -629,7 +612,6 @@
         "stepReceived": "Reçue",
         "stepPreparing": "En préparation",
         "stepReady": "Prête",
-        "appName": "ORDORAGO",
         "now": "maintenant",
         "notification": "La commande {number} est prête. Retirez-la au comptoir.",
         "otherApp": "Une autre appli est ouverte",
@@ -642,7 +624,6 @@
         "doneTitle": "Récupérée. Bon appétit !",
         "counterPreparing": "En préparation",
         "counterReady": "À retirer",
-        "stepLabel": "Étape {count} sur 4",
         "hintReady": "Appuyez sur PRÊTE pour la commande 034.",
         "hintUndo": "3 secondes pour annuler. Le client n'a encore rien reçu.",
         "hintComing": "Son téléphone sonne. Appuyez sur « J'arrive ».",
@@ -650,10 +631,10 @@
         "hintDone": "Terminé. Essayez un autre endroit pour le téléphone.",
         "replayCta": "Je veux ça à mon comptoir",
         "replayAgain": "Rejouer",
-        "note": "Cette démo tourne dans votre navigateur avec des commandes fictives."
+        "note": "Cette démo tourne dans votre navigateur avec des commandes fictives.",
+        "where": "Où est le téléphone du client ?"
       },
       "compare": {
-        "kicker": "Pourquoi les restaurants changent",
         "title": "Bipeurs contre leur propre téléphone",
         "colPagers": "Bipeurs",
         "colUs": "ORDORAGO",
@@ -673,16 +654,6 @@
             "pagers": "À vos frais",
             "us": "Rien à perdre"
           },
-          "clean": {
-            "label": "Entre deux clients",
-            "pagers": "Essuyer et recharger",
-            "us": "Rien à faire"
-          },
-          "language": {
-            "label": "Langue",
-            "pagers": "Un bip",
-            "us": "Leur langue"
-          },
           "coming": {
             "label": "Savoir qu'ils arrivent",
             "pagers": "Non",
@@ -697,7 +668,6 @@
         "numberGo": "Suivre"
       },
       "staff": {
-        "kicker": "Pour votre équipe",
         "title": "Pensé pour un comptoir en plein rush.",
         "ready": {
           "title": "Un geste : PRÊTE",
@@ -725,7 +695,6 @@
         }
       },
       "privacy": {
-        "kicker": "Confidentialité dès la conception",
         "title": "Nous ne voulons pas les données de vos clients.",
         "names": {
           "title": "Aucun nom",
@@ -741,7 +710,6 @@
         }
       },
       "faq": {
-        "kicker": "Les questions des restaurateurs",
         "title": "Avant de réserver une démo",
         "app": {
           "q": "Mes clients doivent-ils télécharger une appli ?",
@@ -765,7 +733,6 @@
         }
       },
       "book": {
-        "kicker": "Réserver une démo",
         "title": "Voyez-le à votre comptoir.",
         "sub": "15 minutes en appel ou dans votre restaurant. Nous vous montrons la tablette de l'équipe et l'écran de vos clients, et répondons à vos questions.",
         "pointReply": "Nous répondons en général sous deux jours ouvrés",
@@ -791,7 +758,6 @@
         "cta": "Réserver une démo"
       },
       "surfaces": {
-        "kicker": "Tous les écrans",
         "title": "Où que soit le téléphone, il sonne.",
         "lock": {
           "title": "Écran verrouillé",
@@ -801,26 +767,24 @@
           "title": "Dynamic Island",
           "body": "Le numéro reste visible dans les autres applis."
         },
-        "browser": {
-          "title": "Tous les téléphones",
-          "body": "Android ou iPhone, directement dans le navigateur."
-        },
         "counter": {
           "title": "Écran comptoir",
           "body": "Les numéros prêts sur une TV, pour les batteries à plat."
+        }
+      },
+      "how": {
+        "title": "Trois étapes. Sans appli, sans bipeur.",
+        "scan": {
+          "title": "Ils scannent",
+          "body": "Le QR au comptoir, puis le numéro de leur ticket."
         },
-        "language": {
-          "title": "Leur langue",
-          "body": "Chaque téléphone dans sa propre langue."
+        "sit": {
+          "title": "Ils s'assoient",
+          "body": "Téléphone verrouillé, en poche ou sur la table."
         },
-        "coming": {
-          "title": "« J'arrive »",
-          "body": "Votre équipe voit qui arrive."
-        },
-        "samples": {
-          "en": "Your order is ready!",
-          "fr": "Votre commande est prête !",
-          "lt": "Jūsų užsakymas paruoštas!"
+        "ring": {
+          "title": "Ça sonne",
+          "body": "Votre équipe appuie sur PRÊTE. Leur propre téléphone sonne."
         }
       }
     },

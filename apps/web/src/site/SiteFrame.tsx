@@ -26,7 +26,7 @@ export function SiteFrame({
   const width = wide ? "max-w-[1180px]" : "max-w-[720px]";
   return (
     <div className="flex min-h-dvh flex-col overflow-x-clip">
-      <header className="border-b border-divider">
+      <header>
         <div
           className={`mx-auto flex w-full ${width} items-center justify-between gap-x-4 gap-y-3 px-5 py-3 sm:flex-wrap sm:px-6 sm:py-4`}
         >
@@ -45,7 +45,7 @@ export function SiteFrame({
             </Link>
             <Link
               href="/owner"
-              className={`${cta ? "hidden sm:inline-flex" : "inline-flex"} min-h-11 items-center rounded-pill border-[1.5px] border-control-border px-4 text-[15px] font-semibold text-pearl hover:border-text-tertiary`}
+              className={`${cta ? "hidden sm:inline-flex" : "inline-flex"} min-h-11 items-center px-2 text-[15px] font-semibold text-pearl hover:underline`}
             >
               {t("signIn")}
             </Link>
@@ -61,10 +61,10 @@ export function SiteFrame({
           </nav>
         </div>
       </header>
-      <main id="main" className={`mx-auto w-full ${width} flex-1 px-6 pt-8 pb-20 sm:pt-12`}>
+      <main id="main" className={`mx-auto w-full ${width} flex-1 px-6 pt-10 pb-20 sm:pt-16`}>
         {children}
       </main>
-      <footer className="border-t border-divider">
+      <footer className="mt-16">
         <div
           className={`mx-auto flex w-full ${width} flex-col gap-4 px-6 py-8 sm:flex-row sm:items-center sm:justify-between`}
         >

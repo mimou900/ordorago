@@ -24,7 +24,7 @@ export function StickyCta({ text, cta }: { text: string; cta: string }) {
     <div
       aria-hidden={!show}
       inert={!show}
-      className={`fixed inset-x-0 bottom-0 z-30 border-t border-divider bg-ink/95 backdrop-blur transition-transform duration-300 ease-out ${show ? "translate-y-0" : "translate-y-full"}`}
+      className={`fixed inset-x-0 bottom-0 z-30 bg-ink/85 backdrop-blur transition-transform duration-300 ease-out ${show ? "translate-y-0" : "translate-y-full"}`}
     >
       <div className="mx-auto flex min-h-[72px] w-full max-w-[1180px] items-center gap-5 px-6">
         <p className="m-0 hidden text-[15px] text-text-secondary sm:block">{text}</p>

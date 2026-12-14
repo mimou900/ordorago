@@ -586,34 +586,17 @@
         "goTo": "Rodyti {count} žingsnį",
         "stepsLabel": "Ką mato klientas"
       },
-      "uses": {
-        "label": "Kur tai veikia",
-        "takeaway": "Maistas išsinešti",
-        "foodCourts": "Maisto aikštelės",
-        "coffee": "Kavinės",
-        "bakeries": "Kepyklos",
-        "streetFood": "Gatvės maistas",
-        "events": "Renginiai ir festivaliai"
-      },
       "demo": {
-        "kicker": "Išbandykite patys",
         "title": "Jūs – virtuvė. Iškvieskite užsakymą 034.",
-        "tag": "Demonstracija",
-        "place": "Kebab House, pietų piko metas",
         "soundOn": "Garsas įjungtas",
         "soundOff": "Garsas išjungtas",
         "restart": "Iš naujo",
-        "where": "Kur kliento telefonas?",
         "modeLocked": "Užrakintas kišenėje",
         "modeApp": "Kitoje programėlėje",
         "modePage": "Užsakymo puslapyje",
         "tabletLabel": "Darbuotojų planšetė",
         "phoneLabel": "Kliento telefonas",
-        "counterLabel": "Prekystalio ekranas",
-        "orders": "Užsakymai",
-        "preparingCount": "{count, plural, one {# ruošiamas} few {# ruošiami} other {# ruošiama}}",
         "order": "Užsakymas {number}",
-        "atTable": "Prie staliuko",
         "statusPreparing": "Ruošiamas",
         "statusReady": "Paruoštas",
         "ready": "PARUOŠTA",
@@ -629,7 +612,6 @@
         "stepReceived": "Gautas",
         "stepPreparing": "Ruošiamas",
         "stepReady": "Paruoštas",
-        "appName": "ORDORAGO",
         "now": "dabar",
         "notification": "Užsakymas {number} paruoštas. Atsiimkite jį prie prekystalio.",
         "otherApp": "Atidaryta kita programėlė",
@@ -642,7 +624,6 @@
         "doneTitle": "Atsiimta. Skanaus!",
         "counterPreparing": "Ruošiami",
         "counterReady": "Galima atsiimti",
-        "stepLabel": "{count} žingsnis iš 4",
         "hintReady": "Bakstelėkite PARUOŠTA prie užsakymo 034.",
         "hintUndo": "3 sekundės atšaukti. Klientas dar nieko negavo.",
         "hintComing": "Jo telefonas skamba. Bakstelėkite „Jau einu“.",
@@ -650,10 +631,10 @@
         "hintDone": "Baigta. Išbandykite kitą telefono vietą.",
         "replayCta": "Noriu to prie savo prekystalio",
         "replayAgain": "Žaisti dar kartą",
-        "note": "Ši demonstracija veikia jūsų naršyklėje su išgalvotais užsakymais."
+        "note": "Ši demonstracija veikia jūsų naršyklėje su išgalvotais užsakymais.",
+        "where": "Kur kliento telefonas?"
       },
       "compare": {
-        "kicker": "Kodėl restoranai keičia",
         "title": "Pranešimų pulteliai prieš jų pačių telefoną",
         "colPagers": "Pranešimų pulteliai",
         "colUs": "ORDORAGO",
@@ -673,16 +654,6 @@
             "pagers": "Mokate jūs",
             "us": "Nėra ką pamesti"
           },
-          "clean": {
-            "label": "Tarp klientų",
-            "pagers": "Valyti ir krauti",
-            "us": "Nieko daryti"
-          },
-          "language": {
-            "label": "Kalba",
-            "pagers": "Pyptelėjimas",
-            "us": "Jų kalba"
-          },
           "coming": {
             "label": "Žinote, kad ateina",
             "pagers": "Ne",
@@ -697,7 +668,6 @@
         "numberGo": "Sekti"
       },
       "staff": {
-        "kicker": "Jūsų darbuotojams",
         "title": "Sukurta įtemptam prekystaliui.",
         "ready": {
           "title": "Vienas bakstelėjimas: PARUOŠTA",
@@ -725,7 +695,6 @@
         }
       },
       "privacy": {
-        "kicker": "Privatumas nuo pat pradžių",
         "title": "Mums nereikia jūsų klientų duomenų.",
         "names": {
           "title": "Jokių vardų",
@@ -741,7 +710,6 @@
         }
       },
       "faq": {
-        "kicker": "Ko klausia restoranų savininkai",
         "title": "Prieš užsisakant demonstraciją",
         "app": {
           "q": "Ar mano klientams reikia atsisiųsti programėlę?",
@@ -765,7 +733,6 @@
         }
       },
       "book": {
-        "kicker": "Užsisakyti demonstraciją",
         "title": "Pamatykite tai prie savo prekystalio.",
         "sub": "15 minučių skambučiu arba jūsų restorane. Parodysime darbuotojų planšetę ir jūsų klientų ekraną bei atsakysime į klausimus.",
         "pointReply": "Paprastai atsakome per dvi darbo dienas",
@@ -791,7 +758,6 @@
         "cta": "Užsisakyti demonstraciją"
       },
       "surfaces": {
-        "kicker": "Visi ekranai",
         "title": "Kad ir kur būtų telefonas, jis suskamba.",
         "lock": {
           "title": "Užrakintas ekranas",
@@ -801,26 +767,24 @@
           "title": "Dynamic Island",
           "body": "Numeris matomas ir naudojant kitas programėles."
         },
-        "browser": {
-          "title": "Bet kuris telefonas",
-          "body": "„Android“ ar „iPhone“, tiesiog naršyklėje."
-        },
         "counter": {
           "title": "Prekystalio ekranas",
           "body": "Paruošti numeriai televizoriuje, kai baterija išsikrovusi."
+        }
+      },
+      "how": {
+        "title": "Trys žingsniai. Be programėlės, be pultelio.",
+        "scan": {
+          "title": "Nuskenuoja",
+          "body": "QR prie prekystalio, tada čekio numerį."
         },
-        "language": {
-          "title": "Jų kalba",
-          "body": "Kiekvienas telefonas savo kalba."
+        "sit": {
+          "title": "Atsisėda",
+          "body": "Telefonas užrakintas, kišenėje ar ant stalo."
         },
-        "coming": {
-          "title": "„Jau einu“",
-          "body": "Darbuotojai mato, kas ateina."
-        },
-        "samples": {
-          "en": "Your order is ready!",
-          "fr": "Votre commande est prête !",
-          "lt": "Jūsų užsakymas paruoštas!"
+        "ring": {
+          "title": "Suskamba",
+          "body": "Darbuotojai paspaudžia PARUOŠTA. Suskamba jų pačių telefonas."
         }
       }
     },
