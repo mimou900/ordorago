@@ -1,5 +1,5 @@
 // ordorago.com's home page on a phone: nothing scrolls sideways, the hero phone plays, and
-// the demo runs end to end by touch. SITE_SHOTS=<folder> also saves full-page screenshots.
+// the demo runs end to end by touch. SITE_SHOTS=<folder> also saves screenshots.
 import { expect, test } from "@playwright/test";
 
 test("the home page fits a phone and its demo runs by touch", async ({ page }, info) => {
@@ -19,16 +19,17 @@ test("the home page fits a phone and its demo runs by touch", async ({ page }, i
 
   const shots = process.env.SITE_SHOTS;
   // The bottom bar waits until the hero's buttons have scrolled away
-  await expect(page.locator("[inert]").filter({ hasText: "15 minutes" })).toHaveAttribute(
-    "aria-hidden",
-    "true",
-  );
+  await expect(
+    page.locator("[inert]").filter({ hasText: "30 days of Pro free. No card." }),
+  ).toHaveAttribute("aria-hidden", "true");
   if (shots) {
     await page.screenshot({ path: `${shots}/${info.project.name.split(" ")[0]}-top.png` });
-    await page.screenshot({
-      path: `${shots}/${info.project.name.split(" ")[0]}-full.png`,
-      fullPage: true,
-    });
+    // The page is too tall for one full-page shot (the screens row scrolls sideways)
+    for (const part of ["#demo", "#pricing", "footer"]) {
+      await page.locator(part).screenshot({
+        path: `${shots}/${info.project.name.split(" ")[0]}-${part.replace("#", "")}.png`,
+      });
+    }
   }
 
   // The demo: READY, the 3-second hold, the lock screen rings, "I'm coming", Collected
@@ -45,3 +46,27 @@ test("the home page fits a phone and its demo runs by touch", async ({ page }, i
   await demo.getByRole("button", { name: "Collected" }).click();
   await expect(demo.getByText("Collected. Enjoy your meal!")).toBeVisible();
 });
+
+test("Start free opens the restaurant's sign-up, with the founding offer", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#hero-cta").getByRole("link", { name: "Start free" }).click();
+  await expect(page).toHaveURL(/\/sign-in\?start/);
+  await expect(
+    page.getByRole("heading", { name: "Create your restaurant's account" }),
+  ).toBeVisible();
+  await expect(page.getByText(/Your first 30 days of Pro are free/)).toBeVisible();
+});
+
+for (const path of ["/support", "/privacy", "/terms", "/legal", "/sign-in?start"]) {
+  test(`${path} fits a phone`, async ({ page }, info) => {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+    const shots = process.env.SITE_SHOTS;
+    if (shots && info.project.name.startsWith("webkit"))
+      await page.screenshot({ path: `${shots}/page${path.replace(/[/?]/g, "-")}.png` });
+  });
+}

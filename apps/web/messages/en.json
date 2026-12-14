@@ -22,7 +22,9 @@
       "invalidEmail": "Enter a full email address, like anna@restaurant.com.",
       "rateLimited": "Too many links sent to this address. Use the latest email, or try again in {minutes} minutes.",
       "generic": "The link wasn't sent. Check your connection and try again."
-    }
+    },
+    "startTitle": "Create your restaurant's account",
+    "startLede": "Your first 30 days of Pro are free. No card, no password: we email you a link."
   },
   "checkEmail": {
     "title": "Check your email",
@@ -554,7 +556,21 @@
       "privacy": "Privacy",
       "terms": "Terms",
       "legal": "Legal notice",
-      "copyright": "© {year} ORDORAGO"
+      "copyright": "© {year} ORDORAGO",
+      "themeLight": "Switch to light mode",
+      "themeDark": "Switch to dark mode",
+      "footerTitle": "Tonight, let their phone ring.",
+      "footerLede": "Set up in ten minutes. Your first 30 days of Pro are free, no card.",
+      "footerStart": "Start free",
+      "footerDemo": "Book a demo",
+      "footerProduct": "Product",
+      "footerCompany": "Company",
+      "footerHow": "How it works",
+      "footerLive": "Live demo",
+      "footerPricing": "Pricing",
+      "footerFaq": "Questions",
+      "footerContact": "Write to us",
+      "footerHosted": "Hosted in the EU. No customer names, ever."
     },
     "updated": "Last updated: {date}",
     "addressPending": "available on request at {email}",
@@ -567,7 +583,7 @@
       "lede": "Customers scan, sit down, and their own phone rings when the order is ready. Even locked in a pocket.",
       "ctaPrimary": "Book a demo",
       "ctaDemo": "Try the live demo",
-      "heroNote": "No app for your customers. No hardware for you.",
+      "heroNote": "No card. No app for your customers. No hardware for you.",
       "hero": {
         "date": "Saturday 13 December",
         "now": "now",
@@ -632,10 +648,13 @@
         "replayCta": "Get this at my counter",
         "replayAgain": "Play again",
         "note": "This demo runs in your browser with made-up orders.",
-        "where": "Where is the customer's phone?"
+        "where": "Where is the customer's phone?",
+        "guideReady": "You press READY",
+        "guidePhone": "Their phone rings",
+        "guideCollect": "You hand it over"
       },
       "compare": {
-        "title": "Buzzer pagers vs. their own phone",
+        "title": "Stop shouting numbers. Stop buying buzzers.",
         "colPagers": "Buzzer pagers",
         "colUs": "ORDORAGO",
         "rows": {
@@ -692,25 +711,55 @@
         "setup": {
           "title": "Nothing to install",
           "body": "Print the QR, open any tablet."
+        },
+        "pick": "Choose a feature to try",
+        "demo": {
+          "readyHint": "One big button, even with gloves on. Try it.",
+          "undoHint": "Tap READY, then Undo within 3 seconds.",
+          "recallHint": "Called the wrong one? Send it back.",
+          "offlineHint": "The Wi-Fi dropped. Keep working.",
+          "counterHint": "The TV above your counter. Call the next order.",
+          "setupHint": "Three steps, about ten minutes. Tick them off.",
+          "readyDone": "Ready. Their phone is ringing now.",
+          "again": "Try again",
+          "undoDone": "Undone. Nobody was alerted.",
+          "recallButton": "Back to preparing",
+          "recallAgain": "Mark ready again",
+          "recallDone": "Preparing again. Their screen changes too.",
+          "offline": "Offline",
+          "online": "Back online",
+          "queued": "Saved on the tablet. It goes out when the Wi-Fi is back.",
+          "wifiBack": "Wi-Fi is back",
+          "sent": "Sent. Nothing lost.",
+          "callNext": "Call the next order",
+          "setupPrint": "Print the QR stand",
+          "setupStick": "Put it on the counter",
+          "setupTablet": "Open ORDORAGO on a tablet",
+          "setupDone": "You're live. That's all."
         }
       },
       "privacy": {
         "title": "We don't want your customers' data.",
-        "names": {
-          "title": "No names",
-          "body": "No accounts, emails or phone numbers."
-        },
-        "deleted": {
-          "title": "Gone in 24 hours",
-          "body": "Alert addresses are deleted after the order closes."
-        },
-        "eu": {
-          "title": "Hosted in the EU",
-          "body": "Servers and database in EU regions."
+        "demo": {
+          "title": "What one order leaves behind",
+          "timeNow": "Now",
+          "timeLater": "24 hours later",
+          "name": "Name",
+          "email": "Email",
+          "phone": "Phone number",
+          "number": "Order number 034",
+          "alert": "Alert address",
+          "never": "Never asked",
+          "kept": "Kept, for your stats",
+          "encrypted": "Encrypted, only until the order closes",
+          "deleted": "Deleted",
+          "skip": "Jump 24 hours ahead",
+          "back": "Back to now",
+          "eu": "Servers and database in the EU."
         }
       },
       "faq": {
-        "title": "Before you book a demo",
+        "title": "Questions owners ask",
         "app": {
           "q": "Do my customers need to download an app?",
           "a": "No. The order page opens in the phone's browser. On iPhone it can also open as an App Clip, a small part of an app that needs no install."
@@ -730,6 +779,10 @@
         "languages": {
           "q": "Which languages does it speak?",
           "a": "English, French and Lithuanian today. Each customer sees their own phone's language. More languages are on the way."
+        },
+        "after": {
+          "q": "What happens after the 30 free days?",
+          "a": "You choose: keep Pro, or move to Starter and keep using it for free. We never charge you without your OK."
         }
       },
       "book": {
@@ -754,8 +807,8 @@
         "mailBody": "Restaurant: {restaurant}\nCity: {city}\nContact: {contact}\nOrders on a busy day: {volume}"
       },
       "sticky": {
-        "text": "See it at your counter: 15 minutes, no commitment.",
-        "cta": "Book a demo"
+        "text": "Founding offer: 30 days of Pro free. No card.",
+        "cta": "Start free"
       },
       "surfaces": {
         "title": "Wherever the phone is, it rings.",
@@ -770,7 +823,25 @@
         "counter": {
           "title": "Counter screen",
           "body": "Ready numbers on a TV, for a flat battery."
-        }
+        },
+        "browser": {
+          "title": "Any phone",
+          "body": "Android or iPhone, right in the browser."
+        },
+        "language": {
+          "title": "Their language",
+          "body": "Each phone in its own language."
+        },
+        "coming": {
+          "title": "\"I'm coming\"",
+          "body": "Your staff see who's on the way."
+        },
+        "samples": {
+          "en": "Your order is ready!",
+          "fr": "Votre commande est prête !",
+          "lt": "Jūsų užsakymas paruoštas!"
+        },
+        "sub": "Six screens, one order. Keep scrolling."
       },
       "how": {
         "title": "Three steps. No app, no buzzer.",
@@ -786,6 +857,59 @@
           "title": "It rings",
           "body": "Your staff tap READY. Their own phone rings."
         }
+      },
+      "offerBadge": "Founding offer: 30 days of Pro free",
+      "ctaStart": "Start free",
+      "pricing": {
+        "title": "Less than a coffee a day.",
+        "sub": "Start with 30 days of Pro, free. Then keep Pro, or stay on Starter for free.",
+        "offerTag": "Founding offer",
+        "offer": "Your first 30 days of Pro are free. No card needed.",
+        "offerFine": "For restaurants that join during our launch in Lithuania and France.",
+        "billingLabel": "Billing period",
+        "monthly": "Monthly",
+        "yearly": "Yearly",
+        "yearlySave": "2 months free",
+        "free": "Free",
+        "perMonth": "{price, number, ::currency/EUR precision-integer} / month",
+        "perYear": "{price, number, ::currency/EUR precision-integer} / year",
+        "recommended": "Recommended",
+        "soon": "Soon",
+        "anchor": "A buzzer pager kit often costs €350 to €700 up front, plus €15 to €20 for each lost pager. Pro costs less than €0.65 a day.",
+        "fine": "Prices exclude VAT. No card needed to start.",
+        "starter": {
+          "name": "Starter",
+          "for": "Food trucks, pop-ups and small cafés",
+          "cta": "Start free",
+          "orders": "Up to 300 orders a month",
+          "stand": "QR stand to print",
+          "tablet": "Staff tablet and counter screen",
+          "brand": "“Powered by ORDORAGO” on the order page"
+        },
+        "pro": {
+          "name": "Pro",
+          "for": "Busy cafés, kebab and burger spots, bakeries",
+          "cta": "Try Pro free for 30 days",
+          "everything": "Everything in Starter",
+          "unlimited": "Unlimited orders",
+          "reports": "Waiting-time reports"
+        },
+        "multi": {
+          "name": "Multi-site",
+          "for": "Chains, food hall stalls, several counters",
+          "cta": "Start free",
+          "everything": "Everything in Pro",
+          "sites": "Several counters or locations",
+          "account": "All locations in one account",
+          "support": "Priority support",
+          "logo": "Personalised screens with your logo and colours"
+        }
+      },
+      "marquee": {
+        "a": "No app to install",
+        "b": "No buzzer to lose",
+        "c": "No numbers to shout",
+        "d": "Just their own phone"
       }
     },
     "support": {

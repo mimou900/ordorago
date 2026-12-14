@@ -7,6 +7,10 @@ import type { ReactNode } from "react";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import { Wordmark } from "@/components/Wordmark";
 import { enabledLocales } from "@/i18n/locales";
+import { Parallax } from "./home/Scroll";
+import { START_HREF } from "./links";
+import { OPERATOR } from "./operator";
+import { ThemeToggle } from "./ThemeToggle";
 
 export const linkClass =
   "font-semibold text-pearl underline decoration-control-border decoration-[1.5px] underline-offset-[5px] hover:decoration-pearl";
@@ -25,7 +29,7 @@ export function SiteFrame({
   const tc = useTranslations("common");
   const width = wide ? "max-w-[1180px]" : "max-w-[720px]";
   return (
-    <div className="flex min-h-dvh flex-col overflow-x-clip">
+    <div className="site-theme flex min-h-dvh flex-col overflow-x-clip bg-ink text-pearl">
       <header>
         <div
           className={`mx-auto flex w-full ${width} items-center justify-between gap-x-4 gap-y-3 px-5 py-3 sm:flex-wrap sm:px-6 sm:py-4`}
@@ -45,15 +49,16 @@ export function SiteFrame({
             </Link>
             <Link
               href="/owner"
-              className={`${cta ? "hidden sm:inline-flex" : "inline-flex"} min-h-11 items-center px-2 text-[15px] font-semibold text-pearl hover:underline`}
+              className="hidden min-h-11 items-center px-2 text-[15px] font-semibold whitespace-nowrap text-pearl hover:underline sm:inline-flex"
             >
               {t("signIn")}
             </Link>
+            <ThemeToggle toLight={t("themeLight")} toDark={t("themeDark")} />
             <LanguagePicker locales={enabledLocales()} />
             {cta ? (
               <a
                 href={cta.href}
-                className="inline-flex min-h-11 items-center rounded-pill bg-pearl px-4 text-[14px] font-semibold whitespace-nowrap text-ink sm:text-[15px]"
+                className="hidden min-h-11 items-center rounded-pill bg-pearl px-4 text-[15px] font-semibold whitespace-nowrap text-ink sm:inline-flex"
               >
                 {cta.label}
               </a>
@@ -64,27 +69,79 @@ export function SiteFrame({
       <main id="main" className={`mx-auto w-full ${width} flex-1 px-6 pt-10 pb-20 sm:pt-16`}>
         {children}
       </main>
-      <footer className="mt-16">
-        <div
-          className={`mx-auto flex w-full ${width} flex-col gap-4 px-6 py-8 sm:flex-row sm:items-center sm:justify-between`}
-        >
-          <nav aria-label={t("footerLabel")}>
-            <ul className="m-0 flex list-none flex-wrap gap-x-5 gap-y-1 p-0">
-              {(["support", "privacy", "terms", "legal"] as const).map((page) => (
-                <li key={page}>
-                  <Link
-                    href={`/${page}`}
-                    className="inline-flex min-h-11 items-center text-[15px] text-text-secondary hover:text-pearl hover:underline"
-                  >
-                    {t(page)}
-                  </Link>
-                </li>
-              ))}
-            </ul>
+      <footer className="mt-32 overflow-hidden sm:mt-44">
+        <div className="mx-auto w-full max-w-[1180px] px-6">
+          {/* The last ask, as big as the first one */}
+          <div className="flex flex-col items-start gap-8 lg:flex-row lg:items-end lg:justify-between">
+            <div>
+              <p className="m-0 max-w-[11em] font-display text-[40px] leading-[0.98] font-bold tracking-[-0.035em] sm:text-[68px]">
+                {t("footerTitle")}
+              </p>
+              <p className="mt-5 mb-0 max-w-[30em] text-[17px] text-text-secondary sm:text-[19px]">
+                {t("footerLede")}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-x-7 gap-y-4">
+              <a
+                href={START_HREF}
+                className="inline-flex min-h-[56px] items-center justify-center rounded-pill bg-pearl px-8 text-[17px] font-semibold text-ink transition-transform duration-150 ease-out active:scale-[0.97]"
+              >
+                {t("footerStart")}
+              </a>
+              <a
+                href="/#book"
+                className={`${linkClass} inline-flex min-h-11 items-center text-[17px]`}
+              >
+                {t("footerDemo")}
+              </a>
+            </div>
+          </div>
+
+          <nav
+            aria-label={t("footerLabel")}
+            className="mt-24 grid grid-cols-2 gap-x-6 gap-y-10 text-[15px] sm:grid-cols-4"
+          >
+            <FooterList
+              id="footer-product"
+              title={t("footerProduct")}
+              links={[
+                ["/#how", t("footerHow")],
+                ["/#demo", t("footerLive")],
+                ["/#pricing", t("footerPricing")],
+                ["/#faq", t("footerFaq")],
+              ]}
+            />
+            <FooterList
+              id="footer-company"
+              title={t("footerCompany")}
+              links={[
+                // On a phone the header has no room for it, so owners find it here
+                ["/owner", t("signIn")],
+                ...(["support", "privacy", "terms", "legal"] as const).map(
+                  (page): [string, string] => [`/${page}`, t(page)],
+                ),
+              ]}
+            />
+            <div className="col-span-2 flex flex-col gap-3">
+              <p className="m-0 font-semibold text-text-tertiary">{t("footerContact")}</p>
+              <a
+                href={`mailto:${OPERATOR.email}`}
+                className="inline-flex min-h-11 items-center self-start font-display text-[22px] font-bold hover:underline sm:text-[28px]"
+              >
+                {OPERATOR.email}
+              </a>
+              <p className="m-0 text-text-secondary">{t("footerHosted")}</p>
+            </div>
           </nav>
-          <p className="m-0 text-sm text-text-tertiary">
-            {t("copyright", { year: new Date().getFullYear() })}
-          </p>
+        </div>
+
+        {/* The name, edge to edge, rising slowly as the page ends */}
+        <Parallax speed={-0.08} className="mt-16 flex justify-center px-2 select-none sm:mt-24">
+          <Wordmark label={tc("logo")} size="giant" />
+        </Parallax>
+
+        <div className="mx-auto flex w-full max-w-[1180px] flex-col gap-2 px-6 pt-8 pb-10 text-sm text-text-tertiary sm:flex-row sm:justify-between">
+          <p className="m-0">{t("copyright", { year: new Date().getFullYear() })}</p>
         </div>
       </footer>
     </div>
@@ -108,6 +165,36 @@ export function PageHeading({
       </h1>
       {lede ? <p className="mt-4 mb-0 text-lg text-text-secondary">{lede}</p> : null}
       {note ? <p className="mt-3 mb-0 text-sm text-text-tertiary">{note}</p> : null}
+    </div>
+  );
+}
+
+function FooterList({
+  id,
+  title,
+  links,
+}: {
+  id: string;
+  title: string;
+  links: [href: string, label: string][];
+}) {
+  return (
+    <div className="flex flex-col gap-1">
+      <p id={id} className="m-0 mb-2 font-semibold text-text-tertiary">
+        {title}
+      </p>
+      <ul aria-labelledby={id} className="m-0 flex list-none flex-col p-0">
+        {links.map(([href, label]) => (
+          <li key={href}>
+            <a
+              href={href}
+              className="inline-flex min-h-11 items-center text-text-secondary hover:text-pearl hover:underline"
+            >
+              {label}
+            </a>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

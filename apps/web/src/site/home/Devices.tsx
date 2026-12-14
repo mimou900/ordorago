@@ -21,7 +21,7 @@ export function Phone({
 }) {
   return (
     <div
-      className={`relative aspect-[9/19.3] ${size} rounded-[44px] bg-[#07080b] p-[9px] shadow-[0_0_0_1.5px_#3a3e50,0_40px_80px_-30px_rgb(0_0_0/0.9)] ${className}`}
+      className={`site-dark relative aspect-[9/19.3] text-pearl ${size} rounded-[44px] bg-[#07080b] p-[9px] shadow-[0_0_0_1.5px_#3a3e50,0_40px_80px_-30px_rgb(0_0_0/0.9)] ${className}`}
     >
       <div className="relative h-full overflow-hidden rounded-[35px] bg-ink">
         {children}
@@ -261,7 +261,7 @@ export function CounterScreen({
 }) {
   const t = useTranslations("site.home.demo");
   return (
-    <figure className="m-0">
+    <figure className="site-dark m-0 text-pearl">
       {label ? <figcaption className="mb-2 text-sm text-text-secondary">{label}</figcaption> : null}
       <div
         className={`grid grid-cols-2 gap-px overflow-hidden rounded-[14px] border-[7px] border-[#07080b] bg-divider shadow-[0_0_0_1.5px_#3a3e50,0_40px_80px_-30px_rgb(0_0_0/0.9)] ${large ? "aspect-[16/9]" : "min-h-[130px]"}`}
