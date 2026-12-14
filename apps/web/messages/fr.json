@@ -265,6 +265,20 @@
       "subtitle": "Bon appétit !",
       "note": "Commande n° {number} · Vous pouvez fermer cette page."
     },
+    "thanks": {
+      "reviewTitle": "C’était comment ?",
+      "reviewBody": "Un avis sur Google Maps aide beaucoup {name}. Ça prend une minute.",
+      "reviewAction": "Laisser un avis sur Google Maps",
+      "follow": "Suivre {name}",
+      "website": "Site web",
+      "newTab": "(s’ouvre dans un nouvel onglet)",
+      "rateTitle": "Comment s’est passée votre expérience ?",
+      "star": "{count, plural, one {# étoile sur 5} other {# étoiles sur 5}}",
+      "scaleLow": "Mauvais",
+      "scaleHigh": "Excellent",
+      "rated": "Merci ! {name} verra votre note.",
+      "rateError": "Votre note n’a pas pu être envoyée. Réessayez."
+    },
     "cancelled": {
       "title": "La commande n° {number} a été annulée",
       "lede": "Adressez-vous au personnel au comptoir.",

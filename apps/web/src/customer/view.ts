@@ -16,13 +16,21 @@ export interface OrderView {
   recalled: boolean;
   queuePosition: number | null;
   cancelReason: string | null;
+  /** The customer's own 1-5 star rating once COLLECTED; absent or null before one is given. */
+  rating?: number | null;
 }
+
+/** A location's public links (packages/shared/src/links.ts), checked by the API. */
+export type LinkKind = "review" | "instagram" | "facebook" | "tiktok" | "website";
+export type BranchLinks = Partial<Record<LinkKind, string | null>>;
 
 export interface BranchInfo {
   code: string;
   name: string;
   logoUrl: string | null;
   pickupText: string;
+  /** Shown on the collected screen; none set means the private star rating instead. */
+  links?: BranchLinks;
   numberFormat:
     | { kind: "range"; min: number; max: number }
     | { kind: "prefix"; prefix: string; digits: number };
@@ -197,6 +205,18 @@ export function safeImageUrl(url: string | null): string | null {
   return null;
 }
 
+/** Only https links ever reach the page as a link (the API checks them too). */
+export function safeLinkUrl(url: string | null | undefined): string | null {
+  if (!url) return null;
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol === "https:") return parsed.href;
+  } catch {
+    // not a URL
+  }
+  return null;
+}
+
 /** A sample order number in the branch's own format, for the input's placeholder. */
 export function exampleNumber(format: BranchInfo["numberFormat"]): string {
   if (format.kind === "prefix")
@@ -231,6 +251,26 @@ const ICONS = {
     18,
   ),
   error: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.5"/>', 18),
+  star: svg(
+    '<path d="m12 2.8 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.6l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"/>',
+    22,
+  ),
+  instagram: svg(
+    '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r=".6" fill="currentColor"/>',
+    24,
+  ),
+  facebook: svg(
+    '<path d="M13.5 22v-8h2.7l.4-3.2h-3.1V8.8c0-.9.3-1.6 1.6-1.6h1.7V4.4c-.3 0-1.3-.1-2.5-.1-2.5 0-4.1 1.5-4.1 4.2v2.3H7.4V14h2.8v8z" fill="currentColor" stroke="none"/>',
+    24,
+  ),
+  tiktok: svg(
+    '<path d="M16.6 3c.4 2.2 1.8 3.7 4.2 3.9v3.3c-1.5 0-2.9-.4-4.2-1.2v6.1c0 3.4-2.7 6-6 6s-6-2.6-6-5.9c0-3.5 3-6.2 6.7-5.8v3.4c-1.8-.4-3.3.8-3.3 2.4 0 1.4 1.1 2.5 2.6 2.5s2.6-1.1 2.6-2.7V3z" fill="currentColor" stroke="none"/>',
+    24,
+  ),
+  web: svg(
+    '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>',
+    24,
+  ),
   walk: svg(
     '<circle cx="13" cy="4.5" r="1.8"/><path d="M10 21l2-6 3 3v3M9 11l3-3 3 2 2 3M12 8l-2 6"/>',
     22,
@@ -259,7 +299,11 @@ export interface RenderContext {
   alerts?: AlertState;
   /** The phone stopped the sound (iOS after a lock): the next tap turns it back on. */
   soundAsleep?: boolean;
+  /** The star rating on the collected screen: being sent, sent, or refused. */
+  rating?: RatingState;
 }
+
+export type RatingState = "idle" | "saving" | "saved" | "error";
 
 function restaurant(branch: BranchInfo) {
   const logo = safeImageUrl(branch.logoUrl);
@@ -448,16 +492,88 @@ ${heading(t("ready.title"), "ready-title")}
 </div>`;
 }
 
+/** A link that leaves the page: new tab, and the order's address never goes with it. */
+const outLink = (t: Translate, href: string, cls: string, inner: string) =>
+  `<a class="${cls}" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">${inner}<span class="sr-only"> ${escapeHtml(t("thanks.newTab"))}</span></a>`;
+
+const SOCIAL: readonly { kind: LinkKind; icon: keyof typeof ICONS; name: string | null }[] = [
+  { kind: "instagram", icon: "instagram", name: "Instagram" },
+  { kind: "facebook", icon: "facebook", name: "Facebook" },
+  { kind: "tiktok", icon: "tiktok", name: "TikTok" },
+  // Brand names stay as they are; "Website" is translated
+  { kind: "website", icon: "web", name: null },
+];
+
+function socialRow(ctx: RenderContext) {
+  const { t } = ctx;
+  const links = ctx.branch.links ?? {};
+  const tiles = SOCIAL.flatMap(({ kind, icon, name }) => {
+    const href = safeLinkUrl(links[kind]);
+    if (!href) return [];
+    const label = escapeHtml(name ?? t("thanks.website"));
+    return [`<li>${outLink(t, href, "tile", `${ICONS[icon]}<span>${label}</span>`)}</li>`];
+  });
+  if (tiles.length === 0) return "";
+  return `<p class="follow" id="follow">${escapeHtml(t("thanks.follow", { name: ctx.branch.name }))}</p><ul class="social" aria-labelledby="follow">${tiles.join("")}</ul>`;
+}
+
+/**
+ * Private 1-5 stars, only when there is no Google review link: asking for stars and then
+ * sending only happy customers to Google is "review gating", which Google forbids.
+ */
+function stars(ctx: RenderContext, o: OrderView) {
+  const { t } = ctx;
+  const value = o.rating ?? 0;
+  const state = ctx.rating ?? "idle";
+  const inputs = [1, 2, 3, 4, 5]
+    .map(
+      (n) =>
+        `<label class="${n <= value ? "on" : ""}"><input type="radio" name="rating" value="${n}"${n === value ? " checked" : ""}>${ICONS.star}<span class="sr-only">${escapeHtml(t("thanks.star", { count: n }))}</span></label>`,
+    )
+    .join("");
+  const status =
+    state === "error"
+      ? `<p class="error" role="alert">${ICONS.error}<span>${escapeHtml(t("thanks.rateError"))}</span></p>`
+      : state === "saved" || (state === "idle" && value > 0)
+        ? `<p class="saved">${escapeHtml(t("thanks.rated", { name: ctx.branch.name }))}</p>`
+        : `<p class="scale" aria-hidden="true"><span>${escapeHtml(t("thanks.scaleLow"))}</span><span>${escapeHtml(t("thanks.scaleHigh"))}</span></p>`;
+  return `<fieldset class="stars"><legend>${escapeHtml(t("thanks.rateTitle"))}</legend><div class="row">${inputs}</div>${status}</fieldset>`;
+}
+
+/** After collecting: a Google review and the restaurant's pages, or the private stars. */
+function thanks(ctx: RenderContext, o: OrderView): { block: string; review: boolean } {
+  const { t } = ctx;
+  const review = safeLinkUrl(ctx.branch.links?.review);
+  const social = socialRow(ctx);
+  if (review) {
+    const button = outLink(
+      t,
+      review,
+      "primary",
+      `${ICONS.star}<span>${escapeHtml(t("thanks.reviewAction"))}</span>`,
+    );
+    return {
+      block: `<section class="thanks" aria-labelledby="thanks-title"><h2 id="thanks-title">${escapeHtml(t("thanks.reviewTitle"))}</h2><p>${escapeHtml(t("thanks.reviewBody", { name: ctx.branch.name }))}</p>${button}${social}</section>`,
+      review: true,
+    };
+  }
+  return { block: `<section class="thanks">${stars(ctx, o)}${social}</section>`, review: false };
+}
+
 function collectedScreen(ctx: RenderContext, o: OrderView) {
   const { t } = ctx;
+  const { block, review } = thanks(ctx, o);
+  // One primary per screen: with the review button, "Track another order" is a text link
+  const again = `<button class="${review ? "link" : "primary"}" type="button" data-action="again">${escapeHtml(t("trackAnother"))}</button>`;
   return `<div class="screen">
 ${top(ctx, "")}
 <div class="body end">
 <span class="dots" aria-hidden="true"><i></i><i></i><i class="ready"></i></span>
 <div>${heading(t("collected.title"), "end-title")}<p class="end-sub">${escapeHtml(t("collected.subtitle"))}</p></div>
 <p class="lede">${escapeHtml(t("collected.note", { number: o.number }))}</p>
+${block}
 </div>
-<div class="foot"><button class="primary" type="button" data-action="again">${escapeHtml(t("trackAnother"))}</button>${poweredBy(t)}</div>
+<div class="foot">${again}${poweredBy(t)}</div>
 </div>`;
 }
 

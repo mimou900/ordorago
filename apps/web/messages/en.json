@@ -265,6 +265,20 @@
       "subtitle": "Enjoy your meal!",
       "note": "Order #{number} · You can close this page."
     },
+    "thanks": {
+      "reviewTitle": "How was it?",
+      "reviewBody": "A review on Google Maps helps {name} a lot. It takes a minute.",
+      "reviewAction": "Review on Google Maps",
+      "follow": "Follow {name}",
+      "website": "Website",
+      "newTab": "(opens in a new tab)",
+      "rateTitle": "How was your experience?",
+      "star": "{count, plural, one {# star out of 5} other {# stars out of 5}}",
+      "scaleLow": "Bad",
+      "scaleHigh": "Great",
+      "rated": "Thank you! {name} will see your rating.",
+      "rateError": "Your rating could not be sent. Please try again."
+    },
     "cancelled": {
       "title": "Order #{number} was cancelled",
       "lede": "Please talk to the staff at the counter.",

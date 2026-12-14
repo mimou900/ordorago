@@ -1146,3 +1146,95 @@ describe("Task 16: the alert card and pager mode", () => {
     expect(release).toHaveBeenCalled();
   });
 });
+
+describe("collected: the private star rating", () => {
+  async function collected() {
+    const page = await connected();
+    lastStream().emit("order", view({ status: "COLLECTED", queuePosition: null }));
+    await flush();
+    return page;
+  }
+  const star = (n: number) =>
+    root.querySelector<HTMLInputElement>(`input[name="rating"][value="${n}"]`) as HTMLInputElement;
+  function choose(n: number) {
+    star(n).checked = true;
+    star(n).dispatchEvent(new Event("change", { bubbles: true }));
+  }
+  const PUT = `PUT /v1/public/orders/${TOKEN}/rating`;
+
+  it("the invitation rises in once, at the moment the order is collected", async () => {
+    await collected();
+    expect(root.querySelector(".thanks")?.classList.contains("rise")).toBe(true);
+  });
+
+  it("one tap fills the stars at once and sends the rating once, after a short pause", async () => {
+    await collected();
+    answer(PUT, { status: 204 });
+    choose(4);
+    expect(root.querySelectorAll(".stars label.on")).toHaveLength(4);
+    expect(calls).not.toContain(PUT);
+    await vi.advanceTimersByTimeAsync(400);
+    await flush();
+    expect(calls.filter((c) => c === PUT)).toHaveLength(1);
+    const body = fakeFetch.mock.calls.find(([, init]) => init?.method === "PUT")?.[1]?.body;
+    expect(JSON.parse(String(body))).toEqual({ rating: 4 });
+    expect(text()).toContain("Thank you! Kepykla will see your rating.");
+    expect(announced("polite")).toBe("Thank you! Kepykla will see your rating.");
+  });
+
+  it("moving through stars quickly sends only the last one", async () => {
+    await collected();
+    answer(PUT, { status: 204 });
+    choose(2);
+    await vi.advanceTimersByTimeAsync(100);
+    choose(3);
+    await vi.advanceTimersByTimeAsync(100);
+    choose(5);
+    await vi.advanceTimersByTimeAsync(400);
+    await flush();
+    expect(calls.filter((c) => c === PUT)).toHaveLength(1);
+    const body = fakeFetch.mock.calls.find(([, init]) => init?.method === "PUT")?.[1]?.body;
+    expect(JSON.parse(String(body))).toEqual({ rating: 5 });
+  });
+
+  it("keeps focus on the chosen star after the screen redraws", async () => {
+    await collected();
+    answer(PUT, { status: 204 });
+    star(3).focus();
+    choose(3);
+    expect(document.activeElement).toBe(star(3));
+    await vi.advanceTimersByTimeAsync(400);
+    await flush();
+    expect(document.activeElement).toBe(star(3));
+  });
+
+  it("a refused rating empties the stars and says it was not sent", async () => {
+    await collected();
+    answer(PUT, { status: 500 });
+    choose(2);
+    await vi.advanceTimersByTimeAsync(400);
+    await flush();
+    expect(root.querySelectorAll(".stars label.on")).toHaveLength(0);
+    expect(root.querySelector('[role="alert"]')?.textContent).toContain("could not be sent");
+  });
+
+  it("a later update from the server keeps the star chosen here", async () => {
+    await collected();
+    answer(PUT, { status: 204 });
+    choose(5);
+    await vi.advanceTimersByTimeAsync(400);
+    await flush();
+    lastStream().emit("order", view({ status: "COLLECTED", queuePosition: null }));
+    await flush();
+    expect(root.querySelectorAll(".stars label.on")).toHaveLength(5);
+  });
+
+  it("starting over drops a rating not sent yet", async () => {
+    await collected();
+    choose(1);
+    (root.querySelector('[data-action="again"]') as HTMLElement).click();
+    await vi.advanceTimersByTimeAsync(1_000);
+    await flush();
+    expect(calls).not.toContain(PUT);
+  });
+});
