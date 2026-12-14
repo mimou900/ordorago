@@ -1,18 +1,15 @@
 import { schema } from "@ordorago/db";
 import { eq, sql } from "@ordorago/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { signInCodeAnswer } from "../src/app.ts";
 import {
-  API_URL,
   WEB_URL,
   buildTestApp,
-  confirmLink,
-  formFields,
   freshIp,
-  openLink,
-  pressSignIn,
-  requestLink,
+  requestCode,
   sessionCookie,
   signIn,
+  verifyCode,
   type TestContext,
 } from "./helpers.ts";
 
@@ -29,252 +26,208 @@ const email = () => `owner-${Math.random().toString(36).slice(2)}@example.com`;
 const noSession = (res: { headers: Record<string, unknown> }) =>
   expect(String(res.headers["set-cookie"] ?? "")).not.toMatch(/session_token=[^;]/);
 
-/** Expires only this address's link: other test files share the database. */
-const expireLinkFor = (address: string) =>
+/** A code that is not the one sent (same length, digits only). */
+const wrong = (code: string) => code.replace(/^./, (d) => String((Number(d) + 1) % 10));
+
+/** Expires only this address's code: other test files share the database. */
+const expireCodeFor = (address: string) =>
   ctx.db.execute(
     sql`update verification set expires_at = now() - interval '1 second'
-        where value like ${`%${address}%`}`,
+        where identifier = ${`sign-in-otp-${address}`}`,
   );
 
-describe("magic link sign-in", () => {
-  it("emails a link to the confirmation page and answers without revealing anything else", async () => {
-    const { res, link } = await requestLink(ctx, email());
+describe("sign-in code", () => {
+  it("emails a 6-digit code and answers without revealing anything else", async () => {
+    const { res, code } = await requestCode(ctx, email());
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({ status: true });
-    expect(link).toMatch(new RegExp(`^${API_URL}/v1/auth/magic-link/confirm\\?token=`));
+    expect(code).toMatch(/^\d{6}$/);
   });
 
   it("picks the email language from Accept-Language", async () => {
-    await requestLink(ctx, email(), { headers: { "accept-language": "lt-LT,lt;q=0.9" } });
+    await requestCode(ctx, email(), { headers: { "accept-language": "lt-LT,lt;q=0.9" } });
     expect(ctx.sent.at(-1)?.locale).toBe("lt");
   });
 
-  it("links last 15 minutes", async () => {
+  it("codes last 10 minutes, and the email says so", async () => {
     const address = email();
     const before = Date.now();
-    await requestLink(ctx, address);
+    await requestCode(ctx, address);
     const rows = await ctx.db.execute<{ expires_at: string }>(
-      sql`select expires_at from verification where value like ${`%${address}%`}`,
+      sql`select expires_at from verification where identifier = ${`sign-in-otp-${address}`}`,
     );
     const ttl = new Date(String(rows[0]?.expires_at)).getTime() - before;
-    expect(ttl).toBeGreaterThan(14.9 * 60_000);
-    expect(ttl).toBeLessThanOrEqual(15 * 60_000 + 2_000);
-    // The email states the same lifetime
-    expect(ctx.sent.at(-1)?.validMinutes).toBe(15);
+    expect(ttl).toBeGreaterThan(9.9 * 60_000);
+    expect(ttl).toBeLessThanOrEqual(10 * 60_000 + 2_000);
+    expect(ctx.sent.at(-1)?.validMinutes).toBe(10);
   });
 
-  it("pressing the button signs in with an HttpOnly, SameSite cookie and redirects to the web app", async () => {
-    const { link } = await requestLink(ctx, email());
-    const res = await confirmLink(ctx, link as string);
-    expect(res.statusCode).toBe(302);
-    expect(res.headers.location).toBe(`${WEB_URL}/owner`);
+  it("the right code signs in with an HttpOnly, SameSite cookie and no token in the body", async () => {
+    const address = email();
+    const { code } = await requestCode(ctx, address);
+    const res = await verifyCode(ctx, address, code as string);
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({ status: true });
     const raw = String(res.headers["set-cookie"]);
     expect(raw).toMatch(/session_token=/);
     expect(raw).toMatch(/HttpOnly/i);
     expect(raw).toMatch(/SameSite=Lax/i);
   });
 
+  it("the address is matched whatever its case or spaces", async () => {
+    const address = email();
+    const { code } = await requestCode(ctx, `  ${address.toUpperCase()} `);
+    sessionCookie(await verifyCode(ctx, address, code as string));
+  });
+
   it("without COOKIE_DOMAIN the cookie stays on the API's own host", async () => {
-    const { link } = await requestLink(ctx, email());
-    expect(String((await confirmLink(ctx, link as string)).headers["set-cookie"])).not.toMatch(
-      /Domain=/i,
-    );
+    const address = email();
+    const { code } = await requestCode(ctx, address);
+    const res = await verifyCode(ctx, address, code as string);
+    expect(String(res.headers["set-cookie"])).not.toMatch(/Domain=/i);
   });
 
   it("with COOKIE_DOMAIN the cookie is shared with the web app's host under that domain", async () => {
     const shared = await buildTestApp({ env: { COOKIE_DOMAIN: "localhost" } });
     try {
-      const { link } = await requestLink(shared, email());
-      const raw = String((await confirmLink(shared, link as string)).headers["set-cookie"]);
+      const address = email();
+      const { code } = await requestCode(shared, address);
+      const raw = String((await verifyCode(shared, address, code as string)).headers["set-cookie"]);
       expect(raw).toMatch(/session_token=[^;]+;[^,]*Domain=localhost/i);
       expect(raw).toMatch(/HttpOnly/i);
-      expect(raw).toMatch(/SameSite=Lax/i);
     } finally {
       await shared.close();
     }
   });
 
-  it("a link works only once", async () => {
-    const { link } = await requestLink(ctx, email());
-    const page = await openLink(ctx, link as string);
-    sessionCookie(await pressSignIn(ctx, formFields(page.body)));
-    const second = await pressSignIn(ctx, formFields(page.body));
+  it("a code works only once", async () => {
+    const address = email();
+    const { code } = await requestCode(ctx, address);
+    sessionCookie(await verifyCode(ctx, address, code as string));
+    const second = await verifyCode(ctx, address, code as string);
+    expect(second.statusCode).toBe(400);
+    expect(second.json()).toMatchObject({ code: "code_invalid" });
     noSession(second);
-    expect(second.headers.location).toMatch(/error=/);
   });
 
-  it("an expired link does not sign in", async () => {
+  it("a code works only for the address it was sent to", async () => {
     const address = email();
-    const { link } = await requestLink(ctx, address);
-    const page = await openLink(ctx, link as string);
-    await expireLinkFor(address);
-    const res = await pressSignIn(ctx, formFields(page.body));
-    noSession(res);
-    expect(res.headers.location).toMatch(/error=/);
-  });
-
-  it("the old one-step verify URL is not routed", async () => {
-    const { link } = await requestLink(ctx, email());
-    const token = new URL(link as string).searchParams.get("token") as string;
-    const res = await openLink(ctx, `${API_URL}/v1/auth/magic-link/verify?token=${token}`);
-    expect(res.statusCode).toBe(404);
-    noSession(res);
-  });
-});
-
-describe("confirmation page", () => {
-  it("asks 'Sign in as <email>?' with one button, and signs nobody in", async () => {
-    const address = email();
-    const { link } = await requestLink(ctx, address);
-    const res = await openLink(ctx, link as string);
-    expect(res.statusCode).toBe(200);
-    expect(res.headers["content-type"]).toMatch(/^text\/html/);
-    expect(res.body.replaceAll("<wbr>", "")).toContain(`Sign in as ${address}?`);
-    // Long addresses wrap after "@" and dots, not mid-word
-    expect(res.body).toContain("@<wbr>example.<wbr>com");
-    expect(res.body.match(/<button/g)).toHaveLength(1);
-    expect(res.body).toContain('method="post" action="/v1/auth/magic-link/confirm"');
+    const { code } = await requestCode(ctx, address);
+    const res = await verifyCode(ctx, email(), code as string);
+    expect(res.json()).toMatchObject({ code: "code_invalid" });
     noSession(res);
   });
 
-  it("email security scanners that prefetch the link (GET and HEAD, several times) do not use it up", async () => {
-    const { link } = await requestLink(ctx, email());
-    await openLink(ctx, link as string);
-    await openLink(ctx, link as string, { method: "HEAD" });
-    await openLink(ctx, link as string, { headers: { "user-agent": "SafeLinks-Scanner/1.0" } });
-    const page = await openLink(ctx, link as string);
-    const res = await pressSignIn(ctx, formFields(page.body));
-    expect(res.statusCode).toBe(302);
-    sessionCookie(res);
-  });
-
-  it("protects the page: no caching, no referrer to other sites (the token is in the URL), no framing, strict CSP", async () => {
-    const { link } = await requestLink(ctx, email());
-    const res = await openLink(ctx, link as string);
-    expect(res.headers["cache-control"]).toBe("no-store");
-    // Not "no-referrer": with it browsers send Origin: null on the button's POST (found in
-    // a real-browser run), and the same-origin check would refuse every sign-in
-    expect(res.headers["referrer-policy"]).toBe("same-origin");
-    expect(res.headers["x-frame-options"]).toBe("DENY");
-    const csp = String(res.headers["content-security-policy"]);
-    expect(csp).toContain("default-src 'none'");
-    expect(csp).toContain("form-action 'self'");
-    expect(csp).toContain("frame-ancestors 'none'");
-    expect(res.body).not.toMatch(/<script/i);
-  });
-
-  it("the emailed link carries the sign-in language, and the page uses it over the browser's", async () => {
-    const { link } = await requestLink(ctx, email(), { headers: { "accept-language": "fr-FR" } });
-    expect(new URL(link as string).searchParams.get("lang")).toBe("fr");
-    const res = await openLink(ctx, link as string, { headers: { "accept-language": "lt-LT" } });
-    expect(res.body).toContain('lang="fr"');
-    // lang is ours: the button still signs in (it is not passed on to Better Auth)
-    sessionCookie(await pressSignIn(ctx, formFields(res.body)));
-  });
-
-  it("ignores an unknown lang value and falls back to the browser", async () => {
-    const { link } = await requestLink(ctx, email());
-    const url = new URL(link as string);
-    url.searchParams.set("lang", "xx");
-    const res = await openLink(ctx, url.toString(), { headers: { "accept-language": "lt" } });
-    expect(res.body).toContain('lang="lt"');
-  });
-
-  it("with no language in the link, speaks the browser's language", async () => {
-    const { link } = await requestLink(ctx, email());
-    const url = new URL(link as string);
-    url.searchParams.delete("lang");
-    const res = await openLink(ctx, url.toString(), { headers: { "accept-language": "fr-FR" } });
-    expect(res.body).toContain('lang="fr"');
-    expect(res.body).toContain("Se connecter");
-  });
-
-  it("escapes the email address in the page", async () => {
-    const address = `o'brien+${Math.random().toString(36).slice(2)}@example.com`;
-    const { link } = await requestLink(ctx, address);
-    const res = await openLink(ctx, link as string);
-    const text = res.body.replaceAll("<wbr>", "");
-    expect(text).toContain(address.replace("'", "&#39;"));
-    expect(text).not.toContain(`as ${address}?`);
-  });
-
-  it("an expired or used link shows a page that offers a new link, with no form", async () => {
+  it("a wrong code is refused and the right one still works afterwards", async () => {
     const address = email();
-    const { link } = await requestLink(ctx, address);
-    await expireLinkFor(address);
-    const res = await openLink(ctx, link as string);
-    expect(res.statusCode).toBe(200);
-    expect(res.body).toContain("expired or was already used");
-    expect(res.body).toContain(`href="${WEB_URL}/sign-in"`);
-    expect(res.body).not.toContain("<form");
+    const { code } = await requestCode(ctx, address);
+    const res = await verifyCode(ctx, address, wrong(code as string));
+    expect(res.statusCode).toBe(400);
+    expect(res.json()).toMatchObject({ code: "code_invalid" });
+    noSession(res);
+    sessionCookie(await verifyCode(ctx, address, code as string));
   });
 
-  it("a made-up token shows the same page", async () => {
-    const res = await openLink(ctx, `${API_URL}/v1/auth/magic-link/confirm?token=made-up`);
-    expect(res.body).toContain("expired or was already used");
+  it("after 5 wrong tries the code stops working, even the right one", async () => {
+    const address = email();
+    const { code } = await requestCode(ctx, address);
+    const ip = freshIp();
+    for (let i = 0; i < 5; i++) await verifyCode(ctx, address, wrong(code as string), { ip });
+    const res = await verifyCode(ctx, address, code as string);
+    expect(res.statusCode).toBe(400);
+    expect(res.json()).toMatchObject({ code: "code_attempts" });
+    noSession(res);
+    // Still refused on the next try: a new code is needed
+    noSession(await verifyCode(ctx, address, code as string));
+  });
+
+  it("an expired code does not sign in and says so", async () => {
+    const address = email();
+    const { code } = await requestCode(ctx, address);
+    await expireCodeFor(address);
+    const res = await verifyCode(ctx, address, code as string);
+    expect(res.statusCode).toBe(400);
+    expect(res.json()).toMatchObject({ code: "code_expired" });
+    noSession(res);
+  });
+
+  it("a new code replaces the previous one", async () => {
+    const address = email();
+    const first = (await requestCode(ctx, address)).code as string;
+    const second = (await requestCode(ctx, address)).code as string;
+    if (first !== second) noSession(await verifyCode(ctx, address, first));
+    sessionCookie(await verifyCode(ctx, address, second));
   });
 
   it.each([
-    ["another site", "https://evil.example"],
-    ["no Origin header", null],
-  ])("the button's POST from %s is refused and does not use up the link", async (_case, origin) => {
-    const { link } = await requestLink(ctx, email());
-    const fields = formFields((await openLink(ctx, link as string)).body);
-    const refused = await pressSignIn(ctx, fields, origin);
-    expect(refused.statusCode).toBe(403);
-    // A page a person can act on, not raw JSON
-    expect(refused.headers["content-type"]).toMatch(/^text\/html/);
-    expect(refused.body).toContain("Open the sign-in link from your email");
-    noSession(refused);
-    sessionCookie(await pressSignIn(ctx, fields));
+    ["letters", "12a456"],
+    ["too short", "12345"],
+    ["too long", "1234567"],
+  ])("refuses a code with %s before reaching Better Auth", async (_case, code) => {
+    const res = await verifyCode(ctx, email(), code);
+    expect(res.statusCode).toBe(400);
+    expect(res.json()).toMatchObject({ code: "invalid_request" });
   });
 
-  it("a confirm link edited to redirect to another site is refused", async () => {
-    const { link } = await requestLink(ctx, email());
-    const fields = formFields((await openLink(ctx, link as string)).body);
-    const res = await pressSignIn(ctx, { ...fields, callbackURL: "https://evil.example/" });
-    expect(res.statusCode).toBe(403);
-    noSession(res);
-  });
-
-  it("only form posts are accepted on the button endpoint", async () => {
-    const { link } = await requestLink(ctx, email());
-    const fields = formFields((await openLink(ctx, link as string)).body);
+  it("refuses extra fields (a name, a type, a redirect)", async () => {
+    for (const payload of [
+      { email: email(), type: "forget-password" },
+      { email: email(), callbackURL: "https://evil.example/" },
+    ]) {
+      const res = await ctx.app.inject({
+        method: "POST",
+        url: "/v1/auth/sign-in/send-code",
+        remoteAddress: freshIp(),
+        headers: { origin: WEB_URL, "content-type": "application/json" },
+        payload,
+      });
+      expect(res.statusCode).toBe(400);
+    }
     const res = await ctx.app.inject({
       method: "POST",
-      url: "/v1/auth/magic-link/confirm",
+      url: "/v1/auth/sign-in/verify-code",
       remoteAddress: freshIp(),
-      headers: { origin: API_URL, "content-type": "text/plain" },
-      payload: new URLSearchParams(fields).toString(),
+      headers: { origin: WEB_URL, "content-type": "application/json" },
+      payload: { email: email(), code: "123456", name: "Mallory" },
     });
-    expect(res.statusCode).toBe(415);
-  });
-});
-
-describe("sign-in requests and sessions", () => {
-  it("stores only a hash of the token, so a database leak gives no usable links", async () => {
-    const { link } = await requestLink(ctx, email());
-    const token = new URL(link as string).searchParams.get("token") as string;
-    const rows = await ctx.db.select().from(schema.verification);
-    expect(rows.length).toBeGreaterThan(0);
-    for (const row of rows) {
-      expect(row.identifier).not.toBe(token);
-      expect(row.value).not.toContain(token);
-    }
+    expect(res.statusCode).toBe(400);
   });
 
-  it("refuses a redirect to another site after sign-in", async () => {
-    const { res, link } = await requestLink(ctx, email(), { callbackURL: "https://evil.example/" });
-    expect(res.statusCode).toBe(403);
-    expect(link).toBeUndefined();
+  it("stores only an HMAC of the code, so a database leak gives no usable codes", async () => {
+    const address = email();
+    const { code } = await requestCode(ctx, address);
+    const rows = await ctx.db
+      .select()
+      .from(schema.verification)
+      .where(eq(schema.verification.identifier, `sign-in-otp-${address}`));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.value).not.toContain(code as string);
+    // Not a plain SHA-256 either: that is reversed by trying all million codes
+    const { createHash } = await import("node:crypto");
+    const plain = createHash("sha256")
+      .update(code as string)
+      .digest("base64url");
+    expect(rows[0]?.value).not.toContain(plain);
   });
 
   it("refuses sign-in requests from another web origin", async () => {
-    const { res, link } = await requestLink(ctx, email(), {
+    const { res, code } = await requestCode(ctx, email(), {
       headers: { origin: "https://evil.example" },
     });
     expect(res.statusCode).toBe(403);
-    expect(link).toBeUndefined();
+    expect(code).toBeUndefined();
+  });
+
+  it.each([
+    ["another web origin", { origin: "https://evil.example" }],
+    ["no Origin header", { origin: "" }],
+  ])("refuses a code sent from %s, and the code still works from the app", async (_c, headers) => {
+    const address = email();
+    const { code } = await requestCode(ctx, address);
+    const res = await verifyCode(ctx, address, code as string, { headers });
+    expect(res.statusCode).toBe(403);
+    noSession(res);
+    sessionCookie(await verifyCode(ctx, address, code as string));
   });
 
   it("sign-out ends the session", async () => {
@@ -295,11 +248,26 @@ describe("sign-in requests and sessions", () => {
     expect(after.statusCode).toBe(401);
   });
 
-  it("creates the user with only the email the owner gave", async () => {
+  it("creates the user with only the email the owner gave, already verified", async () => {
     const address = email();
     await signIn(ctx, address);
     const [user] = await ctx.db.select().from(schema.user).where(eq(schema.user.email, address));
     expect(user?.emailVerified).toBe(true);
+    expect(user?.name).toBe("");
+  });
+});
+
+describe("signInCodeAnswer", () => {
+  it("keeps the session token out of a successful answer", () => {
+    expect(signInCodeAnswer(200, { token: "secret", user: {} })).toEqual({
+      status: 200,
+      body: { status: true },
+    });
+  });
+
+  it("leaves other errors (rate limits, origin checks) as Better Auth sent them", () => {
+    expect(signInCodeAnswer(429, { message: "Too many requests" })).toBeUndefined();
+    expect(signInCodeAnswer(403, { code: "INVALID_ORIGIN" })).toBeUndefined();
   });
 });
 
@@ -310,6 +278,16 @@ describe("auth surface", () => {
     ["POST", "/v1/auth/revoke-sessions"],
     ["POST", "/v1/auth/delete-user"],
     ["GET", "/v1/auth/ok"],
+    // The code plugin's other endpoints and the old magic link
+    ["POST", "/v1/auth/email-otp/send-verification-otp"],
+    ["POST", "/v1/auth/sign-in/email-otp"],
+    ["POST", "/v1/auth/email-otp/check-verification-otp"],
+    ["POST", "/v1/auth/email-otp/verify-email"],
+    ["POST", "/v1/auth/email-otp/request-password-reset"],
+    ["POST", "/v1/auth/forget-password/email-otp"],
+    ["POST", "/v1/auth/sign-in/magic-link"],
+    ["GET", "/v1/auth/magic-link/verify"],
+    ["GET", "/v1/auth/magic-link/confirm"],
   ] as const)("%s %s is not exposed (404)", async (method, url) => {
     const { cookie } = await signIn(ctx, email());
     const res = await ctx.app.inject({
@@ -328,10 +306,10 @@ describe("auth surface", () => {
     const before = ctx.sent.length;
     const res = await ctx.app.inject({
       method: "POST",
-      url: "/v1/auth/sign-in/magic-link",
+      url: "/v1/auth/sign-in/send-code",
       remoteAddress: freshIp(),
       headers: { origin: WEB_URL, "content-type": "text/plain" },
-      payload: JSON.stringify({ email: address, callbackURL: `${WEB_URL}/owner` }),
+      payload: JSON.stringify({ email: address }),
     });
     expect(res.statusCode).toBe(415);
     expect(ctx.sent.length).toBe(before);
@@ -355,7 +333,7 @@ describe("rate limits", () => {
     const ip = freshIp();
     const codes: number[] = [];
     for (let i = 0; i < 6; i++)
-      codes.push((await requestLink(ctx, email(), { ip })).res.statusCode);
+      codes.push((await requestCode(ctx, email(), { ip })).res.statusCode);
     expect(codes).toEqual([200, 200, 200, 200, 200, 429]);
   });
 
@@ -363,7 +341,7 @@ describe("rate limits", () => {
     const ip = freshIp();
     const codes: number[] = [];
     for (let i = 0; i < 6; i++) {
-      const res = await requestLink(ctx, email(), {
+      const res = await requestCode(ctx, email(), {
         ip,
         headers: { "x-forwarded-for": `203.0.113.${i}`, "x-ordorago-client-ip": `198.51.100.${i}` },
       });
@@ -372,10 +350,10 @@ describe("rate limits", () => {
     expect(codes.at(-1)).toBe(429);
   });
 
-  it("allows 3 links per email address per 15 minutes, whatever the IP", async () => {
+  it("allows 3 codes per email address per 15 minutes, whatever the IP", async () => {
     const address = email();
     const codes: number[] = [];
-    for (let i = 0; i < 4; i++) codes.push((await requestLink(ctx, address)).res.statusCode);
+    for (let i = 0; i < 4; i++) codes.push((await requestCode(ctx, address)).res.statusCode);
     expect(codes).toEqual([200, 200, 200, 429]);
   });
 
@@ -383,22 +361,39 @@ describe("rate limits", () => {
     const address = email();
     const variants = [address, address.toUpperCase(), `  ${address} `, address];
     const codes: number[] = [];
-    for (const v of variants) codes.push((await requestLink(ctx, v)).res.statusCode);
+    for (const v of variants) codes.push((await requestCode(ctx, v)).res.statusCode);
     expect(codes.at(-1)).toBe(429);
   });
 
   it("one address hitting its limit does not block another address", async () => {
     const blocked = email();
-    for (let i = 0; i < 4; i++) await requestLink(ctx, blocked);
-    expect((await requestLink(ctx, email())).res.statusCode).toBe(200);
+    for (let i = 0; i < 4; i++) await requestCode(ctx, blocked);
+    expect((await requestCode(ctx, email())).res.statusCode).toBe(200);
   });
 
   it("a limited request sends no email", async () => {
     const address = email();
-    for (let i = 0; i < 3; i++) await requestLink(ctx, address);
-    const { res, link } = await requestLink(ctx, address);
+    for (let i = 0; i < 3; i++) await requestCode(ctx, address);
+    const { res, code } = await requestCode(ctx, address);
     expect(res.statusCode).toBe(429);
     expect(res.json()).toMatchObject({ code: "rate_limited" });
-    expect(link).toBeUndefined();
+    expect(code).toBeUndefined();
+  });
+
+  it("allows 10 code checks per address per hour, whatever the IP", async () => {
+    const address = email();
+    const statuses: number[] = [];
+    for (let i = 0; i < 11; i++)
+      statuses.push((await verifyCode(ctx, address, "000000")).statusCode);
+    expect(statuses.slice(0, 10).every((s) => s === 400)).toBe(true);
+    expect(statuses[10]).toBe(429);
+  });
+
+  it("allows 5 code checks per minute per IP", async () => {
+    const ip = freshIp();
+    const statuses: number[] = [];
+    for (let i = 0; i < 6; i++)
+      statuses.push((await verifyCode(ctx, email(), "000000", { ip })).statusCode);
+    expect(statuses.at(-1)).toBe(429);
   });
 });

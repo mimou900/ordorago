@@ -12,25 +12,39 @@
   },
   "signIn": {
     "title": "Prisijungimas",
-    "lede": "Atsiųsime nuorodą el. paštu. Jokio slaptažodžio.",
+    "lede": "Atsiųsime 6 skaitmenų kodą el. paštu. Jokio slaptažodžio.",
     "emailLabel": "El. pašto adresas",
     "emailPlaceholder": "jus@restoranas.lt",
-    "submit": "Atsiųsti prisijungimo nuorodą",
+    "submit": "Atsiųsti kodą el. paštu",
     "sending": "Siunčiama…",
-    "newHere": "Naujas ORDORAGO naudotojas? Ta pati nuoroda sukuria paskyrą.",
+    "newHere": "Naujas ORDORAGO naudotojas? Tas pats kodas sukuria paskyrą.",
     "errors": {
       "invalidEmail": "Įveskite visą el. pašto adresą, pvz., ona@restoranas.lt.",
-      "rateLimited": "Šiuo adresu išsiųsta per daug nuorodų. Naudokite naujausią laišką arba bandykite po {minutes} min.",
-      "generic": "Nuoroda neišsiųsta. Patikrinkite ryšį ir bandykite dar kartą."
-    }
+      "rateLimited": "Šiuo adresu išsiųsta per daug kodų. Naudokite naujausią laišką arba bandykite po {minutes} min.",
+      "generic": "Kodas neišsiųstas. Patikrinkite ryšį ir bandykite dar kartą."
+    },
+    "startTitle": "Sukurkite restorano paskyrą",
+    "startLede": "Pirmos 30 Pro dienų nemokamai. Be kortelės ir slaptažodžio: atsiųsime kodą el. paštu."
   },
   "checkEmail": {
     "title": "Patikrinkite el. paštą",
-    "lede": "Išsiuntėme prisijungimo nuorodą adresu <strong>{email}</strong>. Ji veikia vieną kartą, {minutes} min.",
-    "deviceHint": "Atidarykite ją įrenginyje, kuriuo atliksite nustatymą. Nieko negavote? Patikrinkite šlamšto aplanką.",
+    "lede": "Įveskite 6 skaitmenų kodą, kurį išsiuntėme adresu <strong>{email}</strong>.",
+    "codeLabel": "6 skaitmenų kodas",
+    "validFor": "Kodas veikia vieną kartą, {minutes} min.",
+    "checking": "Tikriname kodą…",
+    "deviceHint": "Nieko negavote? Patikrinkite šlamšto aplanką arba grįžkite ir pataisykite adresą.",
     "change": "Keisti adresą",
-    "resend": "Siųsti naują nuorodą",
-    "resent": "Nauja nuoroda jau keliauja."
+    "resend": "Siųsti naują kodą",
+    "resendIn": "Naują kodą galėsite gauti po {seconds} s",
+    "resent": "Naujas kodas jau keliauja. Naudokite naujausią laišką.",
+    "errors": {
+      "invalid": "Kodas neteisingas. Patikrinkite naujausią laišką ir įveskite dar kartą.",
+      "expired": "Šio kodo galiojimas baigėsi. Paprašykite naujo žemiau.",
+      "attempts": "Per daug neteisingų bandymų su šiuo kodu. Paprašykite naujo žemiau.",
+      "rateLimited": "Per daug bandymų. Palaukite kelias minutes ir bandykite dar kartą.",
+      "sendLimited": "Šiuo adresu išsiųsta per daug kodų. Naudokite naujausią laišką arba bandykite po {minutes} min.",
+      "generic": "Nepavyko. Patikrinkite ryšį ir bandykite dar kartą."
+    }
   },
   "business": {
     "title": "Jūsų įmonė",
@@ -535,15 +549,15 @@
     "signedInAs": "Prisijungta kaip {email}",
     "signInTitle": "Prisijunkite, kad priimtumėte",
     "signInLede": "Šis kvietimas skirtas {email}. Prisijunkite šiuo adresu, kad jį priimtumėte.",
-    "sendLink": "Atsiųsti prisijungimo nuorodą",
-    "linkSent": "Patikrinkite {email}: prisijungimo nuoroda grąžins jus čia.",
     "otherAccount": "Jūs prisijungę kaip {email}.",
     "signOut": "Atsijungti",
     "otherAccountAfter": "Pirmiausia atsijunkite, tada dar kartą atidarykite kvietimo nuorodą.",
     "unusableTitle": "Šio kvietimo naudoti negalima",
     "unusableLede": "Jis nebegalioja, buvo atšauktas arba jau priimtas. Paprašykite savininko atsiųsti naują.",
     "goSignIn": "Eiti į prisijungimą",
-    "failed": "Nepavyko. Bandykite dar kartą."
+    "failed": "Nepavyko. Bandykite dar kartą.",
+    "sendCode": "Atsiųsti prisijungimo kodą",
+    "codeSent": "Išsiuntėme kodą adresu {email}. Įveskite jį čia, kad tęstumėte."
   },
   "site": {
     "nav": {

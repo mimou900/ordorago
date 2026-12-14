@@ -1,11 +1,15 @@
-// Better Auth with magic links only (Blueprint §10): sessions live in our EU database via
-// the Drizzle adapter. Customers never sign in; this is for staff and owners.
-import { createHash } from "node:crypto";
+// Better Auth with a 6-digit code sent by email (Blueprint §10): sessions live in our EU
+// database via the Drizzle adapter. Customers never sign in; this is for staff and owners.
+import { createHmac } from "node:crypto";
 import { schema, type Database } from "@ordorago/db";
-import { MAGIC_LINK_TTL_MINUTES } from "@ordorago/shared/auth";
+import {
+  SIGN_IN_CODE_ATTEMPTS,
+  SIGN_IN_CODE_LENGTH,
+  SIGN_IN_CODE_TTL_MINUTES,
+} from "@ordorago/shared/auth";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { magicLink } from "better-auth/plugins/magic-link";
+import { emailOTP } from "better-auth/plugins/email-otp";
 import type { Env } from "./env.ts";
 import { pickEmailLocale, type Mailer } from "./mailer.ts";
 
@@ -16,26 +20,14 @@ import { pickEmailLocale, type Mailer } from "./mailer.ts";
  */
 export const CLIENT_IP_HEADER = "x-ordorago-client-ip";
 
-/** Long enough to find the email on another device; still single-use. */
-export const MAGIC_LINK_TTL_SECONDS = MAGIC_LINK_TTL_MINUTES * 60;
-
-/** The emailed link opens this confirmation page (see magic-link-confirm.ts). */
-export const CONFIRM_PATH = "/v1/auth/magic-link/confirm";
-
-/** How tokens are stored: SHA-256, base64url. Only this hash reaches the database. */
-export const hashMagicLinkToken = async (token: string) =>
-  createHash("sha256").update(token).digest("base64url");
+export const SIGN_IN_CODE_TTL_SECONDS = SIGN_IN_CODE_TTL_MINUTES * 60;
 
 /**
- * Turns Better Auth's verify URL into our confirmation-page URL, keeping its query, and adds
- * the sign-in language: the web app's language cookie never reaches the API's host.
+ * How codes are stored: HMAC-SHA256 under the server secret, base64url. A plain hash of a
+ * 6-digit code is reversed in a moment; without the secret a leaked table gives nothing.
  */
-export function toConfirmUrl(verifyUrl: string, lang: string): string {
-  const url = new URL(verifyUrl);
-  url.pathname = CONFIRM_PATH;
-  url.searchParams.set("lang", lang);
-  return url.toString();
-}
+export const codeHasher = (secret: string) => async (code: string) =>
+  createHmac("sha256", secret).update(`sign-in-code:${code}`).digest("base64url");
 
 export function createAuth(options: { env: Env; db: Database; mailer: Mailer }) {
   const { env, db, mailer } = options;
@@ -70,19 +62,25 @@ export function createAuth(options: { env: Env; db: Database; mailer: Mailer }) 
       disableCSRFCheck: false,
     },
     plugins: [
-      magicLink({
-        expiresIn: MAGIC_LINK_TTL_SECONDS,
-        // Only a hash reaches the database: a leaked table gives no usable links
-        storeToken: { type: "custom-hasher", hash: hashMagicLinkToken },
+      emailOTP({
+        otpLength: SIGN_IN_CODE_LENGTH,
+        expiresIn: SIGN_IN_CODE_TTL_SECONDS,
+        allowedAttempts: SIGN_IN_CODE_ATTEMPTS,
+        // Only an HMAC reaches the database (see codeHasher). Hashed codes cannot be resent,
+        // so each request gets a fresh code and the previous one stops working.
+        storeOTP: { hash: codeHasher(env.BETTER_AUTH_SECRET) },
+        resendStrategy: "rotate",
+        // Per IP, on both sending and checking codes. Per-address limits are in app.ts.
         rateLimit: { window: 60, max: 5 },
-        async sendMagicLink({ email, url }, ctx) {
+        async sendVerificationOTP({ email, otp, type }, ctx) {
+          // app.ts only lets "sign-in" through; anything else is never emailed
+          if (type !== "sign-in") return;
           const locale = pickEmailLocale(ctx?.headers?.get("accept-language") ?? undefined);
-          // Email the confirmation page, never the one-step verify URL
-          await mailer.sendMagicLink({
+          await mailer.sendSignInCode({
             to: email,
-            url: toConfirmUrl(url, locale),
+            code: otp,
             locale,
-            validMinutes: MAGIC_LINK_TTL_SECONDS / 60,
+            validMinutes: SIGN_IN_CODE_TTL_MINUTES,
           });
         },
       }),

@@ -308,6 +308,12 @@ Decisions needed before or during the build. When one is answered, move it to
     the code under it, or reopen an order of the last 24 hours), never an empty screen: the
     one App Clip rejection reviewers report is a clip that shows nothing (Task 21b).
 
+48. **Sign in with a 6-digit code, not a link** (2026-12-14, founder's request): the email
+    carries a code (first in the subject, so it shows in the phone's notification) that is
+    typed or pasted on the page that asked for it, on the same device. Better Auth's email
+    OTP plugin, already in the package. It replaces decisions 24 and 27: no link means no
+    scanner prefetch problem and no confirmation page. Details in Blueprint §10.
+
 ### Skills
 
 13. **Security and planning skills** (2026-11-02): install `security-guidance`. Partial

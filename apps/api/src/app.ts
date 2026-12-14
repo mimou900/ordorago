@@ -4,6 +4,11 @@ import { randomUUID } from "node:crypto";
 import cors from "@fastify/cors";
 import rateLimit from "@fastify/rate-limit";
 import { secretKey, type Database } from "@ordorago/db";
+import {
+  SIGN_IN_CODE_LENGTH,
+  SIGN_IN_CODES_PER_WINDOW,
+  SIGN_IN_LIMIT_WINDOW_MINUTES,
+} from "@ordorago/shared/auth";
 import { DEFAULT_LIVE_PREFIX } from "@ordorago/shared/live";
 import type { OrdersQueue } from "@ordorago/worker/queue";
 import Fastify, {
@@ -15,14 +20,15 @@ import {
   hasZodFastifySchemaValidationErrors,
   serializerCompiler,
   validatorCompiler,
+  type ZodTypeProvider,
 } from "fastify-type-provider-zod";
 import type { Redis } from "ioredis";
+import { z } from "zod";
 import { forwardToAuth } from "./auth-forward.ts";
 import { createAuth } from "./auth.ts";
 import type { Env } from "./env.ts";
 import { ApiError } from "./errors.ts";
 import { createLive, type LiveOptions } from "./live/index.ts";
-import { magicLinkConfirmRoutes } from "./magic-link-confirm.ts";
 import { createMailer, type Mailer } from "./mailer.ts";
 import { branchRoutes } from "./routes/branches.ts";
 import { deviceRoutes } from "./routes/devices.ts";
@@ -36,6 +42,28 @@ import { createStaffPins } from "./staff-pins.ts";
 
 /** Trimmed and lower-cased, so spelling variants of one address share a limit. */
 const normalizeEmail = (email: unknown) => String(email).trim().toLowerCase();
+
+/**
+ * Better Auth's answers to a code, in the API's own words. A success never returns the
+ * session token in the body: it lives only in the HttpOnly cookie.
+ */
+export function signInCodeAnswer(status: number, body: unknown) {
+  if (status === 200) return { status, body: { status: true } };
+  const code = (body as { code?: unknown } | null)?.code;
+  if (code === "OTP_EXPIRED") {
+    return { status: 400, body: { code: "code_expired", message: "This code has expired." } };
+  }
+  if (code === "TOO_MANY_ATTEMPTS") {
+    return {
+      status: 400,
+      body: { code: "code_attempts", message: "Too many wrong tries. Ask for a new code." },
+    };
+  }
+  if (code === "INVALID_OTP") {
+    return { status: 400, body: { code: "code_invalid", message: "This code is not right." } };
+  }
+  return undefined;
+}
 
 export async function buildApp(options: {
   env: Env;
@@ -123,31 +151,83 @@ export async function buildApp(options: {
       body: request.body,
     });
 
-  // Sign-in links: 3 per email address per 15 minutes (this route-level limit replaces the
-  // global per-IP one here; @fastify/rate-limit runs one limiter per request), plus Better
-  // Auth's own 5 per minute per IP. In memory for now: move to the Redis store when the API
-  // runs on more than one instance.
-  const emailOf = (request: FastifyRequest) =>
-    (request.body as { email?: unknown } | undefined)?.email;
-  app.post(
-    "/v1/auth/sign-in/magic-link",
-    {
-      config: {
-        rateLimit: {
-          max: 3,
-          timeWindow: "15 minutes",
-          hook: "preHandler",
-          keyGenerator: (request) => `magic-link:${normalizeEmail(emailOf(request))}`,
-          // A body without an email is refused by Better Auth anyway
-          allowList: (request) => typeof emailOf(request) !== "string",
-        },
-      },
+  // Sign-in by a code sent by email. Our own two routes take only what they need and pass
+  // Better Auth a fixed body: no type other than "sign-in", no name or image, no redirect.
+  // Limits per address (whatever the IP) sit on top of Better Auth's 5 per minute per IP.
+  // In memory for now: move to the Redis store when the API runs on more than one instance.
+  const emailBody = z.object({ email: z.string().trim().min(3).max(254) }).strict();
+  const codeBody = z
+    .object({
+      email: z.string().trim().min(3).max(254),
+      code: z.string().regex(new RegExp(`^\\d{${SIGN_IN_CODE_LENGTH}}$`)),
+    })
+    .strict();
+  const perAddress = (prefix: string, max: number, timeWindow: string) => ({
+    rateLimit: {
+      max,
+      timeWindow,
+      hook: "preHandler" as const,
+      keyGenerator: (request: FastifyRequest) =>
+        `${prefix}:${normalizeEmail((request.body as { email: string }).email)}`,
     },
-    toAuth,
+  });
+  const authUrl = (path: string) => new URL(path, env.BETTER_AUTH_URL);
+  // Only the web app may ask for or send a code. Browsers already need a CORS preflight for
+  // these JSON posts; this also stops a signed-in-as-someone-else (login CSRF) attempt from
+  // any other client that sets an Origin.
+  const webOrigin = new URL(env.WEB_URL).origin;
+  const fromWebApp = async (request: FastifyRequest) => {
+    if (request.headers.origin !== webOrigin) {
+      throw new ApiError(403, "forbidden", "Sign in from the ORDORAGO web app.");
+    }
+  };
+  const r = app.withTypeProvider<ZodTypeProvider>();
+
+  r.post(
+    "/v1/auth/sign-in/send-code",
+    {
+      onRequest: fromWebApp,
+      schema: { body: emailBody },
+      config: perAddress(
+        "sign-in-code",
+        SIGN_IN_CODES_PER_WINDOW,
+        `${SIGN_IN_LIMIT_WINDOW_MINUTES} minutes`,
+      ),
+    },
+    (request, reply) =>
+      forwardToAuth({
+        auth,
+        request,
+        reply,
+        url: authUrl("/v1/auth/email-otp/send-verification-otp"),
+        method: "POST",
+        body: { email: normalizeEmail(request.body.email), type: "sign-in" },
+        rewrite: (status) => (status === 200 ? { status, body: { status: true } } : undefined),
+      }),
+  );
+
+  // Each code allows a few tries (SIGN_IN_CODE_ATTEMPTS) and each address only gets a few
+  // codes, so guessing is capped per address too, not only per IP
+  r.post(
+    "/v1/auth/sign-in/verify-code",
+    {
+      onRequest: fromWebApp,
+      schema: { body: codeBody },
+      config: perAddress("sign-in-verify", 10, "1 hour"),
+    },
+    (request, reply) =>
+      forwardToAuth({
+        auth,
+        request,
+        reply,
+        url: authUrl("/v1/auth/sign-in/email-otp"),
+        method: "POST",
+        body: { email: normalizeEmail(request.body.email), otp: request.body.code },
+        rewrite: signInCodeAnswer,
+      }),
   );
   app.get("/v1/auth/get-session", toAuth);
   app.post("/v1/auth/sign-out", toAuth);
-  magicLinkConfirmRoutes(app, { env, auth });
 
   app.decorateRequest("caller", null);
   app.decorateRequest("device", null);
