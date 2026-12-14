@@ -282,6 +282,14 @@ Decisions needed before or during the build. When one is answered, move it to
     modes can silence App Clip alerts. Silent mode mutes the sound of every app (only
     Critical Alerts override it, for medical, safety and security apps). Breaking
     through Focus needs the installed app, later.
+46. **A customer app before the App Store** (2026-12-14, after the App Store research in
+    `reports/`): Apple requires the full app to do everything its App Clip does (guideline
+    2.5.16) and it replaces the App Clip once installed, so `com.ordorago.app` becomes the
+    customer app (scan or type a counter code, recent orders, the same order screens); the
+    staff app comes later as its own app. Its tokens are stored with `app: "full"` inside
+    the sealed address (no new column), so the worker sends to its topic, and its READY,
+    reminder and correction alerts are Time Sensitive: they ring through Focus modes.
+    Cancelled stays a normal alert. The App Clip's alerts are unchanged (decision 45).
 
 ### Skills
 

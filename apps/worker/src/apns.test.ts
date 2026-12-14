@@ -67,6 +67,7 @@ function make(now = () => 1_800_000_000_000) {
       teamId: "ZDUL8RVQSJ",
       privateKey: privatePem,
       topic: "com.ordorago.app.Clip",
+      appTopic: "com.ordorago.app",
       url,
     },
     { now, timeoutMs: 500 },
@@ -159,6 +160,39 @@ describe("sending to APNs", () => {
     });
   });
 
+  it("the full app's pushes use its own topic, and only they may be Time Sensitive", async () => {
+    const apns = make();
+    await apns.send(token, { ...ready, app: "full", interruptionLevel: "time-sensitive" });
+    await apns.send(token, {
+      app: "full",
+      pushType: "liveactivity",
+      title: "",
+      body: "",
+      ttlSeconds: 900,
+      priority: 5,
+      collapseId: "c1abc",
+      liveActivity: {
+        event: "update",
+        contentState: {
+          status: "WAITING",
+          acknowledged: false,
+          recalled: false,
+          cancelReason: null,
+        },
+        timestamp: 1_800_000_000,
+      },
+    });
+    await apns.send(token, { ...ready, app: "clip" });
+    apns.close();
+    expect(seen.map((r) => r.headers["apns-topic"])).toEqual([
+      "com.ordorago.app",
+      "com.ordorago.app.push-type.liveactivity",
+      "com.ordorago.app.Clip",
+    ]);
+    expect(JSON.parse(seen[0]?.body ?? "").aps["interruption-level"]).toBe("time-sensitive");
+    expect(JSON.parse(seen[2]?.body ?? "").aps["interruption-level"]).toBe("active");
+  });
+
   it("a background push carries no alert and no sound", async () => {
     const apns = make();
     await apns.send(token, {
@@ -241,6 +275,7 @@ describe("sending to APNs", () => {
         teamId: "ZDUL8RVQSJ",
         privateKey: privatePem,
         topic: "com.ordorago.app.Clip",
+        appTopic: "com.ordorago.app",
         url: "http://127.0.0.1:1",
       },
       { timeoutMs: 500 },

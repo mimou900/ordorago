@@ -74,7 +74,7 @@ async function counterCode(branchId: string) {
   return qr?.shortCode as string;
 }
 
-async function clip(orderId: string, locale = "en") {
+async function clip(orderId: string, locale = "en", app?: "full") {
   const deviceToken = randomBytes(32).toString("hex");
   const [row] = await db
     .insert(schema.subscriptions)
@@ -82,7 +82,7 @@ async function clip(orderId: string, locale = "en") {
       orderId,
       channel: "appclip",
       locale,
-      endpointEncrypted: sealSecret(key, JSON.stringify({ deviceToken })),
+      endpointEncrypted: sealSecret(key, JSON.stringify({ deviceToken, ...(app ? { app } : {}) })),
     })
     .returning();
   return { deviceToken, id: (row as { id: string }).id };
@@ -140,6 +140,32 @@ describe("READY on an App Clip", () => {
     expect(sent?.message.collapseId.length).toBeLessThanOrEqual(64);
     const [note] = await notes(order.id);
     expect(note).toMatchObject({ channel: "appclip", status: "provider_accepted", kind: "ready" });
+  });
+
+  it("READY rings through Focus on the full app only; the App Clip's stays active", async () => {
+    const order = await newOrder(db);
+    await counterCode(order.branchId);
+    const app = await clip(order.id, "en", "full");
+    const appClip = await clip(order.id);
+    await makeReady(order.id);
+    await jobs.onOutbox({ orderId: order.id, kind: "order.ready" });
+    await drain();
+    const to = (t: string) => toClips.find((s) => s.deviceToken === t)?.message;
+    expect(to(app.deviceToken)).toMatchObject({ app: "full", interruptionLevel: "time-sensitive" });
+    expect(to(appClip.deviceToken)).toMatchObject({ app: "clip", interruptionLevel: "active" });
+  });
+
+  it("cancelled is never Time Sensitive, even on the full app", async () => {
+    const order = await newOrder(db);
+    await counterCode(order.branchId);
+    const app = await clip(order.id, "en", "full");
+    await applyOrderTransition(db, order.id, (s) =>
+      cancel(s, new Date(), staff, { confirmed: true, reason: "out_of_stock" }),
+    );
+    await jobs.onOutbox({ orderId: order.id, kind: "order.cancelled" });
+    await drain();
+    const sent = toClips.find((s) => s.deviceToken === app.deviceToken)?.message;
+    expect(sent).toMatchObject({ app: "full", interruptionLevel: "active" });
   });
 
   it("a web push phone and an App Clip on the same order are both alerted, each once", async () => {

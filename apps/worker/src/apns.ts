@@ -19,6 +19,8 @@ export interface ApnsConfig {
   privateKey: string;
   /** The App Clip's bundle ID. */
   topic: string;
+  /** The full app's bundle ID (Task 21a): its pushes and order card use this topic. */
+  appTopic: string;
   /** https://api.push.apple.com, or the sandbox for builds run from Xcode. */
   url: string;
 }
@@ -44,6 +46,13 @@ export interface ApnsMessage {
   priority: 10 | 5;
   /** A newer message with the same ID replaces an older one still showing. */
   collapseId: string;
+  /** Which app the token is for: the App Clip (the default) or the full app (Task 21a). */
+  app?: "clip" | "full";
+  /**
+   * Alerts only. "time-sensitive" rings through Focus modes (Sleep, Do Not Disturb), like a
+   * pager. Only the full app may use it: Apple doesn't offer it to App Clips (decision 45).
+   */
+  interruptionLevel?: "active" | "time-sensitive";
   /** Read by the App Clip: what happened and which branch page to open. */
   data?: { kind: string; code: string };
   /** The order card's new state (pushType "liveactivity" only). */
@@ -117,6 +126,9 @@ export function apnsSender(
     return s;
   }
 
+  const topicOf = (message: ApnsMessage) =>
+    message.app === "full" ? config.appTopic : config.topic;
+
   const send: ApnsSend = (deviceToken, message) =>
     new Promise<void>((resolve, reject) => {
       const la = message.liveActivity;
@@ -135,7 +147,7 @@ export function apnsSender(
                 aps: {
                   alert: { title: message.title, body: message.body },
                   sound: "default",
-                  "interruption-level": "active",
+                  "interruption-level": message.interruptionLevel ?? "active",
                 },
                 ...message.data,
               }
@@ -153,11 +165,11 @@ export function apnsSender(
           ":method": "POST",
           ":path": `/3/device/${deviceToken}`,
           authorization: `bearer ${bearer()}`,
-          // The order card has its own topic, derived from the App Clip's bundle ID
+          // Each app has its topic; the order card's is derived from it
           "apns-topic":
             message.pushType === "liveactivity"
-              ? `${config.topic}.push-type.liveactivity`
-              : config.topic,
+              ? `${topicOf(message)}.push-type.liveactivity`
+              : topicOf(message),
           "apns-push-type": message.pushType,
           "apns-priority": String(message.priority),
           "apns-expiration": String(Math.floor(now() / 1000) + message.ttlSeconds),

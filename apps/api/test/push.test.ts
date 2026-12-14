@@ -416,6 +416,46 @@ describe("subscribing an App Clip to APNs (Task 20a)", () => {
     expect(job?.data).toEqual({ subscriptionId: rows[0]?.id });
   });
 
+  it("the full app's token and its card's are sealed with app full (Task 21a)", async () => {
+    const { token, orderId } = await connect();
+    const device = deviceToken();
+    const card = deviceToken();
+    const base = `/v1/public/orders/${token}/subscriptions`;
+    const a = await call(ctx, "POST", base, {
+      channel: "appclip",
+      deviceToken: device,
+      app: "full",
+      locale: "en",
+    });
+    const b = await call(ctx, "POST", base, {
+      channel: "liveactivity",
+      pushToken: card,
+      app: "full",
+      locale: "en",
+    });
+    expect([a.statusCode, b.statusCode]).toEqual([201, 201]);
+    const opened = (await stored(orderId)).map((r) =>
+      JSON.parse(openSecret(secretKey(KEY), r.endpointEncrypted as string)),
+    );
+    expect(opened).toEqual(
+      expect.arrayContaining([
+        { deviceToken: device, app: "full" },
+        { pushToken: card, app: "full" },
+      ]),
+    );
+  });
+
+  it("an unknown app is refused", async () => {
+    const { token } = await connect();
+    const res = await call(ctx, "POST", `/v1/public/orders/${token}/subscriptions`, {
+      channel: "appclip",
+      deviceToken: deviceToken(),
+      app: "android",
+      locale: "en",
+    });
+    expect(res.statusCode).toBe(400);
+  });
+
   it("the same App Clip registering again stores nothing new", async () => {
     const { token, orderId } = await connect();
     const device = deviceToken();
