@@ -564,18 +564,27 @@
       "eyebrow": "Restorano pultelis, tik be pultelio",
       "title": "Jų telefonas yra pultelis.",
       "titleLine2": "Jūsų prekystalis lieka laisvas.",
-      "lede": "Klientai nuskenuoja kodą, įveda čekio numerį ir atsisėda. Kai darbuotojai bakstelėja PARUOŠTA, suskamba paties kliento telefonas, net užrakintas kišenėje. Nereikia pultelių pirkti, krauti, valyti ar jų pamesti.",
+      "lede": "Klientai nuskenuoja kodą, atsisėda, o kai užsakymas paruoštas, suskamba jų pačių telefonas. Net užrakintas kišenėje.",
       "ctaPrimary": "Užsisakyti demonstraciją",
       "ctaDemo": "Išbandyti demonstraciją",
       "heroNote": "Jokios programėlės klientams. Jokios įrangos jums.",
       "hero": {
-        "label": "Kliento telefonas, rodantis, kad užsakymas 034 paruoštas atsiimti, su pranešimu užrakintame ekrane ir atsakymu „Jau einu“",
-        "chipScan": "Nuskenuokite ir sekite",
-        "chipScanSub": "Be programėlės, be paskyros",
-        "chipAlert": "Užsakymas 034 paruoštas",
-        "chipAlertSub": "Užrakintame ekrane",
-        "chipComing": "„Jau einu“",
-        "chipComingSub": "Rodoma darbuotojų planšetėje"
+        "date": "Šeštadienis, gruodžio 13 d.",
+        "now": "dabar",
+        "tabletChip": "Darbuotojų planšetė",
+        "tabletChipSub": "034 ateina",
+        "scenes": {
+          "scan": "Jie nuskenuoja QR prie prekystalio",
+          "number": "Įveda čekio numerį",
+          "wait": "Užrakina telefoną ir atsisėda",
+          "ready": "PARUOŠTA: jų telefonas suskamba",
+          "island": "Net kitoje programėlėje",
+          "coming": "„Jau einu“ matosi jūsų planšetėje"
+        },
+        "pause": "Pauzė",
+        "play": "Leisti",
+        "goTo": "Rodyti {count} žingsnį",
+        "stepsLabel": "Ką mato klientas"
       },
       "uses": {
         "label": "Kur tai veikia",
@@ -586,7 +595,6 @@
         "streetFood": "Gatvės maistas",
         "events": "Renginiai ir festivaliai"
       },
-      "statement": "Plastikiniai pulteliai pasimeta, išsikrauna ir juos reikia valyti. Šaukti numerius per triukšmą irgi nepadeda. Jūsų klientai jau turi geresnį pultelį: leiskite jiems atsisėsti ir sugrįžti, kai tik užsakymas paruoštas.",
       "demo": {
         "kicker": "Išbandykite patys",
         "title": "Jūs – virtuvė. Iškvieskite užsakymą 034.",
@@ -595,8 +603,13 @@
         "soundOn": "Garsas įjungtas",
         "soundOff": "Garsas išjungtas",
         "restart": "Iš naujo",
-        "tabletLabel": "Darbuotojų planšetė prie prekystalio",
-        "phoneLabel": "Kliento telefonas prie staliuko",
+        "where": "Kur kliento telefonas?",
+        "modeLocked": "Užrakintas kišenėje",
+        "modeApp": "Kitoje programėlėje",
+        "modePage": "Užsakymo puslapyje",
+        "tabletLabel": "Darbuotojų planšetė",
+        "phoneLabel": "Kliento telefonas",
+        "counterLabel": "Prekystalio ekranas",
         "orders": "Užsakymai",
         "preparingCount": "{count, plural, one {# ruošiamas} few {# ruošiami} other {# ruošiama}}",
         "order": "Užsakymas {number}",
@@ -612,154 +625,119 @@
         "beingPrepared": "Ruošiamas",
         "ahead": "{count, plural, one {Prieš jūsų užsakymą yra # užsakymas} few {Prieš jūsų užsakymą yra # užsakymai} other {Prieš jūsų užsakymą yra # užsakymų}}",
         "alertsOn": "Pranešimai įjungti. Atsisėskite, mes jums paskambinsime.",
-        "locked": "Telefonas užrakintas kišenėje",
+        "waiting": "Laukiama {time}",
+        "stepReceived": "Gautas",
+        "stepPreparing": "Ruošiamas",
+        "stepReady": "Paruoštas",
+        "appName": "ORDORAGO",
+        "now": "dabar",
         "notification": "Užsakymas {number} paruoštas. Atsiimkite jį prie prekystalio.",
+        "otherApp": "Atidaryta kita programėlė",
+        "islandReady": "Paruošta",
         "readyTitle": "Jūsų užsakymas paruoštas!",
-        "where": "Atsiimkite prie prekystalio",
+        "where2": "Atsiimkite prie prekystalio",
         "coming": "Jau einu",
         "onTheWayTitle": "Jūs jau pakeliui!",
         "onTheWayBody": "Restoranas žino, kad ateinate.",
         "doneTitle": "Atsiimta. Skanaus!",
-        "doneBody": "Užsakymas {number}. Galite uždaryti šį puslapį.",
-        "captionStart": "Veikia telefono naršyklėje, o „iPhone“ – ir kaip „App Clip“.",
-        "captionLocked": "Užrakintas telefonas: pranešimas pasirodo užrakintame ekrane.",
-        "captionReady": "Atidarius visas ekranas sako PARUOŠTA.",
-        "captionDone": "Užsakymas užsidaro abiejuose ekranuose.",
+        "counterPreparing": "Ruošiami",
+        "counterReady": "Galima atsiimti",
         "stepLabel": "{count} žingsnis iš 4",
         "hintReady": "Bakstelėkite PARUOŠTA prie užsakymo 034.",
-        "hintReadySub": "Šis klientas sėdi prie staliuko su telefonu.",
-        "hintUndo": "Turite 3 sekundes atšaukti.",
-        "hintUndoSub": "Kol laikas nepasibaigė, klientas nieko negauna.",
-        "hintComing": "Telefonas skamba. Bakstelėkite jame „Jau einu“.",
-        "hintComingSub": "Pranešimą gauna net užrakintas telefonas.",
-        "hintCollect": "Atiduokite užsakymą: bakstelėkite Atsiimta.",
-        "hintCollectSub": "Jūsų planšetė rodo, kad klientas ateina.",
-        "hintDone": "Baigta. Užsakymas dingsta iš jūsų ekrano.",
-        "replayTitle": "Tai ir visas darbas. Vienas bakstelėjimas.",
+        "hintUndo": "3 sekundės atšaukti. Klientas dar nieko negavo.",
+        "hintComing": "Jo telefonas skamba. Bakstelėkite „Jau einu“.",
+        "hintCollect": "Klientas ateina. Bakstelėkite Atsiimta.",
+        "hintDone": "Baigta. Išbandykite kitą telefono vietą.",
         "replayCta": "Noriu to prie savo prekystalio",
         "replayAgain": "Žaisti dar kartą",
         "note": "Ši demonstracija veikia jūsų naršyklėje su išgalvotais užsakymais."
       },
-      "proof": {
-        "label": "Trumpai",
-        "apps": {
-          "title": "Be programėlės",
-          "body": "Užtenka telefono naršyklės arba „App Clip“ „iPhone“ telefone"
-        },
-        "buzzers": {
-          "title": "Be pultelių",
-          "body": "Nieko nereikia pirkti, krauti, valyti ar pamesti"
-        },
-        "tap": {
-          "title": "Vienas bakstelėjimas",
-          "body": "Darbuotojai bakstelėja PARUOŠTA ir telefonas suskamba"
-        },
-        "eu": {
-          "title": "Talpinama ES",
-          "body": "Jokių klientų vardų. Pranešimų duomenys ištrinami po 24 valandų"
-        }
-      },
       "compare": {
         "kicker": "Kodėl restoranai keičia",
-        "title": "Pulteliai atlaisvino prekystalį. Telefonai tai daro geriau.",
-        "colTopic": "Tema",
+        "title": "Pranešimų pulteliai prieš jų pačių telefoną",
         "colPagers": "Pranešimų pulteliai",
         "colUs": "ORDORAGO",
         "rows": {
           "buy": {
-            "label": "Ką perkate",
-            "pagers": "Pultelius, įkroviklius ir bazinę stotelę",
-            "us": "Nieko. Atspausdintą QR stovelį ir planšetę, kurią jau turite"
+            "label": "Įranga",
+            "pagers": "Pulteliai, krovikliai, bazė",
+            "us": "Jokios"
           },
           "range": {
-            "label": "Kur veikia",
-            "pagers": "Tik bazinės stotelės ryšio zonoje",
-            "us": "Visur, kur telefonas turi mobilųjį internetą ar „Wi-Fi“"
+            "label": "Veikimo zona",
+            "pagers": "Tik prie bazės",
+            "us": "Visur, kur yra ryšys"
           },
           "lost": {
-            "label": "Pamesti ar išsinešti",
-            "pagers": "Taip nutinka, ir už tai mokate jūs",
-            "us": "Nėra ką pamesti: klientas pasilieka savo telefoną"
+            "label": "Pamesti pulteliai",
+            "pagers": "Mokate jūs",
+            "us": "Nėra ką pamesti"
           },
           "clean": {
             "label": "Tarp klientų",
-            "pagers": "Surinkti, nuvalyti ir įkrauti kiekvieną pultelį",
-            "us": "Nieko nereikia daryti"
+            "pagers": "Valyti ir krauti",
+            "us": "Nieko daryti"
           },
           "language": {
             "label": "Kalba",
             "pagers": "Pyptelėjimas",
-            "us": "Kliento kalba: šiandien anglų, prancūzų arba lietuvių"
+            "us": "Jų kalba"
           },
           "coming": {
-            "label": "Ar žinote, kad klientas ateina?",
+            "label": "Žinote, kad ateina",
             "pagers": "Ne",
-            "us": "Taip. „Jau einu“ rodoma jūsų planšetėje"
+            "us": "Taip, planšetėje"
           }
         }
       },
       "steps": {
-        "kicker": "Jūsų klientams",
-        "title": "Trys žingsniai. Tada jie atsisėda.",
-        "label": "Kaip tai veikia",
-        "step": "{count} žingsnis",
-        "scan": {
-          "title": "Nuskenuoti kodą",
-          "body": "Kamera atidaro užsakymo puslapį. Nieko diegti, jokios paskyros, jokio vardo."
-        },
-        "number": {
-          "title": "Įvesti čekio numerį",
-          "body": "Puslapis rodo, kad užsakymas ruošiamas, ir kiek užsakymų yra prieš jį."
-        },
-        "ring": {
-          "title": "Telefonas suskamba",
-          "body": "Net užrakintas. Klientas bakstelėja „Jau einu“ ir ateina prie prekystalio."
-        }
+        "clipTitle": "Sekite savo užsakymą",
+        "clipOpen": "Atidaryti",
+        "numberLabel": "Čekio numeris",
+        "numberGo": "Sekti"
       },
       "staff": {
         "kicker": "Jūsų darbuotojams",
         "title": "Sukurta įtemptam prekystaliui.",
-        "sub": "Dideli mygtukai, jokių meniu ir galimybė ištaisyti piko metu pasitaikančias klaidas.",
         "ready": {
           "title": "Vienas bakstelėjimas: PARUOŠTA",
-          "body": "Dideli mygtukai, veikiantys ir šlapiomis rankomis ar su pirštinėmis."
+          "body": "Veikia ir šlapiomis rankomis ar su pirštinėmis."
         },
         "undo": {
           "title": "3 sekundės atšaukti",
-          "body": "Bakstelėjote ne tą užsakymą? Atšaukite, kol klientas dar negavo pranešimo."
+          "body": "Ne tas užsakymas? Atšaukite prieš pranešimą."
         },
         "recall": {
-          "title": "Grąžinti bet kada",
-          "body": "Pažymėjote per anksti? Grąžinkite į ruošiamus, kol užsakymas neatsiimtas."
+          "title": "Grąžinti",
+          "body": "Atgal į ruošiamus, kol neatsiimta."
         },
         "offline": {
-          "title": "Veikia ir be ryšio",
-          "body": "Jei dingsta „Wi-Fi“, bakstelėjimai išsaugomi planšetėje ir išsiunčiami grįžus ryšiui."
+          "title": "Veikia be ryšio",
+          "body": "Bakstelėjimai išsiunčiami grįžus „Wi-Fi“."
         },
         "counter": {
           "title": "Prekystalio ekranas",
-          "body": "Televizorius taip pat rodo paruoštus numerius klientams, kurių telefonas išsikrovęs arba kurie jo neturi."
+          "body": "Paruošti numeriai bet kuriame televizoriuje."
         },
         "setup": {
-          "title": "Nieko diegti nereikia",
-          "body": "Atsispausdinkite QR stovelį ir atidarykite darbuotojų puslapį bet kurioje planšetėje."
+          "title": "Nieko diegti",
+          "body": "Atsispausdinkite QR, atidarykite planšetę."
         }
       },
       "privacy": {
         "kicker": "Privatumas nuo pat pradžių",
         "title": "Mums nereikia jūsų klientų duomenų.",
-        "sub": "Todėl jų ir nerenkame. Taip BDAR jums lieka paprastas.",
         "names": {
-          "title": "Jokių vardų, jokių paskyrų",
-          "body": "Niekada neprašome klientų vardo, el. pašto ar telefono numerio."
+          "title": "Jokių vardų",
+          "body": "Jokių paskyrų, el. pašto ar telefono numerių."
         },
         "deleted": {
-          "title": "Ištrinama po 24 valandų",
-          "body": "Telefono pranešimų adresas ištrinamas praėjus 24 valandoms po užsakymo uždarymo."
+          "title": "Ištrinama per 24 valandas",
+          "body": "Pranešimų adresai ištrinami po užsakymo."
         },
         "eu": {
           "title": "Talpinama ES",
-          "body": "Mūsų serveriai ir duomenų bazė veikia ES regionuose."
+          "body": "Serveriai ir duomenų bazė ES regionuose."
         }
       },
       "faq": {
@@ -811,6 +789,39 @@
       "sticky": {
         "text": "Pamatykite tai prie savo prekystalio: 15 minučių, be įsipareigojimų.",
         "cta": "Užsisakyti demonstraciją"
+      },
+      "surfaces": {
+        "kicker": "Visi ekranai",
+        "title": "Kad ir kur būtų telefonas, jis suskamba.",
+        "lock": {
+          "title": "Užrakintas ekranas",
+          "body": "Gyva užsakymo kortelė, kuri tampa žaliai geltona, kai paruošta."
+        },
+        "island": {
+          "title": "Dynamic Island",
+          "body": "Numeris matomas ir naudojant kitas programėles."
+        },
+        "browser": {
+          "title": "Bet kuris telefonas",
+          "body": "„Android“ ar „iPhone“, tiesiog naršyklėje."
+        },
+        "counter": {
+          "title": "Prekystalio ekranas",
+          "body": "Paruošti numeriai televizoriuje, kai baterija išsikrovusi."
+        },
+        "language": {
+          "title": "Jų kalba",
+          "body": "Kiekvienas telefonas savo kalba."
+        },
+        "coming": {
+          "title": "„Jau einu“",
+          "body": "Darbuotojai mato, kas ateina."
+        },
+        "samples": {
+          "en": "Your order is ready!",
+          "fr": "Votre commande est prête !",
+          "lt": "Jūsų užsakymas paruoštas!"
+        }
       }
     },
     "support": {

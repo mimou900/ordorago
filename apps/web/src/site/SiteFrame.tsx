@@ -25,24 +25,27 @@ export function SiteFrame({
   const tc = useTranslations("common");
   const width = wide ? "max-w-[1180px]" : "max-w-[720px]";
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="flex min-h-dvh flex-col overflow-x-clip">
       <header className="border-b border-divider">
         <div
-          className={`mx-auto flex w-full ${width} flex-wrap items-center justify-between gap-x-4 gap-y-3 px-6 py-4`}
+          className={`mx-auto flex w-full ${width} items-center justify-between gap-x-4 gap-y-3 px-5 py-3 sm:flex-wrap sm:px-6 sm:py-4`}
         >
           <Link href="/" className="inline-flex min-h-11 items-center rounded-sm">
             <Wordmark label={tc("logo")} />
           </Link>
-          <nav aria-label={t("headerLabel")} className="flex flex-wrap items-center gap-3">
+          <nav
+            aria-label={t("headerLabel")}
+            className="flex items-center gap-2 sm:flex-wrap sm:gap-3"
+          >
             <Link
               href="/support"
-              className="inline-flex min-h-11 items-center px-2 text-[15px] font-semibold text-pearl hover:underline"
+              className="hidden min-h-11 items-center px-2 sm:inline-flex text-[15px] font-semibold text-pearl hover:underline"
             >
               {t("support")}
             </Link>
             <Link
               href="/owner"
-              className="inline-flex min-h-11 items-center rounded-pill border-[1.5px] border-control-border px-4 text-[15px] font-semibold text-pearl hover:border-text-tertiary"
+              className={`${cta ? "hidden sm:inline-flex" : "inline-flex"} min-h-11 items-center rounded-pill border-[1.5px] border-control-border px-4 text-[15px] font-semibold text-pearl hover:border-text-tertiary`}
             >
               {t("signIn")}
             </Link>
@@ -50,7 +53,7 @@ export function SiteFrame({
             {cta ? (
               <a
                 href={cta.href}
-                className="inline-flex min-h-11 items-center rounded-pill bg-pearl px-4 text-[15px] font-semibold text-ink"
+                className="inline-flex min-h-11 items-center rounded-pill bg-pearl px-4 text-[14px] font-semibold whitespace-nowrap text-ink sm:text-[15px]"
               >
                 {cta.label}
               </a>
@@ -58,7 +61,7 @@ export function SiteFrame({
           </nav>
         </div>
       </header>
-      <main id="main" className={`mx-auto w-full ${width} flex-1 px-6 pt-12 pb-20`}>
+      <main id="main" className={`mx-auto w-full ${width} flex-1 px-6 pt-8 pb-20 sm:pt-12`}>
         {children}
       </main>
       <footer className="border-t border-divider">

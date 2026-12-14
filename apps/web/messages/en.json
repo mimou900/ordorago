@@ -564,18 +564,27 @@
       "eyebrow": "The restaurant pager, without the pager",
       "title": "Their phone is the pager.",
       "titleLine2": "Your counter stays clear.",
-      "lede": "Customers scan a code, type their receipt number and sit down. When your staff tap READY, the customer's own phone rings, even locked in a pocket. No buzzers to buy, charge, clean or lose.",
+      "lede": "Customers scan, sit down, and their own phone rings when the order is ready. Even locked in a pocket.",
       "ctaPrimary": "Book a demo",
       "ctaDemo": "Try the live demo",
       "heroNote": "No app for your customers. No hardware for you.",
       "hero": {
-        "label": "A customer's phone showing order 034 ready for collection, with the lock-screen alert and the \"I'm coming\" reply",
-        "chipScan": "Scan to follow",
-        "chipScanSub": "No app, no account",
-        "chipAlert": "Order 034 is ready",
-        "chipAlertSub": "On the lock screen",
-        "chipComing": "\"I'm coming\"",
-        "chipComingSub": "Shown on your staff tablet"
+        "date": "Saturday 13 December",
+        "now": "now",
+        "tabletChip": "Staff tablet",
+        "tabletChipSub": "034 is on the way",
+        "scenes": {
+          "scan": "They scan the QR at your counter",
+          "number": "Type the receipt number",
+          "wait": "Lock the phone and sit down",
+          "ready": "READY: their phone rings",
+          "island": "Even inside another app",
+          "coming": "\"I'm coming\" shows on your tablet"
+        },
+        "pause": "Pause",
+        "play": "Play",
+        "goTo": "Show step {count}",
+        "stepsLabel": "What the customer sees"
       },
       "uses": {
         "label": "Where it works",
@@ -586,7 +595,6 @@
         "streetFood": "Street food",
         "events": "Events and festivals"
       },
-      "statement": "Plastic buzzers get lost, run flat and need wiping. Shouting numbers over the noise doesn't work either. Your customers already carry a better pager: let them sit down and come back the moment their order is ready.",
       "demo": {
         "kicker": "Try it yourself",
         "title": "You're the kitchen. Call order 034.",
@@ -595,8 +603,13 @@
         "soundOn": "Sound on",
         "soundOff": "Sound off",
         "restart": "Restart",
-        "tabletLabel": "Staff tablet at the counter",
-        "phoneLabel": "A customer's phone, at a table",
+        "where": "Where is the customer's phone?",
+        "modeLocked": "Locked in a pocket",
+        "modeApp": "In another app",
+        "modePage": "On the order page",
+        "tabletLabel": "Staff tablet",
+        "phoneLabel": "Customer's phone",
+        "counterLabel": "Counter screen",
         "orders": "Orders",
         "preparingCount": "{count, plural, one {# preparing} other {# preparing}}",
         "order": "Order {number}",
@@ -612,154 +625,119 @@
         "beingPrepared": "Being prepared",
         "ahead": "{count, plural, one {# order before yours} other {# orders before yours}}",
         "alertsOn": "Alerts are on. Go sit down, we'll ring you.",
-        "locked": "Phone locked in a pocket",
+        "waiting": "Waiting {time}",
+        "stepReceived": "Received",
+        "stepPreparing": "Preparing",
+        "stepReady": "Ready",
+        "appName": "ORDORAGO",
+        "now": "now",
         "notification": "Order {number} is ready. Collect it at the counter.",
+        "otherApp": "Another app is open",
+        "islandReady": "Ready",
         "readyTitle": "Your order is ready!",
-        "where": "Collect it at the counter",
+        "where2": "Collect it at the counter",
         "coming": "I'm coming",
         "onTheWayTitle": "You're on your way!",
         "onTheWayBody": "The restaurant knows you're coming.",
         "doneTitle": "Collected. Enjoy your meal!",
-        "doneBody": "Order {number}. You can close this page.",
-        "captionStart": "Works in the phone's browser, and as an App Clip on iPhone.",
-        "captionLocked": "Locked phone: the alert arrives on the lock screen.",
-        "captionReady": "Opened: the whole screen says READY.",
-        "captionDone": "The order closes on both screens.",
+        "counterPreparing": "Preparing",
+        "counterReady": "Ready to collect",
         "stepLabel": "Step {count} of 4",
         "hintReady": "Tap READY on order 034.",
-        "hintReadySub": "That customer is sitting at a table with their phone.",
-        "hintUndo": "You have 3 seconds to undo.",
-        "hintUndoSub": "Nothing reaches the customer until the time is up.",
-        "hintComing": "The phone rings. Tap \"I'm coming\" on it.",
-        "hintComingSub": "Even a locked phone gets the alert.",
-        "hintCollect": "Hand it over: tap Collected.",
-        "hintCollectSub": "Your tablet shows the customer is on the way.",
-        "hintDone": "Done. The order leaves your screen.",
-        "replayTitle": "That's the whole job. One tap.",
+        "hintUndo": "3 seconds to undo. The customer hears nothing yet.",
+        "hintComing": "Their phone rings. Tap \"I'm coming\" on it.",
+        "hintCollect": "They're on the way. Tap Collected.",
+        "hintDone": "Done. Now try another place for the phone.",
         "replayCta": "Get this at my counter",
         "replayAgain": "Play again",
         "note": "This demo runs in your browser with made-up orders."
       },
-      "proof": {
-        "label": "In short",
-        "apps": {
-          "title": "No app",
-          "body": "Customers use the phone's browser, or an App Clip on iPhone"
-        },
-        "buzzers": {
-          "title": "No buzzers",
-          "body": "Nothing to buy, charge, clean or lose"
-        },
-        "tap": {
-          "title": "One tap",
-          "body": "Staff tap READY and the phone rings"
-        },
-        "eu": {
-          "title": "EU-hosted",
-          "body": "No customer names. Alert data deleted after 24 hours"
-        }
-      },
       "compare": {
         "kicker": "Why restaurants switch",
-        "title": "Pagers cleared the crowd at the counter. Phones do it better.",
-        "colTopic": "Topic",
+        "title": "Buzzer pagers vs. their own phone",
         "colPagers": "Buzzer pagers",
         "colUs": "ORDORAGO",
         "rows": {
           "buy": {
-            "label": "What you buy",
-            "pagers": "Buzzers, chargers and a base station",
-            "us": "Nothing. A printed QR stand and a tablet you already have"
+            "label": "Hardware",
+            "pagers": "Buzzers, chargers, base",
+            "us": "None"
           },
           "range": {
-            "label": "Where it works",
-            "pagers": "Only within range of the base station",
-            "us": "Anywhere the phone has mobile data or Wi-Fi"
+            "label": "Range",
+            "pagers": "Near the base only",
+            "us": "Anywhere with signal"
           },
           "lost": {
-            "label": "Lost or taken home",
-            "pagers": "It happens, and you pay for it",
-            "us": "Nothing to lose: customers keep their own phone"
+            "label": "Lost buzzers",
+            "pagers": "You pay for them",
+            "us": "Nothing to lose"
           },
           "clean": {
             "label": "Between customers",
-            "pagers": "Collect, wipe and recharge every buzzer",
+            "pagers": "Wipe and recharge",
             "us": "Nothing to do"
           },
           "language": {
             "label": "Language",
             "pagers": "A beep",
-            "us": "The customer's language: English, French or Lithuanian today"
+            "us": "Their language"
           },
           "coming": {
-            "label": "Do you know they're coming?",
+            "label": "Know they're coming",
             "pagers": "No",
-            "us": "Yes. \"I'm coming\" shows on your tablet"
+            "us": "Yes, on your tablet"
           }
         }
       },
       "steps": {
-        "kicker": "For your customers",
-        "title": "Three steps. Then they sit down.",
-        "label": "How it works",
-        "step": "Step {count}",
-        "scan": {
-          "title": "Scan the code",
-          "body": "The camera opens the order page. Nothing to install, no account, no name."
-        },
-        "number": {
-          "title": "Type the receipt number",
-          "body": "The page shows the order being prepared and how many orders are ahead."
-        },
-        "ring": {
-          "title": "The phone rings",
-          "body": "Even when it's locked. They tap \"I'm coming\" and walk up to the counter."
-        }
+        "clipTitle": "Follow your order",
+        "clipOpen": "Open",
+        "numberLabel": "Receipt number",
+        "numberGo": "Follow"
       },
       "staff": {
         "kicker": "For your staff",
         "title": "Built for a busy counter.",
-        "sub": "Big buttons, no menus, and room for the mistakes that happen at rush hour.",
         "ready": {
           "title": "One tap: READY",
-          "body": "Large buttons that work with wet or gloved hands."
+          "body": "Works with wet or gloved hands."
         },
         "undo": {
           "title": "3 seconds to undo",
-          "body": "Tapped the wrong order? Undo it before the customer is alerted."
+          "body": "Wrong order? Undo before they're alerted."
         },
         "recall": {
-          "title": "Recall anytime",
-          "body": "Marked ready too early? Put it back to preparing until it's collected."
+          "title": "Recall",
+          "body": "Back to preparing until it's collected."
         },
         "offline": {
-          "title": "Keeps working offline",
-          "body": "If the Wi-Fi drops, taps are saved on the tablet and sent when it's back."
+          "title": "Works offline",
+          "body": "Taps are sent when the Wi-Fi is back."
         },
         "counter": {
           "title": "Counter screen",
-          "body": "A TV shows the ready numbers too, for customers with a flat battery or no phone."
+          "body": "Ready numbers on any TV."
         },
         "setup": {
           "title": "Nothing to install",
-          "body": "Print the QR stand and open the staff page on any tablet."
+          "body": "Print the QR, open any tablet."
         }
       },
       "privacy": {
         "kicker": "Privacy by design",
         "title": "We don't want your customers' data.",
-        "sub": "So we don't collect it. That keeps GDPR simple for you.",
         "names": {
-          "title": "No names, no accounts",
-          "body": "We never ask customers for a name, an email or a phone number."
+          "title": "No names",
+          "body": "No accounts, emails or phone numbers."
         },
         "deleted": {
-          "title": "Deleted after 24 hours",
-          "body": "The phone's alert address is deleted 24 hours after the order closes."
+          "title": "Gone in 24 hours",
+          "body": "Alert addresses are deleted after the order closes."
         },
         "eu": {
           "title": "Hosted in the EU",
-          "body": "Our servers and database run in EU regions."
+          "body": "Servers and database in EU regions."
         }
       },
       "faq": {
@@ -811,6 +789,39 @@
       "sticky": {
         "text": "See it at your counter: 15 minutes, no commitment.",
         "cta": "Book a demo"
+      },
+      "surfaces": {
+        "kicker": "Every screen",
+        "title": "Wherever the phone is, it rings.",
+        "lock": {
+          "title": "Lock screen",
+          "body": "A live order card that turns lime when it's ready."
+        },
+        "island": {
+          "title": "Dynamic Island",
+          "body": "The number stays in view while they use other apps."
+        },
+        "browser": {
+          "title": "Any phone",
+          "body": "Android or iPhone, right in the browser."
+        },
+        "counter": {
+          "title": "Counter screen",
+          "body": "Ready numbers on a TV, for a flat battery."
+        },
+        "language": {
+          "title": "Their language",
+          "body": "Each phone in its own language."
+        },
+        "coming": {
+          "title": "\"I'm coming\"",
+          "body": "Your staff see who's on the way."
+        },
+        "samples": {
+          "en": "Your order is ready!",
+          "fr": "Votre commande est prête !",
+          "lt": "Jūsų užsakymas paruoštas!"
+        }
       }
     },
     "support": {
