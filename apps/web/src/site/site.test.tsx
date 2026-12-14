@@ -29,21 +29,28 @@ describe("public website", () => {
       for (const link of ["Help", "Privacy", "Terms", "Legal notice"]) {
         expect(within(footer).getByRole("link", { name: link })).toBeTruthy();
       }
-      expect(screen.getByRole("link", { name: "Restaurant sign-in" }).getAttribute("href")).toBe(
-        "/owner",
-      );
+      // In the header, and in the footer for phones
+      for (const link of screen.getAllByRole("link", { name: "Restaurant sign-in" })) {
+        expect(link.getAttribute("href")).toBe("/owner");
+      }
       expect((await axe(container)).violations).toEqual([]);
     },
     // The home page draws many devices: axe needs longer than the default 5 s under load
     20_000,
   );
 
-  it("the home page leads with one ask, the journey, three steps, the screens and the comparison", () => {
+  it("the home page leads with one ask, the journey, the screens, the comparison and the offers", () => {
     renderWithIntl(<HomePage />);
-    // "Book a demo" in the header and the hero, both to the form
-    for (const link of screen.getAllByRole("link", { name: "Book a demo" })) {
-      expect(link.getAttribute("href")).toBe("#book");
-    }
+    // "Start free" in the header and the hero, both to the account sign-up
+    const starts = screen.getAllByRole("link", { name: "Start free" });
+    expect(starts.length).toBeGreaterThanOrEqual(2);
+    for (const link of starts) expect(link.getAttribute("href")).toBe("/sign-in?start");
+    // The founding offer leads to the plans
+    expect(
+      screen
+        .getByRole("link", { name: "Founding offer: 30 days of Pro free" })
+        .getAttribute("href"),
+    ).toBe("#pricing");
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     // The hero phone's steps, and the demo below it
     expect(screen.getByRole("region", { name: "What the customer sees" })).toBeTruthy();
@@ -54,14 +61,44 @@ describe("public website", () => {
       within(screens)
         .getAllByRole("heading", { level: 3 })
         .map((h) => h.textContent),
-    ).toEqual(["Lock screen", "Dynamic Island", "Counter screen"]);
+    ).toEqual([
+      "Lock screen",
+      "Dynamic Island",
+      "Any phone",
+      "Counter screen",
+      "Their language",
+      '"I\'m coming"',
+    ]);
     // How it works, in three steps
     const how = screen.getByRole("region", { name: "Three steps. No app, no buzzer." });
     expect(within(how).getAllByRole("listitem")).toHaveLength(3);
-    const compare = screen.getByRole("region", { name: "Buzzer pagers vs. their own phone" });
+    const compare = screen.getByRole("region", {
+      name: "Stop shouting numbers. Stop buying buzzers.",
+    });
     expect(within(compare).getAllByRole("term")).toHaveLength(4);
-    // No prices on the site yet
-    expect(document.body.textContent).not.toMatch(/€|\$|EUR/);
+  });
+
+  it("the offers: three plans, monthly or yearly, features not built yet marked Soon", () => {
+    renderWithIntl(<HomePage />);
+    const pricing = screen.getByRole("region", { name: "Less than a coffee a day." });
+    expect(
+      within(pricing)
+        .getAllByRole("heading", { level: 3 })
+        .map((h) => h.textContent),
+    ).toEqual(["Starter", "Pro", "Multi-site"]);
+    const pro = within(pricing).getByRole("listitem", { name: "Pro" });
+    expect(within(pro).getByText("€19 / month")).toBeTruthy();
+    expect(within(pro).getAllByText("Soon")).toHaveLength(1);
+    const multi = within(pricing).getByRole("listitem", { name: "Multi-site" });
+    expect(within(multi).getByText("Personalised screens with your logo and colours")).toBeTruthy();
+    expect(
+      within(pro).getByRole("link", { name: "Try Pro free for 30 days" }).getAttribute("href"),
+    ).toBe("/sign-in?start");
+    fireEvent.click(within(pricing).getByRole("button", { name: /Yearly/ }));
+    expect(within(pro).getByText("€190 / year")).toBeTruthy();
+    expect(within(pricing).getByRole("listitem", { name: "Starter" }).textContent).toContain(
+      "Free",
+    );
   });
 
   it("the demo request writes the email for the visitor", () => {
@@ -73,14 +110,20 @@ describe("public website", () => {
     fill("Restaurant name", "Kepykla");
     fill("City", "Vilnius");
     fill("Email or phone", "owner@example.com");
-    fill("Orders on a busy day", "100 to 300");
+    // One tap on the answer; "100 to 300" is chosen to start with
+    const volume = screen.getByRole("group", { name: "Orders on a busy day" });
+    expect(within(volume).getByRole("radio", { name: "100 to 300" })).toHaveProperty(
+      "checked",
+      true,
+    );
+    fireEvent.click(within(volume).getByRole("radio", { name: "More than 300" }));
     fireEvent.click(screen.getByRole("button", { name: "Book my demo" }));
     const url = new URL(location.href);
     expect(url.protocol).toBe("mailto:");
     expect(url.pathname).toBe(OPERATOR.email);
     expect(url.searchParams.get("subject")).toBe("Demo request: Kepykla");
     expect(url.searchParams.get("body")).toBe(
-      "Restaurant: Kepykla\nCity: Vilnius\nContact: owner@example.com\nOrders on a busy day: 100 to 300",
+      "Restaurant: Kepykla\nCity: Vilnius\nContact: owner@example.com\nOrders on a busy day: More than 300",
     );
     expect(screen.getByRole("status").textContent).toContain("Your email app has opened");
     vi.unstubAllGlobals();
@@ -88,7 +131,9 @@ describe("public website", () => {
 
   it("the help page leads with a working contact address (App Store guideline 1.5)", () => {
     renderWithIntl(<SupportPage />);
-    expect(screen.getByRole("link", { name: OPERATOR.email }).getAttribute("href")).toBe(
+    // In the page itself, not only in the footer
+    const main = screen.getByRole("main");
+    expect(within(main).getByRole("link", { name: OPERATOR.email }).getAttribute("href")).toBe(
       `mailto:${OPERATOR.email}`,
     );
     expect(screen.getAllByRole("heading", { level: 3 }).length).toBeGreaterThanOrEqual(5);

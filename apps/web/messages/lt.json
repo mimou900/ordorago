@@ -22,7 +22,9 @@
       "invalidEmail": "Įveskite visą el. pašto adresą, pvz., ona@restoranas.lt.",
       "rateLimited": "Šiuo adresu išsiųsta per daug nuorodų. Naudokite naujausią laišką arba bandykite po {minutes} min.",
       "generic": "Nuoroda neišsiųsta. Patikrinkite ryšį ir bandykite dar kartą."
-    }
+    },
+    "startTitle": "Sukurkite restorano paskyrą",
+    "startLede": "Pirmos 30 Pro dienų nemokamai. Be kortelės ir slaptažodžio: atsiųsime nuorodą el. paštu."
   },
   "checkEmail": {
     "title": "Patikrinkite el. paštą",
@@ -554,7 +556,21 @@
       "privacy": "Privatumas",
       "terms": "Sąlygos",
       "legal": "Teisinė informacija",
-      "copyright": "© {year} ORDORAGO"
+      "copyright": "© {year} ORDORAGO",
+      "themeLight": "Įjungti šviesų režimą",
+      "themeDark": "Įjungti tamsų režimą",
+      "footerTitle": "Šįvakar tegul skamba jų telefonas.",
+      "footerLede": "Paruošta per dešimt minučių. Pirmos 30 Pro dienų nemokamai, be kortelės.",
+      "footerStart": "Pradėti nemokamai",
+      "footerDemo": "Užsisakyti demonstraciją",
+      "footerProduct": "Produktas",
+      "footerCompany": "Įmonė",
+      "footerHow": "Kaip tai veikia",
+      "footerLive": "Gyva demonstracija",
+      "footerPricing": "Kainos",
+      "footerFaq": "Klausimai",
+      "footerContact": "Parašykite mums",
+      "footerHosted": "Talpinama ES. Jokių klientų vardų."
     },
     "updated": "Atnaujinta: {date}",
     "addressPending": "pateikiamas paprašius adresu {email}",
@@ -567,7 +583,7 @@
       "lede": "Klientai nuskenuoja kodą, atsisėda, o kai užsakymas paruoštas, suskamba jų pačių telefonas. Net užrakintas kišenėje.",
       "ctaPrimary": "Užsisakyti demonstraciją",
       "ctaDemo": "Išbandyti demonstraciją",
-      "heroNote": "Jokios programėlės klientams. Jokios įrangos jums.",
+      "heroNote": "Be kortelės. Be programėlės klientams. Be įrangos jums.",
       "hero": {
         "date": "Šeštadienis, gruodžio 13 d.",
         "now": "dabar",
@@ -632,10 +648,13 @@
         "replayCta": "Noriu to prie savo prekystalio",
         "replayAgain": "Žaisti dar kartą",
         "note": "Ši demonstracija veikia jūsų naršyklėje su išgalvotais užsakymais.",
-        "where": "Kur kliento telefonas?"
+        "where": "Kur kliento telefonas?",
+        "guideReady": "Jūs spaudžiate PARUOŠTA",
+        "guidePhone": "Suskamba jų telefonas",
+        "guideCollect": "Jūs atiduodate užsakymą"
       },
       "compare": {
-        "title": "Pranešimų pulteliai prieš jų pačių telefoną",
+        "title": "Nebešaukite numerių. Nebepirkite pultelių.",
         "colPagers": "Pranešimų pulteliai",
         "colUs": "ORDORAGO",
         "rows": {
@@ -692,25 +711,55 @@
         "setup": {
           "title": "Nieko diegti",
           "body": "Atsispausdinkite QR, atidarykite planšetę."
+        },
+        "pick": "Pasirinkite funkciją išbandyti",
+        "demo": {
+          "readyHint": "Vienas didelis mygtukas, net su pirštinėmis. Išbandykite.",
+          "undoHint": "Spauskite PARUOŠTA, tada Atšaukti per 3 sekundes.",
+          "recallHint": "Iškvietėte ne tą? Grąžinkite.",
+          "offlineHint": "Dingo Wi-Fi. Dirbkite toliau.",
+          "counterHint": "Televizorius virš prekystalio. Iškvieskite kitą užsakymą.",
+          "setupHint": "Trys žingsniai, apie dešimt minučių. Pažymėkite juos.",
+          "readyDone": "Paruošta. Jų telefonas skamba dabar.",
+          "again": "Bandyti dar kartą",
+          "undoDone": "Atšaukta. Niekas negavo pranešimo.",
+          "recallButton": "Grąžinti ruošti",
+          "recallAgain": "Vėl pažymėti paruoštu",
+          "recallDone": "Vėl ruošiama. Jų ekranas irgi pasikeičia.",
+          "offline": "Neprisijungta",
+          "online": "Vėl prisijungta",
+          "queued": "Išsaugota planšetėje. Bus išsiųsta grįžus Wi-Fi.",
+          "wifiBack": "Wi-Fi grįžo",
+          "sent": "Išsiųsta. Niekas nepamesta.",
+          "callNext": "Iškviesti kitą užsakymą",
+          "setupPrint": "Atspausdinkite QR stovelį",
+          "setupStick": "Padėkite jį ant prekystalio",
+          "setupTablet": "Atidarykite ORDORAGO planšetėje",
+          "setupDone": "Veikia. Tai viskas."
         }
       },
       "privacy": {
         "title": "Mums nereikia jūsų klientų duomenų.",
-        "names": {
-          "title": "Jokių vardų",
-          "body": "Jokių paskyrų, el. pašto ar telefono numerių."
-        },
-        "deleted": {
-          "title": "Ištrinama per 24 valandas",
-          "body": "Pranešimų adresai ištrinami po užsakymo."
-        },
-        "eu": {
-          "title": "Talpinama ES",
-          "body": "Serveriai ir duomenų bazė ES regionuose."
+        "demo": {
+          "title": "Ką palieka vienas užsakymas",
+          "timeNow": "Dabar",
+          "timeLater": "Po 24 valandų",
+          "name": "Vardas",
+          "email": "El. paštas",
+          "phone": "Telefono numeris",
+          "number": "Užsakymas 034",
+          "alert": "Pranešimų adresas",
+          "never": "Niekada neklausiama",
+          "kept": "Saugoma jūsų statistikai",
+          "encrypted": "Užšifruota, tik iki užsakymo pabaigos",
+          "deleted": "Ištrinta",
+          "skip": "Peršokti 24 valandas į priekį",
+          "back": "Grįžti į dabar",
+          "eu": "Serveriai ir duomenų bazė ES."
         }
       },
       "faq": {
-        "title": "Prieš užsisakant demonstraciją",
+        "title": "Ką klausia restoranų savininkai",
         "app": {
           "q": "Ar mano klientams reikia atsisiųsti programėlę?",
           "a": "Ne. Užsakymo puslapis atsidaro telefono naršyklėje. „iPhone“ telefone jis gali atsidaryti ir kaip „App Clip“ – maža programėlės dalis, kurios nereikia diegti."
@@ -730,6 +779,10 @@
         "languages": {
           "q": "Kokiomis kalbomis tai veikia?",
           "a": "Šiandien anglų, prancūzų ir lietuvių. Kiekvienas klientas mato savo telefono kalbą. Netrukus bus ir daugiau kalbų."
+        },
+        "after": {
+          "q": "Kas būna po 30 nemokamų dienų?",
+          "a": "Jūs renkatės: likti su Pro arba pereiti į Starter ir naudotis nemokamai. Niekada neimame mokesčio be jūsų sutikimo."
         }
       },
       "book": {
@@ -754,8 +807,8 @@
         "mailBody": "Restoranas: {restaurant}\nMiestas: {city}\nKontaktas: {contact}\nUžsakymų per intensyvią dieną: {volume}"
       },
       "sticky": {
-        "text": "Pamatykite tai prie savo prekystalio: 15 minučių, be įsipareigojimų.",
-        "cta": "Užsisakyti demonstraciją"
+        "text": "Steigėjų pasiūlymas: 30 Pro dienų nemokamai. Be kortelės.",
+        "cta": "Pradėti nemokamai"
       },
       "surfaces": {
         "title": "Kad ir kur būtų telefonas, jis suskamba.",
@@ -770,7 +823,25 @@
         "counter": {
           "title": "Prekystalio ekranas",
           "body": "Paruošti numeriai televizoriuje, kai baterija išsikrovusi."
-        }
+        },
+        "browser": {
+          "title": "Bet kuris telefonas",
+          "body": "„Android“ ar „iPhone“, tiesiog naršyklėje."
+        },
+        "language": {
+          "title": "Jų kalba",
+          "body": "Kiekvienas telefonas savo kalba."
+        },
+        "coming": {
+          "title": "„Jau einu“",
+          "body": "Darbuotojai mato, kas ateina."
+        },
+        "samples": {
+          "en": "Your order is ready!",
+          "fr": "Votre commande est prête !",
+          "lt": "Jūsų užsakymas paruoštas!"
+        },
+        "sub": "Šeši ekranai, vienas užsakymas. Slinkite toliau."
       },
       "how": {
         "title": "Trys žingsniai. Be programėlės, be pultelio.",
@@ -786,6 +857,59 @@
           "title": "Suskamba",
           "body": "Darbuotojai paspaudžia PARUOŠTA. Suskamba jų pačių telefonas."
         }
+      },
+      "offerBadge": "Steigėjų pasiūlymas: 30 Pro dienų nemokamai",
+      "ctaStart": "Pradėti nemokamai",
+      "pricing": {
+        "title": "Pigiau nei kava per dieną.",
+        "sub": "Pradėkite nuo 30 nemokamų Pro dienų. Tada likite su Pro arba nemokamai su Starter.",
+        "offerTag": "Steigėjų pasiūlymas",
+        "offer": "Pirmos 30 Pro dienų nemokamai. Kortelės nereikia.",
+        "offerFine": "Restoranams, prisijungusiems per mūsų startą Lietuvoje ir Prancūzijoje.",
+        "billingLabel": "Atsiskaitymo laikotarpis",
+        "monthly": "Kas mėnesį",
+        "yearly": "Kasmet",
+        "yearlySave": "2 mėn. nemokamai",
+        "free": "Nemokamai",
+        "perMonth": "{price, number, ::currency/EUR precision-integer} / mėn.",
+        "perYear": "{price, number, ::currency/EUR precision-integer} / metus",
+        "recommended": "Rekomenduojama",
+        "soon": "Netrukus",
+        "anchor": "Pultelių rinkinys dažnai kainuoja 350–700 € iš karto, plius 15–20 € už kiekvieną pamestą pultelį. Pro kainuoja mažiau nei 0,65 € per dieną.",
+        "fine": "Kainos be PVM. Pradėti galima be kortelės.",
+        "starter": {
+          "name": "Starter",
+          "for": "Maisto furgonai, laikinos vietos ir mažos kavinės",
+          "cta": "Pradėti nemokamai",
+          "orders": "Iki 300 užsakymų per mėnesį",
+          "stand": "QR stovelis spausdinimui",
+          "tablet": "Darbuotojų planšetė ir prekystalio ekranas",
+          "brand": "„Veikia su ORDORAGO“ užsakymo puslapyje"
+        },
+        "pro": {
+          "name": "Pro",
+          "for": "Judrios kavinės, kebabinės, burgerinės, kepyklos",
+          "cta": "Išbandyti Pro 30 dienų nemokamai",
+          "everything": "Viskas iš Starter",
+          "unlimited": "Neriboti užsakymai",
+          "reports": "Laukimo laiko ataskaitos"
+        },
+        "multi": {
+          "name": "Kelios vietos",
+          "for": "Tinklai, maisto salių prekystaliai, keli prekystaliai",
+          "cta": "Pradėti nemokamai",
+          "everything": "Viskas iš Pro",
+          "sites": "Keli prekystaliai ar vietos",
+          "account": "Visos vietos vienoje paskyroje",
+          "support": "Prioritetinė pagalba",
+          "logo": "Asmeniniai ekranai su jūsų logotipu ir spalvomis"
+        }
+      },
+      "marquee": {
+        "a": "Jokios programėlės",
+        "b": "Jokių pamestų pultelių",
+        "c": "Jokio numerių šaukimo",
+        "d": "Tik jų telefonas"
       }
     },
     "support": {

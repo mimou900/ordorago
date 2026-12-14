@@ -23,7 +23,14 @@ type Problem = "invalidEmail" | "rateLimited" | "generic" | null;
 
 const looksLikeEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value.trim());
 
-export function SignInFlow({ locales }: { locales: readonly Locale[] }) {
+export function SignInFlow({
+  locales,
+  start = false,
+}: {
+  locales: readonly Locale[];
+  /** Came from the website's "Start free": the same magic link, told as creating an account. */
+  start?: boolean;
+}) {
   const t = useTranslations("signIn");
   const tc = useTranslations("common");
   const locale = useLocale();
@@ -93,7 +100,10 @@ export function SignInFlow({ locales }: { locales: readonly Locale[] }) {
       }
       foot={<p className="m-0 text-[13.5px] text-text-tertiary">{t("newHere")}</p>}
     >
-      <Heading title={t("title")} lede={t("lede")} />
+      <Heading
+        title={start ? t("startTitle") : t("title")}
+        lede={start ? t("startLede") : t("lede")}
+      />
       <form noValidate onSubmit={onSubmit} className="flex flex-col gap-5">
         <div className="flex flex-col gap-2">
           <label htmlFor="email" className={labelClass}>

@@ -139,7 +139,7 @@ export function DemoSimulator() {
   }
 
   return (
-    <div className="mt-5">
+    <div className="mt-5 flex flex-col">
       <p
         aria-live="polite"
         className="m-0 min-h-[1.6em] text-[18px] text-text-secondary sm:text-[20px]"
@@ -147,11 +147,40 @@ export function DemoSimulator() {
         {hint}
       </p>
 
+      {/* The three moves of the demo, the current one lit: who does what, at a glance */}
+      <ol className="mx-auto mt-5 mb-0 grid w-full max-w-[680px] list-none grid-cols-3 gap-1 p-0 text-[12px] leading-tight font-semibold sm:mt-6 sm:flex sm:flex-wrap sm:items-center sm:justify-center sm:gap-2 sm:text-[15px]">
+        {(["guideReady", "guidePhone", "guideCollect"] as const).map((key, n) => {
+          const at =
+            stage === "waiting" || stage === "pending"
+              ? 0
+              : stage === "ready"
+                ? 1
+                : stage === "coming"
+                  ? 2
+                  : 3;
+          return (
+            <li
+              key={key}
+              aria-current={at === n ? "step" : undefined}
+              className={`flex min-h-10 flex-col items-center justify-center gap-1 rounded-[18px] px-2 py-2 text-center transition-colors duration-200 sm:flex-row sm:gap-2 sm:rounded-pill sm:px-3.5 sm:py-0 ${at === n ? "bg-pearl text-ink" : at > n ? "text-pearl" : "text-text-tertiary"}`}
+            >
+              <span
+                aria-hidden="true"
+                className={`grid size-6 place-items-center rounded-full text-[12px] ${at === n ? "bg-ink text-pearl" : "border-[1.5px] border-current"}`}
+              >
+                {at > n ? "✓" : n + 1}
+              </span>
+              {t(key)}
+            </li>
+          );
+        })}
+      </ol>
+
       {/* Where the customer's phone is: each one shows another real surface */}
       <div
         role="group"
         aria-label={t("where")}
-        className="mx-auto mt-8 grid w-full max-w-[680px] grid-cols-3 gap-1 rounded-pill bg-surface p-1.5"
+        className="order-3 mx-auto mt-8 grid w-full max-w-[680px] grid-cols-3 gap-1 rounded-pill bg-surface p-1.5 sm:order-none"
       >
         {MODES.map((m) => (
           <button
@@ -167,16 +196,16 @@ export function DemoSimulator() {
         ))}
       </div>
 
-      <div className="mx-auto mt-12 grid max-w-[980px] items-center gap-12 lg:grid-cols-2 lg:gap-16">
+      <div className="order-2 mx-auto mt-6 grid w-full max-w-[980px] items-center gap-5 sm:order-none sm:mt-12 sm:gap-8 lg:grid-cols-2 lg:gap-16">
         {/* The staff tablet's order card */}
         <div
           role="group"
           aria-label={t("order", { number: NUMBER })}
-          className="flex flex-col gap-5 rounded-[32px] bg-surface p-6 text-start sm:p-8"
+          className="site-dark flex flex-col gap-3 rounded-[28px] bg-surface p-4 text-start text-pearl sm:gap-5 sm:p-8"
         >
           <span className="text-[15px] font-semibold text-text-secondary">{t("tabletLabel")}</span>
           <div className="flex items-end justify-between gap-4">
-            <span className="font-display text-[88px] leading-[0.85] font-bold tracking-[-0.03em] sm:text-[112px]">
+            <span className="font-display text-[48px] leading-[0.85] font-bold tracking-[-0.03em] sm:text-[112px]">
               {NUMBER}
             </span>
             {stage === "coming" ? (
@@ -233,19 +262,24 @@ export function DemoSimulator() {
         </div>
 
         {/* The customer's phone */}
-        <div className="relative flex justify-center">
+        <div className="relative order-first flex flex-col items-center gap-4 lg:order-last">
+          <span className="relative rounded-pill bg-surface px-3.5 py-1.5 text-[14px] font-semibold text-text-secondary">
+            {t("phoneLabel")}
+          </span>
           <span aria-hidden="true" className="site-glow absolute -inset-6 sm:-inset-14" />
           <div
             ref={phone}
             key={stage === "ready" ? "ring" : "calm"}
             className={`relative ${stage === "ready" ? "site-buzz" : ""}`}
           >
-            <Phone island={island}>{screen}</Phone>
+            <Phone island={island} size="w-[min(220px,56vw)] sm:w-[min(290px,74vw)]">
+              {screen}
+            </Phone>
           </div>
         </div>
       </div>
 
-      <div className="mt-10 flex items-center justify-center gap-2">
+      <div className="order-4 mt-6 flex items-center justify-center gap-2 sm:order-none sm:mt-10">
         <button
           type="button"
           aria-pressed={sound}
@@ -263,7 +297,7 @@ export function DemoSimulator() {
           {t("restart")}
         </button>
       </div>
-      <p className="m-0 mt-2 text-xs text-text-tertiary">{t("note")}</p>
+      <p className="order-5 m-0 mt-2 text-xs text-text-tertiary sm:order-none">{t("note")}</p>
     </div>
   );
 }

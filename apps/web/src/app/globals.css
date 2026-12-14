@@ -47,6 +47,39 @@
     outline: 3px solid var(--color-pearl);
     outline-offset: 3px;
   }
+  /* Every visible select: no browser bevel, one soft chevron at the end, the list in our
+     colours. The invisible select inside the language button keeps opacity 0. */
+  select:where(:not([multiple])) {
+    appearance: none;
+    padding-inline-end: 2.75rem;
+    background-color: var(--color-ink);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%238a877e' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: calc(100% - 1rem) 50%;
+    cursor: pointer;
+    transition: border-color 150ms ease;
+  }
+  [dir="rtl"] select:where(:not([multiple])) {
+    background-position: 1rem 50%;
+  }
+  select:where(:not([multiple])):hover {
+    border-color: var(--color-text-tertiary);
+  }
+  select option {
+    background-color: var(--color-surface);
+    color: var(--color-pearl);
+  }
+  /* The language menu lifts in once when it opens (one animation, transform and opacity) */
+  .language-menu:not([hidden]) {
+    animation: language-menu-in 160ms cubic-bezier(0.23, 1, 0.32, 1);
+    transform-origin: top;
+  }
+  @keyframes language-menu-in {
+    from {
+      opacity: 0;
+      transform: translateY(-4px) scale(0.97);
+    }
+  }
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
@@ -211,4 +244,75 @@
   90% {
     transform: translateX(4px) rotate(1.2deg);
   }
+}
+
+/*
+ * Website light and dark mode. The site follows the visitor's system setting until they pick
+ * one with the header button (data-theme on .site-theme). Light mode swaps Ink and Pearl, so
+ * primary buttons become Ink on Pearl. The devices drawn on the page (phones, the staff
+ * tablet, the TV) stay dark in both modes, like the real screens (.site-dark). .site-invert
+ * takes the opposite palette, for the one card that stands out (the recommended plan).
+ */
+.site-theme[data-theme="light"],
+.site-theme:not([data-theme="light"]) .site-invert {
+  --color-ink: #f6f4ee;
+  --color-pearl: #14161f;
+  --color-surface: #ebe8df;
+  --color-border: #d3cfc3;
+  --color-control-border: #858175;
+  --color-muted-line: #c6c2b6;
+  --color-divider: #e0dcd1;
+  --color-text-secondary: #56544e;
+  --color-text-tertiary: #6a675f;
+  --color-text-on-ink-card: #3a3935;
+  color-scheme: light;
+}
+.site-theme .site-dark,
+.site-theme[data-theme="light"] .site-invert {
+  --color-ink: #14161f;
+  --color-pearl: #f6f4ee;
+  --color-surface: #1e2130;
+  --color-border: #3a3e50;
+  --color-control-border: #737889;
+  --color-muted-line: #4a4e60;
+  --color-divider: #2a2d3a;
+  --color-text-secondary: #a3a6b4;
+  --color-text-tertiary: #8c90a0;
+  --color-text-on-ink-card: #c9cbd4;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  .site-theme:not([data-theme]) {
+    --color-ink: #f6f4ee;
+    --color-pearl: #14161f;
+    --color-surface: #ebe8df;
+    --color-border: #d3cfc3;
+    --color-control-border: #858175;
+    --color-muted-line: #c6c2b6;
+    --color-divider: #e0dcd1;
+    --color-text-secondary: #56544e;
+    --color-text-tertiary: #6a675f;
+    --color-text-on-ink-card: #3a3935;
+    color-scheme: light;
+  }
+  .site-theme:not([data-theme]) .site-invert,
+  .site-theme:not([data-theme]) .site-dark {
+    --color-ink: #14161f;
+    --color-pearl: #f6f4ee;
+    --color-surface: #1e2130;
+    --color-border: #3a3e50;
+    --color-control-border: #737889;
+    --color-muted-line: #4a4e60;
+    --color-divider: #2a2d3a;
+    --color-text-secondary: #a3a6b4;
+    --color-text-tertiary: #8c90a0;
+    --color-text-on-ink-card: #c9cbd4;
+    color-scheme: dark;
+  }
+  html:has(.site-theme:not([data-theme])) {
+    background: #f6f4ee;
+  }
+}
+html:has(.site-theme[data-theme="light"]) {
+  background: #f6f4ee;
 }

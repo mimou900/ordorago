@@ -1,12 +1,13 @@
 // ordorago.com home page, for restaurant owners. One idea per section, lots of air, no boxes:
-// the promise and a phone that plays the customer's journey, three steps, the real screens
-// (lock screen, Dynamic Island, counter TV), a demo with one button to press, then the
-// comparison, the staff, privacy, questions and the demo request. No prices yet, no invented
-// numbers or customer logos (CLAUDE.md rule 10). Lime only on READY (rule 8).
+// the promise and a phone that plays the customer's journey, three steps, six real screens in
+// a row that slides sideways as the page scrolls, a demo with one button to press, the
+// comparison, the offers (founding offer: 30 days of Pro free), the staff, privacy, questions
+// and the demo request. "Start free" leads to the account sign-up. No invented numbers or
+// customer logos (CLAUDE.md rule 10). Lime only on READY (rule 8). Light and dark mode.
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { BookForm } from "./home/BookForm";
-import { DemoSimulator } from "./home/DemoSimulator";
+import { DemoSimulator, OrderPage } from "./home/DemoSimulator";
 import {
   Banner,
   ComingPicture,
@@ -19,15 +20,17 @@ import {
   Phone,
 } from "./home/Devices";
 import { HeroPhone } from "./home/HeroPhone";
+import { Pricing } from "./home/Pricing";
+import { START_HREF } from "./links";
+import { PrivacyShowcase, StaffShowcase } from "./home/Showcases";
+import { HorizontalScroll, Parallax, Reveal, ScrollMarquee } from "./home/Scroll";
 import { StickyCta } from "./home/StickyCta";
 import { SiteFrame } from "./SiteFrame";
 
 const STEPS = ["scan", "sit", "ring"] as const;
-const SURFACES = ["lock", "island", "counter"] as const;
+const SURFACES = ["lock", "island", "browser", "counter", "language", "coming"] as const;
 const ROWS = ["buy", "range", "lost", "coming"] as const;
-const STAFF = ["ready", "undo", "recall", "offline", "counter", "setup"] as const;
-const PRIVACY = ["names", "deleted", "eu"] as const;
-const FAQ = ["app", "noPhone", "locked", "pos", "languages"] as const;
+const FAQ = ["after", "app", "noPhone", "locked", "pos", "languages"] as const;
 
 const primary =
   "inline-flex min-h-[54px] items-center justify-center rounded-pill bg-pearl px-8 text-[17px] font-semibold text-ink transition-transform duration-150 ease-out active:scale-[0.97]";
@@ -38,18 +41,24 @@ const lead = "m-0 text-[18px] leading-relaxed text-text-secondary sm:text-[20px]
 export function HomePage() {
   const t = useTranslations("site.home");
   return (
-    <SiteFrame wide cta={{ href: "#book", label: t("ctaPrimary") }}>
+    <SiteFrame wide cta={{ href: START_HREF, label: t("ctaStart") }}>
       {/* Hero: the promise, then the phone that shows it */}
       <div className="grid items-center gap-16 text-center lg:grid-cols-[1.15fr_0.85fr] lg:gap-10 lg:text-start">
         <div className="flex flex-col items-center lg:items-start">
-          <p className="m-0 text-[15px] font-semibold text-text-secondary">{t("eyebrow")}</p>
+          <a
+            href="#pricing"
+            className="inline-flex min-h-11 items-center gap-2.5 rounded-pill bg-surface px-4 text-[14px] font-semibold sm:text-[15px]"
+          >
+            <span aria-hidden="true" className="size-2 rounded-full bg-pearl" />
+            {t("offerBadge")}
+          </a>
           <h1 className="mt-4 mb-0 max-w-[14em] font-display text-[44px] leading-[1] font-bold tracking-[-0.025em] sm:tracking-[-0.04em] text-balance [overflow-wrap:anywhere] sm:text-[68px] xl:text-[76px]">
             {t("title")} <span className="text-text-secondary">{t("titleLine2")}</span>
           </h1>
           <p className={`${lead} mt-6 max-w-[30em]`}>{t("lede")}</p>
           <div id="hero-cta" className="mt-9 flex flex-col items-center gap-5 sm:flex-row">
-            <a href="#book" className={primary}>
-              {t("ctaPrimary")}
+            <a href={START_HREF} className={primary}>
+              {t("ctaStart")}
             </a>
             <a
               href="#demo"
@@ -61,9 +70,28 @@ export function HomePage() {
           </div>
           <p className="mt-5 mb-0 text-sm text-text-tertiary">{t("heroNote")}</p>
         </div>
-        <section aria-label={t("hero.stepsLabel")}>
-          <HeroPhone />
+        <section aria-label={t("hero.stepsLabel")} className="relative">
+          {/* The order number, huge, drifting behind the phone */}
+          <Parallax
+            speed={0.25}
+            className="pointer-events-none absolute inset-0 flex items-center justify-center"
+          >
+            <span
+              aria-hidden="true"
+              className="font-display text-[clamp(150px,34vw,360px)] leading-none font-bold tracking-[-0.06em] text-surface select-none"
+            >
+              {NUMBER}
+            </span>
+          </Parallax>
+          <div className="relative">
+            <HeroPhone />
+          </div>
         </section>
+      </div>
+
+      {/* The promise, in giant words that slide as the page scrolls */}
+      <div className="mt-24 sm:mt-36">
+        <ScrollMarquee items={(["a", "b", "c", "d"] as const).map((k) => t(`marquee.${k}`))} />
       </div>
 
       {/* How it works, in three steps */}
@@ -88,33 +116,41 @@ export function HomePage() {
         </ol>
       </Section>
 
-      {/* The real screens, one at a time */}
-      <Section id="screens" title={t("surfaces.title")}>
-        <div className="mt-16 flex flex-col gap-24 sm:mt-20 sm:gap-32">
-          {SURFACES.map((s, n) => (
+      {/* Six real screens in a row that slides sideways as the page scrolls */}
+      <section
+        id="screens"
+        aria-labelledby="screens-title"
+        className="mx-[calc(50%-50vw)] mt-32 scroll-mt-24 sm:mt-44"
+      >
+        <HorizontalScroll label={t("surfaces.title")}>
+          <div className="flex w-[min(80vw,420px)] flex-none snap-start flex-col justify-center text-start">
+            <h2 id="screens-title" className={h2Class}>
+              {t("surfaces.title")}
+            </h2>
+            <p className={`${lead} mt-4`}>{t("surfaces.sub")}</p>
+          </div>
+          {SURFACES.map((s) => (
             <div
               key={s}
-              className="grid items-center gap-10 lg:grid-cols-2 lg:gap-20 lg:text-start"
+              className="flex w-[min(80vw,380px)] flex-none snap-start flex-col items-center text-center"
             >
               <div
                 aria-hidden="true"
-                className={`relative flex justify-center ${n % 2 ? "lg:order-2" : ""}`}
+                className="relative flex h-[min(62vh,560px)] items-center justify-center"
               >
-                <span className="site-glow absolute -inset-6 sm:-inset-14" />
+                <span className="site-glow absolute -inset-6" />
                 <SurfaceVisual surface={s} />
               </div>
-              <div>
-                <h3 className="m-0 font-display text-[30px] leading-tight font-bold tracking-[-0.02em] sm:text-[40px]">
-                  {t(`surfaces.${s}.title`)}
-                </h3>
-                <p className={`${lead} mx-auto mt-3 max-w-[22em] lg:mx-0`}>
-                  {t(`surfaces.${s}.body`)}
-                </p>
-              </div>
+              <h3 className="mt-6 mb-0 font-display text-[24px] font-bold sm:text-[28px]">
+                {t(`surfaces.${s}.title`)}
+              </h3>
+              <p className="mt-2 mb-0 max-w-[20em] text-[16px] text-text-secondary sm:text-[17px]">
+                {t(`surfaces.${s}.body`)}
+              </p>
             </div>
           ))}
-        </div>
-      </Section>
+        </HorizontalScroll>
+      </section>
 
       {/* The live demo */}
       <Section id="demo" title={t("demo.title")}>
@@ -148,34 +184,19 @@ export function HomePage() {
         </div>
       </Section>
 
+      {/* The offers */}
+      <Section id="pricing" title={t("pricing.title")}>
+        <Pricing />
+      </Section>
+
       {/* For the staff */}
       <Section id="staff" title={t("staff.title")}>
-        <ul className="m-0 mt-14 grid list-none gap-10 p-0 sm:grid-cols-2 lg:grid-cols-3">
-          {STAFF.map((item) => (
-            <li key={item} className="flex flex-col items-center">
-              <FeatureIcon name={item} />
-              <b className="mt-3 block font-display text-[20px]">{t(`staff.${item}.title`)}</b>
-              <span className="mt-1 max-w-[18em] text-[16px] text-text-secondary">
-                {t(`staff.${item}.body`)}
-              </span>
-            </li>
-          ))}
-        </ul>
+        <StaffShowcase />
       </Section>
 
       {/* Privacy */}
       <Section id="privacy" title={t("privacy.title")}>
-        <ul className="m-0 mt-14 grid list-none gap-10 p-0 sm:grid-cols-3">
-          {PRIVACY.map((item) => (
-            <li key={item} className="flex flex-col items-center">
-              <FeatureIcon name={item} />
-              <b className="mt-3 block font-display text-[20px]">{t(`privacy.${item}.title`)}</b>
-              <span className="mt-1 max-w-[18em] text-[16px] text-text-secondary">
-                {t(`privacy.${item}.body`)}
-              </span>
-            </li>
-          ))}
-        </ul>
+        <PrivacyShowcase />
       </Section>
 
       <Section id="faq" title={t("faq.title")}>
@@ -235,42 +256,86 @@ function Section({ id, title, children }: { id: string; title: string; children:
       aria-labelledby={`${id}-title`}
       className="mt-32 scroll-mt-24 text-center sm:mt-44"
     >
-      <h2 id={`${id}-title`} className={`${h2Class} mx-auto max-w-[16em]`}>
-        {title}
-      </h2>
+      <Reveal>
+        <h2 id={`${id}-title`} className={`${h2Class} mx-auto max-w-[16em]`}>
+          {title}
+        </h2>
+      </Reveal>
       {children}
     </section>
   );
 }
 
 function SurfaceVisual({ surface }: { surface: (typeof SURFACES)[number] }) {
+  const t = useTranslations("site.home");
   const th = useTranslations("site.home.hero");
   const td = useTranslations("site.home.demo");
-  if (surface === "lock") {
-    return (
-      <Phone className="relative">
-        <LockScreen date={th("date")}>
-          <Banner now={th("now")} />
-          <OrderCard state="ready" action={<ComingPicture label={td("coming")} />} />
-        </LockScreen>
-      </Phone>
-    );
+  const size = "h-[min(56vh,520px)]";
+  switch (surface) {
+    case "lock":
+      return (
+        <Phone className="relative" size={size}>
+          <LockScreen date={th("date")}>
+            <Banner now={th("now")} />
+            <OrderCard state="ready" action={<ComingPicture label={td("coming")} />} />
+          </LockScreen>
+        </Phone>
+      );
+    case "island":
+      return (
+        <Phone
+          className="relative"
+          size={size}
+          island={
+            <IslandOpen state="ready" action={<ComingPicture label={td("coming")} onInk />} />
+          }
+        >
+          <OtherApp label={td("otherApp")} />
+        </Phone>
+      );
+    case "browser":
+      return (
+        <Phone className="relative" size={size}>
+          <OrderPage stage="ready" />
+        </Phone>
+      );
+    case "counter":
+      return (
+        <div className="relative w-[min(78vw,360px)]">
+          <CounterScreen preparing={["036", "037", "039"]} ready={["031", NUMBER]} large />
+        </div>
+      );
+    case "language":
+      return (
+        <div className="relative flex w-[min(76vw,320px)] flex-col gap-3">
+          {(["en", "fr", "lt"] as const).map((l, n) => (
+            <span
+              key={l}
+              lang={l}
+              className={`site-dark flex items-center gap-3 rounded-[22px] bg-surface px-4 py-3.5 text-start text-[16px] font-semibold text-pearl ${n === 1 ? "ms-8" : n === 2 ? "ms-16" : ""}`}
+            >
+              <span className="rounded-md bg-pearl px-1.5 py-0.5 text-[12px] font-bold text-ink uppercase">
+                {l}
+              </span>
+              {t(`surfaces.samples.${l}`)}
+            </span>
+          ))}
+        </div>
+      );
+    case "coming":
+      return (
+        <div className="site-dark relative flex w-[min(70vw,280px)] flex-col gap-4 rounded-[28px] bg-surface p-6 text-start text-pearl">
+          <span className="font-display text-[72px] leading-none font-bold">{NUMBER}</span>
+          <span className="flex items-center gap-2 text-text-secondary">
+            <span className="size-3 rounded-full bg-pearl" />
+            {td("statusReady")}
+          </span>
+          <span className="site-bounce self-start rounded-pill bg-pearl px-3.5 py-1.5 font-semibold text-ink">
+            {td("onTheWay")}
+          </span>
+        </div>
+      );
   }
-  if (surface === "island") {
-    return (
-      <Phone
-        className="relative"
-        island={<IslandOpen state="ready" action={<ComingPicture label={td("coming")} onInk />} />}
-      >
-        <OtherApp label={td("otherApp")} />
-      </Phone>
-    );
-  }
-  return (
-    <div className="relative w-full max-w-[520px]">
-      <CounterScreen preparing={["036", "037", "039"]} ready={["031", NUMBER]} large />
-    </div>
-  );
 }
 
 function Arrow() {
@@ -307,58 +372,6 @@ function Mark({ ok }: { ok: boolean }) {
       className={`mt-[3px] flex-none ${ok ? "" : "text-coral"}`}
     >
       {ok ? <path d="M5 12.5l4.5 4.5L19 7.5" /> : <path d="M7 7l10 10M17 7L7 17" />}
-    </svg>
-  );
-}
-
-function FeatureIcon({ name }: { name: string }) {
-  const paths: Record<string, ReactNode> = {
-    ready: <path d="M5 12.5l4.5 4.5L19 7.5" />,
-    undo: <path d="M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3" />,
-    recall: <path d="M12 7v5l3 2M21 12a9 9 0 11-3-6.7M21 4v5h-5" />,
-    offline: (
-      <path d="M2 2l20 20M8.5 16.5a5 5 0 017 0M5 12.9a10 10 0 015.2-2.8M19 12.9a10 10 0 00-2-1.5M12 20h.01" />
-    ),
-    counter: (
-      <>
-        <rect x="3" y="5" width="18" height="12" rx="2" />
-        <path d="M8 21h8M12 17v4" />
-      </>
-    ),
-    setup: (
-      <>
-        <path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4z" />
-        <path d="M14 14h2v2h-2zM18 18h2v2h-2z" />
-      </>
-    ),
-    names: (
-      <>
-        <circle cx="12" cy="8" r="4" />
-        <path d="M4 21a8 8 0 0116 0M3 3l18 18" />
-      </>
-    ),
-    deleted: <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />,
-    eu: (
-      <>
-        <circle cx="12" cy="12" r="9" />
-        <path d="M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18" />
-      </>
-    ),
-  };
-  return (
-    <svg
-      width="28"
-      height="28"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.7"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      className="text-text-secondary"
-    >
-      {paths[name]}
     </svg>
   );
 }
