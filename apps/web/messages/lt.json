@@ -241,6 +241,34 @@
     "liveActivity": {
       "waiting": "Laukiate",
       "ready": "Paruoštas"
+    },
+    "app": {
+      "title": "Sekite savo užsakymą",
+      "lede": "Nuskenuokite QR kodą prie prekystalio. Pranešime, vos tik bus paruošta.",
+      "scan": "Nuskenuoti prekystalio QR kodą",
+      "orWord": "arba",
+      "codeLabel": "Kodas po QR kodu",
+      "codeHint": "8 raidės ir skaičiai, atspausdinti po QR kodu.",
+      "codeInvalid": "Tai ne prekystalio kodas. Patikrinkite 8 simbolius po QR kodu.",
+      "open": "Atidaryti",
+      "orders": "Jūsų užsakymai",
+      "scanNew": "Nuskenuoti kitą prekystalį",
+      "privacy": "Privatumas",
+      "help": "Pagalba",
+      "home": "Pradžia",
+      "close": "Uždaryti",
+      "scanHint": "Nukreipkite kamerą į QR kodą ant prekystalio stovelio.",
+      "cameraOff": "Kamera nepasiekiama. Įveskite kodą, esantį po QR kodu.",
+      "cameraReason": "Kad galėtumėte nuskenuoti QR kodą prie restorano prekystalio.",
+      "connectLede": "Įveskite numerį iš čekio.",
+      "status": {
+        "waiting": "Ruošiamas",
+        "ready": "Paruoštas",
+        "onTheWay": "Jau pakeliui",
+        "collected": "Atsiimtas",
+        "cancelled": "Atšauktas",
+        "expired": "Nebesekamas"
+      }
     }
   },
   "staff": {

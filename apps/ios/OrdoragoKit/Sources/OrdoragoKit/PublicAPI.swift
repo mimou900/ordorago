@@ -26,6 +26,12 @@ public func hexToken(_ data: Data) -> String {
   data.map { String(format: "%02x", $0) }.joined()
 }
 
+/// Which iPhone app is asking (Task 21a): Apple delivers a push only to the app it names,
+/// so the server must know whether a token is the App Clip's or the full app's.
+public enum IosApp: String, Sendable {
+  case clip, full
+}
+
 /// What the App Clip needs from the server; the screens' logic is tested against a fake.
 @MainActor
 public protocol OrderService {
@@ -70,20 +76,26 @@ public struct PublicAPI: Sendable {
   }
 
   /// Hands over the App Clip's APNs token so READY reaches the locked phone (Task 20a).
-  public func subscribe(token: String, deviceToken: Data, locale: String) async throws {
+  public func subscribe(
+    token: String, deviceToken: Data, locale: String, app: IosApp = .clip
+  ) async throws {
     guard isOrderToken(token) else { throw APIError.notFound }
+    var body = ["channel": "appclip", "deviceToken": hexToken(deviceToken), "locale": locale]
+    if app == .full { body["app"] = app.rawValue }
     let _: Ignored = try await send(
-      "v1/public/orders/\(token)/subscriptions", method: "POST",
-      body: ["channel": "appclip", "deviceToken": hexToken(deviceToken), "locale": locale])
+      "v1/public/orders/\(token)/subscriptions", method: "POST", body: body)
   }
 
   /// The order card's (Live Activity's) own push token, so the server can keep the card
   /// current while the App Clip is closed.
-  public func subscribeCard(token: String, pushToken: Data, locale: String) async throws {
+  public func subscribeCard(
+    token: String, pushToken: Data, locale: String, app: IosApp = .clip
+  ) async throws {
     guard isOrderToken(token) else { throw APIError.notFound }
+    var body = ["channel": "liveactivity", "pushToken": hexToken(pushToken), "locale": locale]
+    if app == .full { body["app"] = app.rawValue }
     let _: Ignored = try await send(
-      "v1/public/orders/\(token)/subscriptions", method: "POST",
-      body: ["channel": "liveactivity", "pushToken": hexToken(pushToken), "locale": locale])
+      "v1/public/orders/\(token)/subscriptions", method: "POST", body: body)
   }
 
   /// The API in the app's Info.plist (`OrdoragoAPIURL`), staging until launch.

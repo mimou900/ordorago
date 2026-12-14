@@ -11,13 +11,27 @@ struct TopBar: View {
   let t: Strings
   var onLime = false
 
+  @Environment(\.goHome) private var goHome
+
   var body: some View {
     HStack(spacing: 12) {
-      Text(verbatim: String(name.prefix(1)).uppercased())
-        .font(.display(17))
-        .frame(width: 44, height: 44)
-        .background(Circle().fill(onLime ? Brand.ink.opacity(0.12) : Color(white: 0.17)))
-        .accessibilityHidden(true)
+      // The full app only: back to its home (the chevron turns around in Arabic)
+      if let goHome {
+        Button(action: goHome) {
+          Image(systemName: "chevron.backward")
+            .font(.system(size: 18, weight: .semibold))
+            .frame(width: 44, height: 44)
+            .background(Circle().fill(onLime ? Brand.ink.opacity(0.1) : Brand.surface))
+        }
+        .accessibilityLabel(t("customer.app.home"))
+      }
+      if !name.isEmpty {
+        Text(verbatim: String(name.prefix(1)).uppercased())
+          .font(.display(17))
+          .frame(width: 44, height: 44)
+          .background(Circle().fill(onLime ? Brand.ink.opacity(0.12) : Color(white: 0.17)))
+          .accessibilityHidden(true)
+      }
       Text(verbatim: name).font(.display(18, relativeTo: .headline)).lineLimit(1)
       Spacer(minLength: 0)
       if let muted = mute {
@@ -68,6 +82,8 @@ struct InfoCard: View {
         Text(title).font(.display(19, relativeTo: .headline))
         Text(text).font(.ui(15)).foregroundStyle(Brand.textSecondary)
       }
+      // Wraps instead of being cut off when the screen is busy (the alerts offer, large text)
+      .fixedSize(horizontal: false, vertical: true)
       Spacer(minLength: 0)
     }
     .padding(.vertical, 18).padding(.horizontal, 20)
@@ -94,24 +110,33 @@ struct BreathingDot: View {
   }
 }
 
-/// The ORDORAGO mark: the last O is Lime (the only Lime outside READY, rule 8).
+/// "Powered by" and the ORDORAGO mark.
 struct PoweredBy: View {
   let t: Strings
   var body: some View {
     HStack(spacing: 6) {
       Text(t("customer.poweredBy")).font(.ui(13)).foregroundStyle(Brand.textTertiary)
-      HStack(spacing: 1) {
-        ring(false); Text(verbatim: "RD"); ring(false); Text(verbatim: "RAG"); ring(true)
-      }
-      .font(.display(15, relativeTo: .footnote)).foregroundStyle(Brand.textSecondary)
-      .accessibilityElement(children: .ignore)
-      .accessibilityLabel(Text(verbatim: "ORDORAGO"))
+      Wordmark(size: 15, color: Brand.textSecondary)
     }
     .frame(maxWidth: .infinity)
   }
+}
+
+/// The ORDORAGO mark: the last O is Lime (the only Lime outside READY, rule 8).
+struct Wordmark: View {
+  var size: CGFloat = 15
+  var color: Color = Brand.pearl
+  var body: some View {
+    HStack(spacing: size / 15) {
+      Text(verbatim: "ORD"); ring(false); Text(verbatim: "RAG"); ring(true)
+    }
+    .font(.display(size, relativeTo: .footnote)).foregroundStyle(color)
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(Text(verbatim: "ORDORAGO"))
+  }
   private func ring(_ ready: Bool) -> some View {
-    Circle().strokeBorder(ready ? Brand.signalLime : Brand.textSecondary, lineWidth: 1.8)
+    Circle().strokeBorder(ready ? Brand.signalLime : color, lineWidth: size * 0.12)
       .background(Circle().fill(ready ? Brand.signalLime : .clear))
-      .frame(width: 11, height: 11)
+      .frame(width: size * 0.73, height: size * 0.73)
   }
 }

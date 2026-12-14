@@ -4,8 +4,8 @@ import SwiftUI
 import UIKit
 import UserNotifications
 
-/// The App Clip's alert state: its APNs token, whether notifications reach the locked phone
-/// (an App Clip gets 8 hours without a prompt), pager mode, and the mute button.
+/// The alert state: the APNs token, whether notifications reach the locked phone (an App Clip
+/// gets 8 hours without a prompt; the full app asks once), pager mode, and the mute button.
 @Observable
 final class AlertsHub {
   var deviceToken: Data?
@@ -23,11 +23,20 @@ final class AlertsHub {
   }
 
   var notificationsOn: Bool { status == .ephemeral || status == .authorized || status == .provisional }
+  /// The full app hasn't asked yet: it offers alerts first, pager mode second.
+  var offersPush: Bool { AppKind.current == .full && status == .notDetermined && !pager }
   /// Without notifications, the phone can still be a pager.
   var offersPager: Bool { !notificationsOn && !pager && status != .notDetermined }
 
   func refreshStatus() async {
     status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+  }
+
+  /// The full app's one question, asked only when the customer taps "Turn on alerts". A no
+  /// leaves pager mode on offer: alerts are never required (App Review 4.5.4).
+  func requestAlerts() async {
+    _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
+    await refreshStatus()
   }
 
   /// READY while the App Clip is open: a haptic, and a sound unless muted.
@@ -40,9 +49,9 @@ final class AlertsHub {
   func orderOver() { pager = false }
 }
 
-/// Registers for APNs at launch and handles notifications while the App Clip is open or
-/// when one is tapped.
-final class ClipDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
+/// Registers for APNs at launch and handles notifications while the app is open or when one
+/// is tapped. Shared by the App Clip and the full app.
+final class OrderDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
   let alerts = AlertsHub()
 
   func application(
@@ -75,7 +84,7 @@ final class ClipDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCen
   nonisolated func userNotificationCenter(
     _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse
   ) async {
-    let code = (response.notification.request.content.userInfo["code"] as? String).flatMap(counterCode)
+    let code = (response.notification.request.content.userInfo["code"] as? String).flatMap { counterCode($0) }
     await MainActor.run {
       if let code { alerts.openedCode = code }
     }

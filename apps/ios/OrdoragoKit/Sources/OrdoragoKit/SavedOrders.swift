@@ -9,6 +9,14 @@ public protocol TokenStore {
   func forget(code: String)
 }
 
+/// One order this phone follows or followed in the last 24 hours.
+public struct SavedOrder: Sendable, Equatable, Identifiable {
+  public let code: String
+  public let token: String
+  public let savedAt: Date
+  public var id: String { code }
+}
+
 /// Kept 24 hours, like the customer page (apps/web/src/customer/client.ts).
 @MainActor
 public final class SavedOrders: TokenStore {
@@ -44,5 +52,21 @@ public final class SavedOrders: TokenStore {
 
   public func forget(code: String) {
     defaults.removeObject(forKey: key(code))
+  }
+
+  /// Every order still saved on this phone, newest first: the full app's "Your orders".
+  /// Expired ones are deleted on the way, as `load` does.
+  public func recent() -> [SavedOrder] {
+    let prefix = "ordorago.order."
+    return defaults.dictionaryRepresentation().keys
+      .filter { $0.hasPrefix(prefix) }
+      .compactMap { key -> SavedOrder? in
+        guard let code = counterCode(String(key.dropFirst(prefix.count))),
+              let token = load(code: code),
+              let at = defaults.dictionary(forKey: key)?["at"] as? Double
+        else { return nil }
+        return SavedOrder(code: code, token: token, savedAt: Date(timeIntervalSince1970: at))
+      }
+      .sorted { $0.savedAt > $1.savedAt }
   }
 }

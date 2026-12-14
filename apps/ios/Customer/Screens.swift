@@ -53,9 +53,10 @@ struct Page<Content: View>: View {
   var onMute: () -> Void = {}
   let t: Strings
   @ViewBuilder var content: Content
+  @Environment(\.goHome) private var goHome
   var body: some View {
     VStack(spacing: 16) {
-      if !name.isEmpty { TopBar(name: name, mute: mute, onMute: onMute, t: t) }
+      if !name.isEmpty || goHome != nil { TopBar(name: name, mute: mute, onMute: onMute, t: t) }
       content
     }
     .padding(.horizontal, 24).padding(.top, 12).padding(.bottom, 20)
@@ -200,7 +201,8 @@ struct Steps: View {
   }
 }
 
-/// Alerts on (the App Clip's 8 hours of notifications) or pager mode, one at a time.
+/// Alerts on (the App Clip's 8 hours of notifications, or the full app's), the full app's
+/// offer to turn them on, or pager mode, one at a time.
 struct AlertCard: View {
   @Bindable var alerts: AlertsHub
   let t: Strings
@@ -213,6 +215,14 @@ struct AlertCard: View {
       }
     } else if alerts.notificationsOn {
       InfoCard(icon: "bell", title: t("customer.alerts.on.title"), text: t("customer.alerts.on.body"))
+    } else if alerts.offersPush {
+      // The full app only: one tap brings iOS's question; pager mode stays the other way
+      VStack(spacing: 10) {
+        InfoCard(icon: "bell", title: t("customer.alerts.offerPush.title"), text: t("customer.alerts.offerPush.body"))
+        PrimaryButton(title: t("customer.alerts.offerPush.action")) { Task { await alerts.requestAlerts() } }
+        Button(t("customer.alerts.offerPager.action")) { alerts.pager = true }
+          .font(.ui(15, weight: .medium)).foregroundStyle(Brand.textSecondary).frame(minHeight: 44)
+      }
     } else if alerts.offersPager {
       InfoCard(icon: "iphone", title: t("customer.alerts.offerPager.title"), text: t("customer.alerts.offerPager.body"))
     }

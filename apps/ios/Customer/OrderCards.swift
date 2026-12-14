@@ -78,7 +78,8 @@ final class OrderCards {
   private func handOver(order: String, pushToken: Data, language: String) async {
     guard let pending = registration.next(order: order, device: pushToken) else { return }
     do {
-      try await PublicAPI.configured.subscribeCard(token: order, pushToken: pushToken, locale: language)
+      try await PublicAPI.configured.subscribeCard(
+        token: order, pushToken: pushToken, locale: language, app: AppKind.current)
     } catch {
       registration.failed(pending)
     }

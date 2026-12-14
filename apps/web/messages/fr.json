@@ -241,6 +241,34 @@
     "liveActivity": {
       "waiting": "Attente",
       "ready": "Prête"
+    },
+    "app": {
+      "title": "Suivez votre commande",
+      "lede": "Scannez le QR au comptoir. On vous prévient dès que c'est prêt.",
+      "scan": "Scanner le QR du comptoir",
+      "orWord": "ou",
+      "codeLabel": "Code sous le QR",
+      "codeHint": "8 lettres et chiffres, imprimés sous le QR.",
+      "codeInvalid": "Ce n'est pas un code de comptoir. Vérifiez les 8 caractères sous le QR.",
+      "open": "Ouvrir",
+      "orders": "Vos commandes",
+      "scanNew": "Scanner un autre comptoir",
+      "privacy": "Confidentialité",
+      "help": "Aide",
+      "home": "Accueil",
+      "close": "Fermer",
+      "scanHint": "Visez le QR sur le présentoir du comptoir.",
+      "cameraOff": "L'appareil photo n'est pas disponible. Saisissez plutôt le code sous le QR.",
+      "cameraReason": "Pour scanner le QR au comptoir du restaurant.",
+      "connectLede": "Saisissez le numéro de votre ticket.",
+      "status": {
+        "waiting": "En préparation",
+        "ready": "Prête",
+        "onTheWay": "En route",
+        "collected": "Récupérée",
+        "cancelled": "Annulée",
+        "expired": "Plus suivie"
+      }
     }
   },
   "staff": {

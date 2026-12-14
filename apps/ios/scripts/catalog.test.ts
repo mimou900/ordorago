@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { brandSwift, buildCatalog, toFormat } from "./catalog.ts";
+import { brandSwift, buildCatalog, toFormat, infoPlistCatalog } from "./catalog.ts";
 
 describe("toFormat: one ICU message to an Apple format string", () => {
   it("keeps plain text, with apostrophes and percent signs safe", () => {
@@ -94,5 +94,22 @@ describe("brandSwift: the brand colours for SwiftUI", () => {
 
   it("refuses anything that isn't a 6-digit hex colour", () => {
     expect(() => brandSwift({ ink: "rgb(0,0,0)" })).toThrow(/ink/);
+  });
+});
+
+describe("infoPlistCatalog: the full app's camera prompt", () => {
+  it("takes customer.app.cameraReason in every live language", () => {
+    const catalog = infoPlistCatalog({
+      en: { customer: { app: { cameraReason: "To scan the QR." } } },
+      fr: { customer: { app: { cameraReason: "Pour scanner le QR." } } },
+    });
+    expect(catalog.strings.NSCameraUsageDescription.localizations).toEqual({
+      en: { stringUnit: { state: "translated", value: "To scan the QR." } },
+      fr: { stringUnit: { state: "translated", value: "Pour scanner le QR." } },
+    });
+  });
+
+  it("stops when a language lacks it", () => {
+    expect(() => infoPlistCatalog({ lt: { customer: { app: {} } } })).toThrow(/missing in lt/);
   });
 });

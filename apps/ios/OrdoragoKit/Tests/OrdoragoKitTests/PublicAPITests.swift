@@ -132,4 +132,17 @@ struct PublicAPITests {
     let body = try JSONSerialization.jsonObject(with: sent.httpBody ?? Data()) as? [String: String]
     #expect(body == ["channel": "liveactivity", "pushToken": "ab01ff", "locale": "lt"])
   }
+
+  @Test func `the full app says so, for its alerts and its order card`() async throws {
+    let (api, host) = api { _ in .init(status: 201, body: "{\"status\":\"subscribed\"}") }
+    try await api.subscribe(token: Self.token, deviceToken: Data([0x01]), locale: "en", app: .full)
+    try await api.subscribeCard(token: Self.token, pushToken: Data([0x02]), locale: "en", app: .full)
+    let bodies = StubProtocol.requests(to: host).map {
+      try? JSONSerialization.jsonObject(with: $0.httpBody ?? Data()) as? [String: String]
+    }
+    #expect(bodies == [
+      ["channel": "appclip", "deviceToken": "01", "locale": "en", "app": "full"],
+      ["channel": "liveactivity", "pushToken": "02", "locale": "en", "app": "full"],
+    ])
+  }
 }

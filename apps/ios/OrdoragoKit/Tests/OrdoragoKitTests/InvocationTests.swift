@@ -47,4 +47,21 @@ struct CounterCodeTests {
   func `only a real counter code is accepted, as it is`(raw: String, expected: String?) {
     #expect(counterCode(raw) == expected)
   }
+
+  @Test(arguments: [
+    ("gbd7byn4", "gbd7byn4"),
+    ("GBD7BYN4", "gbd7byn4"),  // as printed under the QR
+    ("  gbd7 byn4 ", "gbd7byn4"),
+    ("gbd7-byn4", "gbd7byn4"),
+    ("https://ordorago.com/r/gbd7byn4", "gbd7byn4"),  // a pasted link
+    ("https://evil.example/r/gbd7byn4", nil),
+    ("gbd7byl4", nil),
+    ("034", nil),  // an order number is not a counter code
+    ("", nil),
+  ] as [(String, String?)])
+  func `the full app's code field takes the printed code or a pasted link`(
+    input: String, expected: String?
+  ) {
+    #expect(counterCode(fromInput: input) == expected)
+  }
 }
