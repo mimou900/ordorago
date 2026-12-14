@@ -94,6 +94,10 @@ describe("rule 5: every string goes through next-intl", () => {
       branch: "Vilnius",
       org: "Kepykla",
       inviter: "Anna",
+      year: 2026,
+      date: "14 December 2026",
+      address: "Gedimino pr. 1, Vilnius",
+      host: "Vercel Inc.",
     };
     for (const key of enKeys) {
       const text =

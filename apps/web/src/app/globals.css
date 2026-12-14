@@ -120,3 +120,22 @@
     box-shadow: none;
   }
 }
+
+/*
+ * Public website (ordorago.com). The home page shows a phone at READY and marks the "your
+ * phone rings" step: both mean READY, the only meaning lime has (CLAUDE.md rule 8).
+ */
+@layer components {
+  .site-ready-screen {
+    background: var(--color-signal-lime);
+    color: var(--color-ink);
+  }
+  .site-ready-button {
+    background: var(--color-ink);
+    color: var(--color-signal-lime);
+  }
+  .site-ready-step {
+    border-color: var(--color-signal-lime);
+    background: var(--color-signal-lime);
+  }
+}
