@@ -20,18 +20,21 @@ packages:
   OrdoragoKit:
     path: OrdoragoKit
 targets:
-  # The small app an App Clip must ship inside; the staff app grows here later
+  # The customer app (Task 21a): everything the App Clip does, which App Review asks of the
+  # app an App Clip ships inside (guideline 2.5.16). The staff app will be its own app.
   Ordorago:
     type: application
     platform: iOS
-    sources: [App]
+    sources: [App, Customer, Shared]
     dependencies:
       - package: OrdoragoKit
       - target: OrdoragoClip
+      - target: OrdoragoAppLiveActivity
     info:
       path: App/Info.plist
       properties:
         CFBundleDisplayName: ORDORAGO
+        CFBundleLocalizations: [en, fr, lt]
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
@@ -40,21 +43,32 @@ targets:
         UIRequiresFullScreen: true
         # HTTPS only, no encryption of our own: TestFlight and the App Store ask nothing
         ITSAppUsesNonExemptEncryption: false
+        OrdoragoAPIURL: https://api.staging.ordorago.com
+        NSSupportsLiveActivities: true
+        # English here; each language's text comes from Customer/InfoPlist.xcstrings
+        NSCameraUsageDescription: To scan the QR code at the restaurant counter.
     entitlements:
       path: App/Ordorago.entitlements
       properties:
         com.apple.developer.associated-domains:
           - appclips:staging.ordorago.com
           - appclips:ordorago.com
+          # Once installed, the app opens counter links instead of the App Clip
+          - applinks:staging.ordorago.com
+          - applinks:ordorago.com
+        aps-environment: production
+        # READY rings through Focus modes; full apps only (decisions 45 and 46)
+        com.apple.developer.usernotifications.time-sensitive: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.ordorago.app
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) FULL_APP
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
   # The App Clip a counter QR opens: no install, alerts without a prompt for 8 hours
   OrdoragoClip:
     type: application.on-demand-install-capable
     platform: iOS
-    sources: [Clip, Shared]
+    sources: [Clip, Customer, Shared]
     dependencies:
       - package: OrdoragoKit
       - target: OrdoragoLiveActivity
@@ -62,12 +76,15 @@ targets:
       path: Clip/Info.plist
       properties:
         CFBundleDisplayName: ORDORAGO
+        CFBundleLocalizations: [en, fr, lt]
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         # Portrait only, never in iPad split view (Apple asks for this or all four sides)
         UIRequiresFullScreen: true
+        # Its home screen scans the counter QR when opened with no link
+        NSCameraUsageDescription: To scan the QR code at the restaurant counter.
         # XcodeGen leaves the App Clip's package type out; the App Store needs APPL
         CFBundlePackageType: APPL
         # HTTPS only, no encryption of our own: TestFlight and the App Store ask nothing
@@ -116,6 +133,28 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.ordorago.app.Clip.LiveActivity
+  # The same order card, shipped inside the full app (an App Clip's extension can't be
+  # shared with its app)
+  OrdoragoAppLiveActivity:
+    type: app-extension
+    platform: iOS
+    sources: [LiveActivity, Shared]
+    dependencies:
+      - package: OrdoragoKit
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+    info:
+      # Its own folder: a second plist inside LiveActivity/ would be copied into the other card
+      path: AppLiveActivity/Info.plist
+      properties:
+        CFBundleDisplayName: ORDORAGO
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.ordorago.app.LiveActivity
 schemes:
   Ordorago:
     build:

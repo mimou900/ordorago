@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ORDORAGO customer app home — mockups</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Tokens: packages/shared/src/tokens.ts */
+:root{
+  --ink:#14161F; --pearl:#F6F4EE; --lime:#C8F031; --amber:#F2B64D; --coral:#FF5A4E;
+  --surface:#1E2130; --border:#3A3E50; --muted:#4A4E60; --text-2:#A3A6B4; --text-3:#8C90A0;
+  --display:"Outfit",Inter,system-ui,sans-serif; --ui:Inter,system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+/* Board around the frames (not part of the product) */
+html{background:#EDEBE5;color:#1f1e1d;font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+body{margin:0;padding:40px 32px 64px}
+.board-head{max-width:1100px;margin:0 0 32px}
+.board-head h1{font:600 22px/1.2 system-ui;margin:0 0 6px}
+.board-head p{margin:0 0 6px;color:#55534e;max-width:92ch}
+.frames{display:flex;flex-wrap:wrap;gap:40px 32px;align-items:flex-start}
+figure{margin:0}
+figcaption{font-size:13px;font-weight:600;color:#55534e;margin:0 0 10px}
+figcaption span{font-weight:400}
+.notes{max-width:390px;margin:12px 0 0;padding:0 0 0 16px;color:#55534e;font-size:12.5px}
+.notes li{margin:0 0 4px}
+
+/* ---------------------------------------------------------------- product: the phone */
+.phone{width:390px;height:780px;border-radius:44px;background:var(--ink);color:var(--pearl);font:16px/1.4 var(--ui);
+  padding:62px 20px 28px;display:flex;flex-direction:column;gap:20px;overflow:hidden;position:relative}
+.logo{font:700 22px/1 var(--display);letter-spacing:-.01em;display:inline-flex;align-items:baseline}
+.logo .o{display:inline-block;width:.72em;height:.72em;border-radius:50%;border:.12em solid var(--pearl);margin:0 .03em}
+.logo .o.ready{background:var(--lime);border-color:var(--lime)}
+.top{display:flex;justify-content:space-between;align-items:center}
+.icon-btn{width:44px;height:44px;border-radius:50%;border:1px solid var(--border);display:grid;place-items:center;color:var(--text-2)}
+h1{font:700 30px/1.1 var(--display);margin:8px 0 0}
+.lede{color:var(--text-2);margin:0}
+.primary{display:flex;align-items:center;justify-content:center;gap:10px;min-height:56px;border-radius:999px;
+  background:var(--pearl);color:var(--ink);font:600 17px var(--ui);border:0}
+.or{display:flex;align-items:center;gap:12px;color:var(--text-3);font-size:13px}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--border)}
+label{font-size:14px;color:var(--text-2);display:block;margin:0 0 8px}
+.field{display:flex;gap:8px}
+.input{flex:1;min-height:52px;border-radius:14px;border:1px solid var(--border);background:var(--surface);
+  padding:0 16px;display:flex;align-items:center;font:600 18px var(--display);letter-spacing:.08em;color:var(--text-3)}
+.input.filled{color:var(--pearl)}
+.go{min-width:52px;min-height:52px;border-radius:14px;border:1px solid var(--border);display:grid;place-items:center;color:var(--pearl)}
+.hint{font-size:13px;color:var(--text-3);margin:8px 0 0}
+h2{font:600 15px var(--ui);color:var(--text-2);margin:4px 0 0}
+.orders{display:flex;flex-direction:column;gap:10px}
+.order{display:flex;align-items:center;gap:14px;min-height:72px;border-radius:18px;background:var(--surface);padding:12px 16px}
+.order .num{font:700 30px/1 var(--display);min-width:68px}
+.order .where{flex:1;min-width:0}
+.order .where b{display:block;font:600 15px var(--ui)}
+.order .where span{font-size:13px;color:var(--text-2)}
+.status{display:flex;align-items:center;gap:6px;font:600 14px var(--ui);white-space:nowrap}
+.status .dot{width:10px;height:10px;border-radius:50%}
+.st-amber{color:var(--amber)} .st-amber .dot{background:var(--amber)}
+.st-lime{color:var(--lime)} .st-lime .dot{background:var(--lime)}
+.st-done{color:var(--text-3)} .st-done .dot{background:var(--muted)}
+.foot{margin-top:auto;display:flex;justify-content:center;gap:20px;font-size:13px;color:var(--text-3)}
+.foot a{color:var(--text-2);text-decoration:underline;text-underline-offset:3px}
+/* alert prompt card on the order screen */
+.prompt{border-radius:20px;border:1px solid var(--border);background:var(--surface);padding:18px;display:flex;flex-direction:column;gap:12px}
+.prompt b{font:700 19px/1.2 var(--display)}
+.prompt p{margin:0;color:var(--text-2);font-size:14px}
+.secondary{min-height:48px;border-radius:999px;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font:600 15px var(--ui);color:var(--pearl)}
+.bar{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--text-2)}
+.big{font:700 96px/1 var(--display);margin:6px 0 0}
+.prep{display:flex;align-items:center;gap:10px;font:600 22px var(--display);color:var(--amber)}
+.prep .dot{width:14px;height:14px;border-radius:50%;background:var(--amber)}
+</style>
+</head>
+<body>
+<header class="board-head">
+  <h1>Customer app home (com.ordorago.app) — for approval</h1>
+  <p>Apple requires the full app to do everything the App Clip does (guideline 2.5.16). Once installed, it also
+     opens every counter QR instead of the App Clip. The order screens are the App Clip's own, shared code; only
+     the home and the alerts prompt are new. Same tokens and rules as the App Clip: Lime only for READY, primary
+     buttons Pearl on Ink, targets ≥ 44 px, all text through the message catalogue.</p>
+</header>
+
+<div class="frames">
+  <figure>
+    <figcaption>1 · First launch <span>(opened from the Home Screen, no QR)</span></figcaption>
+    <div class="phone">
+      <div class="top">
+        <span class="logo">ORD<span class="o"></span>RAG<span class="o ready"></span></span>
+        <span class="icon-btn" aria-label="Settings">⚙</span>
+      </div>
+      <div>
+        <h1>Follow your order</h1>
+        <p class="lede">Scan the QR at the counter. We'll tell you the moment it's ready.</p>
+      </div>
+      <button class="primary">▣ Scan the counter QR</button>
+      <div class="or">or</div>
+      <div>
+        <label>Code under the QR</label>
+        <div class="field"><span class="input">GBD7BYN4</span><span class="go">→</span></div>
+        <p class="hint">8 letters and numbers, printed under the QR.</p>
+      </div>
+      <div class="foot"><a>Privacy</a><a>Help</a></div>
+    </div>
+    <ul class="notes">
+      <li>Never a spinner on a bare launch: this is what an App Reviewer sees first.</li>
+      <li>Scan opens the camera inside the app (VisionKit), so no Camera-app detour.</li>
+      <li>The code field accepts the counter code or a pasted ordorago.com/r/… link.</li>
+    </ul>
+  </figure>
+
+  <figure>
+    <figcaption>2 · With recent orders <span>(last 24 h, on this phone only)</span></figcaption>
+    <div class="phone">
+      <div class="top">
+        <span class="logo">ORD<span class="o"></span>RAG<span class="o ready"></span></span>
+        <span class="icon-btn" aria-label="Settings">⚙</span>
+      </div>
+      <h2>Your orders</h2>
+      <div class="orders">
+        <div class="order"><span class="num">034</span><span class="where"><b>Test counter</b><span>Vilnius</span></span>
+          <span class="status st-lime"><span class="dot"></span>Ready</span></div>
+        <div class="order"><span class="num">112</span><span class="where"><b>Café Rūta</b><span>Since 12:40</span></span>
+          <span class="status st-amber"><span class="dot"></span>Preparing</span></div>
+        <div class="order"><span class="num">087</span><span class="where"><b>Test counter</b><span>Yesterday</span></span>
+          <span class="status st-done"><span class="dot"></span>Collected</span></div>
+      </div>
+      <button class="primary">▣ Scan a new counter</button>
+      <div class="foot"><a>Privacy</a><a>Help</a></div>
+    </div>
+    <ul class="notes">
+      <li>Status comes from the server when the list opens: real data only (rule 10).</li>
+      <li>Lime appears only on a READY order. Closed orders drop off after 24 h.</li>
+      <li>Tap an order: the same order screens as the App Clip.</li>
+    </ul>
+  </figure>
+
+  <figure>
+    <figcaption>3 · Turning alerts on <span>(order screen, first order only)</span></figcaption>
+    <div class="phone">
+      <div class="bar">Test counter · Collect at the counter</div>
+      <div><div class="prep"><span class="dot"></span>Preparing</div><div class="big">034</div></div>
+      <div class="prompt">
+        <b>Get told when it's ready</b>
+        <p>Your phone rings and vibrates at READY, even locked or in Do Not Disturb.</p>
+        <button class="primary">Turn on alerts</button>
+        <span class="secondary">Keep the screen on instead</span>
+      </div>
+      <div class="foot"><a>Privacy</a></div>
+    </div>
+    <ul class="notes">
+      <li>The App Clip gets alerts without asking; the full app must ask once (iOS prompt after this tap).</li>
+      <li>"Even in Do Not Disturb": the full app may send Time Sensitive alerts; the App Clip may not.</li>
+      <li>Declined: pager mode (screen on), as in the App Clip. Push is never required (guideline 4.5.4).</li>
+    </ul>
+  </figure>
+</div>
+</body>
+</html>

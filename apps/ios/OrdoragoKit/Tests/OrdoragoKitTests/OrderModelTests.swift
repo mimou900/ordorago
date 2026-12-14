@@ -236,4 +236,20 @@ struct TokenStoreTests {
     store.save("../x", code: "gbd7byn4")
     #expect(store.load(code: "gbd7byn4") == nil)
   }
+
+  @Test func `the full app lists the saved orders newest first, without expired ones`() throws {
+    let defaults = try #require(UserDefaults(suiteName: "test-\(UUID().uuidString)"))
+    var now = Date(timeIntervalSince1970: 1_000_000)
+    let store = SavedOrders(defaults: defaults, now: { now })
+    store.save(PublicAPITests.token, code: "aaaa2222")
+    now += 3600
+    store.save(PublicAPITests.token, code: "bbbb3333")
+    now += 600
+    store.save(PublicAPITests.token, code: "cccc4444")
+    defaults.set("not ours", forKey: "ordorago.order.../x")
+    #expect(store.recent().map(\.code) == ["cccc4444", "bbbb3333", "aaaa2222"])
+    now += 23 * 3600 + 1  // the first one is now more than 24 hours old
+    #expect(store.recent().map(\.code) == ["cccc4444", "bbbb3333"])
+    #expect(defaults.dictionary(forKey: "ordorago.order.aaaa2222") == nil)
+  }
 }

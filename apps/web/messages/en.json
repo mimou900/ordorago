@@ -241,6 +241,34 @@
     "liveActivity": {
       "waiting": "Waiting",
       "ready": "Ready"
+    },
+    "app": {
+      "title": "Follow your order",
+      "lede": "Scan the QR at the counter. We'll tell you the moment it's ready.",
+      "scan": "Scan the counter QR",
+      "orWord": "or",
+      "codeLabel": "Code under the QR",
+      "codeHint": "8 letters and numbers, printed under the QR.",
+      "codeInvalid": "That isn't a counter code. Check the 8 characters under the QR.",
+      "open": "Open",
+      "orders": "Your orders",
+      "scanNew": "Scan a new counter",
+      "privacy": "Privacy",
+      "help": "Help",
+      "home": "Home",
+      "close": "Close",
+      "scanHint": "Point your camera at the QR on the counter stand.",
+      "cameraOff": "The camera isn't available. Type the code under the QR instead.",
+      "cameraReason": "To scan the QR code at the restaurant counter.",
+      "connectLede": "Enter the number on your receipt.",
+      "status": {
+        "waiting": "Preparing",
+        "ready": "Ready",
+        "onTheWay": "On the way",
+        "collected": "Collected",
+        "cancelled": "Cancelled",
+        "expired": "No longer followed"
+      }
     }
   },
   "staff": {

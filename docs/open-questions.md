@@ -290,6 +290,9 @@ Decisions needed before or during the build. When one is answered, move it to
     the sealed address (no new column), so the worker sends to its topic, and its READY,
     reminder and correction alerts are Time Sensitive: they ring through Focus modes.
     Cancelled stays a normal alert. The App Clip's alerts are unchanged (decision 45).
+    Both apps open on the same home when started with no link (scan the QR in the app, type
+    the code under it, or reopen an order of the last 24 hours), never an empty screen: the
+    one App Clip rejection reviewers report is a clip that shows nothing (Task 21b).
 
 ### Skills
 

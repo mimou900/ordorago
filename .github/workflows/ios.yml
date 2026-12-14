@@ -65,9 +65,9 @@ jobs:
             -destination "generic/platform=iOS Simulator" \
             CODE_SIGNING_ALLOWED=NO
 
-      # Every App Clip screen in the simulator (debug build, `-OrdoragoDemo`), so a reviewer
-      # can see them without a Mac. Pull requests only.
-      - name: Screenshots of the App Clip screens (simulator)
+      # Every App Clip screen and the full app's own screens in the simulator (debug build,
+      # `-OrdoragoDemo`), so a reviewer can see them without a Mac. Pull requests only.
+      - name: Screenshots of the App Clip and app screens (simulator)
         if: github.event_name == 'pull_request'
         working-directory: apps/ios
         run: |
@@ -96,6 +96,21 @@ jobs:
           shoot lt preparing
           shoot fr cards
           shoot lt cards
+          # The full app (Task 21a): its home, with and without orders, and the alerts offer
+          xcodebuild build -project Ordorago.xcodeproj -scheme Ordorago \
+            -destination "id=$udid" -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet
+          xcrun simctl install "$udid" "$(find build/Build/Products -maxdepth 2 -name Ordorago.app | head -1)"
+          app() {
+            xcrun simctl terminate "$udid" com.ordorago.app 2>/dev/null || true
+            xcrun simctl launch "$udid" com.ordorago.app -OrdoragoDemo "$2" -AppleLanguages "($1)" >/dev/null
+            sleep 4
+            xcrun simctl io "$udid" screenshot "shots/app-$1-$2.png" >/dev/null
+          }
+          for screen in home homeOrders preparing ready; do
+            app en "$screen"
+          done
+          app lt home
+          app fr homeOrders
 
       - name: Upload the screenshots
         if: github.event_name == 'pull_request'

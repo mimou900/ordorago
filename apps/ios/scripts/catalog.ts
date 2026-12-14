@@ -261,3 +261,19 @@ export function brandSwift(colors: Record<string, string>): string {
     "",
   ].join("\n");
 }
+
+/** The full app's Info.plist texts: today only the camera prompt of its QR scanner. */
+export function infoPlistCatalog(byLocale: Record<string, { customer: Messages }>) {
+  const localizations: Record<string, { stringUnit: { state: string; value: string } }> = {};
+  for (const [locale, { customer }] of Object.entries(byLocale)) {
+    const value = flatten(customer, "customer.").get("customer.app.cameraReason");
+    if (!value) throw new Error(`customer.app.cameraReason is missing in ${locale}`);
+    if (fieldNames(value).length) throw new Error("The camera prompt can't have fields");
+    localizations[locale] = { stringUnit: { state: "translated", value } };
+  }
+  return {
+    sourceLanguage: "en",
+    strings: { NSCameraUsageDescription: { localizations } },
+    version: "1.0",
+  };
+}

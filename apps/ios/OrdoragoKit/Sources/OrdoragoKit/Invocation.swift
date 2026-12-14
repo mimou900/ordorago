@@ -17,6 +17,16 @@ public func counterCode(_ raw: String) -> String? {
   return raw
 }
 
+/// What a customer typed or pasted in the full app's code field: the 8-character code printed
+/// under the QR (any case, spaces ignored) or a whole ordorago.com/r/ link. Nil otherwise.
+public func counterCode(fromInput input: String) -> String? {
+  let trimmed = input.trimmingCharacters(in: .whitespacesAndNewlines)
+  if trimmed.lowercased().hasPrefix("https://"), let url = URL(string: trimmed) {
+    return branchCode(from: url)
+  }
+  return counterCode(trimmed.filter { !$0.isWhitespace && $0 != "-" }.lowercased())
+}
+
 /// The counter code in a QR link that opened the App Clip, or nil if the link isn't ours.
 public func branchCode(from url: URL) -> String? {
   guard
