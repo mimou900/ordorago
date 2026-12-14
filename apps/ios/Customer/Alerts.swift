@@ -56,17 +56,22 @@ final class AlertsHub {
     await refreshStatus()
   }
 
-  /// READY on screen: vibrate, and chime unless muted, every few seconds until "I'm coming"
-  /// (or the reminders' end, as on a locked phone). Mute silences the chime, not the buzz.
+  /// READY on screen: the pager sound on repeat unless muted, and a buzz every 2.5 s, until
+  /// "I'm coming" (or the reminders' end, as on a locked phone). Mute silences the sound, not
+  /// the buzz.
   func startRinging() {
     guard !ringing else { return }
     ringing = true
     ringTask = Task { [weak self] in
       let started = ContinuousClock.now
       while !Task.isCancelled, let self, ContinuousClock.now - started < Self.ringFor {
-        AudioServicesPlaySystemSound(kSystemSoundID_Vibrate)
+        // One pager sound (5 s), buzzing at its start and halfway through
         if !self.muted, let chime = Self.chime { AudioServicesPlaySystemSound(chime) }
-        try? await Task.sleep(for: .seconds(2.4))
+        AudioServicesPlaySystemSound(kSystemSoundID_Vibrate)
+        try? await Task.sleep(for: .seconds(2.5))
+        guard !Task.isCancelled else { break }
+        AudioServicesPlaySystemSound(kSystemSoundID_Vibrate)
+        try? await Task.sleep(for: .seconds(2.5))
       }
       // Ran its time out (a stopped ring was cancelled, and a new one may have started)
       if !Task.isCancelled { self?.ringing = false }
