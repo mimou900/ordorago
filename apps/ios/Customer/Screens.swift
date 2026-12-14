@@ -213,16 +213,17 @@ struct AlertCard: View {
         Button(t("customer.alerts.pager.off")) { alerts.pager = false }
           .font(.ui(15, weight: .medium)).foregroundStyle(Brand.textSecondary).frame(minHeight: 44)
       }
-    } else if alerts.notificationsOn {
-      InfoCard(icon: "bell", title: t("customer.alerts.on.title"), text: t("customer.alerts.on.body"))
     } else if alerts.offersPush {
-      // The full app only: one tap brings iOS's question; pager mode stays the other way
+      // Not asked yet, or allowed without sound (an App Clip's 8 hours can be silent): one tap
+      // brings iOS's question; pager mode stays the other way
       VStack(spacing: 10) {
         InfoCard(icon: "bell", title: t("customer.alerts.offerPush.title"), text: t("customer.alerts.offerPush.body"))
         PrimaryButton(title: t("customer.alerts.offerPush.action")) { Task { await alerts.requestAlerts() } }
         Button(t("customer.alerts.offerPager.action")) { alerts.pager = true }
           .font(.ui(15, weight: .medium)).foregroundStyle(Brand.textSecondary).frame(minHeight: 44)
       }
+    } else if alerts.notificationsOn {
+      InfoCard(icon: "bell", title: t("customer.alerts.on.title"), text: t("customer.alerts.on.body"))
     } else if alerts.offersPager {
       InfoCard(icon: "iphone", title: t("customer.alerts.offerPager.title"), text: t("customer.alerts.offerPager.body"))
     }

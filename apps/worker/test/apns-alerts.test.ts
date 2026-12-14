@@ -155,6 +155,27 @@ describe("READY on an App Clip", () => {
     expect(to(appClip.deviceToken)).toMatchObject({ app: "clip", interruptionLevel: "active" });
   });
 
+  it("READY and its reminders play the long ring on both apps; other alerts the default sound", async () => {
+    const order = await newOrder(db);
+    await counterCode(order.branchId);
+    const app = await clip(order.id, "en", "full");
+    const appClip = await clip(order.id);
+    await makeReady(order.id);
+    await jobs.onOutbox({ orderId: order.id, kind: "order.ready" });
+    await drain();
+    const cycle =
+      (await db.select().from(schema.orders).where(eq(schema.orders.id, order.id)))[0]
+        ?.readyCycle ?? 1;
+    await alerts.alert(order.id, "reminder", cycle, 1);
+    const ready = toClips.filter((s) => s.message.data?.kind === "ready");
+    const reminders = toClips.filter((s) => s.message.data?.kind === "reminder");
+    expect(ready.map((s) => s.deviceToken).sort()).toEqual(
+      [app.deviceToken, appClip.deviceToken].sort(),
+    );
+    expect(reminders).toHaveLength(2);
+    for (const sent of [...ready, ...reminders]) expect(sent.message.sound).toBe("ready.caf");
+  });
+
   it("cancelled is never Time Sensitive, even on the full app", async () => {
     const order = await newOrder(db);
     await counterCode(order.branchId);

@@ -104,6 +104,9 @@ const TTL_SECONDS = { ready: 900, reminder: 60, correction: 900, cancelled: 3600
  * Sensitive to the full app only: Apple doesn't let App Clips use it (decision 45).
  */
 const TIME_SENSITIVE = new Set<keyof typeof TTL_SECONDS>(["ready", "reminder", "correction"]);
+/** The iPhone's 25-second ring (apps/ios/Customer/Sounds), for the alerts that call to the counter. */
+const RING = new Set<keyof typeof TTL_SECONDS>(["ready", "reminder"]);
+export const READY_SOUND = "ready.caf";
 
 /** APNs refusals that mean the token itself is dead or not ours: stop using it. */
 const deadToken = (status: number | null, reason: string | null) =>
@@ -277,6 +280,7 @@ export function createPushAlerts(
             app: address.app,
             interruptionLevel:
               address.app === "full" && TIME_SENSITIVE.has(kind) ? "time-sensitive" : "active",
+            ...(RING.has(kind) ? { sound: READY_SOUND } : {}),
             data: { kind: payload.kind, code: payload.code },
           });
         }

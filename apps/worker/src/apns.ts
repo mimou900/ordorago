@@ -53,6 +53,12 @@ export interface ApnsMessage {
    * pager. Only the full app may use it: Apple doesn't offer it to App Clips (decision 45).
    */
   interruptionLevel?: "active" | "time-sensitive";
+  /**
+   * Alerts only: a sound file in the app (default: iOS's own). READY uses the 25-second ring,
+   * so with a reminder every 30 s a locked phone keeps ringing until "I'm coming". A phone
+   * whose app predates the file plays the default sound instead.
+   */
+  sound?: string;
   /** Read by the App Clip: what happened and which branch page to open. */
   data?: { kind: string; code: string };
   /** The order card's new state (pushType "liveactivity" only). */
@@ -146,7 +152,7 @@ export function apnsSender(
             ? {
                 aps: {
                   alert: { title: message.title, body: message.body },
-                  sound: "default",
+                  sound: message.sound ?? "default",
                   "interruption-level": message.interruptionLevel ?? "active",
                 },
                 ...message.data,
