@@ -544,5 +544,202 @@
     "unusableLede": "Jis nebegalioja, buvo atšauktas arba jau priimtas. Paprašykite savininko atsiųsti naują.",
     "goSignIn": "Eiti į prisijungimą",
     "failed": "Nepavyko. Bandykite dar kartą."
+  },
+  "site": {
+    "nav": {
+      "headerLabel": "Pagrindinis",
+      "footerLabel": "Apie ORDORAGO",
+      "support": "Pagalba",
+      "signIn": "Restoranų prisijungimas",
+      "privacy": "Privatumas",
+      "terms": "Sąlygos",
+      "legal": "Teisinė informacija",
+      "copyright": "© {year} ORDORAGO"
+    },
+    "updated": "Atnaujinta: {date}",
+    "addressPending": "pateikiamas paprašius adresu {email}",
+    "home": {
+      "metaTitle": "ORDORAGO: jūsų telefonas – užsakymo pranešėjas",
+      "title": "Jūsų telefonas – užsakymo pranešėjas.",
+      "lede": "Nebereikia pranešėjų prie prekystalio. Klientai seka užsakymą savo telefone, o šis suskamba, kai tik virtuvė pažymi užsakymą paruoštu.",
+      "stepsLabel": "Kaip tai veikia",
+      "steps": {
+        "scan": {
+          "title": "Nuskenuokite kodą prie prekystalio",
+          "body": "Kamera atidaro užsakymo puslapį. Nieko nereikia diegti."
+        },
+        "number": {
+          "title": "Įveskite užsakymo numerį",
+          "body": "Numerį iš savo kvito. Tada atsisėskite."
+        },
+        "ring": {
+          "title": "Jūsų telefonas suskamba",
+          "body": "Kai užsakymas paruoštas, jūsų telefonas suskamba. Bakstelėkite „Jau einu“, ir restoranas žinos, kad ateinate."
+        }
+      },
+      "example": {
+        "label": "Pavyzdys: telefone rodoma, kad užsakymas 034 paruoštas atsiimti",
+        "title": "Jūsų užsakymas paruoštas!",
+        "where": "Atsiimkite prie prekystalio",
+        "coming": "Jau einu"
+      },
+      "facts": {
+        "noApp": {
+          "title": "Be programėlės",
+          "body": "Viskas veikia telefono naršyklėje. „iPhone“ telefone gali atsidaryti ir kaip „App Clip“."
+        },
+        "noAccount": {
+          "title": "Be paskyros ir vardo",
+          "body": "Niekada neklausiame vardo, el. pašto ar telefono numerio."
+        },
+        "deleted": {
+          "title": "Ištrinama po 24 valandų",
+          "body": "Telefono pranešimų adresas ištrinamas praėjus 24 valandoms po užsakymo uždarymo."
+        }
+      },
+      "restaurants": {
+        "title": "Restoranams",
+        "body": "ORDORAGO bandomai veikia keliuose Lietuvos ir Prancūzijos restoranuose. Darbuotojai pažymi paruoštus užsakymus planšetėje, o klientai nebesibūriuoja prie prekystalio. Norite išbandyti?",
+        "cta": "Parašykite mums"
+      }
+    },
+    "support": {
+      "title": "Pagalba",
+      "lede": "Turite klausimų apie užsakymą ar apie ORDORAGO savo restoranui? Parašykite mums.",
+      "emailLabel": "El. paštas",
+      "answerTime": "Paprastai atsakome per dvi darbo dienas. Jei laukiate užsakymo dabar, kreipkitės į darbuotojus prie prekystalio.",
+      "faqTitle": "Dažni klausimai",
+      "faq": {
+        "noApp": {
+          "q": "Ar reikia įsidiegti programėlę?",
+          "a": "Ne. Nuskenavus kodą atsidaro tinklalapis, kuriame viskas veikia. „iPhone“ telefone vietoj jo gali atsidaryti nedidelis „App Clip“: jis daro tą patį, o „iPhone“ jį pats pašalina, jei daugiau juo nesinaudojate."
+        },
+        "noAlert": {
+          "q": "Mano telefonas nesuskambo. Ką daryti?",
+          "a": "Leiskite pranešimus, kai puslapis paprašys, ir patikrinkite, ar išjungtas „Focus“ arba „Netrukdyti“ režimas. Jei nenorite leisti pranešimų, laikykite užsakymo puslapį atidarytą ekrane: puslapis pats suskambės, kai užsakymas bus paruoštas. Jei abejojate, paklauskite darbuotojų."
+        },
+        "stop": {
+          "q": "Kaip sustabdyti pranešimą?",
+          "a": "Bakstelėkite „Jau einu“. Tada restoranas žino, kad ateinate, ir pranešimai liaujasi. Jie taip pat liaujasi, kai užsakymas atsiimamas arba uždaromas."
+        },
+        "data": {
+          "q": "Ką apie mane saugote ir kiek laiko?",
+          "a": "Tik jūsų įvestą užsakymo numerį, užsakymo būseną ir laikus bei kalbą. Jei įjungėte pranešimus, adresas, kurį jiems pateikia jūsų telefonas, užšifruojamas ir ištrinamas praėjus 24 valandoms po užsakymo uždarymo. Daugiau – privatumo politikoje."
+        },
+        "restaurant": {
+          "q": "Turiu restoraną. Kaip pradėti?",
+          "a": "Parašykite mums restorano pavadinimą ir miestą. Bandomuoju laikotarpiu ORDORAGO įdiegiame kartu su jumis: kodas prie prekystalio ir planšetė darbuotojams."
+        }
+      }
+    },
+    "privacy": {
+      "title": "Privatumo politika",
+      "lede": "Ką ORDORAGO saugo, kodėl ir kiek laiko. Renkame kuo mažiau.",
+      "sections": {
+        "who": {
+          "title": "Kas atsakingas",
+          "p1": "ORDORAGO valdo {name}, Lietuvoje gyvenantis fizinis asmuo, kuris yra čia aprašytų asmens duomenų valdytojas.",
+          "p2": "Visais klausimais apie savo duomenis rašykite adresu {email}."
+        },
+        "customers": {
+          "title": "Jei sekate užsakymą",
+          "p1": "Paskyros nereikia. Niekada neklausiame jūsų vardo, el. pašto adreso ar telefono numerio ir nenaudojame jūsų buvimo vietos.",
+          "p2": "Saugome jūsų įvestą užsakymo numerį, restorano vietą, užsakymo būsenų pokyčius ir jų laikus bei puslapio kalbą.",
+          "p3": "Jei įjungiate pranešimus, saugome adresą, kurį pranešimams pateikia jūsų telefonas ar naršyklė (žiniatinklio pranešimų adresą arba „Apple“ pranešimų raktą). Jis užšifruojamas ir ištrinamas praėjus 24 valandoms po užsakymo uždarymo.",
+          "p4": "Jūsų telefonas 24 valandas saugo nuorodą į užsakymą, kad galėtumėte prie jo grįžti. ORDORAGO programėlė „iPhone“ telefonui naujausių užsakymų sąrašą saugo tik telefone.",
+          "p5": "Užsakymų įrašai be jokių asmens duomenų (numeris, laikai, būsena) saugomi iki 24 mėnesių, kad restoranai matytų, kaip vyksta jų aptarnavimas, o tada ištrinami."
+        },
+        "staff": {
+          "title": "Jei dirbate restorane, kuris naudoja ORDORAGO",
+          "p1": "Savininkai ir vadovai prisijungia el. pašto adresu. Siunčiame prisijungimo nuorodą ir niekada neprašome slaptažodžio.",
+          "p2": "Saugome el. pašto adresą, įvestus įmonės ir vietų pavadinimus, komandos vaidmenis ir prisijungimo sesijas, įskaitant naršyklės IP adresą ir tipą, kad paskyros būtų saugios. Užsakymams nustatytos planšetės saugo įrenginio raktą.",
+          "p3": "Šiuos duomenis saugome, kol paskyra atidaryta. Bet kada galite paprašyti uždaryti paskyrą ir ištrinti šiuos duomenis."
+        },
+        "purposes": {
+          "title": "Kodėl naudojame šiuos duomenis",
+          "p1": "Kad parodytume jūsų užsakymą ir praneštume, kai jis paruoštas: tai paslauga, kurios prašote nuskenavę kodą (BDAR 6 straipsnio 1 dalies b punktas).",
+          "p2": "Kad tvarkytume restoranų paskyras: mūsų sutartis su restoranu (6 straipsnio 1 dalies b punktas) ir teisėtas interesas užtikrinti paskyrų saugumą (6 straipsnio 1 dalies f punktas).",
+          "p3": "Kad vestume statistiką be jokių asmens duomenų: teisėtas interesas tobulinti paslaugą (6 straipsnio 1 dalies f punktas).",
+          "p4": "Duomenų neparduodame, reklamos nerodome ir profilių nekuriame."
+        },
+        "processors": {
+          "title": "Kas tvarko duomenis mūsų vardu",
+          "p1": "„Vercel“ talpina šią svetainę ir užsakymų puslapius serveriuose Frankfurte, Vokietijoje.",
+          "p2": "„Fly.io“ Frankfurte, Vokietijoje, veikia mūsų serveriai, foninės užduotys ir pranešimų eilė.",
+          "p3": "„Neon“ talpina mūsų duomenų bazę „Amazon Web Services“ debesyje Frankfurte, Vokietijoje.",
+          "p4": "„Resend“ siunčia prisijungimo laiškus iš savo ES regiono.",
+          "p5": "„Apple“, „Google“, „Mozilla“ ir „Microsoft“, priklausomai nuo jūsų įrenginio, pristato pranešimus į telefonus ir naršykles. Pranešimų adresą jie gali tvarkyti už ES ribų.",
+          "p6": "Kai kurios iš šių bendrovių įsikūrusios Jungtinėse Valstijose. Kai duomenys perduodami už ES ribų, jos remiasi ES ir JAV duomenų privatumo sistema arba Europos Komisijos standartinėmis sutarčių sąlygomis."
+        },
+        "cookies": {
+          "title": "Slapukai",
+          "p1": "Naudojame tik svetainės veikimui būtinus slapukus: vienas įsimena jūsų kalbą, o restoranų darbuotojai gauna prisijungimo slapukus, kad liktų prisijungę. Užsakymų puslapiai ir darbuotojų planšetės taip pat saugo nedidelius duomenis pačiame įrenginyje, pavyzdžiui, užsakymo nuorodą ar planšetės raktą.",
+          "p2": "Nenaudojame jokių sekimo, reklamos ar analitikos slapukų, todėl nieko nereikia patvirtinti."
+        },
+        "rights": {
+          "title": "Jūsų teisės",
+          "p1": "Galite prašyti susipažinti su savo duomenimis, juos ištaisyti ar ištrinti, apriboti jų tvarkymą ar jam prieštarauti ir gauti juos perkeliamu formatu. Rašykite adresu {email}.",
+          "p2": "Klientų duomenyse nėra vardų, todėl nurodykite restoraną, užsakymo numerį ir apytikslį užsakymo laiką – tada juos rasime.",
+          "p3": "Taip pat galite pateikti skundą duomenų apsaugos institucijai: Lietuvoje – Valstybinei duomenų apsaugos inspekcijai (vdai.lrv.lt), Prancūzijoje – CNIL (cnil.fr) arba savo gyvenamosios šalies institucijai."
+        },
+        "changes": {
+          "title": "Pakeitimai",
+          "p1": "Jei ši politika pasikeis, atnaujinsime šį puslapį ir datą viršuje."
+        }
+      }
+    },
+    "terms": {
+      "title": "Naudojimo sąlygos",
+      "lede": "ORDORAGO naudojimo taisyklės klientams ir restoranams.",
+      "sections": {
+        "service": {
+          "title": "Paslauga",
+          "p1": "ORDORAGO leidžia restoranams pranešti klientams į jų telefoną, kai užsakymas paruoštas. Paslaugą teikia {name}, Lietuva.",
+          "p2": "ORDORAGO veikia bandomuoju režimu. Funkcijos gali keistis, o paslaugą galime sustabdyti ar nutraukti, apie tai iš anksto pranešę restoranams."
+        },
+        "customers": {
+          "title": "Klientai",
+          "p1": "Klientai ORDORAGO naudojasi nemokamai ir be paskyros. Užsakymą ruošia ir už jį atsako restoranas, o ne ORDORAGO."
+        },
+        "restaurants": {
+          "title": "Restoranai",
+          "p1": "Restoranų paskyros skirtos verslui. Paskyrą kuriantis asmuo turi turėti teisę veikti įmonės vardu, prisijungimo nuorodas ir prieigą prie planšečių laikyti komandos viduje ir užtikrinti, kad darbuotojai pažymėtų tinkamus užsakymus."
+        },
+        "use": {
+          "title": "Leistinas naudojimas",
+          "p1": "Nenaudokite ORDORAGO siųsti nieko, išskyrus informaciją apie užsakymus, trikdyti paslaugos veikimo, jungtis prie ne savo paskyrų ar duomenų arba pažeisti įstatymų. Tokiu atveju paskyrą galime sustabdyti."
+        },
+        "availability": {
+          "title": "Prieinamumas",
+          "p1": "Stengiamės, kad ORDORAGO veiktų, bet negalime pažadėti, kad paslauga visada bus prieinama ar kad kiekvienas pranešimas pasieks gavėją: telefonai, tinklai ir pranešimų paslaugos nuo mūsų nepriklauso. Restoranai turėtų turėti ir kitą būdą pakviesti klientus."
+        },
+        "liability": {
+          "title": "Atsakomybė",
+          "p1": "Kiek leidžia įstatymai, ORDORAGO neatsako už netiesioginius nuostolius ar nuostolius dėl pavėlavusio ar negauto pranešimo. Šios sąlygos neriboja teisių, kurias jums suteikia vartotojų teisių apsaugos įstatymai."
+        },
+        "law": {
+          "title": "Taikoma teisė",
+          "p1": "Šioms sąlygoms taikoma Lietuvos Respublikos teisė. Jei esate vartotojas, jums taip pat taikoma jūsų gyvenamosios šalies teisės apsauga.",
+          "p2": "Klausimai dėl šių sąlygų: {email}."
+        }
+      }
+    },
+    "legal": {
+      "title": "Teisinė informacija",
+      "lede": "Kas leidžia šią svetainę ir kas ją talpina.",
+      "sections": {
+        "publisher": {
+          "title": "Leidėjas",
+          "p1": "{name}, fizinis asmuo, Lietuva",
+          "p2": "Adresas: {address}",
+          "p3": "El. paštas: {email}",
+          "p4": "Už turinį atsakingas asmuo: {name}"
+        },
+        "host": {
+          "title": "Talpinimas",
+          "p1": "{host}"
+        }
+      }
+    }
   }
 }

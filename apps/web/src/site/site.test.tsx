@@ -1,0 +1,103 @@
+import { screen, within } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
+import { render } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { axe } from "vitest-axe";
+import fr from "../../messages/fr.json";
+import lt from "../../messages/lt.json";
+import { renderWithIntl } from "../../test/render";
+import { HomePage } from "./HomePage";
+import { LegalPage, type LegalPageName } from "./LegalPage";
+import { OPERATOR } from "./operator";
+import { SupportPage } from "./SupportPage";
+
+const pages = {
+  home: () => <HomePage />,
+  support: () => <SupportPage />,
+  privacy: () => <LegalPage page="privacy" />,
+  terms: () => <LegalPage page="terms" />,
+  legal: () => <LegalPage page="legal" />,
+};
+
+describe("public website", () => {
+  it.each(Object.keys(pages) as (keyof typeof pages)[])(
+    "%s: one heading, the shared header and footer, no accessibility violations",
+    async (name) => {
+      const { container } = renderWithIntl(pages[name]());
+      expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+      const footer = screen.getByRole("navigation", { name: "About ORDORAGO" });
+      for (const link of ["Help", "Privacy", "Terms", "Legal notice"]) {
+        expect(within(footer).getByRole("link", { name: link })).toBeTruthy();
+      }
+      expect(screen.getByRole("link", { name: "Restaurant sign-in" }).getAttribute("href")).toBe(
+        "/owner",
+      );
+      expect((await axe(container)).violations).toEqual([]);
+    },
+  );
+
+  it("the home page shows the three steps in order and a phone at READY", () => {
+    renderWithIntl(<HomePage />);
+    const steps = within(screen.getByRole("list", { name: "How it works" })).getAllByRole(
+      "listitem",
+    );
+    expect(steps.map((s) => s.textContent)).toEqual([
+      expect.stringContaining("Scan the code"),
+      expect.stringContaining("Type your order number"),
+      expect.stringContaining("Your phone rings"),
+    ]);
+    expect(screen.getByRole("img", { name: /order 034 ready/ })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Write to us" }).getAttribute("href")).toBe(
+      `mailto:${OPERATOR.email}`,
+    );
+  });
+
+  it("the help page leads with a working contact address (App Store guideline 1.5)", () => {
+    renderWithIntl(<SupportPage />);
+    expect(screen.getByRole("link", { name: OPERATOR.email }).getAttribute("href")).toBe(
+      `mailto:${OPERATOR.email}`,
+    );
+    expect(screen.getAllByRole("heading", { level: 3 }).length).toBeGreaterThanOrEqual(5);
+  });
+
+  it("the privacy policy names the controller, the 24-hour deletion and the authorities", () => {
+    renderWithIntl(<LegalPage page="privacy" />);
+    const text = document.body.textContent ?? "";
+    expect(text).toContain(OPERATOR.name);
+    expect(text).toContain("deleted 24 hours after the order closes");
+    expect(text).toContain("vdai.lrv.lt");
+    expect(text).toContain("cnil.fr");
+    expect(text).toMatch(/Last updated: December 14, 2026|Last updated: 14 December 2026/);
+  });
+
+  it("the legal notice shows the operator, and the address or how to get it", () => {
+    renderWithIntl(<LegalPage page="legal" />);
+    const text = document.body.textContent ?? "";
+    expect(text).toContain(`${OPERATOR.name}, individual, Lithuania`);
+    expect(text).toContain(OPERATOR.address ?? `available on request at ${OPERATOR.email}`);
+    expect(text).toContain("Vercel Inc.");
+  });
+
+  it.each([
+    ["fr", fr],
+    ["lt", lt],
+  ] as const)("every page renders in %s", (locale, messages) => {
+    for (const [name, page] of Object.entries(pages)) {
+      const { unmount } = render(
+        <NextIntlClientProvider locale={locale} messages={messages} timeZone="Europe/Vilnius">
+          {page()}
+        </NextIntlClientProvider>,
+      );
+      expect(screen.getAllByRole("heading", { level: 1 }), name).toHaveLength(1);
+      unmount();
+    }
+  });
+
+  it.each(["privacy", "terms", "legal"] as LegalPageName[])(
+    "%s has the same sections in every language",
+    (page) => {
+      const keys = (m: typeof fr) => Object.keys(m.site[page].sections);
+      expect(keys(fr)).toEqual(keys(lt));
+    },
+  );
+});

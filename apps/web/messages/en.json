@@ -544,5 +544,202 @@
     "unusableLede": "It has expired, was cancelled, or was already accepted. Ask the owner to send a new one.",
     "goSignIn": "Go to sign in",
     "failed": "That didn't go through. Try again."
+  },
+  "site": {
+    "nav": {
+      "headerLabel": "Main",
+      "footerLabel": "About ORDORAGO",
+      "support": "Help",
+      "signIn": "Restaurant sign-in",
+      "privacy": "Privacy",
+      "terms": "Terms",
+      "legal": "Legal notice",
+      "copyright": "© {year} ORDORAGO"
+    },
+    "updated": "Last updated: {date}",
+    "addressPending": "available on request at {email}",
+    "home": {
+      "metaTitle": "ORDORAGO: your phone is the pager",
+      "title": "Your phone is the pager.",
+      "lede": "No more buzzers at the counter. Customers follow their order on their own phone, and it rings the moment the kitchen marks it ready.",
+      "stepsLabel": "How it works",
+      "steps": {
+        "scan": {
+          "title": "Scan the code at the counter",
+          "body": "The camera opens the order page. Nothing to install."
+        },
+        "number": {
+          "title": "Type your order number",
+          "body": "The number on your receipt. Then sit down."
+        },
+        "ring": {
+          "title": "Your phone rings",
+          "body": "When your order is ready, your phone rings. Tap “I'm coming” and the restaurant knows you're on your way."
+        }
+      },
+      "example": {
+        "label": "Example: a phone showing order 034 ready for collection",
+        "title": "Your order is ready!",
+        "where": "Collect it at the counter",
+        "coming": "I'm coming"
+      },
+      "facts": {
+        "noApp": {
+          "title": "No app",
+          "body": "It works in the phone's browser. On iPhone it can also open as an App Clip."
+        },
+        "noAccount": {
+          "title": "No account, no name",
+          "body": "We never ask for a name, an email or a phone number."
+        },
+        "deleted": {
+          "title": "Gone after 24 hours",
+          "body": "The phone's alert address is deleted 24 hours after the order closes."
+        }
+      },
+      "restaurants": {
+        "title": "For restaurants",
+        "body": "ORDORAGO is running a pilot with a few restaurants in Lithuania and France. Your staff mark orders ready on a tablet, and customers stop crowding the counter. Want to try it?",
+        "cta": "Write to us"
+      }
+    },
+    "support": {
+      "title": "Help",
+      "lede": "Questions about an order, or about ORDORAGO for your restaurant? Write to us.",
+      "emailLabel": "Email",
+      "answerTime": "We usually answer within two working days. For an order you are waiting for right now, ask the staff at the counter.",
+      "faqTitle": "Common questions",
+      "faq": {
+        "noApp": {
+          "q": "Do I need to install an app?",
+          "a": "No. Scanning the code opens a web page that does everything. On iPhone the scan may open a small App Clip instead: it does the same thing, and the iPhone removes it on its own if you don't use it again."
+        },
+        "noAlert": {
+          "q": "My phone didn't ring. What can I do?",
+          "a": "Allow notifications when the page asks, and check that Focus or Do Not Disturb is off. If you would rather not allow notifications, keep the order page open on screen: the page itself rings when the order is ready. Ask the staff if you are not sure your order is ready."
+        },
+        "stop": {
+          "q": "How do I stop the alert?",
+          "a": "Tap “I'm coming”. The restaurant then knows you are on your way, and the alerts stop. They also stop once the order is collected or closed."
+        },
+        "data": {
+          "q": "What do you keep about me, and for how long?",
+          "a": "Only the order number you typed, the order's status and times, and your language. If you turned on alerts, the address your phone gives us for them is encrypted and deleted 24 hours after the order closes. The privacy policy has the details."
+        },
+        "restaurant": {
+          "q": "I run a restaurant. How do I start?",
+          "a": "Write to us with the name of your restaurant and its city. During the pilot we set ORDORAGO up with you: a code at the counter and a tablet for your staff."
+        }
+      }
+    },
+    "privacy": {
+      "title": "Privacy policy",
+      "lede": "What ORDORAGO stores, why, and for how long. We collect as little as we can.",
+      "sections": {
+        "who": {
+          "title": "Who is responsible",
+          "p1": "ORDORAGO is run by {name}, an individual based in Lithuania, who is the controller of the personal data described here.",
+          "p2": "For any question about your data, write to {email}."
+        },
+        "customers": {
+          "title": "If you follow an order",
+          "p1": "You don't need an account. We never ask for your name, email address or phone number, and we don't use your location.",
+          "p2": "We store the order number you typed, the restaurant location, the order's status changes and their times, and the language of the page.",
+          "p3": "If you turn on alerts, we store the address your phone or browser gives us for notifications (a web push address or an Apple push token). It is encrypted and deleted 24 hours after the order closes.",
+          "p4": "Your phone keeps a link to the order for 24 hours so you can come back to it. The ORDORAGO app for iPhone keeps a list of your recent orders on the phone only.",
+          "p5": "Order records without any personal data (order number, times, status) are kept for up to 24 months to show restaurants how their service runs, then deleted."
+        },
+        "staff": {
+          "title": "If you work at a restaurant that uses ORDORAGO",
+          "p1": "Owners and managers sign in with their email address. We send a sign-in link and never ask for a password.",
+          "p2": "We store the email address, the business and location names you enter, team roles, and sign-in sessions, including the browser's IP address and type, to keep accounts secure. Tablets set up for orders keep a device key.",
+          "p3": "We keep this while the account is open. You can ask us to close the account and delete this data at any time."
+        },
+        "purposes": {
+          "title": "Why we use this data",
+          "p1": "To show you your order and alert you when it is ready: this is the service you ask for when you scan the code (GDPR article 6(1)(b)).",
+          "p2": "To run restaurant accounts: our contract with the restaurant (article 6(1)(b)) and our legitimate interest in keeping accounts secure (article 6(1)(f)).",
+          "p3": "To keep statistics that contain no personal data: our legitimate interest in improving the service (article 6(1)(f)).",
+          "p4": "We don't sell data, show advertising or build profiles."
+        },
+        "processors": {
+          "title": "Who processes data for us",
+          "p1": "Vercel hosts this website and the order pages, on servers in Frankfurt, Germany.",
+          "p2": "Fly.io runs our servers, background jobs and message queue in Frankfurt, Germany.",
+          "p3": "Neon runs our database on Amazon Web Services in Frankfurt, Germany.",
+          "p4": "Resend sends the sign-in emails from its EU region.",
+          "p5": "Apple, Google, Mozilla and Microsoft deliver notifications to phones and browsers, depending on your device. They may handle the alert address outside the EU.",
+          "p6": "Some of these companies are based in the United States. Where data leaves the EU, they rely on the EU–US Data Privacy Framework or the European Commission's standard contractual clauses."
+        },
+        "cookies": {
+          "title": "Cookies",
+          "p1": "We only use cookies the site needs to work: one remembers your language, and restaurant staff get sign-in cookies that keep them signed in. Order pages and staff tablets also store small items on the device itself, such as the order link or the tablet's key.",
+          "p2": "We use no tracking, advertising or analytics cookies, so there is nothing to accept."
+        },
+        "rights": {
+          "title": "Your rights",
+          "p1": "You can ask to see, correct or delete your data, to restrict or object to its use, and to receive it in a portable format. Write to {email}.",
+          "p2": "Customer data contains no name, so tell us the restaurant, the order number and roughly when you ordered, and we will find it.",
+          "p3": "You can also complain to a data protection authority: in Lithuania, the State Data Protection Inspectorate (vdai.lrv.lt); in France, the CNIL (cnil.fr); or the authority where you live."
+        },
+        "changes": {
+          "title": "Changes",
+          "p1": "If this policy changes, we update this page and the date at the top."
+        }
+      }
+    },
+    "terms": {
+      "title": "Terms of use",
+      "lede": "The rules for using ORDORAGO, for customers and for restaurants.",
+      "sections": {
+        "service": {
+          "title": "The service",
+          "p1": "ORDORAGO lets restaurants tell customers on their own phone when an order is ready. It is run by {name}, Lithuania.",
+          "p2": "ORDORAGO is in a pilot phase. Features may change, and we may pause or end the service, with reasonable notice to restaurants."
+        },
+        "customers": {
+          "title": "Customers",
+          "p1": "Customers use ORDORAGO free of charge and without an account. The restaurant, not ORDORAGO, prepares the order and is responsible for it."
+        },
+        "restaurants": {
+          "title": "Restaurants",
+          "p1": "Restaurant accounts are for businesses. Whoever creates an account must be allowed to act for the business, keep sign-in links and tablet access within the team, and make sure staff mark the right orders."
+        },
+        "use": {
+          "title": "Acceptable use",
+          "p1": "Don't use ORDORAGO to send anything other than order information, to disrupt the service, to reach accounts or data that are not yours, or to break the law. We may suspend an account that does."
+        },
+        "availability": {
+          "title": "Availability",
+          "p1": "We work to keep ORDORAGO running, but we cannot promise that it is always available or that every alert arrives: phones, networks and notification services are outside our control. Restaurants should keep another way to call out orders."
+        },
+        "liability": {
+          "title": "Liability",
+          "p1": "As far as the law allows, ORDORAGO is not liable for indirect losses, or for losses caused by an alert that arrives late or not at all. Nothing in these terms limits the rights consumer law gives you."
+        },
+        "law": {
+          "title": "Applicable law",
+          "p1": "These terms are governed by Lithuanian law. If you are a consumer, you also keep the protection of the law of the country where you live.",
+          "p2": "Questions about these terms: {email}."
+        }
+      }
+    },
+    "legal": {
+      "title": "Legal notice",
+      "lede": "Who publishes this website and who hosts it.",
+      "sections": {
+        "publisher": {
+          "title": "Publisher",
+          "p1": "{name}, individual, Lithuania",
+          "p2": "Address: {address}",
+          "p3": "Email: {email}",
+          "p4": "Publication director: {name}"
+        },
+        "host": {
+          "title": "Hosting",
+          "p1": "{host}"
+        }
+      }
+    }
   }
 }

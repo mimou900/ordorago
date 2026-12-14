@@ -544,5 +544,202 @@
     "unusableLede": "Elle a expiré, a été annulée ou a déjà été acceptée. Demandez au propriétaire d'en envoyer une nouvelle.",
     "goSignIn": "Aller à la connexion",
     "failed": "Ça n'est pas passé. Réessayez."
+  },
+  "site": {
+    "nav": {
+      "headerLabel": "Principal",
+      "footerLabel": "À propos d’ORDORAGO",
+      "support": "Aide",
+      "signIn": "Espace restaurant",
+      "privacy": "Confidentialité",
+      "terms": "Conditions",
+      "legal": "Mentions légales",
+      "copyright": "© {year} ORDORAGO"
+    },
+    "updated": "Dernière mise à jour : {date}",
+    "addressPending": "communiquée sur demande à {email}",
+    "home": {
+      "metaTitle": "ORDORAGO : votre téléphone sert de bipeur",
+      "title": "Votre téléphone sert de bipeur.",
+      "lede": "Fini les bipeurs au comptoir. Les clients suivent leur commande sur leur propre téléphone, qui sonne dès que la cuisine la marque prête.",
+      "stepsLabel": "Comment ça marche",
+      "steps": {
+        "scan": {
+          "title": "Scannez le code au comptoir",
+          "body": "L’appareil photo ouvre la page de la commande. Rien à installer."
+        },
+        "number": {
+          "title": "Saisissez votre numéro de commande",
+          "body": "Le numéro inscrit sur votre ticket. Ensuite, asseyez-vous."
+        },
+        "ring": {
+          "title": "Votre téléphone sonne",
+          "body": "Quand votre commande est prête, votre téléphone sonne. Touchez « J’arrive » et le restaurant sait que vous venez."
+        }
+      },
+      "example": {
+        "label": "Exemple : un téléphone indique que la commande 034 est prête",
+        "title": "Votre commande est prête !",
+        "where": "À retirer au comptoir",
+        "coming": "J'arrive"
+      },
+      "facts": {
+        "noApp": {
+          "title": "Pas d’application",
+          "body": "Tout se passe dans le navigateur du téléphone. Sur iPhone, cela peut aussi s’ouvrir en App Clip."
+        },
+        "noAccount": {
+          "title": "Ni compte ni nom",
+          "body": "Nous ne demandons jamais de nom, d’e-mail ni de numéro de téléphone."
+        },
+        "deleted": {
+          "title": "Effacé après 24 heures",
+          "body": "L’adresse d’alerte du téléphone est supprimée 24 heures après la clôture de la commande."
+        }
+      },
+      "restaurants": {
+        "title": "Pour les restaurants",
+        "body": "ORDORAGO est en phase pilote avec quelques restaurants en Lituanie et en France. Votre équipe marque les commandes prêtes sur une tablette, et les clients ne s’agglutinent plus au comptoir. Envie d’essayer ?",
+        "cta": "Nous écrire"
+      }
+    },
+    "support": {
+      "title": "Aide",
+      "lede": "Une question sur une commande, ou sur ORDORAGO pour votre restaurant ? Écrivez-nous.",
+      "emailLabel": "E-mail",
+      "answerTime": "Nous répondons en général sous deux jours ouvrés. Pour une commande que vous attendez en ce moment, adressez-vous à l’équipe au comptoir.",
+      "faqTitle": "Questions fréquentes",
+      "faq": {
+        "noApp": {
+          "q": "Dois-je installer une application ?",
+          "a": "Non. Le scan du code ouvre une page web qui fait tout. Sur iPhone, le scan peut ouvrir à la place une petite App Clip : elle fait la même chose, et l’iPhone la supprime de lui-même si vous ne l’utilisez plus."
+        },
+        "noAlert": {
+          "q": "Mon téléphone n’a pas sonné. Que faire ?",
+          "a": "Autorisez les notifications quand la page le demande, et vérifiez que le mode Concentration ou Ne pas déranger est désactivé. Si vous préférez ne pas autoriser les notifications, gardez la page de la commande ouverte à l’écran : la page sonne elle-même quand la commande est prête. En cas de doute, demandez à l’équipe."
+        },
+        "stop": {
+          "q": "Comment arrêter l’alerte ?",
+          "a": "Touchez « J’arrive ». Le restaurant sait alors que vous venez, et les alertes s’arrêtent. Elles s’arrêtent aussi une fois la commande retirée ou clôturée."
+        },
+        "data": {
+          "q": "Que gardez-vous sur moi, et combien de temps ?",
+          "a": "Seulement le numéro de commande saisi, l’état de la commande et ses horaires, et votre langue. Si vous avez activé les alertes, l’adresse que votre téléphone nous donne pour elles est chiffrée et supprimée 24 heures après la clôture de la commande. La politique de confidentialité donne le détail."
+        },
+        "restaurant": {
+          "q": "Je tiens un restaurant. Comment commencer ?",
+          "a": "Écrivez-nous avec le nom de votre restaurant et sa ville. Pendant le pilote, nous installons ORDORAGO avec vous : un code au comptoir et une tablette pour votre équipe."
+        }
+      }
+    },
+    "privacy": {
+      "title": "Politique de confidentialité",
+      "lede": "Ce qu’ORDORAGO enregistre, pourquoi et pour combien de temps. Nous collectons le moins possible.",
+      "sections": {
+        "who": {
+          "title": "Responsable du traitement",
+          "p1": "ORDORAGO est exploité par {name}, personne physique établie en Lituanie, responsable du traitement des données personnelles décrites ici.",
+          "p2": "Pour toute question sur vos données, écrivez à {email}."
+        },
+        "customers": {
+          "title": "Si vous suivez une commande",
+          "p1": "Aucun compte n’est nécessaire. Nous ne demandons jamais votre nom, votre adresse e-mail ni votre numéro de téléphone, et nous n’utilisons pas votre position.",
+          "p2": "Nous enregistrons le numéro de commande saisi, l’établissement, les changements d’état de la commande et leurs horaires, ainsi que la langue de la page.",
+          "p3": "Si vous activez les alertes, nous enregistrons l’adresse que votre téléphone ou votre navigateur nous donne pour les notifications (une adresse web push ou un jeton de notification Apple). Elle est chiffrée et supprimée 24 heures après la clôture de la commande.",
+          "p4": "Votre téléphone garde un lien vers la commande pendant 24 heures pour que vous puissiez y revenir. L’application ORDORAGO pour iPhone garde la liste de vos commandes récentes uniquement sur le téléphone.",
+          "p5": "Les données de commande sans aucune donnée personnelle (numéro, horaires, état) sont conservées jusqu’à 24 mois pour montrer aux restaurants comment se déroule leur service, puis supprimées."
+        },
+        "staff": {
+          "title": "Si vous travaillez dans un restaurant qui utilise ORDORAGO",
+          "p1": "Les propriétaires et les responsables se connectent avec leur adresse e-mail. Nous envoyons un lien de connexion et ne demandons jamais de mot de passe.",
+          "p2": "Nous enregistrons l’adresse e-mail, les noms de l’entreprise et des établissements saisis, les rôles de l’équipe et les sessions de connexion, y compris l’adresse IP et le type de navigateur, pour sécuriser les comptes. Les tablettes configurées pour les commandes gardent une clé d’appareil.",
+          "p3": "Nous conservons ces données tant que le compte est ouvert. Vous pouvez à tout moment nous demander de fermer le compte et de supprimer ces données."
+        },
+        "purposes": {
+          "title": "Pourquoi nous utilisons ces données",
+          "p1": "Pour vous montrer votre commande et vous alerter quand elle est prête : c’est le service que vous demandez en scannant le code (RGPD, article 6(1)(b)).",
+          "p2": "Pour gérer les comptes des restaurants : notre contrat avec le restaurant (article 6(1)(b)) et notre intérêt légitime à sécuriser les comptes (article 6(1)(f)).",
+          "p3": "Pour tenir des statistiques sans aucune donnée personnelle : notre intérêt légitime à améliorer le service (article 6(1)(f)).",
+          "p4": "Nous ne vendons pas de données, n’affichons pas de publicité et ne faisons pas de profilage."
+        },
+        "processors": {
+          "title": "Qui traite des données pour nous",
+          "p1": "Vercel héberge ce site et les pages de commande, sur des serveurs à Francfort, en Allemagne.",
+          "p2": "Fly.io fait tourner nos serveurs, nos tâches de fond et notre file de messages à Francfort, en Allemagne.",
+          "p3": "Neon héberge notre base de données sur Amazon Web Services à Francfort, en Allemagne.",
+          "p4": "Resend envoie les e-mails de connexion depuis sa région européenne.",
+          "p5": "Apple, Google, Mozilla et Microsoft acheminent les notifications vers les téléphones et les navigateurs, selon votre appareil. Ils peuvent traiter l’adresse d’alerte hors de l’UE.",
+          "p6": "Certaines de ces sociétés sont établies aux États-Unis. Lorsque des données quittent l’UE, elles s’appuient sur le cadre de protection des données UE–États-Unis ou sur les clauses contractuelles types de la Commission européenne."
+        },
+        "cookies": {
+          "title": "Cookies",
+          "p1": "Nous n’utilisons que les cookies nécessaires au fonctionnement du site : l’un retient votre langue, et l’équipe des restaurants reçoit des cookies de connexion qui la gardent connectée. Les pages de commande et les tablettes enregistrent aussi de petits éléments sur l’appareil lui-même, comme le lien de la commande ou la clé de la tablette.",
+          "p2": "Nous n’utilisons aucun cookie de suivi, de publicité ou de mesure d’audience : il n’y a donc rien à accepter."
+        },
+        "rights": {
+          "title": "Vos droits",
+          "p1": "Vous pouvez demander l’accès à vos données, leur rectification ou leur effacement, la limitation de leur traitement ou vous y opposer, et les recevoir dans un format portable. Écrivez à {email}.",
+          "p2": "Les données des clients ne contiennent aucun nom : indiquez-nous le restaurant, le numéro de commande et à peu près quand vous avez commandé, et nous les retrouverons.",
+          "p3": "Vous pouvez aussi saisir une autorité de protection des données : en France, la CNIL (cnil.fr) ; en Lituanie, l’Inspection nationale de la protection des données (vdai.lrv.lt) ; ou l’autorité de votre pays de résidence."
+        },
+        "changes": {
+          "title": "Modifications",
+          "p1": "Si cette politique change, nous mettons à jour cette page et la date indiquée en haut."
+        }
+      }
+    },
+    "terms": {
+      "title": "Conditions d’utilisation",
+      "lede": "Les règles d’utilisation d’ORDORAGO, pour les clients et pour les restaurants.",
+      "sections": {
+        "service": {
+          "title": "Le service",
+          "p1": "ORDORAGO permet aux restaurants de prévenir leurs clients, sur leur propre téléphone, quand une commande est prête. Il est exploité par {name}, Lituanie.",
+          "p2": "ORDORAGO est en phase pilote. Les fonctions peuvent évoluer, et nous pouvons suspendre ou arrêter le service, avec un préavis raisonnable pour les restaurants."
+        },
+        "customers": {
+          "title": "Clients",
+          "p1": "Les clients utilisent ORDORAGO gratuitement et sans compte. C’est le restaurant, et non ORDORAGO, qui prépare la commande et en est responsable."
+        },
+        "restaurants": {
+          "title": "Restaurants",
+          "p1": "Les comptes restaurant sont réservés aux professionnels. La personne qui crée un compte doit être habilitée à agir pour l’entreprise, garder les liens de connexion et l’accès aux tablettes au sein de l’équipe, et veiller à ce que l’équipe marque les bonnes commandes."
+        },
+        "use": {
+          "title": "Utilisation acceptable",
+          "p1": "N’utilisez pas ORDORAGO pour envoyer autre chose que des informations de commande, pour perturber le service, pour accéder à des comptes ou à des données qui ne sont pas les vôtres, ni pour enfreindre la loi. Nous pouvons suspendre un compte qui le fait."
+        },
+        "availability": {
+          "title": "Disponibilité",
+          "p1": "Nous faisons en sorte qu’ORDORAGO fonctionne, mais nous ne pouvons pas promettre qu’il soit toujours disponible ni que chaque alerte arrive : les téléphones, les réseaux et les services de notification ne dépendent pas de nous. Les restaurants doivent garder un autre moyen d’appeler les commandes."
+        },
+        "liability": {
+          "title": "Responsabilité",
+          "p1": "Dans la mesure permise par la loi, ORDORAGO n’est pas responsable des pertes indirectes, ni des pertes dues à une alerte arrivée en retard ou pas du tout. Rien dans ces conditions ne limite les droits que vous donne le droit de la consommation."
+        },
+        "law": {
+          "title": "Droit applicable",
+          "p1": "Ces conditions sont régies par le droit lituanien. Si vous êtes consommateur, vous gardez aussi la protection du droit du pays où vous vivez.",
+          "p2": "Questions sur ces conditions : {email}."
+        }
+      }
+    },
+    "legal": {
+      "title": "Mentions légales",
+      "lede": "Qui édite ce site et qui l’héberge.",
+      "sections": {
+        "publisher": {
+          "title": "Éditeur",
+          "p1": "{name}, personne physique, Lituanie",
+          "p2": "Adresse : {address}",
+          "p3": "E-mail : {email}",
+          "p4": "Directeur de la publication : {name}"
+        },
+        "host": {
+          "title": "Hébergement",
+          "p1": "{host}"
+        }
+      }
+    }
   }
 }

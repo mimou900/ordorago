@@ -1,6 +1,8 @@
-import { redirect } from "next/navigation";
+import { HomePage } from "@/site/HomePage";
+import { siteMetadata } from "@/site/metadata";
 
-// The owner area decides where a signed-in owner belongs; everyone else lands on sign-in
+export const generateMetadata = () => siteMetadata("home");
+
 export default function Home() {
-  redirect("/owner");
+  return <HomePage />;
 }
