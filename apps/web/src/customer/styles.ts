@@ -2,7 +2,7 @@
 // come from the shared tokens as CSS variables. Lime appears only on the READY screen, the
 // "I'm coming" button and the logo's last O (CLAUDE.md rule 8). Logical properties only, so
 // Arabic works (rule 5). Motion: transform and opacity only, off with reduced motion (rule 7).
-import { colors, fonts, motion } from "@ordorago/shared/tokens";
+import { colors, fonts, motion, waitingLoopsMs } from "@ordorago/shared/tokens";
 
 const stack = (list: readonly string[]) =>
   list.map((f) => (f.includes(" ") ? `"${f}"` : f)).join(", ");
@@ -101,7 +101,19 @@ h1:focus-visible{outline:3px solid currentColor;outline-offset:3px}
 .numblock small{color:var(--text-2);font-size:15px}
 .big{font:700 clamp(64px,26vw,96px)/1 var(--display);letter-spacing:.01em;margin:4px 0;overflow-wrap:anywhere}
 .status{margin:0;display:flex;align-items:center;justify-content:center;gap:12px;font:700 26px/1.2 var(--display);color:var(--amber)}
-.status::before{content:"";width:16px;height:16px;border-radius:50%;background:var(--amber);flex:none}
+.scene{display:grid;place-items:center;margin-block:-8px}
+.scene svg{width:auto;height:clamp(88px,19vh,160px);overflow:visible}
+.scene *{transform-box:fill-box;transform-origin:center}
+.scene .ln{fill:none;stroke:var(--pearl);stroke-width:7;stroke-linecap:round;stroke-linejoin:round}
+.scene .am{fill:var(--amber)}
+.scene .so{fill:var(--pearl)}
+.scene .rg{fill:none;stroke:var(--pearl);stroke-width:7}
+.scene .sh{fill:#000;opacity:.22}
+.scene .st path{fill:none;stroke:var(--amber);stroke-width:7;stroke-linecap:round}
+.scene .st{opacity:.9}
+.scene .pan{transform-origin:15% 50%}
+.scene .ball{transform-origin:50% 100%}
+.scene .lid{transform-origin:50% 100%}
 .queue{margin:6px 0 0;text-align:center;font-weight:600;font-size:18px}
 .steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
 .steps li{display:flex;align-items:center;gap:12px;font-size:15px;color:var(--text-2)}
@@ -170,9 +182,26 @@ h1:focus-visible{outline:3px solid currentColor;outline-offset:3px}
 @media (prefers-reduced-motion:no-preference){
 button{transition:transform ${motion.micro.durationMs}ms ${motion.micro.easing}}
 button:active:not(:disabled){transform:scale(.97)}
-.status::before{animation:breathe ${motion.breathe.durationMs}ms ${motion.breathe.easing} infinite}
+.scene *{animation-delay:var(--wait-phase,0ms);animation-iteration-count:infinite}
+[data-scene=pan] .pan{animation-name:pan;animation-duration:${waitingLoopsMs.pan}ms;animation-timing-function:cubic-bezier(.45,0,.3,1)}
+[data-scene=pan] :is(.t1,.t2,.t3){animation-duration:${waitingLoopsMs.pan}ms;animation-timing-function:cubic-bezier(.3,0,.4,1)}
+[data-scene=pan] .t1{animation-name:toss}
+[data-scene=pan] .t2{animation-name:toss-high}
+[data-scene=pan] .t3{animation-name:toss;animation-delay:calc(var(--wait-phase,0ms) + 80ms)}
+[data-scene=bounce] .ball{animation-name:ball;animation-duration:${waitingLoopsMs.bounce}ms}
+[data-scene=bounce] .bs{animation-name:ball-shadow;animation-duration:${waitingLoopsMs.bounce}ms}
+[data-scene=pot] .lid{animation-name:lid;animation-duration:${waitingLoopsMs.pot}ms}
+[data-scene=pot] .st{opacity:0;animation-name:steam;animation-duration:${waitingLoopsMs.pot}ms;animation-timing-function:ease-out}
+[data-scene=pot] .s2{animation-delay:calc(var(--wait-phase,0ms) + ${waitingLoopsMs.pot / 3}ms)}
+[data-scene=pot] .s3{animation-delay:calc(var(--wait-phase,0ms) + ${(waitingLoopsMs.pot * 2) / 3}ms)}
 .ready-number.land{animation:land ${motion.bounce.durationMs}ms ${motion.bounce.easing} 120ms both}
 }
-@keyframes breathe{50%{transform:scale(.7);opacity:.6}}
+@keyframes pan{0%,28%,100%{transform:none}10%{transform:rotate(7deg)}18%{transform:rotate(-9deg)}}
+@keyframes toss{0%,14%{transform:none}38%{transform:translateY(-92px) rotate(180deg)}62%,100%{transform:rotate(360deg)}}
+@keyframes toss-high{0%,14%{transform:none}40%{transform:translateY(-118px) rotate(-200deg) scale(1.08)}64%,100%{transform:rotate(-360deg)}}
+@keyframes ball{0%,100%{transform:scale(1.18,.8);animation-timing-function:cubic-bezier(.2,.7,.4,1)}8%{transform:translateY(-10px) scale(.88,1.12);animation-timing-function:cubic-bezier(.2,.7,.4,1)}48%{transform:translateY(-96px);animation-timing-function:cubic-bezier(.6,0,.8,.3)}92%{transform:translateY(-6px) scale(.92,1.08);animation-timing-function:linear}}
+@keyframes ball-shadow{0%,100%{transform:scale(1.15);opacity:.25}48%{transform:scale(.45);opacity:.06}}
+@keyframes lid{0%,24%,100%{transform:none}6%{transform:translateY(-9px) rotate(-6deg)}12%{transform:none}18%{transform:translateY(-6px) rotate(5deg)}}
+@keyframes steam{0%{transform:translateY(10px) scale(.8);opacity:0}25%{opacity:.95}100%{transform:translateY(-46px) scale(1.15);opacity:0}}
 @keyframes land{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
 `;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { colors, contrastRatio, motion, toCssVariables } from "./tokens.ts";
+import { colors, contrastRatio, motion, toCssVariables, waitingLoopsMs } from "./tokens.ts";
 
 describe("brand colours", () => {
   it("match CLAUDE.md rule 8 exactly", () => {
@@ -50,6 +50,10 @@ describe("motion", () => {
     expect(Object.keys(motion)).toEqual(["micro", "move", "reveal", "bounce", "breathe"]);
     expect(motion.reveal.durationMs).toBe(450);
     expect(motion.breathe.durationMs).toBe(3000);
+  });
+
+  it("has one loop per waiting scene", () => {
+    expect(waitingLoopsMs).toEqual({ pan: 2600, bounce: 1600, pot: 2400 });
   });
 });
 

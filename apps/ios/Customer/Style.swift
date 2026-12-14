@@ -95,7 +95,7 @@ struct InfoCard: View {
   }
 }
 
-/// The preparing dot: the one loop in the product, still when Reduce Motion is on.
+/// The loading dot, still when Reduce Motion is on. Preparing has its scene (WaitingSceneView).
 struct BreathingDot: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var small = false

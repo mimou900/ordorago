@@ -210,7 +210,7 @@ meaningful moments, and then goes quiet. That restraint is what makes them memor
 | Moment | Animation | Sound | Haptic |
 | --- | --- | --- | --- |
 | Connected | The three O's draw in left to right; the first fills | Soft single tick | Light tap |
-| Preparing | The second dot breathes slowly in amber; the only loop in the product | None | None |
+| Preparing | One of three waiting scenes, picked per order and kept for the whole wait: a pan tossing the logo's O's, the amber O bouncing, or a simmering pot (docs/design/waiting-animation.html). The only loop in the product; each loop ends where it began, so it never reads as progress | None | None |
 | Queue moves up | "2 before you" rolls to "1" like a counter | None | None |
 | READY | The lime O grows from its place to fill the whole screen; the check draws; the number lands with a small bounce; then everything is still | The sonic logo: a short rising two-note chime | Pager-style pattern: buzz-buzz ... buzz |
 | Reminder | One lime ring pulses around the screen | The second note of the chime only | Single buzz |
