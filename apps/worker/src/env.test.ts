@@ -82,12 +82,13 @@ describe("worker environment", () => {
       expect(parseEnv({ ...base, ...push }).apns).toBeNull();
     });
 
-    it("is on with the key, team and .p8, for the App Clip on Apple's production service", () => {
+    it("is on with the key, team and .p8, for the App Clip and the full app on Apple's production service", () => {
       expect(parseEnv({ ...base, ...push, ...apns }).apns).toEqual({
         keyId: "ABC123DEFG",
         teamId: "ZDUL8RVQSJ",
         privateKey: pem,
         topic: "com.ordorago.app.Clip",
+        appTopic: "com.ordorago.app",
         url: "https://api.push.apple.com",
       });
     });

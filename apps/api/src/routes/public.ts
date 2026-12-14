@@ -21,7 +21,7 @@ import {
   eq,
   type Database,
 } from "@ordorago/db";
-import { subscribeBodySchema } from "@ordorago/shared/push";
+import { subscribeBodySchema, type IosApp } from "@ordorago/shared/push";
 import { schedulePushVerify, type OrdersQueue } from "@ordorago/worker/queue";
 import { parseOrderNumber } from "@ordorago/shared/number-format";
 import { acknowledge, type Actor } from "@ordorago/shared/orders";
@@ -274,8 +274,12 @@ export function publicRoutes(
    * accepted (the server will send requests to that address). Same phone again: nothing new.
    * The App Clip (Task 20a) hands over its APNs device token the same way, as channel
    * "appclip", and its order card (Task 20b) its own token as "liveactivity": same
-   * sealing, limits and verification push.
+   * sealing, limits and verification push. The full iPhone app (Task 21a) uses the same two
+   * channels with app "full", sealed with the token so the worker sends to the right app.
    */
+  /** The full app's tokens say so; the App Clip's are stored as before. */
+  const appOf = (app: IosApp | undefined) => (app === "full" ? { app } : {});
+
   r.post(
     "/v1/public/orders/:token/subscriptions",
     {
@@ -299,13 +303,19 @@ export function publicRoutes(
           ? {
               channel: "liveactivity" as const,
               address: `apns-liveactivity:${body.pushToken}`,
-              sealed: sealSecret(pushKey, JSON.stringify({ pushToken: body.pushToken })),
+              sealed: sealSecret(
+                pushKey,
+                JSON.stringify({ pushToken: body.pushToken, ...appOf(body.app) }),
+              ),
             }
           : "deviceToken" in body
             ? {
                 channel: "appclip" as const,
                 address: `apns:${body.deviceToken}`,
-                sealed: sealSecret(pushKey, JSON.stringify({ deviceToken: body.deviceToken })),
+                sealed: sealSecret(
+                  pushKey,
+                  JSON.stringify({ deviceToken: body.deviceToken, ...appOf(body.app) }),
+                ),
               }
             : {
                 channel: "webpush" as const,

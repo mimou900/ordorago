@@ -90,6 +90,14 @@ export const apnsDeviceTokenSchema = z.string().regex(/^[0-9a-f]{64,200}$/, "not
 
 const localeSchema = z.string().refine(isLocale, "unknown language");
 
+/**
+ * Which iPhone app a token belongs to (Task 21a): the App Clip, or the full app that replaces
+ * it once installed. Apple delivers a push only to the app it names, so the worker needs it.
+ * Missing means the App Clip, as before.
+ */
+export const iosAppSchema = z.enum(["clip", "full"]);
+export type IosApp = z.infer<typeof iosAppSchema>;
+
 /** A browser's web push subscription, the App Clip's APNs token, or its order card's. */
 export const subscribeBodySchema = z.union([
   z.strictObject({
@@ -100,12 +108,14 @@ export const subscribeBodySchema = z.union([
   z.strictObject({
     channel: z.literal("appclip"),
     deviceToken: apnsDeviceTokenSchema,
+    app: iosAppSchema.optional(),
     locale: localeSchema,
   }),
   // The App Clip's order card (Live Activity, Task 20b) has its own APNs token
   z.strictObject({
     channel: z.literal("liveactivity"),
     pushToken: apnsDeviceTokenSchema,
+    app: iosAppSchema.optional(),
     locale: localeSchema,
   }),
 ]);

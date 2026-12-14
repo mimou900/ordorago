@@ -32,7 +32,7 @@ import {
   type AlertKind,
   type OrderState,
 } from "@ordorago/shared/orders";
-import { MAX_REALERTS, REALERT_EVERY_MS, pushMessage } from "@ordorago/shared/push";
+import { MAX_REALERTS, REALERT_EVERY_MS, pushMessage, type IosApp } from "@ordorago/shared/push";
 import webpush from "web-push";
 import type { ApnsSend } from "./apns.ts";
 import type { Logger } from "./log.ts";
@@ -99,6 +99,12 @@ const transient = (status: number | null) => status === null || status === 429 |
 /** How long a push is worth delivering: a READY alert an hour late helps no one. */
 const TTL_SECONDS = { ready: 900, reminder: 60, correction: 900, cancelled: 3600 } as const;
 
+/**
+ * The alerts that must reach the customer now, through Focus modes, like a pager. Sent Time
+ * Sensitive to the full app only: Apple doesn't let App Clips use it (decision 45).
+ */
+const TIME_SENSITIVE = new Set<keyof typeof TTL_SECONDS>(["ready", "reminder", "correction"]);
+
 /** APNs refusals that mean the token itself is dead or not ours: stop using it. */
 const deadToken = (status: number | null, reason: string | null) =>
   status === 410 ||
@@ -111,8 +117,8 @@ type NotificationKind = (typeof schema.notifications.$inferSelect)["kind"];
  * order card's (Live Activity) token. */
 type Address =
   | { channel: "webpush"; target: PushTarget }
-  | { channel: "appclip"; deviceToken: string }
-  | { channel: "liveactivity"; pushToken: string };
+  | { channel: "appclip"; deviceToken: string; app: IosApp }
+  | { channel: "liveactivity"; pushToken: string; app: IosApp };
 
 /** One push to the order card: the state after an outbox event (seq), or its end. */
 export interface PushCardJob {
@@ -138,13 +144,15 @@ export function createPushAlerts(
   function open(subscription: Subscription): Address | null {
     try {
       const sealed = JSON.parse(openSecret(key, subscription.endpointEncrypted ?? "")) as unknown;
+      // Tokens sealed before the full app existed are the App Clip's
+      const app: IosApp = (sealed as { app?: unknown }).app === "full" ? "full" : "clip";
       if (subscription.channel === "appclip") {
         const deviceToken = (sealed as { deviceToken?: unknown }).deviceToken;
-        return typeof deviceToken === "string" ? { channel: "appclip", deviceToken } : null;
+        return typeof deviceToken === "string" ? { channel: "appclip", deviceToken, app } : null;
       }
       if (subscription.channel === "liveactivity") {
         const pushToken = (sealed as { pushToken?: unknown }).pushToken;
-        return typeof pushToken === "string" ? { channel: "liveactivity", pushToken } : null;
+        return typeof pushToken === "string" ? { channel: "liveactivity", pushToken, app } : null;
       }
       return { channel: "webpush", target: sealed as PushTarget };
     } catch {
@@ -266,6 +274,9 @@ export function createPushAlerts(
             ttlSeconds: TTL_SECONDS[kind],
             priority: 10,
             collapseId: topic,
+            app: address.app,
+            interruptionLevel:
+              address.app === "full" && TIME_SENSITIVE.has(kind) ? "time-sensitive" : "active",
             data: { kind: payload.kind, code: payload.code },
           });
         }
@@ -420,6 +431,7 @@ export function createPushAlerts(
         // card of our App Clip
         const state = await cardState(row.order);
         await (apns as ApnsSend)(address.pushToken, {
+          app: address.app,
           pushType: "liveactivity",
           title: "",
           body: "",
@@ -435,6 +447,7 @@ export function createPushAlerts(
       } else {
         // A silent background push: Apple accepts it only for a real token of our App Clip
         await (apns as ApnsSend)(address.deviceToken, {
+          app: address.app,
           pushType: "background",
           title: "",
           body: "",
@@ -559,6 +572,7 @@ export function createPushAlerts(
       }
       try {
         await apns(address.pushToken, {
+          app: address.app,
           pushType: "liveactivity",
           title: "",
           body: "",

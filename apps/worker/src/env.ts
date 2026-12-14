@@ -1,7 +1,7 @@
 // Environment, validated once at startup, like the API's: a bad value stops the worker with
 // a message naming every problem.
 import { createPrivateKey } from "node:crypto";
-import { APP_CLIP_BUNDLE_ID } from "@ordorago/shared/apple";
+import { APP_BUNDLE_ID, APP_CLIP_BUNDLE_ID } from "@ordorago/shared/apple";
 import { z } from "zod";
 
 /** The .p8 file, base64 on one line, decoded to PEM if it holds a P-256 private key. */
@@ -64,6 +64,11 @@ const schema = z
       .string()
       .regex(/^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/, "APNS_TOPIC must be a bundle ID")
       .default(APP_CLIP_BUNDLE_ID),
+    /** The full app's bundle ID (Task 21a); the same rule as APNS_TOPIC. */
+    APNS_APP_TOPIC: z
+      .string()
+      .regex(/^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/, "APNS_APP_TOPIC must be a bundle ID")
+      .default(APP_BUNDLE_ID),
     /** Production unless a build run from Xcode needs the sandbox. */
     APNS_URL: z
       .enum(["https://api.push.apple.com", "https://api.sandbox.push.apple.com"], {
@@ -109,6 +114,7 @@ const schema = z
       APNS_TEAM_ID,
       APNS_PRIVATE_KEY,
       APNS_TOPIC,
+      APNS_APP_TOPIC,
       APNS_URL,
       ...rest
     }) => ({
@@ -120,6 +126,7 @@ const schema = z
               teamId: APNS_TEAM_ID,
               privateKey: p8(APNS_PRIVATE_KEY) as string,
               topic: APNS_TOPIC,
+              appTopic: APNS_APP_TOPIC,
               url: APNS_URL,
             }
           : null,
