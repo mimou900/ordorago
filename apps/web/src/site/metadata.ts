@@ -7,7 +7,7 @@ export async function siteMetadata(page: "home" | "support" | "privacy" | "terms
   const t = await getTranslations(`site.${page}`);
   return {
     ...(page === "home" ? { title: { absolute: t("metaTitle") } } : { title: t("title") }),
-    description: t("lede"),
+    description: page === "home" ? t("metaDescription") : t("lede"),
     robots: { index: true, follow: true },
   } satisfies Metadata;
 }

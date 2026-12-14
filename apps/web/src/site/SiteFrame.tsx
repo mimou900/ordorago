@@ -11,10 +11,19 @@ import { enabledLocales } from "@/i18n/locales";
 export const linkClass =
   "font-semibold text-pearl underline decoration-control-border decoration-[1.5px] underline-offset-[5px] hover:decoration-pearl";
 
-export function SiteFrame({ children, wide }: { children: ReactNode; wide?: boolean }) {
+export function SiteFrame({
+  children,
+  wide,
+  cta,
+}: {
+  children: ReactNode;
+  wide?: boolean;
+  /** The page's main ask, repeated in the header (the home page's "Book a demo"). */
+  cta?: { href: string; label: string };
+}) {
   const t = useTranslations("site.nav");
   const tc = useTranslations("common");
-  const width = wide ? "max-w-[1080px]" : "max-w-[720px]";
+  const width = wide ? "max-w-[1180px]" : "max-w-[720px]";
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="border-b border-divider">
@@ -38,6 +47,14 @@ export function SiteFrame({ children, wide }: { children: ReactNode; wide?: bool
               {t("signIn")}
             </Link>
             <LanguagePicker locales={enabledLocales()} />
+            {cta ? (
+              <a
+                href={cta.href}
+                className="inline-flex min-h-11 items-center rounded-pill bg-pearl px-4 text-[15px] font-semibold text-ink"
+              >
+                {cta.label}
+              </a>
+            ) : null}
           </nav>
         </div>
       </header>

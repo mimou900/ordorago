@@ -1,0 +1,692 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ORDORAGO website: home (mockup)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#14161F; --pearl:#F6F4EE; --lime:#C8F031; --amber:#F2B64D; --coral:#FF5A4E;
+  --surface:#1E2130; --border:#3A3E50; --sec:#A3A6B4; --divider:#2A2D3A;
+  --paper:#FBFAF6; --line:#E4E1D8; --text2:#55565F;
+  --display:"Outfit",system-ui,sans-serif; --ui:"Inter",system-ui,sans-serif;
+  --ease:cubic-bezier(.23,1,.32,1);
+}
+*{box-sizing:border-box}
+html{background:var(--pearl);color:var(--ink);font:16px/1.55 var(--ui);-webkit-text-size-adjust:100%}
+body{margin:0}
+a{color:inherit}
+:where(a,button,input,select):focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.stage :where(a,button):focus-visible{outline-color:var(--pearl)}
+.wrap{max-inline-size:1180px;margin-inline:auto;padding-inline:24px}
+h1,h2,h3{font-family:var(--display);margin:0;letter-spacing:-.02em}
+
+/* Logo (on Pearl: ink rings, lime O3 with ink ring) */
+.logo{display:inline-flex;align-items:baseline;font:700 24px/1 var(--display);letter-spacing:-.01em;text-decoration:none}
+.logo i{display:inline-block;inline-size:.72em;block-size:.72em;border-radius:50%;border:.115em solid currentColor;margin-inline:.035em}
+.logo i.ready{background:var(--lime);border-color:var(--ink)}
+
+/* Buttons: primary = Ink fill, Pearl text. Lime is never a button colour here. */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-block-size:52px;padding-inline:26px;border-radius:999px;font:600 16px/1 var(--ui);text-decoration:none;border:2px solid var(--ink);cursor:pointer;transition:transform .16s var(--ease)}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:var(--ink);color:var(--pearl)}
+.btn-ghost{background:transparent;color:var(--ink)}
+.btn-sm{min-block-size:44px;padding-inline:18px;font-size:15px}
+
+/* Header */
+.top{position:sticky;inset-block-start:0;z-index:20;background:color-mix(in srgb,var(--pearl) 88%,transparent);backdrop-filter:blur(12px);border-block-end:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:28px;min-block-size:72px}
+.top nav{display:flex;gap:22px;font-size:15px;font-weight:500}
+.top nav a{text-decoration:none;color:var(--text2)}
+.top nav a:hover{color:var(--ink)}
+.top .end{margin-inline-start:auto;display:flex;align-items:center;gap:14px}
+.lang{display:flex;border:1px solid var(--line);border-radius:999px;padding:3px}
+.lang a{min-inline-size:40px;min-block-size:36px;display:grid;place-items:center;border-radius:999px;font-size:13px;font-weight:600;text-decoration:none;color:var(--text2)}
+.lang a[aria-current]{background:var(--ink);color:var(--pearl)}
+.signin{font-size:15px;font-weight:500;text-decoration:none;color:var(--text2)}
+
+/* Hero */
+.hero{padding-block:72px 40px;text-align:center}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--text2);border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:7px 14px 7px 10px}
+.eyebrow b{display:inline-block;inline-size:8px;block-size:8px;border-radius:50%;background:var(--ink)}
+.hero h1{font-size:clamp(44px,6vw,80px);line-height:.98;font-weight:800;margin-block:22px 22px;letter-spacing:-.035em}
+.hero h1 span{display:block;color:var(--text2)}
+.hero p.lede{font-size:clamp(18px,2vw,21px);color:var(--text2);max-inline-size:640px;margin:0 auto 32px}
+.ctas{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.hero .note{margin-block-start:16px;font-size:14px;color:var(--text2)}
+
+/* Simulator stage */
+.stage{margin-block-start:56px;background:var(--ink);color:var(--pearl);border-radius:36px;padding:28px;position:relative;overflow:hidden;text-align:start}
+.stage-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-block-end:22px}
+.stage-head .tag{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink);background:var(--pearl);border-radius:6px;padding:4px 8px}
+.stage-head h2{font-size:22px;font-weight:700}
+.stage-head .tools{margin-inline-start:auto;display:flex;gap:8px}
+.tool{min-block-size:44px;min-inline-size:44px;padding-inline:14px;border-radius:999px;border:1px solid var(--border);background:transparent;color:var(--pearl);font:600 14px var(--ui);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.scene{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:28px;align-items:center}
+
+/* Hint bar (one guided step at a time) */
+.hint{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:12px 16px;margin-block-end:20px;font-weight:500}
+.hint .n{flex:none;inline-size:28px;block-size:28px;border-radius:50%;display:grid;place-items:center;background:var(--pearl);color:var(--ink);font:700 14px var(--display)}
+.hint p{margin:0}
+.hint small{display:block;color:var(--sec);font-weight:400}
+
+/* Tablet */
+.device-label{font-size:13px;color:var(--sec);margin-block-end:10px;display:flex;justify-content:space-between}
+.tablet{background:#0E1017;border:10px solid #2A2D3A;border-radius:28px;padding:18px;min-block-size:430px}
+.tablet-top{display:flex;justify-content:space-between;align-items:center;margin-block-end:14px;font-size:14px;color:var(--sec)}
+.tablet-top strong{font:700 18px var(--display);color:var(--pearl)}
+.orders{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.order{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:12px;position:relative;overflow:hidden;transition:opacity .3s var(--ease),transform .3s var(--ease)}
+.order.gone{opacity:0;transform:scale(.96)}
+.order .num{font:700 44px/1 var(--display);letter-spacing:-.02em}
+.order .status{font-size:14px;color:var(--sec);display:flex;align-items:center;gap:8px}
+.dot{inline-size:10px;block-size:10px;border-radius:50%;background:var(--amber)}
+.order[data-state=ready] .dot,.order[data-state=coming] .dot{background:var(--pearl)}
+.order .yours{position:absolute;inset-block-start:14px;inset-inline-end:14px;font-size:12px;font-weight:600;border:1px solid var(--border);border-radius:999px;padding:3px 9px;color:var(--sec)}
+.order .act{min-block-size:64px;border-radius:999px;border:0;background:var(--pearl);color:var(--ink);font:600 19px var(--ui);cursor:pointer;transition:transform .15s var(--ease)}
+.order .act:active{transform:scale(.97)}
+.order .act.secondary{background:transparent;color:var(--pearl);border:1px solid var(--border)}
+.order .act[disabled]{opacity:.45;cursor:not-allowed}
+.undo{display:none;align-items:center;gap:10px}
+.undo .bar{flex:1;block-size:6px;border-radius:3px;background:var(--divider);overflow:hidden}
+.undo .bar i{display:block;block-size:100%;background:var(--pearl);transform-origin:left center}
+[dir=rtl] .undo .bar i{transform-origin:right center}
+.undo button{min-block-size:44px;padding-inline:16px;border-radius:999px;border:1px solid var(--border);background:transparent;color:var(--pearl);font:600 15px var(--ui);cursor:pointer}
+.order[data-state=pending] .undo{display:flex}
+.order[data-state=pending] .act{display:none}
+.coming-badge{display:none;font-size:14px;font-weight:600;color:var(--ink);background:var(--pearl);border-radius:999px;padding:6px 12px;align-self:flex-start}
+.order[data-state=coming] .coming-badge{display:inline-block}
+
+/* Phone */
+.phone-col{display:flex;flex-direction:column;align-items:center}
+.phone{inline-size:290px;block-size:600px;border-radius:46px;background:#000;padding:12px;box-shadow:0 30px 80px -20px #000a;position:relative}
+.phone.buzz{animation:buzz .5s linear 2}
+@keyframes buzz{0%,100%{transform:translateX(0)}20%{transform:translateX(-4px) rotate(-1deg)}40%{transform:translateX(4px) rotate(1deg)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
+.screen{position:relative;inline-size:100%;block-size:100%;border-radius:36px;overflow:hidden;background:var(--ink)}
+.notch{position:absolute;inset-block-start:10px;inset-inline-start:50%;transform:translateX(-50%);inline-size:96px;block-size:28px;border-radius:20px;background:#000;z-index:3}
+.view{position:absolute;inset:0;padding:54px 20px 22px;display:flex;flex-direction:column;opacity:0;transition:opacity .3s var(--ease);pointer-events:none}
+.view.on{opacity:1;pointer-events:auto}
+.v-top{display:flex;align-items:center;gap:10px;font:700 14px var(--display)}
+.v-top .rl{inline-size:30px;block-size:30px;border-radius:50%;background:var(--amber);color:var(--ink);display:grid;place-items:center;font-size:13px}
+.v-top .mute{margin-inline-start:auto;inline-size:32px;block-size:32px;border-radius:50%;border:1px solid var(--border);display:grid;place-items:center;font-size:12px;color:var(--sec)}
+.v-center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px}
+.v-center small{font-size:13px;color:var(--sec)}
+.v-num{font:700 76px/1 var(--display);letter-spacing:-.03em}
+.v-status{display:flex;align-items:center;gap:8px;font:700 19px var(--display);color:var(--amber);margin-block-start:8px}
+.breath{inline-size:12px;block-size:12px;border-radius:50%;background:var(--amber);animation:breath 2.4s ease-in-out infinite}
+@keyframes breath{50%{transform:scale(1.35);opacity:.6}}
+.v-queue{font-size:13px;color:var(--sec)}
+.v-card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:12px 14px;font-size:13px;color:#C9CBD4;text-align:start}
+.v-card b{color:var(--pearl)}
+/* READY: the only lime on the page */
+.view.ready{background:var(--lime);color:var(--ink)}
+.view.ready .v-top .mute{border-color:#14161F55;color:var(--ink)}
+.check{inline-size:76px;block-size:76px;border-radius:50%;background:var(--ink);color:var(--lime);display:grid;place-items:center;font-size:36px;margin-block-end:8px}
+.view.ready h3{font-size:26px;font-weight:700}
+.view.ready .v-num{font-size:88px}
+.view.ready small{color:var(--ink);opacity:.8}
+.coming{min-block-size:58px;border-radius:999px;border:0;background:var(--ink);color:var(--lime);font:600 18px var(--ui);cursor:pointer;transition:transform .15s var(--ease)}
+.coming:active{transform:scale(.97)}
+.otw{display:none;background:var(--ink);color:var(--pearl);border-radius:18px;padding:14px;text-align:center;font-size:14px}
+.otw b{display:block;font:700 17px var(--display);margin-block-end:2px}
+.view.ready.sent .coming{display:none}
+.view.ready.sent .otw{display:block}
+.dots{display:flex;gap:8px;margin-block-end:12px}
+.dots i{inline-size:16px;block-size:16px;border-radius:50%;background:var(--pearl)}
+.dots i:last-child{background:var(--lime)}
+.lock{background:#0B0C11}
+.lock .time{font:600 64px/1 var(--display);text-align:center;margin-block-start:18px}
+.lock .date{text-align:center;color:var(--sec);font-size:14px}
+.notif{margin-block-start:auto;margin-block-end:auto;background:#2A2D3Aee;border-radius:18px;padding:12px 14px;font-size:13px;display:flex;gap:10px;align-items:flex-start;opacity:0;transform:translateY(-12px);transition:opacity .3s var(--ease),transform .3s var(--ease)}
+.notif.show{opacity:1;transform:none}
+.notif .ic{flex:none;inline-size:30px;block-size:30px;border-radius:8px;background:var(--ink);border:1px solid var(--border);display:grid;place-items:center}
+.notif .ic i{inline-size:12px;block-size:12px;border-radius:50%;background:var(--lime)}
+.phone-caption{margin-block-start:14px;font-size:13px;color:var(--sec);text-align:center;max-inline-size:290px}
+.replay{display:none;margin-block-start:22px;text-align:center}
+.replay.show{display:block}
+.replay p{margin:0 0 14px;font:700 24px var(--display)}
+.replay .btn-primary{background:var(--pearl);color:var(--ink);border-color:var(--pearl)}
+.replay .btn-ghost{color:var(--pearl);border-color:var(--border)}
+
+/* Proof strip: only true statements, no fake logos or numbers */
+.proof{display:grid;grid-template-columns:repeat(4,1fr);gap:0;border-block:1px solid var(--line);margin-block:72px}
+.proof div{padding:24px 20px;border-inline-start:1px solid var(--line)}
+.proof div:first-child{border-inline-start:0}
+.proof b{display:block;font:700 22px var(--display);margin-block-end:4px}
+.proof span{font-size:15px;color:var(--text2)}
+
+section.block{padding-block:56px}
+.kicker{font-size:14px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text2);margin-block-end:12px}
+.block h2{font-size:clamp(32px,4.4vw,52px);line-height:1.04;font-weight:800;max-inline-size:760px}
+.block .sub{font-size:19px;color:var(--text2);max-inline-size:640px;margin-block:16px 0}
+
+/* Compare */
+.compare{margin-block-start:40px;border-radius:28px;overflow:hidden;border:1px solid var(--line);background:var(--paper)}
+.compare table{inline-size:100%;border-collapse:collapse}
+.compare th,.compare td{padding:18px 22px;text-align:start;border-block-end:1px solid var(--line);vertical-align:top;font-size:16px}
+.compare tr:last-child td{border-block-end:0}
+.compare thead th{font:700 15px var(--display);background:var(--pearl)}
+.compare thead th:last-child{background:var(--ink);color:var(--pearl)}
+.compare td:first-child{font-weight:600;inline-size:26%}
+.compare td:nth-child(2){color:var(--text2)}
+.compare td:last-child{font-weight:500;background:#F1EFE7}
+
+/* Staff features */
+.features{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-block-start:40px}
+.feat{background:var(--paper);border:1px solid var(--line);border-radius:24px;padding:26px}
+.feat h3{font-size:22px;margin-block:18px 8px}
+.feat p{margin:0;color:var(--text2)}
+.feat .ico{inline-size:48px;block-size:48px;border-radius:14px;background:var(--ink);color:var(--pearl);display:grid;place-items:center;font:700 18px var(--display)}
+.feat.dark{background:var(--ink);color:var(--pearl);border-color:var(--ink)}
+.feat.dark p{color:var(--sec)}
+.feat.dark .ico{background:var(--pearl);color:var(--ink)}
+
+/* Steps */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-block-start:40px;counter-reset:s}
+.step{border-block-start:3px solid var(--ink);padding-block-start:18px}
+.step .k{font:700 15px var(--display);color:var(--text2)}
+.step h3{font-size:24px;margin-block:6px 8px}
+.step p{margin:0;color:var(--text2)}
+
+/* Trust */
+.trust{display:grid;grid-template-columns:1.1fr 1fr;gap:40px;align-items:center;background:var(--ink);color:var(--pearl);border-radius:36px;padding:56px}
+.trust h2{color:var(--pearl)}
+.trust .sub{color:var(--sec)}
+.trust ul{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.trust li{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:16px 18px}
+.trust li b{display:block;font:700 17px var(--display)}
+.trust li span{color:var(--sec);font-size:15px}
+
+/* FAQ */
+.faq{max-inline-size:820px;margin-block-start:32px}
+.faq details{border-block-end:1px solid var(--line)}
+.faq summary{list-style:none;cursor:pointer;min-block-size:64px;display:flex;align-items:center;justify-content:space-between;gap:16px;font:600 19px var(--display)}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";font:500 26px var(--ui);color:var(--text2);transition:transform .2s var(--ease)}
+.faq details[open] summary::after{transform:rotate(45deg)}
+.faq p{margin:0 0 22px;color:var(--text2);max-inline-size:680px}
+
+/* Lead form */
+.lead{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:start;background:var(--paper);border:1px solid var(--line);border-radius:36px;padding:56px}
+.lead ul{padding-inline-start:20px;color:var(--text2);margin-block:20px 0}
+.lead li{margin-block-end:6px}
+form{display:grid;gap:14px}
+label{display:grid;gap:6px;font-size:14px;font-weight:600}
+input,select{min-block-size:52px;border-radius:14px;border:1px solid #C9C6BC;background:#fff;padding-inline:14px;font:16px var(--ui);color:var(--ink)}
+form .btn{inline-size:100%;margin-block-start:6px}
+form .fine{font-size:13px;color:var(--text2);margin:0}
+.or{font-size:14px;color:var(--text2);text-align:center}
+.or a{font-weight:600}
+
+footer{margin-block-start:80px;border-block-start:1px solid var(--line);padding-block:36px 48px;font-size:14px;color:var(--text2)}
+footer .wrap{display:flex;gap:24px;flex-wrap:wrap;align-items:center}
+footer nav{display:flex;gap:18px;flex-wrap:wrap;margin-inline-start:auto}
+
+/* Sticky CTA after the hero (Tabby pattern) */
+.sticky{position:fixed;inset-block-end:20px;inset-inline-end:20px;z-index:30;opacity:0;transform:translateY(16px);transition:opacity .25s var(--ease),transform .25s var(--ease);pointer-events:none;box-shadow:0 12px 30px -10px #14161F66}
+.sticky.show{opacity:1;transform:none;pointer-events:auto}
+
+/* Mockup annotations (not part of the page) */
+.annot{font:13px/1.45 system-ui;background:#FFF7DB;border:1px dashed #C9A227;color:#5A4A12;border-radius:10px;padding:8px 12px;margin-block:10px;text-align:start}
+
+@media (max-width:900px){
+  .top nav{display:none}
+  .scene{grid-template-columns:1fr}
+  .tablet{min-block-size:0}
+  .proof{grid-template-columns:repeat(2,1fr)}
+  .proof div:nth-child(3){border-inline-start:0}
+  .features,.steps{grid-template-columns:1fr}
+  .trust,.lead{grid-template-columns:1fr;padding:32px 22px}
+  .stage{padding:18px;border-radius:28px}
+  .compare td,.compare th{padding:14px 12px;font-size:15px}
+  .signin{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+
+/* Hero v2: left-aligned copy, phone with floating chips (Jaaz pattern) */
+.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center;text-align:start;padding-block:64px 32px}
+.hero h1 span{display:block}
+.hero p.lede{margin-inline:0}
+.hero .ctas{justify-content:flex-start}
+.hero-art{position:relative;block-size:560px;display:grid;place-items:center}
+.ring{position:absolute;border-radius:50%;border:1px solid var(--line)}
+.r1{inline-size:520px;block-size:520px}.r2{inline-size:380px;block-size:380px}
+.hphone{position:relative;inline-size:270px;block-size:550px;border-radius:44px;background:var(--ink);padding:11px;box-shadow:0 40px 80px -30px #14161F88;transform:rotate(-3deg)}
+.hscreen{block-size:100%;border-radius:34px;background:var(--lime);color:var(--ink);padding:40px 18px 18px;display:flex;flex-direction:column}
+.hscreen h3{font-size:24px}.hscreen .v-num{font-size:80px}.hscreen small{opacity:.8}
+.hscreen .coming{min-block-size:54px;font-size:17px}
+.chip{position:absolute;display:flex;gap:10px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px 14px 10px 10px;box-shadow:0 14px 30px -14px #14161F40;font-size:14px;line-height:1.25}
+.chip b{display:block}.chip small{color:var(--text2)}
+.chip .ci{inline-size:34px;block-size:34px;border-radius:10px;background:var(--ink);color:var(--pearl);display:grid;place-items:center;font-weight:700}
+.chip .ci.lk i{inline-size:12px;block-size:12px;border-radius:50%;background:var(--lime)}
+.c1{inset-block-start:44%;inset-inline-start:0}
+.c2{inset-block-start:60px;inset-inline-end:-6px}
+.c3{inset-block-end:64px;inset-inline-start:14px}
+@media (prefers-reduced-motion:no-preference){
+  .chip{animation:float 6s ease-in-out infinite}.c2{animation-delay:-2s}.c3{animation-delay:-4s}
+  @keyframes float{50%{transform:translateY(-8px)}}
+}
+.uses{list-style:none;padding:0;margin:8px 0 0;display:flex;flex-wrap:wrap;gap:10px}
+.uses li{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:10px 16px;font-weight:600;font-size:15px}
+.statement{font:800 clamp(28px,3.6vw,46px)/1.15 var(--display);letter-spacing:-.02em;max-inline-size:980px;margin-block:96px 40px}
+.statement span{opacity:.18;transition:opacity .35s var(--ease)}
+.statement span.on{opacity:1}
+.demo-sec{padding-block-start:40px}
+.demo-h{font-size:clamp(32px,4.4vw,52px);font-weight:800;line-height:1.04}
+.demo-sec .stage{margin-block-start:28px}
+/* Sticky bottom bar (Kyo pattern) */
+.bar-cta{position:fixed;inset-inline:0;inset-block-end:0;z-index:30;background:var(--ink);color:var(--pearl);transform:translateY(100%);transition:transform .3s var(--ease)}
+.bar-cta.show{transform:none}
+.bar-cta .wrap{display:flex;align-items:center;gap:20px;min-block-size:72px}
+.bar-cta p{margin:0;font-size:15px;color:var(--sec)}
+.bar-cta p b{color:var(--pearl)}
+.bar-cta .btn{margin-inline-start:auto;background:var(--pearl);color:var(--ink);border-color:var(--pearl)}
+/* Pricing */
+.pricing{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-block-start:40px}
+.plan{border:1px solid var(--line);background:var(--paper);border-radius:28px;padding:32px}
+.plan.main{background:var(--ink);color:var(--pearl);border-color:var(--ink)}
+.plan h3{font-size:22px}
+.price{font:800 56px/1 var(--display);letter-spacing:-.03em;margin-block:18px 6px}
+.price small{font:500 16px var(--ui);color:var(--text2);letter-spacing:0}
+.plan.main .price small,.plan.main li{color:var(--sec)}
+.plan ul{padding-inline-start:20px;margin-block:18px 24px;color:var(--text2)}
+.plan.main .btn{background:var(--pearl);color:var(--ink);border-color:var(--pearl)}
+/* vs badge on the comparison (Bajri pattern) */
+.compare{position:relative}
+@media (max-width:900px){
+  .hero{grid-template-columns:1fr}
+  .hero-art{block-size:480px}
+  .r1{inline-size:400px;block-size:400px}
+  .c2{inset-inline-end:0}
+  .pricing{grid-template-columns:1fr}
+  .bar-cta p{display:none}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="#" role="img" aria-label="ORDORAGO"><span aria-hidden="true">O</span><span aria-hidden="true">RD</span><i aria-hidden="true"></i><span aria-hidden="true">RAG</span><i class="ready" aria-hidden="true"></i></a>
+    <nav aria-label="Main">
+      <a href="#demo">Live demo</a>
+      <a href="#how">How it works</a>
+      <a href="#staff">For your staff</a>
+      <a href="#faq">Questions</a>
+    </nav>
+    <div class="end">
+      <div class="lang" aria-label="Language"><a href="#" aria-current="true">EN</a><a href="#">FR</a><a href="#">LT</a></div>
+      <a class="signin" href="#">Sign in</a>
+      <a class="btn btn-primary btn-sm" href="#book">Book a demo</a>
+    </div>
+  </div>
+</header>
+
+<main>
+<div class="wrap">
+  <section class="hero">
+    <div class="hero-copy">
+      <span class="eyebrow"><b></b>The restaurant pager, without the pager</span>
+      <h1>Their phone is the pager.<span>Your counter stays clear.</span></h1>
+      <p class="lede">Customers scan a code, type their receipt number and sit down. When your staff tap READY, the customer's own phone rings, even locked in a pocket. No buzzers to buy, charge, clean or lose.</p>
+      <div class="ctas">
+        <a class="btn btn-primary" href="#book">Book a demo</a>
+        <a class="btn btn-ghost" href="#demo">Try the live demo</a>
+      </div>
+      <p class="note">No app for your customers · No hardware · Set up from a tablet</p>
+    </div>
+    <div class="hero-art" aria-hidden="true">
+      <div class="ring r1"></div><div class="ring r2"></div>
+      <div class="hphone"><div class="hscreen">
+        <div class="v-top" style="color:var(--ink)"><span class="rl" style="background:var(--ink);color:var(--lime)">KH</span>Kebab House</div>
+        <div class="v-center"><div class="check">✓</div><h3>Your order is ready!</h3><div class="v-num">034</div><small>Collect it at the counter</small></div>
+        <div class="coming" style="display:grid;place-items:center">I'm coming</div>
+      </div></div>
+      <div class="chip c1"><span class="ci">⌗</span><div><b>Scan to follow</b><small>No app, no account</small></div></div>
+      <div class="chip c2"><span class="ci lk"><i></i></span><div><b>Order 034 is ready</b><small>On the lock screen</small></div></div>
+      <div class="chip c3"><span class="ci">✓</span><div><b>"I'm coming"</b><small>Shown on your staff tablet</small></div></div>
+    </div>
+  </section>
+  <div class="annot">Mockup note (from Jaaz, Bajri and Kyo): left-aligned headline, a phone with floating chips, a demo the visitor plays, a comparison with buzzer pagers, and a sticky bar. Founder decision 2026-12-14: no price on the site; the one ask is "Book a demo". The build uses the Ink theme of the rest of the product.</div>
+
+  <ul class="uses" aria-label="Where it works">
+    <li>Takeaway counters</li><li>Food courts</li><li>Coffee shops</li><li>Bakeries</li><li>Street food</li><li>Events and festivals</li>
+  </ul>
+
+  <p class="statement" id="statement">Plastic buzzers get lost, run flat and need wiping. Shouting numbers over the noise doesn't work either. Your customers already carry a better pager: let them sit down and come back the moment their order is ready.</p>
+
+  <section class="demo-sec">
+    <div class="kicker">Try it yourself</div>
+    <h2 class="demo-h">You're the kitchen. Call order 034.</h2>
+    <!-- LIVE SIMULATION -->
+    <div class="stage" id="demo" aria-labelledby="demo-title">
+      <div class="stage-head">
+        <span class="tag">Demo</span>
+        <h2 id="demo-title">Kebab House, lunch rush</h2>
+        <div class="tools">
+          <button class="tool" id="sound" type="button" aria-pressed="true">🔊 <span>Sound on</span></button>
+          <button class="tool" id="reset" type="button">↺ <span>Restart</span></button>
+        </div>
+      </div>
+
+      <div class="hint" aria-live="polite"><span class="n" id="hint-n">1</span><p id="hint"></p></div>
+
+      <div class="scene">
+        <div>
+          <div class="device-label"><span>Staff tablet at the pass</span><span>Kebab House · Vilnius</span></div>
+          <div class="tablet">
+            <div class="tablet-top"><strong>Orders</strong><span id="count">3 waiting</span></div>
+            <div class="orders" id="orders"></div>
+          </div>
+        </div>
+        <div class="phone-col">
+          <div class="device-label" style="align-self:stretch;justify-content:center"><span>A customer's phone, at a table</span></div>
+          <div class="phone" id="phone">
+            <div class="screen">
+              <div class="notch"></div>
+              <div class="view on" id="v-prep">
+                <div class="v-top"><span class="rl">KH</span>Kebab House<span class="mute" aria-hidden="true">🔊</span></div>
+                <div class="v-center">
+                  <small>Your order</small>
+                  <div class="v-num">034</div>
+                  <div class="v-status"><span class="breath"></span>Being prepared</div>
+                  <div class="v-queue" id="queue">1 order before yours</div>
+                </div>
+                <div class="v-card"><b>Alerts are on.</b> Go sit down, we'll ring you.</div>
+              </div>
+              <div class="view lock" id="v-lock">
+                <div class="time">12:41</div>
+                <div class="date">Phone locked in a pocket</div>
+                <div class="notif" id="notif"><span class="ic"><i></i></span><div><b>Kebab House</b><br>Order 034 is ready. Collect it at the counter.</div></div>
+              </div>
+              <div class="view ready" id="v-ready">
+                <div class="v-top"><span class="rl" style="background:var(--ink);color:var(--lime)">KH</span>Kebab House<span class="mute" aria-hidden="true">🔊</span></div>
+                <div class="v-center">
+                  <div class="check" aria-hidden="true">✓</div>
+                  <h3>Your order is ready!</h3>
+                  <div class="v-num">034</div>
+                  <small>Collect it at the counter</small>
+                </div>
+                <button class="coming" id="coming" type="button">I'm coming</button>
+                <div class="otw"><b>You're on your way!</b>The restaurant knows you're coming.</div>
+              </div>
+              <div class="view" id="v-done">
+                <div class="v-center">
+                  <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+                  <h3 style="font-size:28px">Collected.<br>Enjoy your meal!</h3>
+                  <small>Order 034 · You can close this page.</small>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p class="phone-caption" id="pcap">Works in the phone's browser, and as an App Clip on iPhone.</p>
+        </div>
+      </div>
+
+      <div class="replay" id="replay">
+        <p>That's the whole job. One tap.</p>
+        <div class="ctas">
+          <a class="btn btn-primary" href="#book">Get this at my counter</a>
+          <button class="btn btn-ghost" type="button" id="again">Play again</button>
+        </div>
+      </div>
+    </div>
+    <div class="annot">Mockup note: the demo runs entirely in the page (no server). The order numbers and restaurant are clearly labelled demo data. Later option: "Scan this with your own phone" so the visitor's real phone rings when they tap READY on the website.</div>
+  </section>
+
+  <!-- PROOF: true statements only (rule 10: no invented numbers, no fake logos) -->
+  <div class="proof">
+    <div><b>0 apps</b><span>Customers use the phone's browser or an iPhone App Clip</span></div>
+    <div><b>0 buzzers</b><span>Nothing to buy, charge, clean or lose</span></div>
+    <div><b>1 tap</b><span>Staff tap READY, the phone rings</span></div>
+    <div><b>EU-hosted</b><span>No customer names. Alert data deleted after 24 h</span></div>
+  </div>
+  <div class="annot">Mockup note: Foodics and Tabby put customer logos and big percentages here. We have no customer results yet, so this strip only states facts about the product. Logos and before/after pickup data from pilot restaurants replace it once we have them.</div>
+
+  <section class="block" id="how">
+    <div class="kicker">Why restaurants switch</div>
+    <h2>Pagers solved the crowd at the counter. Phones solve it better.</h2>
+    <div class="compare">
+      <table>
+        <thead><tr><th scope="col"></th><th scope="col">Buzzer pagers</th><th scope="col">ORDORAGO</th></tr></thead>
+        <tbody>
+          <tr><td>What you buy</td><td>Buzzers, chargers and a base station</td><td>Nothing. A QR stand and the tablet you already have</td></tr>
+          <tr><td>Where it works</td><td>Only within range of the base station</td><td>Anywhere the phone has mobile data or Wi-Fi</td></tr>
+          <tr><td>Lost or taken home</td><td>It happens, and you pay for it</td><td>Nothing to lose: the customer keeps their phone</td></tr>
+          <tr><td>Between customers</td><td>Collect, wipe and recharge every buzzer</td><td>Nothing to do</td></tr>
+          <tr><td>Language</td><td>A beep</td><td>The customer's language: English, French and Lithuanian today</td></tr>
+          <tr><td>Do you know they're coming?</td><td>No</td><td>Yes. "I'm coming" shows on your tablet</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="kicker">For your customers</div>
+    <h2>Three steps. Then they sit down.</h2>
+    <div class="steps">
+      <div class="step"><div class="k">Step 1</div><h3>Scan the code</h3><p>The camera opens the order page. Nothing to install, no account, no name.</p></div>
+      <div class="step"><div class="k">Step 2</div><h3>Type the receipt number</h3><p>The page shows the order being prepared and how many orders are ahead.</p></div>
+      <div class="step"><div class="k">Step 3</div><h3>The phone rings</h3><p>Even when it's locked. They tap "I'm coming" and walk up to the counter.</p></div>
+    </div>
+  </section>
+
+  <section class="block" id="staff">
+    <div class="kicker">For your staff</div>
+    <h2>Built for a busy pass, not for a demo.</h2>
+    <p class="sub">Big buttons, no menus, and room for the mistakes that happen at rush hour.</p>
+    <div class="features">
+      <div class="feat dark"><div class="ico">1</div><h3>One tap: READY</h3><p>64 px buttons that work with wet or gloved hands.</p></div>
+      <div class="feat"><div class="ico">↺</div><h3>3 seconds to undo</h3><p>Tapped the wrong order? Undo before the customer is ever alerted.</p></div>
+      <div class="feat"><div class="ico">←</div><h3>Recall anytime</h3><p>Marked ready too early? Put it back to "preparing" until it's collected.</p></div>
+      <div class="feat"><div class="ico">⇅</div><h3>Keeps working offline</h3><p>If the Wi-Fi drops, taps are saved on the tablet and sent when it's back.</p></div>
+      <div class="feat"><div class="ico">▦</div><h3>Counter screen</h3><p>A TV shows ready numbers too, for customers with a flat battery or no phone.</p></div>
+      <div class="feat"><div class="ico">◎</div><h3>Nothing to install</h3><p>Print the QR stand and open the staff page on any tablet.</p></div>
+    </div>
+    
+  </section>
+
+  <section class="block">
+    <div class="trust">
+      <div>
+        <div class="kicker" style="color:var(--sec)">Privacy by design</div>
+        <h2>We don't want your customers' data.</h2>
+        <p class="sub">So we don't collect it. That makes GDPR simple for you.</p>
+      </div>
+      <ul>
+        <li><b>No names, no accounts</b><span>We never ask customers for a name, email or phone number.</span></li>
+        <li><b>Deleted after 24 hours</b><span>The phone's alert address is deleted 24 hours after the order closes.</span></li>
+        <li><b>Hosted in the EU</b><span>Servers and database in EU regions.</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="block" id="faq">
+    <div class="kicker">Questions owners ask</div>
+    <h2>Before you book a demo</h2>
+    <div class="faq">
+      <details open><summary>Do my customers need to download an app?</summary><p>No. The order page opens in the phone's browser. On iPhone it can also open as an App Clip, a small part of an app that needs no install.</p></details>
+      <details><summary>What if a customer has no phone, or a flat battery?</summary><p>The counter screen shows ready numbers, like a classic order board. Nobody is left out.</p></details>
+      <details><summary>Does it work when the phone is locked?</summary><p>Yes, once the customer turns on alerts. If they don't, the page stays open and rings like a pager.</p></details>
+      <details><summary>Do I need to change my till or POS?</summary><p>No. It works next to your till: customers type the number printed on their receipt.</p></details>
+      <details><summary>Which languages does it speak?</summary><p>English, French and Lithuanian today. Each customer sees their own phone's language. More languages are on the way.</p></details>
+    </div>
+  </section>
+
+  <section class="block" id="book">
+    <div class="lead">
+      <div>
+        <div class="kicker">Book a demo</div>
+        <h2>See it at your counter.</h2>
+        <p class="sub">15 minutes on a call or at your restaurant. We show you the staff tablet and your customers' screen, and answer your questions.</p>
+        <ul>
+          <li>We reply within one working day</li>
+          <li>No commitment, no card</li>
+          <li>Now taking pilot restaurants in Lithuania and France</li>
+        </ul>
+      </div>
+      <form onsubmit="event.preventDefault();this.querySelector('.btn').textContent='Thanks, we\'ll be in touch';">
+        <label>Restaurant name<input name="restaurant" autocomplete="organization" required></label>
+        <label>City<input name="city" autocomplete="address-level2" required></label>
+        <label>Email or phone<input name="contact" autocomplete="email" required></label>
+        <label>Orders on a busy day
+          <select name="volume"><option>Fewer than 100</option><option>100 to 300</option><option>More than 300</option></select>
+        </label>
+        <button class="btn btn-primary" type="submit">Book my demo</button>
+        <p class="fine">We use these details only to reply to you. <a href="#">Privacy policy</a></p>
+        <p class="or">Prefer email? <a href="mailto:support@ordorago.com">support@ordorago.com</a></p>
+      </form>
+    </div>
+    <div class="annot">Mockup note: the form opens the visitor's email app with the request written for support@ordorago.com (no new service).</div>
+  </section>
+</div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <a class="logo" href="#" role="img" aria-label="ORDORAGO" style="font-size:18px"><span aria-hidden="true">O</span><span aria-hidden="true">RD</span><i aria-hidden="true"></i><span aria-hidden="true">RAG</span><i class="ready" aria-hidden="true"></i></a>
+    <span>© 2026 ORDORAGO</span>
+    <nav aria-label="About ORDORAGO"><a href="#">Help</a><a href="#">Privacy</a><a href="#">Terms</a><a href="#">Legal notice</a></nav>
+  </div>
+</footer>
+
+<div class="bar-cta" id="sticky"><div class="wrap"><p>See it at your counter: 15 minutes, no commitment.</p><a class="btn btn-sm" href="#book">Book a demo</a></div></div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let sound = true, actx = null, timer = null, step = 0;
+
+  const HINTS = [
+    ["Tap <b>READY</b> on order 034.", "That customer is sitting at a table with their phone."],
+    ["You have 3 seconds to undo.", "Nothing reaches the customer until the time is up."],
+    ["The phone rings. Tap <b>I'm coming</b> on it.", "Even a locked phone gets the alert."],
+    ["Now hand it over: tap <b>Collected</b>.", "Your tablet shows the customer is on the way."],
+    ["Done. The order leaves your screen.", ""]
+  ];
+  const ORDERS = [["031","ready"],["034","waiting"],["036","waiting"]];
+
+  function hint(i){ step=i; $("hint-n").textContent = Math.min(i+1,5);
+    $("hint").innerHTML = HINTS[i][0] + (HINTS[i][1] ? "<small>"+HINTS[i][1]+"</small>" : ""); }
+
+  function render(){
+    $("orders").innerHTML = ORDERS.map(([n,s]) => `
+      <article class="order" data-n="${n}" data-state="${s}" aria-label="Order ${n}">
+        ${n==="034" ? '<span class="yours">At a table</span>' : ""}
+        <div class="num">${n}</div>
+        <div class="status"><span class="dot"></span><span class="st">${s==="ready"?"Ready":"Preparing"}</span></div>
+        <span class="coming-badge">On the way</span>
+        <button class="act ${s==="ready"?"secondary":""}" type="button" ${n!=="034"?"disabled":""}>${s==="ready"?"Collected":"READY"}</button>
+        <div class="undo"><div class="bar"><i></i></div><button type="button">Undo</button></div>
+      </article>`).join("");
+    $("count").textContent = "2 preparing";
+    const card = document.querySelector('[data-n="034"]');
+    card.querySelector(".act").addEventListener("click", onAct);
+    card.querySelector(".undo button").addEventListener("click", onUndo);
+  }
+
+  function show(view){ ["v-prep","v-lock","v-ready","v-done"].forEach(v => $(v).classList.toggle("on", v===view)); }
+
+  function chime(){
+    if(!sound) return;
+    actx = actx || new (window.AudioContext||window.webkitAudioContext)();
+    const t = actx.currentTime;
+    [[880,0],[1320,.16],[1760,.32]].forEach(([f,d]) => {
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type="sine"; o.frequency.value=f; o.connect(g); g.connect(actx.destination);
+      g.gain.setValueAtTime(0,t+d); g.gain.linearRampToValueAtTime(.18,t+d+.02); g.gain.exponentialRampToValueAtTime(.001,t+d+.5);
+      o.start(t+d); o.stop(t+d+.55);
+    });
+  }
+
+  function onAct(e){
+    const card = e.currentTarget.closest(".order"), st = card.dataset.state;
+    if(st==="waiting"){
+      // unlock audio inside the tap (iOS rule)
+      if(sound){ actx = actx || new (window.AudioContext||window.webkitAudioContext)(); actx.resume(); }
+      card.dataset.state="pending";
+      const bar = card.querySelector(".bar i");
+      bar.animate([{transform:"scaleX(1)"},{transform:"scaleX(0)"}],{duration:3000,easing:"linear",fill:"forwards"});
+      hint(1);
+      // the customer locked their phone meanwhile
+      show("v-lock");
+      timer = setTimeout(() => commitReady(card), 3000);
+    } else if(st==="coming" || st==="ready"){
+      card.classList.add("gone");
+      show("v-done");
+      $("pcap").textContent = "The order closes on both screens.";
+      setTimeout(() => { card.remove(); $("count").textContent = "1 preparing"; }, 300);
+      hint(4);
+      $("replay").classList.add("show");
+    }
+  }
+
+  function onUndo(e){
+    clearTimeout(timer);
+    const card = e.currentTarget.closest(".order");
+    card.dataset.state="waiting";
+    card.querySelector(".bar i").getAnimations().forEach(a=>a.cancel());
+    show("v-prep");
+    hint(0);
+  }
+
+  function commitReady(card){
+    card.dataset.state="ready";
+    card.querySelector(".st").textContent="Ready";
+    const act = card.querySelector(".act"); act.textContent="Collected"; act.classList.add("secondary");
+    $("notif").classList.add("show");
+    // Stacked layout (phones, small laptops): bring the customer's phone into view
+    const r = $("phone").getBoundingClientRect();
+    if (r.top < 0 || r.bottom > innerHeight) $("phone").scrollIntoView({behavior: reduce ? "auto" : "smooth", block: "center"});
+    chime();
+    if(navigator.vibrate) navigator.vibrate([300,120,300]);
+    if(!reduce) $("phone").classList.add("buzz");
+    $("pcap").textContent = "Locked phone: the alert arrives on the lock screen.";
+    setTimeout(() => { show("v-ready"); $("phone").classList.remove("buzz");
+      $("pcap").textContent = "Opened: the whole screen says READY."; hint(2); $("coming").focus({preventScroll:true}); }, 1600);
+  }
+
+  $("coming").addEventListener("click", () => {
+    $("v-ready").classList.add("sent");
+    const card = document.querySelector('[data-n="034"]');
+    card.dataset.state="coming";
+    card.querySelector(".st").textContent="Ready";
+    hint(3);
+  });
+
+  function reset(){
+    clearTimeout(timer);
+    $("v-ready").classList.remove("sent"); $("notif").classList.remove("show");
+    $("replay").classList.remove("show");
+    $("pcap").textContent = "Works in the phone's browser, and as an App Clip on iPhone.";
+    show("v-prep"); render(); hint(0);
+  }
+  $("reset").addEventListener("click", reset);
+  $("again").addEventListener("click", reset);
+  $("sound").addEventListener("click", (e) => { sound=!sound; e.currentTarget.setAttribute("aria-pressed",sound);
+    e.currentTarget.innerHTML = (sound?"🔊 <span>Sound on</span>":"🔇 <span>Sound off</span>"); });
+
+  // Sticky CTA once the hero is out of view
+  new IntersectionObserver(([en]) => $("sticky").classList.toggle("show", !en.isIntersecting && en.boundingClientRect.top < 0))
+    .observe(document.querySelector(".hero .ctas"));
+
+  reset();
+
+  // Statement: words light up as it scrolls into view (opacity only)
+  const st = $("statement");
+  st.innerHTML = st.textContent.trim().split(/\s+/).map(w => "<span>"+w+"</span>").join(" ");
+  const words = [...st.children];
+  if (reduce) words.forEach(w => w.classList.add("on"));
+  else addEventListener("scroll", () => {
+    const r = st.getBoundingClientRect(), p = Math.min(1, Math.max(0, (innerHeight*0.85 - r.top) / (r.height + innerHeight*0.4)));
+    words.forEach((w,i) => w.classList.toggle("on", i < p*words.length));
+  }, {passive:true});
+})();
+</script>
+</body>
+</html>

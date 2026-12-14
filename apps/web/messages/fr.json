@@ -559,48 +559,258 @@
     "updated": "Dernière mise à jour : {date}",
     "addressPending": "communiquée sur demande à {email}",
     "home": {
-      "metaTitle": "ORDORAGO : votre téléphone sert de bipeur",
-      "title": "Votre téléphone sert de bipeur.",
-      "lede": "Fini les bipeurs au comptoir. Les clients suivent leur commande sur leur propre téléphone, qui sonne dès que la cuisine la marque prête.",
-      "stepsLabel": "Comment ça marche",
+      "metaTitle": "ORDORAGO : le bipeur de restaurant sur le téléphone de vos clients",
+      "metaDescription": "Remplacez les bipeurs par le téléphone de vos clients. Ils scannent un code, s'assoient, et leur téléphone sonne quand votre équipe appuie sur PRÊTE. Sans appli, sans matériel.",
+      "eyebrow": "Le bipeur de restaurant, sans le bipeur",
+      "title": "Leur téléphone est le bipeur.",
+      "titleLine2": "Votre comptoir reste dégagé.",
+      "lede": "Vos clients scannent un code, tapent le numéro de leur ticket et s'assoient. Quand votre équipe appuie sur PRÊTE, leur propre téléphone sonne, même verrouillé dans une poche. Plus de bipeurs à acheter, recharger, nettoyer ou perdre.",
+      "ctaPrimary": "Réserver une démo",
+      "ctaDemo": "Essayer la démo",
+      "heroNote": "Aucune appli pour vos clients. Aucun matériel pour vous.",
+      "hero": {
+        "label": "Le téléphone d'un client affichant la commande 034 prête à retirer, avec l'alerte sur l'écran verrouillé et la réponse « J'arrive »",
+        "chipScan": "Scanner pour suivre",
+        "chipScanSub": "Sans appli, sans compte",
+        "chipAlert": "La commande 034 est prête",
+        "chipAlertSub": "Sur l'écran verrouillé",
+        "chipComing": "« J'arrive »",
+        "chipComingSub": "Affiché sur la tablette de l'équipe"
+      },
+      "uses": {
+        "label": "Où ça marche",
+        "takeaway": "Vente à emporter",
+        "foodCourts": "Food courts",
+        "coffee": "Cafés",
+        "bakeries": "Boulangeries",
+        "streetFood": "Street food",
+        "events": "Événements et festivals"
+      },
+      "statement": "Les bipeurs en plastique se perdent, se déchargent et doivent être nettoyés. Crier les numéros dans le bruit ne marche pas non plus. Vos clients ont déjà un meilleur bipeur en poche : laissez-les s'asseoir et revenir dès que leur commande est prête.",
+      "demo": {
+        "kicker": "Essayez vous-même",
+        "title": "Vous êtes en cuisine. Appelez la commande 034.",
+        "tag": "Démo",
+        "place": "Kebab House, coup de feu du midi",
+        "soundOn": "Son activé",
+        "soundOff": "Son coupé",
+        "restart": "Recommencer",
+        "tabletLabel": "Tablette de l'équipe au comptoir",
+        "phoneLabel": "Le téléphone d'un client, à table",
+        "orders": "Commandes",
+        "preparingCount": "{count, plural, one {# en préparation} other {# en préparation}}",
+        "order": "Commande {number}",
+        "atTable": "À table",
+        "statusPreparing": "En préparation",
+        "statusReady": "Prête",
+        "ready": "PRÊTE",
+        "collected": "Récupérée",
+        "undo": "Annuler",
+        "onTheWay": "En route",
+        "restaurant": "Kebab House",
+        "yourOrder": "Votre commande",
+        "beingPrepared": "En préparation",
+        "ahead": "{count, plural, one {# commande avant la vôtre} other {# commandes avant la vôtre}}",
+        "alertsOn": "Alertes activées. Asseyez-vous, on vous prévient.",
+        "locked": "Téléphone verrouillé dans une poche",
+        "notification": "La commande {number} est prête. Retirez-la au comptoir.",
+        "readyTitle": "Votre commande est prête !",
+        "where": "Retirez-la au comptoir",
+        "coming": "J'arrive",
+        "onTheWayTitle": "Vous êtes en route !",
+        "onTheWayBody": "Le restaurant sait que vous arrivez.",
+        "doneTitle": "Récupérée. Bon appétit !",
+        "doneBody": "Commande {number}. Vous pouvez fermer cette page.",
+        "captionStart": "Fonctionne dans le navigateur du téléphone, et en App Clip sur iPhone.",
+        "captionLocked": "Téléphone verrouillé : l'alerte arrive sur l'écran verrouillé.",
+        "captionReady": "Ouvert : tout l'écran annonce PRÊTE.",
+        "captionDone": "La commande se ferme sur les deux écrans.",
+        "stepLabel": "Étape {count} sur 4",
+        "hintReady": "Appuyez sur PRÊTE pour la commande 034.",
+        "hintReadySub": "Ce client est assis à une table avec son téléphone.",
+        "hintUndo": "Vous avez 3 secondes pour annuler.",
+        "hintUndoSub": "Rien n'arrive au client avant la fin du délai.",
+        "hintComing": "Le téléphone sonne. Appuyez sur « J'arrive ».",
+        "hintComingSub": "Même un téléphone verrouillé reçoit l'alerte.",
+        "hintCollect": "Remettez la commande : appuyez sur Récupérée.",
+        "hintCollectSub": "Votre tablette montre que le client arrive.",
+        "hintDone": "Terminé. La commande quitte votre écran.",
+        "replayTitle": "C'est tout le travail. Un seul geste.",
+        "replayCta": "Je veux ça à mon comptoir",
+        "replayAgain": "Rejouer",
+        "note": "Cette démo tourne dans votre navigateur avec des commandes fictives."
+      },
+      "proof": {
+        "label": "En bref",
+        "apps": {
+          "title": "Aucune appli",
+          "body": "Le navigateur du téléphone suffit, ou une App Clip sur iPhone"
+        },
+        "buzzers": {
+          "title": "Aucun bipeur",
+          "body": "Rien à acheter, recharger, nettoyer ou perdre"
+        },
+        "tap": {
+          "title": "Un seul geste",
+          "body": "L'équipe appuie sur PRÊTE, le téléphone sonne"
+        },
+        "eu": {
+          "title": "Hébergé dans l'UE",
+          "body": "Aucun nom de client. Données d'alerte supprimées après 24 heures"
+        }
+      },
+      "compare": {
+        "kicker": "Pourquoi les restaurants changent",
+        "title": "Les bipeurs ont dégagé le comptoir. Les téléphones font mieux.",
+        "colTopic": "Sujet",
+        "colPagers": "Bipeurs",
+        "colUs": "ORDORAGO",
+        "rows": {
+          "buy": {
+            "label": "Ce que vous achetez",
+            "pagers": "Des bipeurs, des chargeurs et une base",
+            "us": "Rien. Un présentoir QR imprimé et une tablette que vous avez déjà"
+          },
+          "range": {
+            "label": "Portée",
+            "pagers": "Seulement à portée de la base",
+            "us": "Partout où le téléphone a des données mobiles ou du Wi-Fi"
+          },
+          "lost": {
+            "label": "Perdus ou emportés",
+            "pagers": "Ça arrive, et c'est vous qui payez",
+            "us": "Rien à perdre : le client garde son téléphone"
+          },
+          "clean": {
+            "label": "Entre deux clients",
+            "pagers": "Récupérer, essuyer et recharger chaque bipeur",
+            "us": "Rien à faire"
+          },
+          "language": {
+            "label": "Langue",
+            "pagers": "Un bip",
+            "us": "La langue du client : anglais, français ou lituanien aujourd'hui"
+          },
+          "coming": {
+            "label": "Savez-vous qu'il arrive ?",
+            "pagers": "Non",
+            "us": "Oui. « J'arrive » s'affiche sur votre tablette"
+          }
+        }
+      },
       "steps": {
+        "kicker": "Pour vos clients",
+        "title": "Trois étapes. Puis ils s'assoient.",
+        "label": "Comment ça marche",
+        "step": "Étape {count}",
         "scan": {
-          "title": "Scannez le code au comptoir",
-          "body": "L’appareil photo ouvre la page de la commande. Rien à installer."
+          "title": "Scanner le code",
+          "body": "L'appareil photo ouvre la page de commande. Rien à installer, ni compte, ni nom."
         },
         "number": {
-          "title": "Saisissez votre numéro de commande",
-          "body": "Le numéro inscrit sur votre ticket. Ensuite, asseyez-vous."
+          "title": "Taper le numéro du ticket",
+          "body": "La page montre la commande en préparation et combien de commandes passent avant."
         },
         "ring": {
-          "title": "Votre téléphone sonne",
-          "body": "Quand votre commande est prête, votre téléphone sonne. Touchez « J’arrive » et le restaurant sait que vous venez."
+          "title": "Le téléphone sonne",
+          "body": "Même verrouillé. Le client appuie sur « J'arrive » et vient au comptoir."
         }
       },
-      "example": {
-        "label": "Exemple : un téléphone indique que la commande 034 est prête",
-        "title": "Votre commande est prête !",
-        "where": "À retirer au comptoir",
-        "coming": "J'arrive"
-      },
-      "facts": {
-        "noApp": {
-          "title": "Pas d’application",
-          "body": "Tout se passe dans le navigateur du téléphone. Sur iPhone, cela peut aussi s’ouvrir en App Clip."
+      "staff": {
+        "kicker": "Pour votre équipe",
+        "title": "Pensé pour un comptoir en plein rush.",
+        "sub": "De grands boutons, aucun menu, et de quoi rattraper les erreurs du coup de feu.",
+        "ready": {
+          "title": "Un geste : PRÊTE",
+          "body": "De grands boutons, utilisables avec des mains mouillées ou gantées."
         },
-        "noAccount": {
-          "title": "Ni compte ni nom",
-          "body": "Nous ne demandons jamais de nom, d’e-mail ni de numéro de téléphone."
+        "undo": {
+          "title": "3 secondes pour annuler",
+          "body": "Mauvaise commande ? Annulez avant que le client soit prévenu."
+        },
+        "recall": {
+          "title": "Rappel à tout moment",
+          "body": "Marquée prête trop tôt ? Remettez-la en préparation jusqu'au retrait."
+        },
+        "offline": {
+          "title": "Fonctionne hors ligne",
+          "body": "Si le Wi-Fi coupe, les gestes sont gardés sur la tablette et envoyés au retour du réseau."
+        },
+        "counter": {
+          "title": "Écran comptoir",
+          "body": "Une télé affiche aussi les numéros prêts, pour les clients sans batterie ou sans téléphone."
+        },
+        "setup": {
+          "title": "Rien à installer",
+          "body": "Imprimez le présentoir QR et ouvrez la page de l'équipe sur n'importe quelle tablette."
+        }
+      },
+      "privacy": {
+        "kicker": "Confidentialité dès la conception",
+        "title": "Nous ne voulons pas les données de vos clients.",
+        "sub": "Alors nous ne les collectons pas. Le RGPD reste simple pour vous.",
+        "names": {
+          "title": "Ni nom, ni compte",
+          "body": "Nous ne demandons jamais de nom, d'e-mail ni de numéro de téléphone aux clients."
         },
         "deleted": {
-          "title": "Effacé après 24 heures",
-          "body": "L’adresse d’alerte du téléphone est supprimée 24 heures après la clôture de la commande."
+          "title": "Supprimé après 24 heures",
+          "body": "L'adresse d'alerte du téléphone est supprimée 24 heures après la clôture de la commande."
+        },
+        "eu": {
+          "title": "Hébergé dans l'UE",
+          "body": "Nos serveurs et notre base de données sont dans des régions de l'UE."
         }
       },
-      "restaurants": {
-        "title": "Pour les restaurants",
-        "body": "ORDORAGO est en phase pilote avec quelques restaurants en Lituanie et en France. Votre équipe marque les commandes prêtes sur une tablette, et les clients ne s’agglutinent plus au comptoir. Envie d’essayer ?",
-        "cta": "Nous écrire"
+      "faq": {
+        "kicker": "Les questions des restaurateurs",
+        "title": "Avant de réserver une démo",
+        "app": {
+          "q": "Mes clients doivent-ils télécharger une appli ?",
+          "a": "Non. La page de commande s'ouvre dans le navigateur du téléphone. Sur iPhone, elle peut aussi s'ouvrir en App Clip, une petite partie d'appli qui ne s'installe pas."
+        },
+        "noPhone": {
+          "q": "Et si un client n'a pas de téléphone, ou plus de batterie ?",
+          "a": "L'écran comptoir affiche les numéros prêts, comme un tableau d'appel classique. Personne n'est oublié."
+        },
+        "locked": {
+          "q": "Est-ce que ça marche téléphone verrouillé ?",
+          "a": "Oui, dès que le client active les alertes. Sinon, la page reste ouverte et sonne comme un bipeur."
+        },
+        "pos": {
+          "q": "Dois-je changer de caisse ?",
+          "a": "Non. Ça fonctionne à côté de votre caisse : le client tape le numéro imprimé sur son ticket."
+        },
+        "languages": {
+          "q": "Quelles langues sont disponibles ?",
+          "a": "Anglais, français et lituanien aujourd'hui. Chaque client voit la langue de son téléphone. D'autres langues arrivent."
+        }
+      },
+      "book": {
+        "kicker": "Réserver une démo",
+        "title": "Voyez-le à votre comptoir.",
+        "sub": "15 minutes en appel ou dans votre restaurant. Nous vous montrons la tablette de l'équipe et l'écran de vos clients, et répondons à vos questions.",
+        "pointReply": "Nous répondons en général sous deux jours ouvrés",
+        "pointCommit": "Sans engagement, sans carte",
+        "pointPilot": "Nous accueillons des restaurants pilotes en Lituanie et en France",
+        "restaurant": "Nom du restaurant",
+        "city": "Ville",
+        "contact": "E-mail ou téléphone",
+        "volume": "Commandes un jour d'affluence",
+        "volumeLow": "Moins de 100",
+        "volumeMid": "De 100 à 300",
+        "volumeHigh": "Plus de 300",
+        "submit": "Réserver ma démo",
+        "sent": "Votre messagerie s'est ouverte avec votre demande. Envoyez-la : nous répondons en général sous deux jours ouvrés.",
+        "fine": "Nous utilisons ces informations uniquement pour vous répondre.",
+        "privacyLink": "Politique de confidentialité",
+        "orEmail": "Vous préférez écrire vous-même ?",
+        "mailSubject": "Demande de démo : {restaurant}",
+        "mailBody": "Restaurant : {restaurant}\nVille : {city}\nContact : {contact}\nCommandes un jour d'affluence : {volume}"
+      },
+      "sticky": {
+        "text": "Voyez-le à votre comptoir : 15 minutes, sans engagement.",
+        "cta": "Réserver une démo"
       }
     },
     "support": {

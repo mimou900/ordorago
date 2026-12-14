@@ -1,7 +1,7 @@
-import { screen, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { render } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import fr from "../../messages/fr.json";
 import lt from "../../messages/lt.json";
@@ -36,20 +36,48 @@ describe("public website", () => {
     },
   );
 
-  it("the home page shows the three steps in order and a phone at READY", () => {
+  it("the home page leads with one ask, the customer's steps and the comparison", () => {
     renderWithIntl(<HomePage />);
+    // "Book a demo" in the header and the hero, both to the form
+    for (const link of screen.getAllByRole("link", { name: "Book a demo" })) {
+      expect(link.getAttribute("href")).toBe("#book");
+    }
+    expect(screen.getByRole("img", { name: /order 034 ready for collection/ })).toBeTruthy();
     const steps = within(screen.getByRole("list", { name: "How it works" })).getAllByRole(
       "listitem",
     );
     expect(steps.map((s) => s.textContent)).toEqual([
       expect.stringContaining("Scan the code"),
-      expect.stringContaining("Type your order number"),
-      expect.stringContaining("Your phone rings"),
+      expect.stringContaining("Type the receipt number"),
+      expect.stringContaining("The phone rings"),
     ]);
-    expect(screen.getByRole("img", { name: /order 034 ready/ })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Write to us" }).getAttribute("href")).toBe(
-      `mailto:${OPERATOR.email}`,
+    const table = screen.getByRole("table");
+    expect(within(table).getByRole("columnheader", { name: "Buzzer pagers" })).toBeTruthy();
+    expect(within(table).getAllByRole("row")).toHaveLength(7);
+    // No prices on the site yet
+    expect(document.body.textContent).not.toMatch(/€|\$|EUR/);
+  });
+
+  it("the demo request writes the email for the visitor", () => {
+    const location = { href: "" };
+    vi.stubGlobal("location", location);
+    renderWithIntl(<HomePage />);
+    const fill = (label: string, value: string) =>
+      fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    fill("Restaurant name", "Kepykla");
+    fill("City", "Vilnius");
+    fill("Email or phone", "owner@example.com");
+    fill("Orders on a busy day", "100 to 300");
+    fireEvent.click(screen.getByRole("button", { name: "Book my demo" }));
+    const url = new URL(location.href);
+    expect(url.protocol).toBe("mailto:");
+    expect(url.pathname).toBe(OPERATOR.email);
+    expect(url.searchParams.get("subject")).toBe("Demo request: Kepykla");
+    expect(url.searchParams.get("body")).toBe(
+      "Restaurant: Kepykla\nCity: Vilnius\nContact: owner@example.com\nOrders on a busy day: 100 to 300",
     );
+    expect(screen.getByRole("status").textContent).toContain("Your email app has opened");
+    vi.unstubAllGlobals();
   });
 
   it("the help page leads with a working contact address (App Store guideline 1.5)", () => {
