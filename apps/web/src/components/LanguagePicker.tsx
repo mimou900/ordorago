@@ -1,11 +1,13 @@
 "use client";
 
-// Compact language button: a globe plus the current code, with the native select laid over
-// it. Labelled icons are recognised far more reliably than bare ones, and the phone's own
-// picker scales to every language we add (docs/design/owner-onboarding.html, frame 1).
+// Compact language button: a globe plus the current code. It opens a small menu of the
+// languages, each written in its own language, with the current one ticked. A labelled icon
+// is recognised far more reliably than a bare one (docs/design/owner-onboarding.html, frame 1).
+// The menu fades and lifts in (transform and opacity only, CLAUDE.md rule 7); Escape, a tap
+// outside or choosing a language closes it and gives focus back to the button.
 import type { Locale } from "@ordorago/shared/locales";
 import { useLocale, useTranslations } from "next-intl";
-import { useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { setLocale } from "@/i18n/actions";
 import { NATIVE_NAMES } from "@/i18n/locales";
 
@@ -14,46 +16,143 @@ export function LanguagePicker({ locales, tall }: { locales: readonly Locale[]; 
   const t = useTranslations("common");
   const current = useLocale() as Locale;
   const [pending, startTransition] = useTransition();
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const menuId = useId();
+
+  useEffect(() => {
+    if (!open) return;
+    // Focus the current language, so arrow keys and Enter start from it
+    root.current?.querySelector<HTMLButtonElement>('[aria-current="true"]')?.focus();
+    const close = (focusButton: boolean) => {
+      setOpen(false);
+      if (focusButton) button.current?.focus();
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") close(true);
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+        const items = [...(root.current?.querySelectorAll<HTMLButtonElement>("li button") ?? [])];
+        const at = items.indexOf(document.activeElement as HTMLButtonElement);
+        const next = (at + (event.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+        items[next]?.focus();
+      }
+    };
+    const onPointer = (event: PointerEvent) => {
+      if (!root.current?.contains(event.target as Node)) close(false);
+    };
+    const onFocus = (event: FocusEvent) => {
+      if (!root.current?.contains(event.target as Node)) close(false);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("focusin", onFocus);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPointer);
+      document.removeEventListener("focusin", onFocus);
+    };
+  }, [open]);
+
+  const choose = (next: Locale) => {
+    setOpen(false);
+    if (next === current) {
+      button.current?.focus();
+      return;
+    }
+    startTransition(async () => {
+      await setLocale(next);
+      // A full reload: html lang and dir must change too (Arabic is RTL),
+      // and a soft refresh after the server action was seen to be dropped
+      window.location.reload();
+    });
+  };
 
   return (
-    <label
-      className={`relative inline-flex ${tall ? "h-16" : "h-11"} items-center gap-1.5 rounded-pill border-[1.5px] border-control-border ps-2.5 pe-3 text-[13px] font-semibold leading-none tracking-[0.04em] text-pearl hover:border-text-tertiary has-[select:focus-visible]:outline-3 has-[select:focus-visible]:outline-offset-3 has-[select:focus-visible]:outline-pearl`}
-    >
-      <svg
-        width="18"
-        height="18"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        aria-hidden="true"
-      >
-        <circle cx="12" cy="12" r="9" />
-        <path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z" />
-      </svg>
-      <span aria-hidden="true">{current.toUpperCase()}</span>
-      <select
+    <div ref={root} className="relative inline-flex">
+      <button
+        ref={button}
+        type="button"
         aria-label={t("languageLabel", { language: NATIVE_NAMES[current] })}
-        value={current}
+        aria-expanded={open}
+        aria-controls={menuId}
         disabled={pending}
-        onChange={(event) => {
-          const next = event.target.value;
-          startTransition(async () => {
-            await setLocale(next);
-            // A full reload: html lang and dir must change too (Arabic is RTL),
-            // and a soft refresh after the server action was seen to be dropped
-            window.location.reload();
-          });
-        }}
-        className="absolute -inset-[1.5px] cursor-pointer opacity-0 text-base"
+        onClick={() => setOpen((o) => !o)}
+        className={`inline-flex ${tall ? "h-16" : "h-11"} cursor-pointer items-center gap-1.5 rounded-pill border-[1.5px] border-control-border bg-transparent ps-2.5 pe-2.5 text-[13px] leading-none font-semibold tracking-[0.04em] text-pearl transition-colors duration-150 hover:border-text-tertiary aria-expanded:border-pearl`}
       >
-        {locales.map((locale) => (
-          <option key={locale} value={locale} lang={locale}>
-            {NATIVE_NAMES[locale]}
-          </option>
-        ))}
-      </select>
-    </label>
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="9" />
+          <path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z" />
+        </svg>
+        <span aria-hidden="true">{current.toUpperCase()}</span>
+        <svg
+          width="12"
+          height="12"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+          className={`text-text-tertiary transition-transform duration-200 ${open ? "rotate-180" : ""}`}
+        >
+          <path d="M6 9l6 6 6-6" />
+        </svg>
+      </button>
+      <ul
+        id={menuId}
+        hidden={!open}
+        className="language-menu absolute end-0 top-[calc(100%+8px)] z-50 m-0 flex min-w-[200px] list-none flex-col gap-0.5 rounded-[20px] bg-surface p-1.5 shadow-[0_24px_60px_-16px_rgb(0_0_0/0.5)]"
+      >
+        {locales.map((locale) => {
+          const isCurrent = locale === current;
+          return (
+            <li key={locale}>
+              <button
+                type="button"
+                lang={locale}
+                aria-current={isCurrent || undefined}
+                onClick={() => choose(locale)}
+                className={`flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-[14px] border-0 px-3 text-start text-[15px] font-medium text-pearl hover:bg-ink focus-visible:bg-ink ${isCurrent ? "bg-ink" : "bg-transparent"}`}
+              >
+                <span
+                  aria-hidden="true"
+                  className="w-7 text-[12px] font-bold tracking-[0.04em] text-text-tertiary"
+                >
+                  {locale.toUpperCase()}
+                </span>
+                <span className="flex-1">{NATIVE_NAMES[locale]}</span>
+                {isCurrent ? (
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M5 12.5l4.5 4.5L19 7.5" />
+                  </svg>
+                ) : null}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }

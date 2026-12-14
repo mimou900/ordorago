@@ -568,7 +568,21 @@
       "privacy": "Confidentialité",
       "terms": "Conditions",
       "legal": "Mentions légales",
-      "copyright": "© {year} ORDORAGO"
+      "copyright": "© {year} ORDORAGO",
+      "themeLight": "Passer en mode clair",
+      "themeDark": "Passer en mode sombre",
+      "footerTitle": "Ce soir, c'est leur téléphone qui sonne.",
+      "footerLede": "Prêt en dix minutes. Vos 30 premiers jours de Pro sont offerts, sans carte.",
+      "footerStart": "Commencer gratuitement",
+      "footerDemo": "Réserver une démo",
+      "footerProduct": "Produit",
+      "footerCompany": "Entreprise",
+      "footerHow": "Comment ça marche",
+      "footerLive": "Démo en direct",
+      "footerPricing": "Tarifs",
+      "footerFaq": "Questions",
+      "footerContact": "Nous écrire",
+      "footerHosted": "Hébergé dans l'UE. Jamais le nom de vos clients."
     },
     "updated": "Dernière mise à jour : {date}",
     "addressPending": "communiquée sur demande à {email}",
@@ -581,7 +595,7 @@
       "lede": "Vos clients scannent, s'assoient, et leur propre téléphone sonne quand la commande est prête. Même verrouillé dans une poche.",
       "ctaPrimary": "Réserver une démo",
       "ctaDemo": "Essayer la démo",
-      "heroNote": "Aucune appli pour vos clients. Aucun matériel pour vous.",
+      "heroNote": "Sans carte. Sans appli pour vos clients. Sans matériel pour vous.",
       "hero": {
         "date": "Samedi 13 décembre",
         "now": "maintenant",
@@ -646,10 +660,13 @@
         "replayCta": "Je veux ça à mon comptoir",
         "replayAgain": "Rejouer",
         "note": "Cette démo tourne dans votre navigateur avec des commandes fictives.",
-        "where": "Où est le téléphone du client ?"
+        "where": "Où est le téléphone du client ?",
+        "guideReady": "Vous appuyez sur PRÊTE",
+        "guidePhone": "Leur téléphone sonne",
+        "guideCollect": "Vous remettez la commande"
       },
       "compare": {
-        "title": "Bipeurs contre leur propre téléphone",
+        "title": "Fini de crier les numéros. Fini d'acheter des bipeurs.",
         "colPagers": "Bipeurs",
         "colUs": "ORDORAGO",
         "rows": {
@@ -706,25 +723,55 @@
         "setup": {
           "title": "Rien à installer",
           "body": "Imprimez le QR, ouvrez une tablette."
+        },
+        "pick": "Choisissez une fonction à essayer",
+        "demo": {
+          "readyHint": "Un seul gros bouton, même avec des gants. Essayez.",
+          "undoHint": "Appuyez sur PRÊTE, puis sur Annuler dans les 3 secondes.",
+          "recallHint": "Mauvaise commande appelée ? Renvoyez-la.",
+          "offlineHint": "Le Wi-Fi a coupé. Continuez à travailler.",
+          "counterHint": "La TV au-dessus du comptoir. Appelez la commande suivante.",
+          "setupHint": "Trois étapes, une dizaine de minutes. Cochez-les.",
+          "readyDone": "Prête. Leur téléphone sonne en ce moment.",
+          "again": "Recommencer",
+          "undoDone": "Annulé. Personne n'a été prévenu.",
+          "recallButton": "Retour en préparation",
+          "recallAgain": "Remettre en prête",
+          "recallDone": "De nouveau en préparation. Leur écran change aussi.",
+          "offline": "Hors ligne",
+          "online": "De retour en ligne",
+          "queued": "Gardé sur la tablette. Envoyé au retour du Wi-Fi.",
+          "wifiBack": "Le Wi-Fi est revenu",
+          "sent": "Envoyé. Rien de perdu.",
+          "callNext": "Appeler la commande suivante",
+          "setupPrint": "Imprimez le présentoir QR",
+          "setupStick": "Posez-le sur le comptoir",
+          "setupTablet": "Ouvrez ORDORAGO sur une tablette",
+          "setupDone": "C'est en ligne. C'est tout."
         }
       },
       "privacy": {
         "title": "Nous ne voulons pas les données de vos clients.",
-        "names": {
-          "title": "Aucun nom",
-          "body": "Ni compte, ni e-mail, ni numéro de téléphone."
-        },
-        "deleted": {
-          "title": "Effacé en 24 heures",
-          "body": "Les adresses d'alerte sont effacées après la commande."
-        },
-        "eu": {
-          "title": "Hébergé dans l'UE",
-          "body": "Serveurs et base de données dans l'UE."
+        "demo": {
+          "title": "Ce qu'une commande laisse derrière elle",
+          "timeNow": "Maintenant",
+          "timeLater": "24 heures plus tard",
+          "name": "Nom",
+          "email": "E-mail",
+          "phone": "Numéro de téléphone",
+          "number": "Commande 034",
+          "alert": "Adresse d'alerte",
+          "never": "Jamais demandé",
+          "kept": "Gardé, pour vos statistiques",
+          "encrypted": "Chiffrée, jusqu'à la fin de la commande",
+          "deleted": "Effacée",
+          "skip": "Avancer de 24 heures",
+          "back": "Revenir à maintenant",
+          "eu": "Serveurs et base de données dans l'UE."
         }
       },
       "faq": {
-        "title": "Avant de réserver une démo",
+        "title": "Les questions des restaurateurs",
         "app": {
           "q": "Mes clients doivent-ils télécharger une appli ?",
           "a": "Non. La page de commande s'ouvre dans le navigateur du téléphone. Sur iPhone, elle peut aussi s'ouvrir en App Clip, une petite partie d'appli qui ne s'installe pas."
@@ -744,6 +791,10 @@
         "languages": {
           "q": "Quelles langues sont disponibles ?",
           "a": "Anglais, français et lituanien aujourd'hui. Chaque client voit la langue de son téléphone. D'autres langues arrivent."
+        },
+        "after": {
+          "q": "Que se passe-t-il après les 30 jours offerts ?",
+          "a": "Vous choisissez : garder Pro, ou passer à Starter et continuer gratuitement. Nous ne vous facturons jamais sans votre accord."
         }
       },
       "book": {
@@ -768,8 +819,8 @@
         "mailBody": "Restaurant : {restaurant}\nVille : {city}\nContact : {contact}\nCommandes un jour d'affluence : {volume}"
       },
       "sticky": {
-        "text": "Voyez-le à votre comptoir : 15 minutes, sans engagement.",
-        "cta": "Réserver une démo"
+        "text": "Offre de lancement : 30 jours de Pro offerts. Sans carte.",
+        "cta": "Commencer gratuitement"
       },
       "surfaces": {
         "title": "Où que soit le téléphone, il sonne.",
@@ -784,7 +835,25 @@
         "counter": {
           "title": "Écran comptoir",
           "body": "Les numéros prêts sur une TV, pour les batteries à plat."
-        }
+        },
+        "browser": {
+          "title": "Tous les téléphones",
+          "body": "Android ou iPhone, directement dans le navigateur."
+        },
+        "language": {
+          "title": "Leur langue",
+          "body": "Chaque téléphone dans sa propre langue."
+        },
+        "coming": {
+          "title": "« J'arrive »",
+          "body": "Votre équipe voit qui arrive."
+        },
+        "samples": {
+          "en": "Your order is ready!",
+          "fr": "Votre commande est prête !",
+          "lt": "Jūsų užsakymas paruoštas!"
+        },
+        "sub": "Six écrans, une commande. Continuez à défiler."
       },
       "how": {
         "title": "Trois étapes. Sans appli, sans bipeur.",
@@ -800,6 +869,59 @@
           "title": "Ça sonne",
           "body": "Votre équipe appuie sur PRÊTE. Leur propre téléphone sonne."
         }
+      },
+      "offerBadge": "Offre de lancement : 30 jours de Pro offerts",
+      "ctaStart": "Commencer gratuitement",
+      "pricing": {
+        "title": "Moins cher qu'un café par jour.",
+        "sub": "Commencez par 30 jours de Pro offerts. Ensuite, gardez Pro ou restez sur Starter, gratuitement.",
+        "offerTag": "Offre de lancement",
+        "offer": "Vos 30 premiers jours de Pro sont offerts. Sans carte bancaire.",
+        "offerFine": "Pour les restaurants qui nous rejoignent pendant notre lancement en Lituanie et en France.",
+        "billingLabel": "Période de facturation",
+        "monthly": "Mensuel",
+        "yearly": "Annuel",
+        "yearlySave": "2 mois offerts",
+        "free": "Gratuit",
+        "perMonth": "{price, number, ::currency/EUR precision-integer} / mois",
+        "perYear": "{price, number, ::currency/EUR precision-integer} / an",
+        "recommended": "Recommandé",
+        "soon": "Bientôt",
+        "anchor": "Un kit de bipeurs coûte souvent 350 à 700 € à l'achat, plus 15 à 20 € par bipeur perdu. Pro coûte moins de 0,65 € par jour.",
+        "fine": "Prix hors TVA. Aucune carte pour commencer.",
+        "starter": {
+          "name": "Starter",
+          "for": "Food trucks, pop-up et petits cafés",
+          "cta": "Commencer gratuitement",
+          "orders": "Jusqu'à 300 commandes par mois",
+          "stand": "Présentoir QR à imprimer",
+          "tablet": "Tablette équipe et écran comptoir",
+          "brand": "« Propulsé par ORDORAGO » sur la page de commande"
+        },
+        "pro": {
+          "name": "Pro",
+          "for": "Cafés animés, kebabs, burgers, boulangeries",
+          "cta": "Essayer Pro 30 jours gratuits",
+          "everything": "Tout Starter",
+          "unlimited": "Commandes illimitées",
+          "reports": "Rapports de temps d'attente"
+        },
+        "multi": {
+          "name": "Multi-site",
+          "for": "Chaînes, stands de food hall, plusieurs comptoirs",
+          "cta": "Commencer gratuitement",
+          "everything": "Tout Pro",
+          "sites": "Plusieurs comptoirs ou adresses",
+          "account": "Toutes vos adresses dans un seul compte",
+          "support": "Support prioritaire",
+          "logo": "Écrans personnalisés à votre logo et vos couleurs"
+        }
+      },
+      "marquee": {
+        "a": "Aucune appli à installer",
+        "b": "Aucun bipeur à perdre",
+        "c": "Plus de numéros à crier",
+        "d": "Juste leur téléphone"
       }
     },
     "support": {
@@ -850,7 +972,7 @@
         },
         "staff": {
           "title": "Si vous travaillez dans un restaurant qui utilise ORDORAGO",
-          "p1": "Les propriétaires et les responsables se connectent avec leur adresse e-mail. Nous envoyons un lien de connexion et ne demandons jamais de mot de passe.",
+          "p1": "Les propriétaires et les responsables se connectent avec leur adresse e-mail. Nous envoyons un code de connexion et ne demandons jamais de mot de passe.",
           "p2": "Nous enregistrons l’adresse e-mail, les noms de l’entreprise et des établissements saisis, les rôles de l’équipe et les sessions de connexion, y compris l’adresse IP et le type de navigateur, pour sécuriser les comptes. Les tablettes configurées pour les commandes gardent une clé d’appareil.",
           "p3": "Nous conservons ces données tant que le compte est ouvert. Vous pouvez à tout moment nous demander de fermer le compte et de supprimer ces données."
         },
@@ -902,7 +1024,7 @@
         },
         "restaurants": {
           "title": "Restaurants",
-          "p1": "Les comptes restaurant sont réservés aux professionnels. La personne qui crée un compte doit être habilitée à agir pour l’entreprise, garder les liens de connexion et l’accès aux tablettes au sein de l’équipe, et veiller à ce que l’équipe marque les bonnes commandes."
+          "p1": "Les comptes restaurant sont réservés aux professionnels. La personne qui crée un compte doit être habilitée à agir pour l’entreprise, garder les codes de connexion et l’accès aux tablettes au sein de l’équipe, et veiller à ce que l’équipe marque les bonnes commandes."
         },
         "use": {
           "title": "Utilisation acceptable",

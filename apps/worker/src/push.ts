@@ -1,5 +1,5 @@
 // Web push alerts (Task 15, decisions 35 and 36). The worker is the only sender (rule 2):
-// READY, the re-alerts every 30 s until "I'm coming", the recall correction and cancelled.
+// READY, the re-alerts every 10 s until "I'm coming", the recall correction and cancelled.
 //
 // Every send is recorded first (rule 3): one notifications row per subscription, kind, READY
 // cycle, re-alert number (seq) and attempt, inserted before the request goes out, so a

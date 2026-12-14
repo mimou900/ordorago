@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { axe } from "vitest-axe";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { bodyOf, mockApi, renderWithIntl } from "../../../test/render";
@@ -29,8 +29,20 @@ describe("sign in", () => {
 
   it("shows the compact language button with an accessible name", () => {
     renderWithIntl(<SignInFlow locales={["lt", "fr", "en"]} />);
-    const select = screen.getByRole("combobox", { name: "Language: English" });
-    expect(select.querySelectorAll("option")).toHaveLength(3);
+    const button = screen.getByRole("button", { name: "Language: English" });
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(button);
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    // Each language in its own language, the current one marked
+    const menu = document.getElementById(button.getAttribute("aria-controls") ?? "");
+    if (!menu) throw new Error("the language menu is missing");
+    const items = within(menu).getAllByRole("button");
+    expect(items).toHaveLength(3);
+    expect(items.find((b) => b.getAttribute("aria-current") === "true")?.textContent).toContain(
+      "English",
+    );
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(button.getAttribute("aria-expanded")).toBe("false");
   });
 
   it("asks for a full email address without calling the API", async () => {

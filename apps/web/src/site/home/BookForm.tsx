@@ -45,14 +45,27 @@ export function BookForm() {
         {t("contact")}
         <input name="contact" required autoComplete="email" className={field} />
       </label>
-      <label className="grid gap-1.5 text-sm font-semibold">
-        {t("volume")}
-        <select name="volume" className={field}>
-          <option>{t("volumeLow")}</option>
-          <option>{t("volumeMid")}</option>
-          <option>{t("volumeHigh")}</option>
-        </select>
-      </label>
+      {/* Three answers, one tap each: quicker than opening a list */}
+      <fieldset className="m-0 grid gap-1.5 border-0 p-0">
+        <legend className="mb-1.5 p-0 text-sm font-semibold">{t("volume")}</legend>
+        <div className="grid grid-cols-3 gap-2">
+          {(["volumeLow", "volumeMid", "volumeHigh"] as const).map((key, n) => (
+            <label
+              key={key}
+              className="relative flex min-h-[52px] cursor-pointer items-center justify-center rounded-input border-[1.5px] border-control-border px-2 text-center text-[15px] font-semibold text-text-secondary transition-colors duration-150 hover:border-text-tertiary has-[:checked]:border-pearl has-[:checked]:bg-pearl has-[:checked]:text-ink has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-3 has-[:focus-visible]:outline-pearl"
+            >
+              <input
+                type="radio"
+                name="volume"
+                value={t(key)}
+                defaultChecked={n === 1}
+                className="absolute inset-0 m-0 cursor-pointer opacity-0"
+              />
+              {t(key)}
+            </label>
+          ))}
+        </div>
+      </fieldset>
       <button
         type="submit"
         className="mt-1 min-h-[58px] rounded-pill bg-pearl text-lg font-semibold text-ink transition-transform duration-150 ease-out active:scale-[0.97]"

@@ -17,7 +17,7 @@ export function Wordmark({
   os?: [O, O, O];
   /** Accessible name; describes progress when the wordmark is used as a tracker. */
   label: string;
-  size?: "sm" | "lg";
+  size?: "sm" | "lg" | "giant";
 }) {
   const o = (state: O, key: string) => (
     <span
@@ -32,7 +32,7 @@ export function Wordmark({
       role="img"
       aria-label={label}
       dir="ltr"
-      className={`inline-flex items-baseline font-display font-bold leading-none tracking-[-0.01em] text-pearl ${size === "lg" ? "text-[56px]" : "text-[22px]"}`}
+      className={`inline-flex items-baseline font-display font-bold leading-none tracking-[-0.01em] text-pearl ${size === "giant" ? "text-[clamp(44px,13.2vw,190px)]" : size === "lg" ? "text-[56px]" : "text-[22px]"}`}
     >
       {o(os[0], "o1")}
       <span aria-hidden="true">RD</span>
