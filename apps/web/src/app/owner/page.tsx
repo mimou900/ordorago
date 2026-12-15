@@ -3,14 +3,17 @@ import { redirect } from "next/navigation";
 import { Heading, Screen } from "@/components/ui";
 import { Wordmark } from "@/components/Wordmark";
 import { serverGet, type Branch, type Organization } from "@/lib/server-api";
+import { previewNumber } from "@/lib/setup";
 import { ReviewStatus } from "./ReviewStatus";
+import { SetupGuide, type SetupState } from "./SetupGuide";
 import { SignOutButton } from "./SignOutButton";
 
 export async function generateMetadata() {
   return { title: (await getTranslations("titles"))("owner") };
 }
 
-// Sends an owner to the first unfinished setup step, else lists their locations
+// Sends an owner to the first unfinished setup step, then the setup guide until the location
+// is live, then lists their locations
 export default async function OwnerHome() {
   const orgs = (await serverGet<Organization[]>("/v1/organizations")) ?? [];
   if (orgs.length === 0) redirect("/owner/setup");
@@ -19,23 +22,36 @@ export default async function OwnerHome() {
 
   const t = await getTranslations("owner");
   const tc = await getTranslations("common");
-  // Decision 49: until ORDORAGO has approved the restaurant, the owner sees where the check
-  // stands instead of the tablet set-up. Owners and managers of several restaurants see the
-  // first one waiting.
-  const waiting = orgs.find((o) => o.role !== "staff" && o.reviewStatus !== "approved");
-  if (waiting && !orgs.some((o) => o.reviewStatus === "approved")) {
+  const signOut = <SignOutButton label={t("signOut")} />;
+  const managing = orgs.filter((o) => o.role !== "staff");
+
+  // Decision 49: a restaurant ORDORAGO could not check has one way forward
+  const rejected = managing.find((o) => o.reviewStatus === "rejected");
+  if (rejected && !orgs.some((o) => o.reviewStatus === "approved")) {
+    return <ReviewStatus signOut={signOut} />;
+  }
+
+  // Decision 50: the setup guide, for the first location not live yet
+  const org = managing.find(
+    (o) => o.reviewStatus !== "rejected" && branches.some((b) => b.orgId === o.id && !b.liveAt),
+  );
+  const branch = org ? branches.find((b) => b.orgId === org.id && !b.liveAt) : undefined;
+  const setup = branch ? await serverGet<SetupState>(`/v1/branches/${branch.id}/setup`) : null;
+  if (org && branch && setup) {
     return (
-      <ReviewStatus
-        status={waiting.reviewStatus === "rejected" ? "rejected" : "pending"}
-        locations={branches
-          .filter((b) => b.orgId === waiting.id)
-          .map((b) => ({ id: b.id, name: b.name }))}
-        signOut={<SignOutButton label={t("signOut")} />}
-      />
+      <Screen top={<Wordmark label={tc("logo")} />} foot={signOut} align="start">
+        <SetupGuide
+          orgName={org.name}
+          branch={{ id: branch.id, name: branch.name }}
+          testNumber={previewNumber(branch.settings.numberFormat) ?? "1"}
+          initial={setup}
+        />
+      </Screen>
     );
   }
+
   return (
-    <Screen top={<Wordmark label={tc("logo")} />} foot={<SignOutButton label={t("signOut")} />}>
+    <Screen top={<Wordmark label={tc("logo")} />} foot={signOut}>
       <Heading title={t("title")} lede={t("lede")} />
       <ul className="m-0 flex list-none flex-col gap-3 p-0">
         {branches.map((b) => (

@@ -10,6 +10,8 @@ const BRANCH = {
   id: "b0000000-0000-4000-8000-000000000001",
   orgId: "o1",
   name: "Vilnius Old Town",
+  standPrintedAt: null,
+  liveAt: null,
   slug: "vilnius",
   timezone: "Europe/Vilnius",
   pickupText: "At the counter",

@@ -332,6 +332,18 @@ Decisions needed before or during the build. When one is answered, move it to
     before were marked approved by the migration. Rejecting later also stops orders from
     tablets already set up. Screens: `docs/design/owner-setup-guide.html` frames 1, 2 and 7.
 
+50. **A setup guide on /owner, from real data** (2026-12-15, founder's request): until a
+    location says "We're live", `/owner` shows six steps: business details, location,
+    print the QR stand, set up the staff tablet, test order with your own phone, go live.
+    Each is done from data only: the stand by the owner's "I've printed it"
+    (`branches.stand_printed_at`), the tablet by a working (not revoked) device, the test
+    order by any order at the location that reached READY, going live by "We're live"
+    (`branches.live_at`, approved restaurants only). Tablet, test order and going live stay
+    locked, with the reason in words, until ORDORAGO has approved the restaurant (decision
+    49). While the test step is open the page asks again every 10 s and when it comes back
+    to the front. No invented progress (rule 10). `GET /v1/branches/{id}/setup`, owners and
+    the location's managers only. Screens: `docs/design/owner-setup-guide.html` frames 3–6.
+
 ### Skills
 
 13. **Security and planning skills** (2026-11-02): install `security-guidance`. Partial

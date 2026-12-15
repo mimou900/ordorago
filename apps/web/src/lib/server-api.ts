@@ -36,6 +36,9 @@ export interface Branch {
   slug: string;
   pickupText: string;
   defaultLocale: string;
+  /** Setup guide (decision 50): set by the owner's "I've printed it" and "We're live". */
+  standPrintedAt: string | null;
+  liveAt: string | null;
   settings: {
     numberFormat:
       | { kind: "range"; min: number; max: number }

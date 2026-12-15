@@ -7,6 +7,8 @@
 // It also plays a staff tablet's API (Task 17): any `Authorization: Device <43 chars>` is a
 // set-up tablet of one branch, with the live queue, the keypad and the 3-second READY window.
 // A key of 43 "c" is that branch's counter screen (Task 18a): GET /v1/device/counter.
+// And the owner pages (decisions 49 and 50): a cookie `e2e-owner=<review status>` is a
+// signed-in owner of one restaurant with one location, not live yet.
 import { randomBytes } from "node:crypto";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 
@@ -55,13 +57,19 @@ async function body(req: IncomingMessage): Promise<Record<string, unknown>> {
   }
 }
 
+/** Test-only CORS: a credentialed answer goes to a local page only, never to any origin. */
+const localOrigin = (origin: string | undefined) =>
+  origin && /^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(origin) ? origin : "null";
+
 const server = createServer(async (req, res) => {
   const url = new URL(req.url ?? "/", "http://localhost");
   const path = url.pathname;
   if (req.method === "OPTIONS") {
     res.writeHead(204, {
-      "access-control-allow-origin": "*",
-      "access-control-allow-methods": "GET, POST",
+      // The owner pages send cookies, which needs the caller's own origin, not "*"
+      "access-control-allow-origin": localOrigin(req.headers.origin),
+      "access-control-allow-credentials": "true",
+      "access-control-allow-methods": "GET, POST, PATCH",
       "access-control-allow-headers": "content-type, accept-language, authorization",
     });
     res.end();
@@ -167,6 +175,7 @@ const server = createServer(async (req, res) => {
     return;
   }
 
+  if (await ownerRoute(req, res, path)) return;
   if (await staffRoute(req, res, path)) return;
 
   send(res, 404, { code: "not_found" });
@@ -366,3 +375,84 @@ function refuse(res: ServerResponse) {
 }
 
 server.listen(PORT, "127.0.0.1", () => console.log(`fake API on ${PORT}`));
+
+// ---------------------------------------------------------------- owner pages
+const OWNER_BRANCH = "b0000000-0000-4000-8000-0000000000e2";
+const ownerBranch = {
+  id: OWNER_BRANCH,
+  orgId: "o0000000-0000-4000-8000-0000000000e2",
+  name: "Pilies gatvė, Vilnius senamiestis",
+  slug: "pilies",
+  timezone: "Europe/Vilnius",
+  defaultLocale: "en",
+  pickupText: "Collect it at the counter by the window",
+  logoUrl: null,
+  standPrintedAt: null,
+  liveAt: null,
+  settings: {
+    numberFormat: { kind: "range", min: 1, max: 999 },
+    languages: ["en", "lt"],
+    autoCloseHours: 4,
+  },
+};
+
+function ownerSend(req: IncomingMessage, res: ServerResponse, status: number, data: unknown) {
+  res.writeHead(status, {
+    "content-type": "application/json",
+    "access-control-allow-origin": localOrigin(req.headers.origin),
+    "access-control-allow-credentials": "true",
+  });
+  res.end(JSON.stringify(data));
+}
+
+async function ownerRoute(req: IncomingMessage, res: ServerResponse, path: string) {
+  const status = /(?:^|;\s*)e2e-owner=(pending|approved|rejected)/.exec(
+    req.headers.cookie ?? "",
+  )?.[1];
+  const ownerPath =
+    path === "/v1/auth/get-session" ||
+    path === "/v1/organizations" ||
+    path === "/v1/branches" ||
+    path.startsWith(`/v1/branches/${OWNER_BRANCH}`);
+  if (!ownerPath) return false;
+  if (!status) {
+    ownerSend(req, res, 401, { code: "unauthorized" });
+    return true;
+  }
+  const answers: Record<string, unknown> = {
+    "/v1/auth/get-session": { user: { id: "u1", email: "anna@kepykla.lt" } },
+    "/v1/organizations": [
+      {
+        id: ownerBranch.orgId,
+        name: "Kepykla Nr. 1 – Senamiesčio duonos namai",
+        country: "LT",
+        role: "owner",
+        reviewStatus: status,
+        submittedAt: "2026-12-14T10:42:00Z",
+        reviewedAt: null,
+      },
+    ],
+    "/v1/branches": [ownerBranch],
+    [`/v1/branches/${OWNER_BRANCH}`]: { ...ownerBranch, counterCode: "e2eowner" },
+    [`/v1/branches/${OWNER_BRANCH}/setup`]: {
+      reviewStatus: status,
+      standPrintedAt: null,
+      tablets: 0,
+      testOrderReady: false,
+      liveAt: null,
+    },
+    [`/v1/branches/${OWNER_BRANCH}/devices`]: [
+      { id: "d1", name: "Front counter tablet", mode: "queue", lastSeenAt: null },
+    ],
+    [`/v1/branches/${OWNER_BRANCH}/staff-pins`]: [
+      { id: "p1", name: "Ona", createdAt: "2026-12-14T10:42:00Z" },
+    ],
+    [`/v1/branches/${OWNER_BRANCH}/managers`]: { canInvite: true, managers: [], invitations: [] },
+  };
+  if (req.method === "GET" && path in answers) {
+    ownerSend(req, res, 200, answers[path]);
+    return true;
+  }
+  ownerSend(req, res, 404, { code: "not_found" });
+  return true;
+}

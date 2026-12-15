@@ -1,4 +1,15 @@
-import { ensureCounterCode, eq, inArray, schema, type Database } from "@ordorago/db";
+import {
+  and,
+  count,
+  ensureCounterCode,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  schema,
+  sql,
+  type Database,
+} from "@ordorago/db";
 import { branchSettingsSchema, branchUpdateSchema } from "@ordorago/shared/schemas";
 
 import type { FastifyInstance, onRequestHookHandler } from "fastify";
@@ -6,6 +17,7 @@ import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { canEditBranch, canSeeBranch } from "../authz.ts";
 import { ApiError, forbidden, isUniqueViolation, notFound } from "../errors.ts";
+import { requireApprovedBranch, reviewStatusOfBranch } from "../review.ts";
 import { callerOf } from "../session.ts";
 
 type BranchRow = typeof schema.branches.$inferSelect;
@@ -21,6 +33,8 @@ export const toBranchDto = (b: BranchRow) => ({
   pickupText: b.pickupText,
   logoUrl: b.logoUrl,
   settings: b.settings,
+  standPrintedAt: b.standPrintedAt?.toISOString() ?? null,
+  liveAt: b.liveAt?.toISOString() ?? null,
 });
 
 const params = z.object({ branchId: z.uuid() });
@@ -90,6 +104,78 @@ export function branchRoutes(
         }
         throw error;
       }
+    },
+  );
+
+  /** A branch the caller may change (owner, or manager of it); 404 or 403 otherwise. */
+  async function editableBranch(memberships: Parameters<typeof canSeeBranch>[0], id: string) {
+    const branch = await loadBranch(id);
+    if (!branch || !canSeeBranch(memberships, branch)) throw notFound("Branch not found.");
+    if (!canEditBranch(memberships, branch)) throw forbidden();
+    return branch;
+  }
+
+  /**
+   * The setup guide on /owner (decision 50): where each step stands, from real data only.
+   * A tablet counts while it is not revoked; the test order is done once any order here
+   * reached READY.
+   */
+  r.get(
+    "/v1/branches/:branchId/setup",
+    { onRequest: signedIn, schema: { params } },
+    async (request) => {
+      const branch = await editableBranch(callerOf(request).memberships, request.params.branchId);
+      const [tablets] = await db
+        .select({ n: count() })
+        .from(schema.devices)
+        .where(and(eq(schema.devices.branchId, branch.id), isNull(schema.devices.revokedAt)));
+      const [ready] = await db
+        .select({ id: schema.orders.id })
+        .from(schema.orders)
+        .where(and(eq(schema.orders.branchId, branch.id), isNotNull(schema.orders.readyAt)))
+        .limit(1);
+      return {
+        reviewStatus: await reviewStatusOfBranch(db, branch.id),
+        standPrintedAt: branch.standPrintedAt?.toISOString() ?? null,
+        tablets: tablets?.n ?? 0,
+        testOrderReady: Boolean(ready),
+        liveAt: branch.liveAt?.toISOString() ?? null,
+      };
+    },
+  );
+
+  /** "I've printed it": the guide can't see paper, so the owner says so. Kept on repeat. */
+  r.post(
+    "/v1/branches/:branchId/stand-printed",
+    { onRequest: signedIn, schema: { params } },
+    async (request) => {
+      const branch = await editableBranch(callerOf(request).memberships, request.params.branchId);
+      const [updated] = (await db
+        .update(schema.branches)
+        .set({
+          // The first press wins, even when two arrive at once
+          standPrintedAt: sql`coalesce(${schema.branches.standPrintedAt}, now())`,
+          updatedAt: new Date(),
+        })
+        .where(eq(schema.branches.id, branch.id))
+        .returning()) as [BranchRow];
+      return toBranchDto(updated);
+    },
+  );
+
+  /** "We're live": the last step. Only an approved restaurant can go live. */
+  r.post(
+    "/v1/branches/:branchId/live",
+    { onRequest: signedIn, schema: { params } },
+    async (request) => {
+      const branch = await editableBranch(callerOf(request).memberships, request.params.branchId);
+      await requireApprovedBranch(db, branch.id);
+      const [updated] = (await db
+        .update(schema.branches)
+        .set({ liveAt: sql`coalesce(${schema.branches.liveAt}, now())`, updatedAt: new Date() })
+        .where(eq(schema.branches.id, branch.id))
+        .returning()) as [BranchRow];
+      return toBranchDto(updated);
     },
   );
 }

@@ -137,15 +137,62 @@
     "settingsFor": "Réglages de {name}"
   },
   "review": {
-    "pendingTitle": "Nous vérifions votre restaurant",
-    "pendingLede": "En général sous un jour ouvré. Nous vous écrivons dès que c'est fait.",
-    "stepLook": "Nous regardons votre adresse, votre lien et votre téléphone.",
-    "stepCall": "Si quelque chose n'est pas clair, nous appelons l'établissement.",
-    "stepThen": "Ensuite, vous pouvez installer la tablette de l'équipe et prendre des commandes.",
-    "meanwhile": "En attendant, vous pouvez vérifier les réglages de votre établissement.",
     "rejectedTitle": "Nous n'avons pas pu vérifier votre restaurant",
     "rejectedLede": "Nous n'avons pas pu confirmer les informations envoyées. Écrivez-nous et nous trouverons une solution ensemble.",
     "write": "Écrire à {email}"
+  },
+  "guide": {
+    "title": "Configurer {name}",
+    "count": "{done} sur {total} terminées",
+    "failed": "Ce n'est pas enregistré. Vérifiez votre connexion et réessayez.",
+    "locked": "Disponible une fois votre restaurant vérifié.",
+    "state": {
+      "done": "Terminé",
+      "now": "Prochaine étape",
+      "todo": "À faire",
+      "locked": "Pas encore"
+    },
+    "review": {
+      "title": "Nous vérifions votre restaurant",
+      "lede": "En général sous un jour ouvré. Nous vous écrivons dès que c'est fait."
+    },
+    "business": {
+      "title": "Informations de l'entreprise"
+    },
+    "location": {
+      "title": "Établissement"
+    },
+    "stand": {
+      "title": "Imprimer le présentoir QR",
+      "sub": "Les clients le scannent pour suivre leur commande.",
+      "done": "Imprimé",
+      "open": "Ouvrir le présentoir QR",
+      "printed": "Je l'ai imprimé"
+    },
+    "tablet": {
+      "title": "Installer la tablette de l'équipe",
+      "sub": "La tablette du comptoir affiche les commandes et le bouton PRÊTE.",
+      "locked": "Disponible une fois votre restaurant vérifié.",
+      "done": "{count, plural, one {# tablette} other {# tablettes}}",
+      "how1": "Sur la tablette, connectez-vous sur ordorago.com avec cette adresse e‑mail.",
+      "how2": "Ouvrez cette page sur la tablette et touchez le bouton ci-dessous.",
+      "open": "Cet appareil est la tablette"
+    },
+    "test": {
+      "title": "Commande test avec votre téléphone",
+      "sub": "Faites comme un client, puis appuyez sur PRÊTE comme votre équipe.",
+      "done": "Votre commande test a sonné",
+      "how1": "Scannez le présentoir QR avec votre téléphone.",
+      "how2": "Tapez le numéro <b>{number}</b> et suivez-le.",
+      "how3": "Sur la tablette, appuyez sur PRÊTE pour la commande {number}.",
+      "how4": "Votre téléphone sonne. Touchez « J'arrive ».",
+      "waiting": "En attente de votre commande test…"
+    },
+    "live": {
+      "title": "Passer en service",
+      "sub": "Posez le présentoir QR sur le comptoir et prévenez l'équipe. C'est tout.",
+      "go": "Nous sommes en service"
+    }
   },
   "titles": {
     "signIn": "Connexion",

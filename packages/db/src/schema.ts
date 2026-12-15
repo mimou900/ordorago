@@ -136,6 +136,11 @@ export const branches = pgTable(
     pickupText: text("pickup_text").notNull(),
     logoUrl: text("logo_url"),
     settings: jsonb("settings").$type<BranchSettings>().notNull(),
+    // The setup guide on /owner (decision 50): steps the data can't show by itself
+    /** When the owner said the QR stand is printed and on the counter. */
+    standPrintedAt: at("stand_printed_at"),
+    /** When the owner said "We're live": the guide makes way for the usual home. */
+    liveAt: at("live_at"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
