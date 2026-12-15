@@ -195,6 +195,31 @@ describe("the review", () => {
     expect(device.statusCode).toBe(401);
   });
 
+  it("a staff member signed in with their own account can't act once it is rejected", async () => {
+    const { owner, org, branch } = await signUp();
+    await decide(org.id, "approved");
+    const opened = await call("POST", `/v1/branches/${branch.id}/orders`, {
+      cookie: owner.cookie,
+      payload: { number: "12" },
+    });
+    expect(opened.statusCode, opened.body).toBe(201);
+    const orderId = (opened.json() as { id: string }).id;
+    await decide(org.id, "rejected");
+    for (const [method, url] of [
+      ["POST", `/v1/orders/${orderId}/ready`],
+      ["POST", `/v1/orders/${orderId}/recall`],
+      ["POST", `/v1/branches/${branch.id}/orders`],
+      ["GET", `/v1/branches/${branch.id}/orders`],
+    ] as const) {
+      const res = await call(method, url, {
+        cookie: owner.cookie,
+        ...(method === "POST" ? { payload: url.endsWith("/orders") ? { number: "13" } : {} } : {}),
+      });
+      expect(res.statusCode, `${method} ${url}`).toBe(403);
+      expect(res.json().code).toBe("restaurant_pending");
+    }
+  });
+
   it("knows no unknown organization", async () => {
     expect(await decide("00000000-0000-4000-8000-000000000000", "approved")).toBeNull();
   });

@@ -139,6 +139,9 @@ export function orderRoutes(
       .from(schema.branches)
       .where(eq(schema.branches.id, branchId));
     if (!branch || !caller.canSee(branch)) throw notFound("Branch not found.");
+    // Decision 49: every staff route (queue, stream, keypad) needs an approved restaurant,
+    // for tablets and for people signed in with their own account alike
+    await requireApprovedBranch(db, branch.id);
     return branch;
   }
 
@@ -150,6 +153,8 @@ export function orderRoutes(
       .innerJoin(schema.branches, eq(schema.branches.id, schema.orders.branchId))
       .where(eq(schema.orders.id, orderId));
     if (!row || !caller.canSee(row.branch)) throw notFound("Order not found.");
+    // READY, undo, collected, recall and cancel: only at an approved restaurant
+    await requireApprovedBranch(db, row.branch.id);
     return row.order;
   }
 
@@ -302,7 +307,6 @@ export function orderRoutes(
     async (request, reply) => {
       const caller = staffOf(request);
       const branch = await visibleBranch(caller, request.params.branchId);
-      await requireApprovedBranch(db, branch.id);
       const settings = branchSettingsSchema.parse(branch.settings);
       const parsed = parseOrderNumber(request.body.number, settings.numberFormat);
       if (!parsed.ok) {
