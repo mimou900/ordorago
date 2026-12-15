@@ -7,6 +7,7 @@ import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { canEditBranch, canSeeBranch, type Membership } from "../authz.ts";
 import { ApiError, forbidden, notFound } from "../errors.ts";
+import { requireApprovedBranch } from "../review.ts";
 import { callerOf, hashDeviceKey, newDeviceKey } from "../session.ts";
 import type { LiveSignal } from "../live/hub.ts";
 import type { Live } from "../live/index.ts";
@@ -68,6 +69,7 @@ export function deviceRoutes(
     async (request, reply) => {
       const caller = callerOf(request);
       const branch = await manageable(caller.memberships, request.body.branchId);
+      await requireApprovedBranch(db, branch.id);
       const key = newDeviceKey();
       const [row] = (await db
         .insert(schema.devices)

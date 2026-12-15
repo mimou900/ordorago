@@ -1,7 +1,7 @@
 import { schema } from "@ordorago/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ORGANIZATIONS_PER_ACCOUNT } from "../src/routes/organizations.ts";
-import { WEB_URL, buildTestApp, freshIp, signIn, type TestContext } from "./helpers.ts";
+import { BUSINESS, WEB_URL, buildTestApp, freshIp, signIn, type TestContext } from "./helpers.ts";
 
 let ctx: TestContext;
 beforeAll(async () => {
@@ -37,7 +37,11 @@ const branchBody = (overrides: Record<string, unknown> = {}) => ({
 async function setup() {
   const owner = await signIn(ctx, `owner-${unique()}@example.com`);
   const org = (
-    await call("POST", "/v1/organizations", owner.cookie, { name: "Kepykla", country: "lt" })
+    await call("POST", "/v1/organizations", owner.cookie, {
+      ...BUSINESS,
+      name: "Kepykla",
+      country: "lt",
+    })
   ).json();
   const branchA = (
     await call("POST", `/v1/organizations/${org.id}/branches`, owner.cookie, branchBody())
@@ -78,6 +82,7 @@ describe("organizations", () => {
   it("creating one makes the caller its owner", async () => {
     const owner = await signIn(ctx, `owner-${unique()}@example.com`);
     const res = await call("POST", "/v1/organizations", owner.cookie, {
+      ...BUSINESS,
       name: " Kepykla ",
       country: "lt",
     });
@@ -98,7 +103,11 @@ describe("organizations", () => {
   it(`one account owns at most ${ORGANIZATIONS_PER_ACCOUNT}`, async () => {
     const owner = await signIn(ctx, `owner-${unique()}@example.com`);
     const create = () =>
-      call("POST", "/v1/organizations", owner.cookie, { name: "Kepykla", country: "lt" });
+      call("POST", "/v1/organizations", owner.cookie, {
+        ...BUSINESS,
+        name: "Kepykla",
+        country: "lt",
+      });
     for (let i = 0; i < ORGANIZATIONS_PER_ACCOUNT; i += 1) {
       expect((await create()).statusCode).toBe(201);
     }
@@ -113,7 +122,11 @@ describe("organizations", () => {
     const owner = await signIn(ctx, `owner-${unique()}@example.com`);
     const results = await Promise.all(
       Array.from({ length: ORGANIZATIONS_PER_ACCOUNT + 3 }, () =>
-        call("POST", "/v1/organizations", owner.cookie, { name: "Kepykla", country: "lt" }),
+        call("POST", "/v1/organizations", owner.cookie, {
+          ...BUSINESS,
+          name: "Kepykla",
+          country: "lt",
+        }),
       ),
     );
     const codes = results.map((r) => r.statusCode).sort();
@@ -126,6 +139,7 @@ describe("organizations", () => {
     for (const person of [manager, staff]) {
       for (let i = 0; i < ORGANIZATIONS_PER_ACCOUNT; i += 1) {
         const res = await call("POST", "/v1/organizations", person.cookie, {
+          ...BUSINESS,
           name: "Kepykla",
           country: "lt",
         });

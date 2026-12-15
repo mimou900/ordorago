@@ -28,6 +28,8 @@ export type ErrorCode =
   | "invitations_limit"
   | "invitation_unusable"
   | "wrong_account"
+  // A restaurant ORDORAGO has not approved yet (decision 49)
+  | "restaurant_pending"
   | "email_failed"
   // One account owns at most 3 organizations (Task 19g)
   | "organizations_limit"

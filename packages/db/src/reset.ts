@@ -61,7 +61,17 @@ export async function resetDatabase(url: string, nodeEnv: string | undefined) {
       });
       const [org] = (await tx
         .insert(organizations)
-        .values({ name: DEV_SEED.organization, country: "LT" })
+        .values({
+          name: DEV_SEED.organization,
+          country: "LT",
+          address: "Pilies g. 12, Vilnius",
+          websiteUrl: "https://ordorago.com",
+          phone: "+370 600 00000",
+          // The demo restaurant is already checked, so tablets and orders work at once
+          reviewStatus: "approved",
+          submittedAt: new Date(),
+          reviewedAt: new Date(),
+        })
         .returning()) as [typeof organizations.$inferSelect];
       await tx.insert(memberships).values({ userId: ownerId, orgId: org.id, role: "owner" });
       const [branch] = (await tx

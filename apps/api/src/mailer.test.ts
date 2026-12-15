@@ -1,6 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 import { parseEnv } from "./env.ts";
-import { createMailer, pickEmailLocale, renderSignInCodeEmail } from "./mailer.ts";
+import {
+  createMailer,
+  oneLine,
+  pickEmailLocale,
+  renderReviewDecisionEmail,
+  renderReviewRequestEmail,
+  renderSignInCodeEmail,
+} from "./mailer.ts";
 
 describe("pickEmailLocale", () => {
   it.each([
@@ -54,5 +61,58 @@ describe("createMailer in development", () => {
     expect(warn).toHaveBeenCalledWith({ signInCode: "123456" }, expect.any(String));
     // The address is not logged
     expect(JSON.stringify(warn.mock.calls)).not.toContain("owner@example.com");
+  });
+});
+
+describe("review emails (decision 49)", () => {
+  it.each(["en", "fr", "lt"] as const)(
+    "approval in %s names the restaurant and links /owner",
+    (locale) => {
+      const { subject, text } = renderReviewDecisionEmail({
+        to: "owner@example.com",
+        locale,
+        orgName: "Kepykla",
+        approved: true,
+        url: "https://ordorago.com/owner",
+      });
+      expect(subject).toContain("Kepykla");
+      expect(text).toContain("https://ordorago.com/owner");
+    },
+  );
+
+  it("a rejection carries no link, only a way to reply", () => {
+    const { text } = renderReviewDecisionEmail({
+      to: "owner@example.com",
+      locale: "en",
+      orgName: "Kepykla",
+      approved: false,
+      url: "https://ordorago.com/owner",
+    });
+    expect(text).not.toContain("https://");
+  });
+
+  it("keeps owner-typed text on one line, so it can't add headers or lines", () => {
+    expect(oneLine("Kepykla\r\nBcc: x@evil.example")).toBe("Kepykla Bcc: x@evil.example");
+    const { subject } = renderReviewDecisionEmail({
+      to: "owner@example.com",
+      locale: "en",
+      orgName: "Kepykla\nBcc: x@evil.example",
+      approved: true,
+      url: "https://ordorago.com/owner",
+    });
+    expect(subject).not.toMatch(/[\r\n]/);
+    const request = renderReviewRequestEmail({
+      orgId: "00000000-0000-4000-8000-000000000000",
+      name: "Kepykla\nApprove: rm -rf",
+      country: "LT",
+      address: "Pilies g. 12",
+      websiteUrl: "https://kepykla.lt",
+      phone: "+370 612 34567",
+      companyNumber: null,
+      ownerEmail: "owner@example.com",
+    });
+    expect(request.subject).not.toMatch(/[\r\n]/);
+    expect(request.text).not.toContain("\nApprove: rm");
+    expect(request.text).toContain("Company number: none given");
   });
 });

@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ORDORAGO restaurant review and setup guide — mockups</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Tokens: packages/shared/src/tokens.ts */
+:root{
+  --ink:#14161F; --pearl:#F6F4EE; --lime:#C8F031; --amber:#F2B64D; --coral:#FF5A4E;
+  --surface:#1E2130; --border:#3A3E50; --muted:#4A4E60; --divider:#2A2D3A;
+  --text-2:#A3A6B4; --text-3:#8C90A0;
+  --display:"Outfit",Inter,system-ui,sans-serif; --ui:Inter,system-ui,sans-serif;
+  --r-input:18px; --r-card:22px; --r-pill:999px;
+}
+*{box-sizing:border-box}
+/* Board around the frames (not part of the product) */
+html{background:#EDEBE5;color:#1f1e1d;font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+body{margin:0;padding:40px 32px 64px}
+.board-head{max-width:1100px;margin:0 0 32px}
+.board-head h1{font:600 22px/1.2 system-ui;margin:0 0 6px}
+.board-head p{margin:0 0 4px;color:#55534e;max-width:80ch}
+.frames{display:flex;flex-wrap:wrap;gap:40px 32px;align-items:flex-start}
+figure{margin:0}
+figcaption{font-size:13px;font-weight:600;color:#55534e;margin:0 0 10px}
+figcaption span{font-weight:400}
+.notes{max-width:390px;margin:12px 0 0;padding:0 0 0 16px;color:#55534e;font-size:12.5px}
+.notes li{margin:0 0 4px}
+
+/* ---------------------------------------------------------------- product */
+.screen{width:390px;min-height:844px;background:var(--ink);color:var(--pearl);border-radius:40px;
+  padding:28px 24px 28px;display:flex;flex-direction:column;font:16px/1.45 var(--ui);overflow:hidden}
+.top{display:flex;align-items:center;justify-content:space-between;min-height:44px}
+/* Compact language button: globe + current code, with the native select laid over it */
+.lang-picker{position:relative;display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 12px 0 10px;
+  border-radius:var(--r-pill);border:1.5px solid var(--border);color:var(--pearl);font:600 13px/1 var(--ui);letter-spacing:.04em}
+.lang-picker svg{flex:none}
+.lang-picker select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
+.lang-picker:focus-within{outline:3px solid var(--pearl);outline-offset:3px}
+.lang-picker:hover{border-color:var(--text-3)}
+.langs{list-style:none;margin:8px 0 0;padding:0;border:1.5px solid var(--border);border-radius:var(--r-card);overflow:hidden}
+.langs li{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:0 8px 0 18px;border-top:1px solid var(--divider)}
+.langs li:first-child{border-top:0}
+.langs .name{font-weight:600}
+.langs .tag{margin-left:8px;color:var(--text-3);font-size:13px;font-weight:500}
+.langs .remove{min-height:44px;padding:0 12px;border:0;border-radius:var(--r-pill);background:transparent;color:var(--text-2);font:500 14px var(--ui);text-decoration:underline;text-underline-offset:3px}
+.lang{display:flex;gap:6px}
+.lang button{min-width:44px;height:44px;padding:0 10px;border-radius:var(--r-pill);border:1.5px solid var(--border);
+  background:transparent;color:var(--pearl);font:600 13px var(--ui)}
+.lang button[aria-pressed="true"]{background:var(--pearl);color:var(--ink);border-color:var(--pearl)}
+.back{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:var(--text-2);font:500 15px var(--ui);text-decoration:none}
+
+/* Signature: the wordmark is the setup tracker */
+.mark{display:inline-flex;align-items:baseline;font:700 22px/1 var(--display);letter-spacing:-0.01em;color:var(--pearl)}
+.mark .o{display:inline-block;width:.72em;height:.72em;border-radius:50%;border:.115em solid var(--pearl);margin:0 .035em}
+.mark .o:first-child{margin-left:0}
+.mark .o.done{background:var(--pearl)}
+.mark .o.ready{background:var(--lime);border-color:var(--lime);box-shadow:0 0 .24em rgba(200,240,49,.4)}
+.mark.big{font-size:56px}
+.progress{display:flex;flex-direction:column;gap:6px}
+.progress small{color:var(--text-3);font-size:13px}
+
+.body{flex:1;display:flex;flex-direction:column;justify-content:center;gap:28px;padding:24px 0}
+h1{font:700 34px/1.08 var(--display);letter-spacing:-0.01em;margin:0}
+.lede{margin:10px 0 0;color:var(--text-2);font-size:17px}
+.lede strong{color:var(--pearl);font-weight:600;overflow-wrap:anywhere}
+form,.stack{display:flex;flex-direction:column;gap:20px}
+.field{display:flex;flex-direction:column;gap:8px}
+label,.legend{font-weight:600;font-size:15px}
+.hint{color:var(--text-3);font-size:14px;margin:-2px 0 0}
+input[type=email],input[type=text],input[type=number],select{width:100%;height:56px;padding:0 18px;border-radius:var(--r-input);
+  border:1.5px solid var(--border);background:var(--surface);color:var(--pearl);font:500 17px var(--ui)}
+input::placeholder{color:var(--text-3)}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--pearl);outline-offset:3px}
+.field.invalid input{border-color:var(--coral)}
+.error{display:flex;gap:8px;align-items:flex-start;color:var(--coral);font-size:14.5px;font-weight:500}
+.error svg{flex:none;margin-top:2px}
+.primary{width:100%;min-height:58px;border:0;border-radius:var(--r-pill);background:var(--pearl);color:var(--ink);
+  font:600 18px var(--ui);cursor:pointer}
+.primary[disabled]{background:var(--muted);color:var(--text-2);cursor:not-allowed}
+.secondary{width:100%;min-height:52px;border:1.5px solid var(--border);border-radius:var(--r-pill);background:transparent;color:var(--pearl);font:600 16px var(--ui)}
+.link{color:var(--pearl);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.foot{display:flex;flex-direction:column;gap:12px}
+.fine{color:var(--text-3);font-size:13.5px;margin:0}
+
+/* Email visual on "check your email" */
+.envelope{width:72px;height:72px;border-radius:50%;background:var(--surface);display:grid;place-items:center}
+
+/* Chips for languages, cards for number formats */
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:var(--r-pill);
+  border:1.5px solid var(--border);font:600 14px var(--ui);color:var(--pearl);background:transparent}
+.chip[aria-checked="true"]{background:var(--pearl);color:var(--ink);border-color:var(--pearl)}
+.chip[aria-disabled="true"]{color:var(--text-3);border-style:dashed}
+.choice{display:flex;gap:14px;align-items:flex-start;padding:16px;border-radius:var(--r-card);border:1.5px solid var(--border);background:transparent}
+.choice[aria-checked="true"]{border-color:var(--pearl);background:var(--surface)}
+.radio{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--muted);margin-top:2px}
+.choice[aria-checked="true"] .radio{border:6px solid var(--pearl)}
+.choice b{display:block;font-weight:600}
+.choice span{color:var(--text-2);font-size:14px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.pair input{height:48px;font-size:16px}
+.preview{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:14px 18px;border-radius:var(--r-input);background:var(--surface)}
+.preview small{color:var(--text-3);font-size:13px}
+.preview b{font:700 32px/1 var(--display);letter-spacing:.04em}
+.scroll-note{color:var(--text-3);font-size:12px;text-align:center;margin:0}
+
+/* Ready */
+.ready-card{background:var(--surface);border-radius:var(--r-card);padding:18px 20px;display:flex;flex-direction:column;gap:4px}
+.ready-card small{color:var(--text-3)}
+.ready-card b{font:700 20px var(--display)}
+
+@media (prefers-reduced-motion:no-preference){
+  .mark .o.ready{transition:transform .45s ease-out}
+}
+</style>
+<style>
+/* ---- new for this board ---- */
+.screen.tall{min-height:auto}
+.optional{color:var(--text-3);font-weight:500}
+input[type=tel],input[type=url]{width:100%;height:56px;padding:0 18px;border-radius:var(--r-input);border:1.5px solid var(--border);background:var(--surface);color:var(--pearl);font:500 17px var(--ui)}
+.why{display:flex;gap:12px;padding:14px 16px;border-radius:var(--r-card);background:var(--surface);color:var(--text-2);font-size:14.5px}
+.why svg{flex:none;margin-top:2px;color:var(--pearl)}
+.clock{width:72px;height:72px;border-radius:50%;background:var(--surface);display:grid;place-items:center;color:var(--amber)}
+.facts{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.facts li{display:flex;gap:12px;align-items:flex-start;font-size:15.5px}
+.facts .n{flex:none;width:26px;height:26px;border-radius:50%;border:1.5px solid var(--border);display:grid;place-items:center;font:600 13px var(--ui);color:var(--text-2)}
+.status{display:flex;gap:12px;align-items:flex-start;padding:16px;border-radius:var(--r-card);border:1.5px solid var(--amber);color:var(--pearl);font-size:15px}
+.status svg{flex:none;color:var(--amber);margin-top:1px}
+.status b{display:block}
+.status span{color:var(--text-2)}
+.count{display:flex;align-items:center;gap:12px}
+.bar{flex:1;height:6px;border-radius:3px;background:var(--divider);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--pearl);border-radius:3px}
+.count small{color:var(--text-2);font-size:14px;font-weight:600;white-space:nowrap}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.step{display:grid;grid-template-columns:28px 1fr;gap:4px 14px;padding:14px 0;border-top:1px solid var(--divider)}
+.step:first-child{border-top:0}
+.dot{width:28px;height:28px;border-radius:50%;border:2px solid var(--muted);display:grid;place-items:center;grid-row:span 2}
+.step.done .dot{background:var(--pearl);border-color:var(--pearl);color:var(--ink)}
+.step.now .dot{border-color:var(--pearl)}
+.step.locked .dot{border-style:dashed;color:var(--text-3)}
+.step b{font-weight:600;font-size:16px}
+.step.done b{color:var(--text-2)}
+.step.locked b{color:var(--text-3)}
+.step p{margin:0;color:var(--text-3);font-size:14px}
+.step.now{background:var(--surface);border-radius:var(--r-card);padding:16px;margin:6px -16px;border-top:0}
+.step.now + .step{border-top:0}
+.step .act,.step .howto,.step .live-wait{grid-column:2}
+.step .act{margin-top:12px;display:flex;flex-direction:column;gap:10px}
+.howto{margin:8px 0 0;padding:0 0 0 18px;color:var(--text-2);font-size:14.5px}
+.howto li{margin:0 0 6px}
+.live-wait{display:flex;gap:10px;align-items:center;color:var(--text-2);font-size:14px;margin:6px 0 0}
+.live-wait i{width:10px;height:10px;border-radius:50%;background:var(--amber)}
+.loc{display:flex;flex-direction:column;gap:2px;padding:16px 20px;border-radius:var(--r-card);background:var(--surface)}
+.loc b{font:700 20px var(--display)}
+.loc small{color:var(--text-3)}
+.desk{width:960px;background:var(--ink);color:var(--pearl);border-radius:18px;padding:32px 48px;font:16px/1.45 var(--ui);display:grid;grid-template-columns:1fr 320px;gap:48px}
+a.primary{display:grid;place-items:center;text-decoration:none}
+</style>
+</head>
+<body>
+<header class="board-head">
+  <h1>Restaurant review and setup guide — mockups for approval</h1>
+  <p>Phone width (390 px) first: owners often set up from their phone at the counter. Ink background, Pearl text and buttons. Amber means "waiting on us"; lime appears only in the logo's last O (rule 8).</p>
+  <p><b>Why a checklist:</b> a short list of concrete steps with real progress helps people finish setup. People speed up as the end gets closer (goal-gradient effect, Kivetz et al. 2006), and an unfinished list stays on their mind (Zeigarnik). Only the current step is open (progressive disclosure, NN/g), so the page never looks like a wall of work. Every tick comes from data, never from tapping the list (rule 10).</p>
+  <p><b>Why "usually within one working day":</b> a wait that is explained and has a known length feels shorter than a vague one (Maister, "The Psychology of Waiting Lines"). The owner keeps working on the location and the QR stand meanwhile, so the wait is not dead time.</p>
+</header>
+<div class="frames">
+
+<figure>
+  <figcaption>1 · Business details <span>/owner/setup, extended</span></figcaption>
+  <main class="screen tall" aria-labelledby="f1">
+    <div class="top"><span class="mark" role="img" aria-label="ORDORAGO"><span class="o" aria-hidden="true"></span><span aria-hidden="true">RD</span><span class="o" aria-hidden="true"></span><span aria-hidden="true">RAG</span><span class="o ready" aria-hidden="true"></span></span></div>
+    <div class="body">
+      <div><h1 id="f1">Your business</h1><p class="lede">We check every restaurant before it takes orders. It keeps ORDORAGO safe for your customers.</p></div>
+      <form>
+        <div class="field"><label for="b1">Business name</label><input id="b1" type="text" value="Kepykla Nr. 1" autocomplete="organization"></div>
+        <div class="field"><label for="b2">Country</label><select id="b2"><option>Lithuania</option></select></div>
+        <div class="field"><label for="b3">Address</label><input id="b3" type="text" value="Pilies g. 12, Vilnius" autocomplete="street-address"><p class="hint">Where customers pick up their orders.</p></div>
+        <div class="field"><label for="b4">Website or Google Maps link</label><input id="b4" type="url" inputmode="url" placeholder="https://" value="https://maps.app.goo.gl/…"><p class="hint">Any public page that shows your restaurant.</p></div>
+        <div class="field"><label for="b5">Business phone</label><input id="b5" type="tel" autocomplete="tel" value="+370 612 34567"></div>
+        <div class="field"><label for="b6">VAT or company number <span class="optional">(optional)</span></label><input id="b6" type="text" placeholder="LT100001234567"></div>
+        <div class="why"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg><span>Customers never see your phone or company number. We only use them to check that your restaurant is real.</span></div>
+        <button class="primary" type="submit">Send for review</button>
+      </form>
+    </div>
+  </main>
+  <ul class="notes">
+    <li>Four required facts and one optional: things a real restaurant has to hand. No document uploads (friction the pilot does not need).</li>
+    <li>"Website or Google Maps link" is one field: many small places have no website, but almost all have a Maps listing. https only, checked by the API.</li>
+    <li>Autocomplete tokens (organization, street-address, tel) let the phone fill most of it.</li>
+    <li>The button says what happens next ("Send for review"), not "Continue".</li>
+  </ul>
+</figure>
+<figure>
+  <figcaption>2 · We're checking <span>after "Send for review"</span></figcaption>
+  <main class="screen" aria-labelledby="f2">
+    <div class="top"><span class="mark" role="img" aria-label="ORDORAGO"><span class="o" aria-hidden="true"></span><span aria-hidden="true">RD</span><span class="o" aria-hidden="true"></span><span aria-hidden="true">RAG</span><span class="o ready" aria-hidden="true"></span></span></div>
+    <div class="body">
+      <div class="clock" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+      <div><h1 id="f2">We're checking your restaurant</h1><p class="lede">Usually within one working day. We'll email <strong>anna@kepykla.lt</strong> as soon as it's done.</p></div>
+      <ul class="facts">
+        <li><span class="n">1</span><span>We look at your address, link and phone.</span></li>
+        <li><span class="n">2</span><span>If something is unclear, we call the business phone.</span></li>
+        <li><span class="n">3</span><span>Then you can set up your staff tablet and take orders.</span></li>
+      </ul>
+    </div>
+    <div class="foot">
+      <p class="fine">Meanwhile, you can get everything else ready.</p>
+      <button class="primary">Set up your location</button>
+    </div>
+  </main>
+  <ul class="notes">
+    <li>Amber clock: waiting on us, not an error. No spinner and no fake progress: we don't know the minute, so we give the usual delay.</li>
+    <li>The next action is still there: location and QR stand work while we check.</li>
+  </ul>
+</figure>
+<figure>
+  <figcaption>3 · Setup guide while we check <span>/owner</span></figcaption>
+  <main class="screen" aria-labelledby="f3">
+    <div class="top"><span class="mark" role="img" aria-label="ORDORAGO"><span class="o" aria-hidden="true"></span><span aria-hidden="true">RD</span><span class="o" aria-hidden="true"></span><span aria-hidden="true">RAG</span><span class="o ready" aria-hidden="true"></span></span><a class="back" href="#">Sign out</a></div>
+    <div class="body" style="justify-content:flex-start">
+      <h1 id="f3">Set up Kepykla Nr. 1</h1>
+      <div class="count"><div class="bar" aria-hidden="true"><i style="width:33%"></i></div><small>2 of 6 done</small></div>
+      <div class="status"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><div><b>We're checking your restaurant</b><span>Usually within one working day. Sent 14 Dec, 10:42.</span></div></div>
+      <ol class="steps">
+        <li class="step done"><span class="dot" role="img" aria-label="Done"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></span><b>Business details</b><p>Kepykla Nr. 1 · Vilnius</p></li>
+        <li class="step done"><span class="dot" role="img" aria-label="Done"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></span><b>Location</b><p>Pilies g. · numbers 1–999</p></li>
+        <li class="step now"><span class="dot" role="img" aria-label="Next"></span><b>Print the QR stand</b><p>Customers scan it to follow their order.</p><div class="act"><button class="primary">Open the QR stand</button></div></li>
+        <li class="step locked"><span class="dot" role="img" aria-label="Not yet"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><b>Set up the staff tablet</b><p>Opens once we've checked your restaurant.</p></li>
+        <li class="step locked"><span class="dot" role="img" aria-label="Not yet"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><b>Test order with your phone</b><p>After the tablet.</p></li>
+        <li class="step locked"><span class="dot" role="img" aria-label="Not yet"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><b>Go live</b><p>After the test order.</p></li>
+      </ol>
+    </div>
+  </main>
+  <ul class="notes">
+    <li>The count includes the details already sent: credit for work done raises completion (endowed progress, Nunes and Drèze 2006).</li>
+    <li>Locked steps say why, in words; the lock has a text label for screen readers.</li>
+    <li>The QR stand is done when the owner taps "I've printed it" on the stand page (stored as stand_printed_at).</li>
+  </ul>
+</figure>
+<figure>
+  <figcaption>4 · Guide, approved: the tablet <span>/owner</span></figcaption>
+  <main class="screen" aria-labelledby="f4">
+    <div class="top"><span class="mark" role="img" aria-label="ORDORAGO"><span class="o" aria-hidden="true"></span><span aria-hidden="true">RD</span><span class="o" aria-hidden="true"></span><span aria-hidden="true">RAG</span><span class="o ready" aria-hidden="true"></span></span><a class="back" href="#">Sign out</a></div>
+    <div class="body" style="justify-content:flex-start">
+      <h1 id="f4">Set up Kepykla Nr. 1</h1>
+      <div class="count"><div class="bar" aria-hidden="true"><i style="width:50%"></i></div><small>3 of 6 done</small></div>
+      <ol class="steps">
+        <li class="step done"><span class="dot" role="img" aria-label="Done"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></span><b>Business details</b><p>Checked by ORDORAGO on 15 Dec</p></li>
+        <li class="step done"><span class="dot" role="img" aria-label="Done"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></span><b>Location</b><p>Pilies g. · numbers 1–999</p></li>
+        <li class="step done"><span class="dot" role="img" aria-label="Done"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></span><b>Print the QR stand</b><p>Printed on 14 Dec</p></li>
+        <li class="step now"><span class="dot" role="img" aria-label="Next"></span><b>Set up the staff tablet</b><p>The tablet at your counter shows orders and the READY button.</p><ol class="howto"><li>On the tablet, sign in at <b>ordorago.com/sign-in</b> with this email.</li><li>Open this page there and tap the button below.</li></ol><div class="act"><button class="primary">This device is the tablet</button></div></li>
+        <li class="step todo"><span class="dot" role="img" aria-label="To do"></span><b>Test order with your phone</b><p>Two minutes, with your own phone.</p></li>
+        <li class="step todo"><span class="dot" role="img" aria-label="To do"></span><b>Go live</b><p>Once the test order rang.</p></li>
+      </ol>
+    </div>
+  </main>
+  <ul class="notes">
+    <li>Done when the location has a working (not revoked) tablet, read from the devices list.</li>
+    <li>"This device is the tablet" opens the existing pairing screen (/staff/setup).</li>
+  </ul>
+</figure>
+<figure>
+  <figcaption>5 · Guide: test order <span>/owner, updates by itself</span></figcaption>
+  <main class="screen" aria-labelledby="f5">
+    <div class="top"><span class="mark" role="img" aria-label="ORDORAGO"><span class="o" aria-hidden="true"></span><span aria-hidden="true">RD</span><span class="o" aria-hidden="true"></span><span aria-hidden="true">RAG</span><span class="o ready" aria-hidden="true"></span></span><a class="back" href="#">Sign out</a></div>
+    <div class="body" style="justify-content:flex-start">
+      <h1 id="f5">Set up Kepykla Nr. 1</h1>
+      <div class="count"><div class="bar" aria-hidden="true"><i style="width:67%"></i></div><small>4 of 6 done</small></div>
+      <ol class="steps">
+        <li class="step done"><span class="dot" role="img" aria-label="Done"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></span><b>Set up the staff tablet</b><p>1 tablet</p></li>
+        <li class="step now"><span class="dot" role="img" aria-label="Next"></span><b>Test order with your phone</b><p>Do what a customer will do, then press READY like your staff.</p><ol class="howto"><li>Scan the QR stand with your phone.</li><li>Type number <b>1</b> and follow it.</li><li>On the tablet, press READY on order 1.</li><li>Your phone rings. Tap “I’m coming”.</li></ol><p class="live-wait" aria-live="polite"><i aria-hidden="true"></i>Waiting for your test order…</p></li>
+        <li class="step todo"><span class="dot" role="img" aria-label="To do"></span><b>Go live</b><p>Once the test order rang.</p></li>
+      </ol>
+      <p class="fine">Show all steps</p>
+    </div>
+  </main>
+  <ul class="notes">
+    <li>Done when an order at this location reached READY. While this step is open the page asks the API again every 10 s and when it becomes visible again. No fake progress.</li>
+    <li>Number 1 is shown when the location's number format accepts it; otherwise its first valid number.</li>
+    <li>Done steps fold away when more than three are done ("Show all steps").</li>
+  </ul>
+</figure>
+<figure>
+  <figcaption>6 · Go live, then the usual home <span>/owner</span></figcaption>
+  <main class="screen" aria-labelledby="f6">
+    <div class="top"><span class="mark" role="img" aria-label="ORDORAGO"><span class="o" aria-hidden="true"></span><span aria-hidden="true">RD</span><span class="o" aria-hidden="true"></span><span aria-hidden="true">RAG</span><span class="o ready" aria-hidden="true"></span></span><a class="back" href="#">Sign out</a></div>
+    <div class="body" style="justify-content:flex-start">
+      <h1 id="f6">Set up Kepykla Nr. 1</h1>
+      <div class="count"><div class="bar" aria-hidden="true"><i style="width:83%"></i></div><small>5 of 6 done</small></div>
+      <ol class="steps">
+        <li class="step done"><span class="dot" role="img" aria-label="Done"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></span><b>Test order with your phone</b><p>Order 1 rang at 11:05</p></li>
+        <li class="step now"><span class="dot" role="img" aria-label="Next"></span><b>Go live</b><p>Put the QR stand on the counter and tell your team. That’s it.</p><div class="act"><button class="primary">We’re live</button></div></li>
+      </ol>
+      <p class="fine">Show all steps</p>
+      <hr style="border:0;border-top:1px solid var(--divider);width:100%">
+      <p class="fine">After "We're live" the guide is gone and /owner lists the locations, as today:</p>
+      <div class="loc"><b>Pilies g.</b><small>Live since 15 Dec · 1 tablet</small><a class="link" href="#">Settings</a></div>
+    </div>
+  </main>
+  <ul class="notes">
+    <li>"We're live" stores live_at. It is the owner's own call; orders already work after approval.</li>
+  </ul>
+</figure>
+<figure>
+  <figcaption>7 · Not approved <span>/owner, review_status = rejected</span></figcaption>
+  <main class="screen" aria-labelledby="f7">
+    <div class="top"><span class="mark" role="img" aria-label="ORDORAGO"><span class="o" aria-hidden="true"></span><span aria-hidden="true">RD</span><span class="o" aria-hidden="true"></span><span aria-hidden="true">RAG</span><span class="o ready" aria-hidden="true"></span></span><a class="back" href="#">Sign out</a></div>
+    <div class="body">
+      <div><h1 id="f7">We couldn't check your restaurant</h1><p class="lede">We couldn't confirm the details you sent. Write to us and we'll sort it out together.</p></div>
+    </div>
+    <div class="foot"><a class="primary" href="#">Write to support@ordorago.com</a></div>
+  </main>
+  <ul class="notes"><li>Rare. No blame, one way forward. The reason is in our email, written by a person.</li></ul>
+</figure>
+<figure>
+  <figcaption>8 · Guide on a laptop <span>900 px and wider</span></figcaption>
+  <div class="desk">
+    <div style="display:flex;flex-direction:column;gap:22px">
+      <h1 style="font-size:40px">Set up Kepykla Nr. 1</h1>
+      <div class="count"><div class="bar" aria-hidden="true"><i style="width:50%"></i></div><small>3 of 6 done</small></div>
+      <ol class="steps">
+        <li class="step done"><span class="dot" role="img" aria-label="Done"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></span><b>Business details</b><p>Checked by ORDORAGO on 15 Dec</p></li>
+        <li class="step done"><span class="dot" role="img" aria-label="Done"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></span><b>Location</b><p>Pilies g. · numbers 1–999</p></li>
+        <li class="step done"><span class="dot" role="img" aria-label="Done"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></span><b>Print the QR stand</b><p>Printed on 14 Dec</p></li>
+        <li class="step now"><span class="dot" role="img" aria-label="Next"></span><b>Set up the staff tablet</b><p>On the tablet, sign in at ordorago.com/sign-in with this email.</p></li>
+        <li class="step todo"><span class="dot" role="img" aria-label="To do"></span><b>Test order with your phone</b><p>Two minutes, with your own phone.</p></li>
+        <li class="step todo"><span class="dot" role="img" aria-label="To do"></span><b>Go live</b><p>Once the test order rang.</p></li>
+      </ol>
+    </div>
+    <aside style="display:flex;flex-direction:column;gap:16px">
+      <div class="loc"><b>Your locations</b><small>Pilies g.</small><a class="link" href="#">Settings</a></div>
+      <div class="why"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg><span>Stuck? Write to support@ordorago.com. A person answers.</span></div>
+    </aside>
+  </div>
+  <ul class="notes"><li>Every owner page: one column under 900 px, tap targets of at least 44 px, no sideways scroll at 320 px (WCAG 1.4.10 Reflow).</li></ul>
+</figure>
+</div>
+</body>
+</html>

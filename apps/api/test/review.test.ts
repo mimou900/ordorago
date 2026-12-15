@@ -1,0 +1,207 @@
+// Restaurant review (decision 49): a new restaurant sends its business details, waits as
+// "pending", and can't set up tablets or take orders until ORDORAGO approves it.
+import { eq, schema } from "@ordorago/db";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { decideReview, listPending, reviewLocale } from "../src/review.ts";
+import { BUSINESS, WEB_URL, buildTestApp, freshIp, signIn, type TestContext } from "./helpers.ts";
+
+let ctx: TestContext;
+beforeAll(async () => {
+  ctx = await buildTestApp();
+});
+afterAll(async () => {
+  await ctx.close();
+});
+
+let n = 0;
+const unique = () => `${Date.now().toString(36)}${(n += 1)}`;
+
+function call(
+  method: "GET" | "POST",
+  url: string,
+  options: { cookie?: string; payload?: unknown; headers?: Record<string, string> } = {},
+) {
+  return ctx.app.inject({
+    method,
+    url,
+    remoteAddress: freshIp(),
+    headers: {
+      origin: WEB_URL,
+      ...(options.cookie ? { cookie: options.cookie } : {}),
+      ...options.headers,
+    },
+    ...(options.payload === undefined ? {} : { payload: options.payload as object }),
+  });
+}
+
+/** A new owner who signs up a restaurant with one location; nothing approved. */
+async function signUp(details: Record<string, unknown> = {}) {
+  const email = `owner-${unique()}@example.com`;
+  const owner = await signIn(ctx, email);
+  const res = await call("POST", "/v1/organizations", {
+    cookie: owner.cookie,
+    payload: { ...BUSINESS, name: "Kepykla", country: "lt", ...details },
+  });
+  expect(res.statusCode, res.body).toBe(201);
+  const org = res.json() as { id: string; reviewStatus: string; submittedAt: string | null };
+  const branch = (
+    await call("POST", `/v1/organizations/${org.id}/branches`, {
+      cookie: owner.cookie,
+      payload: {
+        name: "Vilnius",
+        slug: `vilnius-${unique()}`,
+        timezone: "Europe/Vilnius",
+        defaultLocale: "lt",
+        pickupText: "Atsiimkite prie prekystalio",
+        settings: { languages: ["lt", "en"], numberFormat: { kind: "range", min: 1, max: 999 } },
+      },
+    })
+  ).json() as { id: string };
+  const [qr] = await ctx.db
+    .select()
+    .from(schema.qrCodes)
+    .where(eq(schema.qrCodes.branchId, branch.id));
+  return { email, owner, org, branch, code: qr?.shortCode ?? "" };
+}
+
+const decide = (orgId: string, decision: "approved" | "rejected") =>
+  decideReview({ db: ctx.db, mailer: ctx.mailer, webUrl: WEB_URL, orgId, decision });
+
+const setUpTablet = (cookie: string, branchId: string) =>
+  call("POST", "/v1/devices", {
+    cookie,
+    payload: { branchId, name: "Front counter", mode: "queue" },
+  });
+
+describe("signing a restaurant up", () => {
+  it("stores the business details and starts pending", async () => {
+    const { org, email } = await signUp({ companyNumber: "LT100001234567" });
+    expect(org.reviewStatus).toBe("pending");
+    expect(org.submittedAt).not.toBeNull();
+    const [row] = await ctx.db
+      .select()
+      .from(schema.organizations)
+      .where(eq(schema.organizations.id, org.id));
+    expect(row).toMatchObject({
+      address: BUSINESS.address,
+      websiteUrl: BUSINESS.websiteUrl,
+      phone: BUSINESS.phone,
+      companyNumber: "LT100001234567",
+      reviewStatus: "pending",
+      reviewedAt: null,
+    });
+    expect(ctx.reviewRequests.at(-1)).toMatchObject({
+      orgId: org.id,
+      name: "Kepykla",
+      ownerEmail: email,
+    });
+  });
+
+  it("lists its review status on the owner's organizations", async () => {
+    const { owner, org } = await signUp();
+    const list = (await call("GET", "/v1/organizations", { cookie: owner.cookie })).json();
+    expect(list).toEqual([
+      expect.objectContaining({ id: org.id, reviewStatus: "pending", reviewedAt: null }),
+    ]);
+  });
+
+  it.each([
+    ["no address", { address: undefined }],
+    ["no link", { websiteUrl: undefined }],
+    ["an http link", { websiteUrl: "http://kepykla.lt" }],
+    ["no phone", { phone: undefined }],
+    ["a made-up phone", { phone: "call me" }],
+  ])("refuses %s", async (_, details) => {
+    const owner = await signIn(ctx, `owner-${unique()}@example.com`);
+    const res = await call("POST", "/v1/organizations", {
+      cookie: owner.cookie,
+      payload: { ...BUSINESS, name: "Kepykla", country: "lt", ...details },
+    });
+    expect(res.statusCode).toBe(400);
+  });
+
+  it("cannot choose its own review status", async () => {
+    const owner = await signIn(ctx, `owner-${unique()}@example.com`);
+    const res = await call("POST", "/v1/organizations", {
+      cookie: owner.cookie,
+      payload: { ...BUSINESS, name: "Kepykla", country: "lt", reviewStatus: "approved" },
+    });
+    // Unknown fields are dropped or refused; either way it never starts approved
+    if (res.statusCode === 201) expect(res.json().reviewStatus).toBe("pending");
+    else expect(res.statusCode).toBe(400);
+  });
+});
+
+describe("while pending", () => {
+  it("can set up locations but not tablets", async () => {
+    const { owner, branch } = await signUp();
+    const res = await setUpTablet(owner.cookie, branch.id);
+    expect(res.statusCode).toBe(403);
+    expect(res.json().code).toBe("restaurant_pending");
+  });
+
+  it("has no customer page, so its QR takes no orders", async () => {
+    const { code } = await signUp();
+    expect((await call("GET", `/v1/public/branches/${code}`)).statusCode).toBe(404);
+    const res = await call("POST", `/v1/public/branches/${code}/connect`, {
+      payload: { number: "12" },
+    });
+    expect(res.statusCode).toBe(404);
+  });
+});
+
+describe("the review", () => {
+  it("lists pending restaurants with their owners, oldest first", async () => {
+    const first = await signUp();
+    const second = await signUp();
+    const ids = (await listPending(ctx.db)).map((r) => r.id);
+    expect(ids.indexOf(first.org.id)).toBeLessThan(ids.indexOf(second.org.id));
+    const entry = (await listPending(ctx.db)).find((r) => r.id === first.org.id);
+    expect(entry?.owners).toEqual([first.email]);
+  });
+
+  it("approval opens tablets and the customer page, and emails the owner", async () => {
+    const { owner, org, branch, code, email } = await signUp();
+    const result = await decide(org.id, "approved");
+    expect(result?.org.reviewStatus).toBe("approved");
+    expect(result?.org.reviewedAt).toBeInstanceOf(Date);
+    expect(ctx.reviewDecisions.at(-1)).toMatchObject({
+      to: email,
+      approved: true,
+      locale: "lt",
+      url: `${new URL(WEB_URL).origin}/owner`,
+    });
+    expect((await setUpTablet(owner.cookie, branch.id)).statusCode).toBe(201);
+    expect((await call("GET", `/v1/public/branches/${code}`)).statusCode).toBe(200);
+    expect((await listPending(ctx.db)).map((r) => r.id)).not.toContain(org.id);
+  });
+
+  it("rejection keeps everything closed, even a tablet set up before", async () => {
+    const { owner, org, branch, email } = await signUp();
+    await decide(org.id, "approved");
+    const tablet = (await setUpTablet(owner.cookie, branch.id)).json() as { key: string };
+    await decide(org.id, "rejected");
+    expect(ctx.reviewDecisions.at(-1)).toMatchObject({ to: email, approved: false });
+    expect((await setUpTablet(owner.cookie, branch.id)).statusCode).toBe(403);
+    const order = await call("POST", `/v1/branches/${branch.id}/orders`, {
+      headers: { authorization: `Device ${tablet.key}` },
+      payload: { number: "12" },
+    });
+    // The tablet was revoked with the rejection, so its key no longer works at all
+    expect(order.statusCode).toBe(401);
+    const device = await call("GET", "/v1/device", {
+      headers: { authorization: `Device ${tablet.key}` },
+    });
+    expect(device.statusCode).toBe(401);
+  });
+
+  it("knows no unknown organization", async () => {
+    expect(await decide("00000000-0000-4000-8000-000000000000", "approved")).toBeNull();
+  });
+
+  it("emails in the restaurant's language, English outside LT and FR", () => {
+    expect(reviewLocale("LT")).toBe("lt");
+    expect(reviewLocale("FR")).toBe("fr");
+    expect(reviewLocale("DE")).toBe("en");
+  });
+});

@@ -26,7 +26,7 @@ export function openRedis() {
 export async function makeBranch(db: Database) {
   const [org] = await db
     .insert(schema.organizations)
-    .values({ name: "Test", country: "LT" })
+    .values({ name: "Test", country: "LT", reviewStatus: "approved" })
     .returning();
   const [branch] = await db
     .insert(schema.branches)

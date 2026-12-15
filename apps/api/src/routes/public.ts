@@ -33,6 +33,7 @@ import { z } from "zod";
 import { loadCustomerView, type CustomerViewResult } from "../customer-view.ts";
 import { countUp } from "../counter.ts";
 import { ApiError, notFound } from "../errors.ts";
+import { reviewStatusOfBranch } from "../review.ts";
 import type { Redis } from "ioredis";
 import type { Live } from "../live/index.ts";
 
@@ -108,7 +109,10 @@ export function publicRoutes(
   async function branchByCode(code: string) {
     if (!CODE.test(code)) throw notFound("Branch not found.");
     const branch = await findBranchByCode(db, code);
-    if (!branch) throw notFound("Branch not found.");
+    // A restaurant ORDORAGO hasn't approved yet has no customer page (decision 49)
+    if (!branch || (await reviewStatusOfBranch(db, branch.id)) !== "approved") {
+      throw notFound("Branch not found.");
+    }
     return { branch, code: code.toLowerCase() };
   }
 

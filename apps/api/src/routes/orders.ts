@@ -38,6 +38,7 @@ import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { canSeeBranch } from "../authz.ts";
 import { ApiError, notFound } from "../errors.ts";
+import { requireApprovedBranch } from "../review.ts";
 import type { LiveSignal } from "../live/hub.ts";
 import type { Live } from "../live/index.ts";
 import { callerOf } from "../session.ts";
@@ -301,6 +302,7 @@ export function orderRoutes(
     async (request, reply) => {
       const caller = staffOf(request);
       const branch = await visibleBranch(caller, request.params.branchId);
+      await requireApprovedBranch(db, branch.id);
       const settings = branchSettingsSchema.parse(branch.settings);
       const parsed = parseOrderNumber(request.body.number, settings.numberFormat);
       if (!parsed.ok) {

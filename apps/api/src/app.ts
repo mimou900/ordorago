@@ -283,7 +283,7 @@ export async function buildApp(options: {
   const signedIn = requireSignIn(auth, db, env.WEB_URL);
   // Order routes also accept a shared device's key (Task 17)
   const staff = requireStaff(db, signedIn);
-  organizationRoutes(app, { db, signedIn });
+  organizationRoutes(app, { db, signedIn, mailer });
   branchRoutes(app, { db, signedIn });
   invitationRoutes(app, { db, signedIn, mailer, webUrl: env.WEB_URL });
   const pins = createStaffPins({

@@ -94,12 +94,29 @@ export const verification = pgTable(
 
 // ---------------------------------------------------------------- organizations and branches
 
+/**
+ * A new restaurant waits as "pending" until ORDORAGO has checked it is real (decision 49).
+ * Until "approved" it cannot set up tablets or take orders.
+ */
+export const reviewStatus = pgEnum("review_status", ["pending", "approved", "rejected"]);
+
 export const organizations = pgTable("organizations", {
   id: uuid("id").primaryKey().defaultRandom(),
   name: text("name").notNull(),
   country: char("country", { length: 2 }).notNull(),
   plan: text("plan").notNull().default("pilot"),
   stripeCustomerId: text("stripe_customer_id"),
+  // Business details sent at onboarding, used only to check the restaurant is real. Never
+  // shown to customers. Business data, not customer data (rule 4 is about customers).
+  address: text("address"),
+  /** The restaurant's website or a Google Maps link: https only. */
+  websiteUrl: text("website_url"),
+  phone: text("phone"),
+  /** VAT or company number, if the owner gave one. */
+  companyNumber: text("company_number"),
+  reviewStatus: reviewStatus("review_status").notNull().default("pending"),
+  submittedAt: at("submitted_at"),
+  reviewedAt: at("reviewed_at"),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
