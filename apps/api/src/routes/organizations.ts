@@ -5,6 +5,7 @@ import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { canCreateBranch } from "../authz.ts";
 import { ApiError, forbidden, isUniqueViolation, notFound } from "../errors.ts";
+import type { Mailer } from "../mailer.ts";
 import { callerOf } from "../session.ts";
 import { toBranchDto } from "./branches.ts";
 
@@ -15,14 +16,31 @@ import { toBranchDto } from "./branches.ts";
  */
 export const ORGANIZATIONS_PER_ACCOUNT = 3;
 
+/** What the owner pages read about an organization, including where its review stands. */
+const toOrganizationDto = (
+  o: typeof schema.organizations.$inferSelect,
+  role: string | undefined,
+) => ({
+  id: o.id,
+  name: o.name,
+  country: o.country,
+  role,
+  reviewStatus: o.reviewStatus,
+  submittedAt: o.submittedAt?.toISOString() ?? null,
+  reviewedAt: o.reviewedAt?.toISOString() ?? null,
+});
+
 export function organizationRoutes(
   app: FastifyInstance,
-  deps: { db: Database; signedIn: onRequestHookHandler },
+  deps: { db: Database; signedIn: onRequestHookHandler; mailer: Mailer },
 ) {
-  const { db, signedIn } = deps;
+  const { db, signedIn, mailer } = deps;
   const r = app.withTypeProvider<ZodTypeProvider>();
 
-  /** Creates an organization; the caller becomes its owner, up to the per-account limit. */
+  /**
+   * Creates an organization with the details ORDORAGO checks; the caller becomes its owner,
+   * up to the per-account limit. It starts "pending" (decision 49).
+   */
   r.post(
     "/v1/organizations",
     { onRequest: signedIn, schema: { body: organizationCreateSchema } },
@@ -51,16 +69,38 @@ export function organizationRoutes(
         }
         const [created] = (await tx
           .insert(schema.organizations)
-          .values(request.body)
+          .values({
+            ...request.body,
+            companyNumber: request.body.companyNumber ?? null,
+            reviewStatus: "pending",
+            submittedAt: new Date(),
+          })
           .returning()) as [typeof schema.organizations.$inferSelect];
         await tx
           .insert(schema.memberships)
           .values({ userId: caller.userId, orgId: created.id, role: "owner" });
         return created;
       });
-      return reply
-        .status(201)
-        .send({ id: org.id, name: org.name, country: org.country, role: "owner" });
+      // Tell ORDORAGO; a failed email must not undo the sign-up (the CLI lists pending ones)
+      try {
+        const [owner] = await db
+          .select({ email: schema.user.email })
+          .from(schema.user)
+          .where(eq(schema.user.id, caller.userId));
+        await mailer.sendReviewRequest({
+          orgId: org.id,
+          name: org.name,
+          country: org.country,
+          address: org.address ?? "",
+          websiteUrl: org.websiteUrl ?? "",
+          phone: org.phone ?? "",
+          companyNumber: org.companyNumber,
+          ownerEmail: owner?.email ?? "",
+        });
+      } catch (error) {
+        request.log.error({ err: error }, "could not send the review request");
+      }
+      return reply.status(201).send(toOrganizationDto(org, "owner"));
     },
   );
 
@@ -72,12 +112,9 @@ export function organizationRoutes(
       .select()
       .from(schema.organizations)
       .where(inArray(schema.organizations.id, orgIds));
-    return orgs.map((o) => ({
-      id: o.id,
-      name: o.name,
-      country: o.country,
-      role: caller.memberships.find((m) => m.orgId === o.id)?.role,
-    }));
+    return orgs.map((o) =>
+      toOrganizationDto(o, caller.memberships.find((m) => m.orgId === o.id)?.role),
+    );
   });
 
   /** Owners only. Someone outside the organization learns nothing about it (404). */

@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { connect, type Database } from "@ordorago/db";
+import { connect, eq, schema, type Database } from "@ordorago/db";
 import { createOrdersQueue, type OrdersQueue } from "@ordorago/worker/queue";
 import { Redis } from "ioredis";
 import type { FastifyInstance, LightMyRequestResponse } from "fastify";
@@ -7,7 +7,13 @@ import { inject } from "vitest";
 import { buildApp } from "../src/app.ts";
 import type { LiveOptions } from "../src/live/index.ts";
 import { parseEnv } from "../src/env.ts";
-import type { EmailLocale, InvitationEmail } from "../src/mailer.ts";
+import type {
+  EmailLocale,
+  InvitationEmail,
+  Mailer,
+  ReviewDecisionEmail,
+  ReviewRequestEmail,
+} from "../src/mailer.ts";
 
 export const WEB_URL = "http://localhost:3000";
 export const API_URL = "http://localhost:4000";
@@ -29,6 +35,11 @@ export interface TestContext {
   sent: SentEmail[];
   /** Invitation emails the app sent (Task 18c). */
   invitationsSent: InvitationEmail[];
+  /** Review emails (decision 49): requests to ORDORAGO and decisions to owners. */
+  reviewRequests: ReviewRequestEmail[];
+  reviewDecisions: ReviewDecisionEmail[];
+  /** The recording mailer the app uses, for code that sends email outside a request. */
+  mailer: Mailer;
   queue: OrdersQueue;
   redis: Redis;
   prefix: string;
@@ -61,6 +72,22 @@ export async function buildTestApp(
   const queue = createOrdersQueue(redis, prefix);
   const sent: SentEmail[] = [];
   const invitationsSent: InvitationEmail[] = [];
+  const reviewRequests: ReviewRequestEmail[] = [];
+  const reviewDecisions: ReviewDecisionEmail[] = [];
+  const mailer: Mailer = {
+    async sendSignInCode(email) {
+      sent.push(email);
+    },
+    async sendInvitation(invitation) {
+      invitationsSent.push(invitation);
+    },
+    async sendReviewRequest(request) {
+      reviewRequests.push(request);
+    },
+    async sendReviewDecision(decision) {
+      reviewDecisions.push(decision);
+    },
+  };
   const app = await buildApp({
     env,
     db,
@@ -71,20 +98,16 @@ export async function buildTestApp(
     pinsPerWindow: options.pinsPerWindow ?? 10_000,
     // The same prefix for live channels: tests publish as the worker would
     live: { ...options.live, prefix },
-    mailer: {
-      async sendSignInCode(email) {
-        sent.push(email);
-      },
-      async sendInvitation(invitation) {
-        invitationsSent.push(invitation);
-      },
-    },
+    mailer,
   });
   return {
     app,
     db,
     sent,
     invitationsSent,
+    reviewRequests,
+    reviewDecisions,
+    mailer,
     queue,
     redis,
     prefix,
@@ -153,6 +176,21 @@ export async function signIn(ctx: TestContext, email: string) {
   });
   const userId = (me.json() as { user: { id: string } }).user.id;
   return { cookie, userId };
+}
+
+/** The details a new restaurant sends with its name and country (decision 49). */
+export const BUSINESS = {
+  address: "Pilies g. 12, Vilnius",
+  websiteUrl: "https://maps.app.goo.gl/kepykla",
+  phone: "+370 612 34567",
+} as const;
+
+/** Approves a restaurant the way ORDORAGO's review does, without the emails. */
+export async function approveOrg(ctx: { db: Database }, orgId: string) {
+  await ctx.db
+    .update(schema.organizations)
+    .set({ reviewStatus: "approved", reviewedAt: new Date() })
+    .where(eq(schema.organizations.id, orgId));
 }
 
 export type { Database, FastifyInstance };

@@ -5,7 +5,15 @@ import { applyOrderTransition, eq, schema } from "@ordorago/db";
 import { commitReady } from "@ordorago/shared/orders";
 import { createLivePublisher } from "@ordorago/worker/live";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { WEB_URL, buildTestApp, freshIp, signIn, type TestContext } from "./helpers.ts";
+import {
+  BUSINESS,
+  WEB_URL,
+  approveOrg,
+  buildTestApp,
+  freshIp,
+  signIn,
+  type TestContext,
+} from "./helpers.ts";
 import { openSse, type SseClient } from "./sse.ts";
 
 const CUSTOMER_KEYS = [
@@ -70,9 +78,10 @@ async function makeBranch(cookie: string) {
   const org = (
     await call("POST", "/v1/organizations", {
       cookie,
-      payload: { name: "Kepykla", country: "lt" },
+      payload: { ...BUSINESS, name: "Kepykla", country: "lt" },
     })
   ).json();
+  await approveOrg(ctx, org.id);
   const branch = (
     await call("POST", `/v1/organizations/${org.id}/branches`, {
       cookie,

@@ -48,7 +48,7 @@
   },
   "business": {
     "title": "Votre entreprise",
-    "lede": "La société qui exploite votre restaurant. Vous pourrez ajouter d'autres établissements plus tard.",
+    "lede": "Nous vérifions chaque restaurant avant qu'il prenne des commandes. Cela protège vos clients.",
     "nameLabel": "Nom de l'entreprise",
     "countryLabel": "Pays",
     "countryHint": "Définit vos langues et votre fuseau horaire. Vous pourrez les modifier pour chaque établissement.",
@@ -58,10 +58,20 @@
       "LV": "Lettonie",
       "EE": "Estonie"
     },
-    "submit": "Continuer",
+    "addressLabel": "Adresse",
+    "addressHint": "Là où les clients récupèrent leurs commandes.",
+    "websiteUrlLabel": "Site web ou lien Google Maps",
+    "websiteUrlHint": "N'importe quelle page publique qui montre votre restaurant.",
+    "phoneLabel": "Téléphone de l'établissement",
+    "companyLabel": "Numéro de TVA ou SIRET <optional>(facultatif)</optional>",
+    "why": "Vos clients ne voient jamais votre téléphone ni votre numéro d'entreprise. Nous les utilisons seulement pour vérifier que votre restaurant existe.",
+    "submit": "Envoyer pour vérification",
     "saving": "Enregistrement…",
     "errors": {
-      "nameRequired": "Saisissez le nom de votre entreprise.",
+      "name": "Indiquez le nom de votre entreprise.",
+      "address": "Indiquez l'adresse de votre restaurant.",
+      "websiteUrl": "Indiquez un lien qui commence par https://, comme votre page Google Maps.",
+      "phone": "Indiquez un numéro joignable, avec au moins 6 chiffres.",
       "generic": "Votre entreprise n'a pas été enregistrée. Vérifiez votre connexion et réessayez."
     }
   },
@@ -125,6 +135,17 @@
     "setUpTablet": "Configurer une tablette pour les commandes",
     "settings": "Réglages",
     "settingsFor": "Réglages de {name}"
+  },
+  "review": {
+    "pendingTitle": "Nous vérifions votre restaurant",
+    "pendingLede": "En général sous un jour ouvré. Nous vous écrivons dès que c'est fait.",
+    "stepLook": "Nous regardons votre adresse, votre lien et votre téléphone.",
+    "stepCall": "Si quelque chose n'est pas clair, nous appelons l'établissement.",
+    "stepThen": "Ensuite, vous pouvez installer la tablette de l'équipe et prendre des commandes.",
+    "meanwhile": "En attendant, vous pouvez vérifier les réglages de votre établissement.",
+    "rejectedTitle": "Nous n'avons pas pu vérifier votre restaurant",
+    "rejectedLede": "Nous n'avons pas pu confirmer les informations envoyées. Écrivez-nous et nous trouverons une solution ensemble.",
+    "write": "Écrire à {email}"
   },
   "titles": {
     "signIn": "Connexion",

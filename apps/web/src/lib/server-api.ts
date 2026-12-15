@@ -23,6 +23,10 @@ export interface Organization {
   name: string;
   country: string;
   role: "owner" | "manager" | "staff";
+  /** Decision 49: tablets and orders open once ORDORAGO has approved the restaurant. */
+  reviewStatus: "pending" | "approved" | "rejected";
+  submittedAt: string | null;
+  reviewedAt: string | null;
 }
 
 export interface Branch {

@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { axe } from "vitest-axe";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { bodyOf, mockApi, push, renderWithIntl } from "../../../../test/render";
-import { BusinessForm } from "./BusinessForm";
+import { BusinessForm, withHttps } from "./BusinessForm";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -18,26 +18,99 @@ describe("your business", () => {
     expect((await axe(container)).violations).toEqual([]);
   });
 
-  it("creates the organization and moves on to the location", async () => {
+  const fill = (values: Partial<Record<string, string>> = {}) => {
+    const all = {
+      "Business name": " Kepykla UAB ",
+      Address: "Pilies g. 12, Vilnius",
+      "Website or Google Maps link": "maps.app.goo.gl/kepykla",
+      "Business phone": "+370 612 34567",
+      ...values,
+    };
+    for (const [label, value] of Object.entries(all)) {
+      fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    }
+  };
+
+  it("sends the details for review and moves on to the location", async () => {
     const fetchMock = mockApi({ status: 201, body: { id: "x" } });
     renderWithIntl(<BusinessForm defaultCountry="LT" />);
-    fireEvent.change(screen.getByLabelText("Business name"), {
-      target: { value: " Kepykla UAB " },
-    });
+    fill();
     fireEvent.change(screen.getByLabelText("Country"), { target: { value: "FR" } });
-    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    fireEvent.change(screen.getByLabelText(/VAT or company number/), {
+      target: { value: " FR40303265045 " },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send for review" }));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/owner/setup/location"));
     expect(bodyOf(fetchMock.mock.calls[0] as unknown[])).toEqual({
       name: "Kepykla UAB",
       country: "FR",
+      address: "Pilies g. 12, Vilnius",
+      websiteUrl: "https://maps.app.goo.gl/kepykla",
+      phone: "+370 612 34567",
+      companyNumber: "FR40303265045",
     });
   });
 
-  it("requires a name", () => {
+  it("leaves the company number out when it is empty", async () => {
+    const fetchMock = mockApi({ status: 201, body: { id: "x" } });
+    renderWithIntl(<BusinessForm defaultCountry="LT" />);
+    fill();
+    fireEvent.click(screen.getByRole("button", { name: "Send for review" }));
+    await waitFor(() => expect(push).toHaveBeenCalled());
+    expect(bodyOf(fetchMock.mock.calls[0] as unknown[])).not.toHaveProperty("companyNumber");
+  });
+
+  it("requires a name and moves focus to it", () => {
     const fetchMock = mockApi();
     renderWithIntl(<BusinessForm defaultCountry="LT" />);
-    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    fill({ "Business name": "" });
+    fireEvent.click(screen.getByRole("button", { name: "Send for review" }));
     expect(screen.getByText("Enter your business name.")).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByLabelText("Business name"));
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("names every field that is wrong and links each error to its field", async () => {
+    const fetchMock = mockApi();
+    const { container } = renderWithIntl(<BusinessForm defaultCountry="LT" />);
+    fill({
+      Address: "",
+      "Website or Google Maps link": "http://kepykla.lt",
+      "Business phone": "call me",
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send for review" }));
+    expect(fetchMock).not.toHaveBeenCalled();
+    const address = screen.getByLabelText("Address");
+    expect(address.getAttribute("aria-invalid")).toBe("true");
+    expect(document.activeElement).toBe(address);
+    expect(screen.getByText("Enter your restaurant's address.")).toBeTruthy();
+    expect(
+      screen.getByText("Enter a link that starts with https://, like your Google Maps page."),
+    ).toBeTruthy();
+    expect(
+      screen.getByText("Enter a phone number we can call, with at least 6 digits."),
+    ).toBeTruthy();
+    expect((await axe(container)).violations).toEqual([]);
+  });
+
+  it("says when it could not save", async () => {
+    mockApi({ status: 500, body: {} });
+    renderWithIntl(<BusinessForm defaultCountry="LT" />);
+    fill();
+    fireEvent.click(screen.getByRole("button", { name: "Send for review" }));
+    expect(
+      await screen.findByText("Your business wasn't saved. Check your connection and try again."),
+    ).toBeTruthy();
+  });
+});
+
+describe("withHttps", () => {
+  it.each([
+    ["kepykla.lt", "https://kepykla.lt"],
+    ["  https://kepykla.lt ", "https://kepykla.lt"],
+    ["http://kepykla.lt", "http://kepykla.lt"],
+    ["", ""],
+  ])("%s → %s", (input, output) => {
+    expect(withHttps(input)).toBe(output);
   });
 });

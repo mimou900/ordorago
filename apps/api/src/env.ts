@@ -43,6 +43,8 @@ const schema = z
       .optional(),
     RESEND_API_KEY: z.string().min(1).optional(),
     EMAIL_FROM: z.string().min(3).optional(),
+    /** Where ORDORAGO hears about new restaurants to check (decision 49). Optional. */
+    REVIEW_NOTIFY_EMAIL: z.email().optional(),
     /**
      * How many proxy hops to trust for the client IP (rate limits). Off unless the API runs
      * behind a known proxy; otherwise a client could fake its IP with X-Forwarded-For.

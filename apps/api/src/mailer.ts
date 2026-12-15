@@ -111,6 +111,107 @@ export function renderSignInCodeEmail(code: string, locale: EmailLocale, minutes
   return { subject: m.subject(code), text, html };
 }
 
+export interface ReviewDecisionEmail {
+  to: string;
+  locale: EmailLocale;
+  orgName: string;
+  approved: boolean;
+  /** The owner pages, where the setup guide continues. */
+  url: string;
+}
+
+// Drafts: lt and fr need native review (decision 11).
+const reviewMessages: Record<
+  EmailLocale,
+  {
+    approvedSubject: (org: string) => string;
+    approvedBody: (org: string, url: string) => string;
+    rejectedSubject: (org: string) => string;
+    rejectedBody: (org: string) => string;
+  }
+> = {
+  en: {
+    approvedSubject: (org) => `${org} is approved on ORDORAGO`,
+    approvedBody: (org, url) =>
+      `Good news: we checked ${org} and it's ready to take orders.\n\n` +
+      `Next, set up your staff tablet and do a test order with your own phone:\n${url}\n\n` +
+      `Questions? Just reply to this email.`,
+    rejectedSubject: (org) => `We couldn't check ${org} yet`,
+    rejectedBody: (org) =>
+      `We couldn't confirm the details you sent for ${org}, so it can't take orders yet.\n\n` +
+      `Reply to this email and we'll sort it out together.`,
+  },
+  fr: {
+    approvedSubject: (org) => `${org} est validé sur ORDORAGO`,
+    approvedBody: (org, url) =>
+      `Bonne nouvelle : nous avons vérifié ${org}, qui peut maintenant prendre des commandes.\n\n` +
+      `Prochaine étape : installer la tablette de l'équipe et faire une commande test avec votre téléphone :\n${url}\n\n` +
+      `Une question ? Répondez simplement à cet e‑mail.`,
+    rejectedSubject: (org) => `Nous n'avons pas encore pu vérifier ${org}`,
+    rejectedBody: (org) =>
+      `Nous n'avons pas pu confirmer les informations envoyées pour ${org} : le restaurant ne peut pas encore prendre de commandes.\n\n` +
+      `Répondez à cet e‑mail et nous trouverons une solution ensemble.`,
+  },
+  lt: {
+    approvedSubject: (org) => `${org} patvirtintas ORDORAGO`,
+    approvedBody: (org, url) =>
+      `Gera žinia: patikrinome ${org} – jau galite priimti užsakymus.\n\n` +
+      `Toliau nustatykite darbuotojų planšetę ir atlikite bandomąjį užsakymą savo telefonu:\n${url}\n\n` +
+      `Klausimų? Tiesiog atsakykite į šį laišką.`,
+    rejectedSubject: (org) => `Dar nepavyko patikrinti ${org}`,
+    rejectedBody: (org) =>
+      `Nepavyko patvirtinti duomenų, kuriuos atsiuntėte apie ${org}, todėl kol kas negalite priimti užsakymų.\n\n` +
+      `Atsakykite į šį laišką ir kartu viską išspręsime.`,
+  },
+};
+
+/** Text typed by an owner, made safe for one line of an email (no line breaks or controls). */
+export const oneLine = (text: string) =>
+  text
+    .replace(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, " ")
+    .replace(/ {2,}/g, " ")
+    .trim();
+
+export function renderReviewDecisionEmail(input: ReviewDecisionEmail) {
+  const m = reviewMessages[input.locale];
+  const org = oneLine(input.orgName);
+  return input.approved
+    ? { subject: m.approvedSubject(org), text: m.approvedBody(org, input.url) }
+    : { subject: m.rejectedSubject(org), text: m.rejectedBody(org) };
+}
+
+/** To ORDORAGO (REVIEW_NOTIFY_EMAIL): a new restaurant to check. English only. */
+export interface ReviewRequestEmail {
+  orgId: string;
+  name: string;
+  country: string;
+  address: string;
+  websiteUrl: string;
+  phone: string;
+  companyNumber: string | null;
+  ownerEmail: string;
+}
+
+export function renderReviewRequestEmail(request: ReviewRequestEmail) {
+  const r = {
+    ...request,
+    name: oneLine(request.name),
+    address: oneLine(request.address),
+    websiteUrl: oneLine(request.websiteUrl),
+    phone: oneLine(request.phone),
+    companyNumber: request.companyNumber === null ? null : oneLine(request.companyNumber),
+  };
+  return {
+    subject: `New restaurant to check: ${r.name} (${r.country})`,
+    text:
+      `${r.name} (${r.country}) asks to be checked.\n\n` +
+      `Address: ${r.address}\nLink: ${r.websiteUrl}\nPhone: ${r.phone}\n` +
+      `Company number: ${r.companyNumber ?? "none given"}\nOwner: ${r.ownerEmail}\n\n` +
+      `Approve: pnpm --filter @ordorago/api review approve ${r.orgId}\n` +
+      `Reject: pnpm --filter @ordorago/api review reject ${r.orgId}`,
+  };
+}
+
 export interface Mailer {
   sendSignInCode(input: {
     to: string;
@@ -121,9 +222,14 @@ export interface Mailer {
   }): Promise<void>;
   /** A manager invitation (Task 18c). */
   sendInvitation(input: InvitationEmail): Promise<void>;
+  /** Tells an owner their restaurant was approved or rejected (decision 49). */
+  sendReviewDecision(input: ReviewDecisionEmail): Promise<void>;
+  /** Tells ORDORAGO a new restaurant is waiting; a no-op without REVIEW_NOTIFY_EMAIL. */
+  sendReviewRequest(input: ReviewRequestEmail): Promise<void>;
 }
 
-export function createMailer(env: Env, log: FastifyBaseLogger): Mailer {
+/** createMailer only warns: any logger with warn() will do (the API's, or the review CLI's). */
+export function createMailer(env: Env, log: Pick<FastifyBaseLogger, "warn">): Mailer {
   if (env.RESEND_API_KEY && env.EMAIL_FROM) {
     const resend = new Resend(env.RESEND_API_KEY);
     const from = env.EMAIL_FROM;
@@ -138,6 +244,22 @@ export function createMailer(env: Env, log: FastifyBaseLogger): Mailer {
         const { error } = await resend.emails.send({ from, to: input.to, subject, text });
         if (error) throw new Error(`email not sent: ${error.name}`);
       },
+      async sendReviewDecision(input) {
+        const { subject, text } = renderReviewDecisionEmail(input);
+        const { error } = await resend.emails.send({ from, to: input.to, subject, text });
+        if (error) throw new Error(`email not sent: ${error.name}`);
+      },
+      async sendReviewRequest(input) {
+        if (!env.REVIEW_NOTIFY_EMAIL) return;
+        const { subject, text } = renderReviewRequestEmail(input);
+        const { error } = await resend.emails.send({
+          from,
+          to: env.REVIEW_NOTIFY_EMAIL,
+          subject,
+          text,
+        });
+        if (error) throw new Error(`email not sent: ${error.name}`);
+      },
     };
   }
   return {
@@ -148,6 +270,12 @@ export function createMailer(env: Env, log: FastifyBaseLogger): Mailer {
     async sendInvitation({ url }) {
       // Development only, like the sign-in code
       log.warn({ invitationLink: url }, "invitation (development: printed, not emailed)");
+    },
+    async sendReviewDecision({ approved }) {
+      log.warn({ approved }, "review decision (development: not emailed)");
+    },
+    async sendReviewRequest({ orgId }) {
+      log.warn({ orgId }, "restaurant to check (development: not emailed)");
     },
   };
 }

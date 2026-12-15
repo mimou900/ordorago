@@ -63,6 +63,8 @@ describe("resetDatabase", () => {
 
       const orgs = await db.select().from(organizations);
       expect(orgs.map((o) => o.name)).toEqual([DEV_SEED.organization]);
+      // The demo restaurant is approved, so tablets and orders work straight away
+      expect(orgs[0]?.reviewStatus).toBe("approved");
       const [owner] = await db.select().from(user);
       expect(owner?.email).toBe(DEV_SEED.ownerEmail);
       const [branch] = await db.select().from(branches);

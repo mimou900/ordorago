@@ -73,7 +73,7 @@ is minimal: no names, no accounts, no phone numbers (decision 34).
 
 | Table | Key fields | Notes |
 | --- | --- | --- |
-| organizations | id, name, country, plan, stripe_customer_id | One per restaurant business |
+| organizations | id, name, country, plan, stripe_customer_id, address, website_url, phone, company_number, review_status (pending, approved, rejected), submitted_at, reviewed_at | One per restaurant business. Checked by ORDORAGO before it takes orders (decision 49) |
 | branches | id, org_id, name, slug, timezone, default_locale, pickup_text, logo_url, settings (jsonb) | Settings: reminder delay, max reminders, auto-close hours, order number format (range or prefix) |
 | user, session, account, verification | Better Auth tables; `user`: id, email, name, locale | Staff and owners only. Replace the original `users` table (decided 2026-11-02) |
 | memberships | user_id, org_id, role (owner, manager, staff), branch_ids | Role-based access |

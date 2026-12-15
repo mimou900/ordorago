@@ -38,6 +38,7 @@ import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { canSeeBranch } from "../authz.ts";
 import { ApiError, notFound } from "../errors.ts";
+import { requireApprovedBranch } from "../review.ts";
 import type { LiveSignal } from "../live/hub.ts";
 import type { Live } from "../live/index.ts";
 import { callerOf } from "../session.ts";
@@ -138,6 +139,9 @@ export function orderRoutes(
       .from(schema.branches)
       .where(eq(schema.branches.id, branchId));
     if (!branch || !caller.canSee(branch)) throw notFound("Branch not found.");
+    // Decision 49: every staff route (queue, stream, keypad) needs an approved restaurant,
+    // for tablets and for people signed in with their own account alike
+    await requireApprovedBranch(db, branch.id);
     return branch;
   }
 
@@ -149,6 +153,8 @@ export function orderRoutes(
       .innerJoin(schema.branches, eq(schema.branches.id, schema.orders.branchId))
       .where(eq(schema.orders.id, orderId));
     if (!row || !caller.canSee(row.branch)) throw notFound("Order not found.");
+    // READY, undo, collected, recall and cancel: only at an approved restaurant
+    await requireApprovedBranch(db, row.branch.id);
     return row.order;
   }
 

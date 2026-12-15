@@ -48,7 +48,7 @@
   },
   "business": {
     "title": "Your business",
-    "lede": "The company that runs your restaurant. You can add more locations later.",
+    "lede": "We check every restaurant before it takes orders. It keeps ORDORAGO safe for your customers.",
     "nameLabel": "Business name",
     "countryLabel": "Country",
     "countryHint": "Sets your languages and time zone. You can change them for each location.",
@@ -58,10 +58,20 @@
       "LV": "Latvia",
       "EE": "Estonia"
     },
-    "submit": "Continue",
+    "addressLabel": "Address",
+    "addressHint": "Where customers pick up their orders.",
+    "websiteUrlLabel": "Website or Google Maps link",
+    "websiteUrlHint": "Any public page that shows your restaurant.",
+    "phoneLabel": "Business phone",
+    "companyLabel": "VAT or company number <optional>(optional)</optional>",
+    "why": "Customers never see your phone or company number. We only use them to check that your restaurant is real.",
+    "submit": "Send for review",
     "saving": "Saving…",
     "errors": {
-      "nameRequired": "Enter your business name.",
+      "name": "Enter your business name.",
+      "address": "Enter your restaurant's address.",
+      "websiteUrl": "Enter a link that starts with https://, like your Google Maps page.",
+      "phone": "Enter a phone number we can call, with at least 6 digits.",
       "generic": "Your business wasn't saved. Check your connection and try again."
     }
   },
@@ -125,6 +135,17 @@
     "setUpTablet": "Set up a tablet for orders",
     "settings": "Settings",
     "settingsFor": "Settings for {name}"
+  },
+  "review": {
+    "pendingTitle": "We're checking your restaurant",
+    "pendingLede": "Usually within one working day. We'll email you as soon as it's done.",
+    "stepLook": "We look at your address, link and phone.",
+    "stepCall": "If something is unclear, we call the business phone.",
+    "stepThen": "Then you can set up your staff tablet and take orders.",
+    "meanwhile": "Meanwhile, you can check your location settings.",
+    "rejectedTitle": "We couldn't check your restaurant",
+    "rejectedLede": "We couldn't confirm the details you sent. Write to us and we'll sort it out together.",
+    "write": "Write to {email}"
   },
   "titles": {
     "signIn": "Sign in",

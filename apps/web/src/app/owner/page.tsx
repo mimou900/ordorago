@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { Heading, Screen } from "@/components/ui";
 import { Wordmark } from "@/components/Wordmark";
 import { serverGet, type Branch, type Organization } from "@/lib/server-api";
+import { ReviewStatus } from "./ReviewStatus";
 import { SignOutButton } from "./SignOutButton";
 
 export async function generateMetadata() {
@@ -18,6 +19,21 @@ export default async function OwnerHome() {
 
   const t = await getTranslations("owner");
   const tc = await getTranslations("common");
+  // Decision 49: until ORDORAGO has approved the restaurant, the owner sees where the check
+  // stands instead of the tablet set-up. Owners and managers of several restaurants see the
+  // first one waiting.
+  const waiting = orgs.find((o) => o.role !== "staff" && o.reviewStatus !== "approved");
+  if (waiting && !orgs.some((o) => o.reviewStatus === "approved")) {
+    return (
+      <ReviewStatus
+        status={waiting.reviewStatus === "rejected" ? "rejected" : "pending"}
+        locations={branches
+          .filter((b) => b.orgId === waiting.id)
+          .map((b) => ({ id: b.id, name: b.name }))}
+        signOut={<SignOutButton label={t("signOut")} />}
+      />
+    );
+  }
   return (
     <Screen top={<Wordmark label={tc("logo")} />} foot={<SignOutButton label={t("signOut")} />}>
       <Heading title={t("title")} lede={t("lede")} />

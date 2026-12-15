@@ -1,0 +1,62 @@
+// Restaurant review from the command line (decision 49), for ORDORAGO staff only: it needs
+// the database URL, so only someone with server access can run it.
+//   pnpm --filter @ordorago/api review list
+//   pnpm --filter @ordorago/api review approve <organization id>
+//   pnpm --filter @ordorago/api review reject <organization id>
+import { existsSync } from "node:fs";
+import { connect } from "@ordorago/db";
+import { parseEnv } from "../env.ts";
+import { createMailer, oneLine } from "../mailer.ts";
+import { decideReview, listPending } from "../review.ts";
+
+const envFile = new URL("../../../../.env", import.meta.url);
+if (existsSync(envFile)) process.loadEnvFile(envFile);
+
+const usage =
+  "Usage: review list | review approve <organization id> | review reject <organization id>";
+const [command, orgId] = process.argv.slice(2);
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const env = parseEnv(process.env);
+const { db, close } = connect(env.DATABASE_URL);
+try {
+  if (command === "list") {
+    const pending = await listPending(db);
+    if (pending.length === 0) console.log("No restaurant is waiting.");
+    for (const r of pending) {
+      console.log(
+        [
+          // oneLine: typed text can't send escape codes to the reviewer's terminal
+          `${r.id}  ${oneLine(r.name)} (${r.country}), sent ${r.submittedAt?.toISOString() ?? "?"}`,
+          `  address: ${oneLine(r.address ?? "-")}`,
+          `  link:    ${oneLine(r.websiteUrl ?? "-")}`,
+          `  phone:   ${oneLine(r.phone ?? "-")}`,
+          `  company: ${oneLine(r.companyNumber ?? "none given")}`,
+          `  owners:  ${r.owners.join(", ")}`,
+        ].join("\n"),
+      );
+    }
+  } else if ((command === "approve" || command === "reject") && orgId && uuid.test(orgId)) {
+    const mailer = createMailer(env, { warn: (...args: unknown[]) => console.warn(...args) });
+    const result = await decideReview({
+      db,
+      mailer,
+      webUrl: env.WEB_URL,
+      orgId,
+      decision: command === "approve" ? "approved" : "rejected",
+    });
+    if (!result) {
+      console.error(`No organization ${orgId}.`);
+      process.exitCode = 1;
+    } else {
+      console.log(
+        `${result.org.name} is now ${result.org.reviewStatus}; emailed ${result.emailed} owner(s).`,
+      );
+    }
+  } else {
+    console.error(usage);
+    process.exitCode = 1;
+  }
+} finally {
+  await close();
+}

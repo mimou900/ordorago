@@ -321,6 +321,17 @@ Decisions needed before or during the build. When one is answered, move it to
     OTP plugin, already in the package. It replaces decisions 24 and 27: no link means no
     scanner prefetch problem and no confirmation page. Details in Blueprint §10.
 
+49. **Restaurants are checked before they take orders** (2026-12-15, founder's request and
+    approved schema): a new restaurant gives its address, a website or Google Maps link
+    (https), a business phone and, if it has one, a VAT or company number. It starts
+    "pending": it can set up locations and print its QR stand, but cannot set up tablets, and
+    its QR has no customer page, until ORDORAGO approves it ("usually within one working
+    day"). Approval for now is a CLI run by ORDORAGO staff with database access
+    (`pnpm --filter @ordorago/api review list|approve|reject`), which emails the owners;
+    `REVIEW_NOTIFY_EMAIL` tells ORDORAGO about each new request. Restaurants that existed
+    before were marked approved by the migration. Rejecting later also stops orders from
+    tablets already set up. Screens: `docs/design/owner-setup-guide.html` frames 1, 2 and 7.
+
 ### Skills
 
 13. **Security and planning skills** (2026-11-02): install `security-guidance`. Partial

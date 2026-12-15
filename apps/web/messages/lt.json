@@ -48,7 +48,7 @@
   },
   "business": {
     "title": "Jūsų įmonė",
-    "lede": "Įmonė, valdanti jūsų restoraną. Vėliau galėsite pridėti daugiau padalinių.",
+    "lede": "Prieš priimdami užsakymus patikriname kiekvieną restoraną. Taip saugome jūsų klientus.",
     "nameLabel": "Įmonės pavadinimas",
     "countryLabel": "Šalis",
     "countryHint": "Nustato kalbas ir laiko juostą. Kiekvienam padaliniui jas galėsite pakeisti.",
@@ -58,10 +58,20 @@
       "LV": "Latvija",
       "EE": "Estija"
     },
-    "submit": "Tęsti",
+    "addressLabel": "Adresas",
+    "addressHint": "Kur klientai atsiima užsakymus.",
+    "websiteUrlLabel": "Svetainė arba „Google Maps“ nuoroda",
+    "websiteUrlHint": "Bet kuris viešas puslapis, kuriame matyti jūsų restoranas.",
+    "phoneLabel": "Įmonės telefonas",
+    "companyLabel": "PVM arba įmonės kodas <optional>(neprivaloma)</optional>",
+    "why": "Klientai niekada nemato jūsų telefono ar įmonės kodo. Juos naudojame tik patikrinti, kad restoranas tikras.",
+    "submit": "Siųsti patikrinti",
     "saving": "Išsaugoma…",
     "errors": {
-      "nameRequired": "Įveskite įmonės pavadinimą.",
+      "name": "Įveskite įmonės pavadinimą.",
+      "address": "Įveskite restorano adresą.",
+      "websiteUrl": "Įveskite nuorodą, prasidedančią https://, pvz., „Google Maps“ puslapį.",
+      "phone": "Įveskite telefono numerį, kuriuo galime paskambinti (bent 6 skaitmenys).",
       "generic": "Įmonė neišsaugota. Patikrinkite ryšį ir bandykite dar kartą."
     }
   },
@@ -125,6 +135,17 @@
     "setUpTablet": "Nustatyti planšetę užsakymams",
     "settings": "Nustatymai",
     "settingsFor": "{name} nustatymai"
+  },
+  "review": {
+    "pendingTitle": "Tikriname jūsų restoraną",
+    "pendingLede": "Paprastai per vieną darbo dieną. Kai baigsime, parašysime el. paštu.",
+    "stepLook": "Peržiūrime adresą, nuorodą ir telefoną.",
+    "stepCall": "Jei kas neaišku, paskambiname įmonės telefonu.",
+    "stepThen": "Tada galėsite nustatyti darbuotojų planšetę ir priimti užsakymus.",
+    "meanwhile": "Kol laukiate, galite peržiūrėti vietos nustatymus.",
+    "rejectedTitle": "Nepavyko patikrinti jūsų restorano",
+    "rejectedLede": "Nepavyko patvirtinti jūsų atsiųstų duomenų. Parašykite mums ir kartu viską išspręsime.",
+    "write": "Rašyti {email}"
   },
   "titles": {
     "signIn": "Prisijungimas",

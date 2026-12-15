@@ -145,6 +145,7 @@ At the start of each task, name the skills you'll use in one line.
 - `docker build -t ordorago-api .` — the API + worker image staging runs; staging setup and deploys: `docs/staging.md`
 - Database tests create and drop their own throwaway database; they need `docker compose up -d`
 - `pnpm --filter @ordorago/api dev` — run the API on http://localhost:4000 (sign-in codes are printed to its log in development); needs Postgres and Redis
+- `pnpm --filter @ordorago/api review list` — restaurants waiting to be checked; `review approve <org id>` / `review reject <org id>` decides and emails the owners (decision 49; uses `DATABASE_URL`, so run it where the database is)
 - `pnpm --filter @ordorago/worker dev` — run the worker (READY commits, pending sweep, outbox reader and live updates); needs Postgres and Redis
 - `pnpm --filter @ordorago/web dev` — run the web app on http://localhost:3000 (needs the API running; sign in at `/sign-in`). It also rebuilds the customer page's inline script when `src/customer/view.ts` or `client.ts` change; the customer page is `/r/<counter code>` (`/r/demqr234` after `pnpm db:reset`)
 - Staff tablet locally: sign in as the owner, open `/owner` → "Set up a tablet for orders", then `/staff`, or choose "Counter screen" for `/staff/counter` (the device keeps its key in local storage; revoke with `POST /v1/devices/<id>/revoke`)
