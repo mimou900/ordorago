@@ -122,21 +122,30 @@ final class OrderDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCe
     // No APNs (the simulator, or no network yet): the App Clip still follows the order live
   }
 
+  // Both answers go back on the main thread. The async forms of these two methods hand iOS
+  // its reply from a background thread, and UIKit stops the app for that ("Call must be made
+  // on main thread"): the App Clip closed each time a notification was tapped (device test,
+  // 15 Dec 2026).
+
   /// Open: the READY screen already rings on its own, so the notification stays quiet.
   nonisolated func userNotificationCenter(
-    _ center: UNUserNotificationCenter, willPresent notification: UNNotification
-  ) async -> UNNotificationPresentationOptions {
-    let quiet = await MainActor.run { alerts.muted || alerts.ringing }
-    return quiet ? [] : [.sound]
+    _ center: UNUserNotificationCenter, willPresent notification: UNNotification,
+    withCompletionHandler completionHandler: @escaping @Sendable (UNNotificationPresentationOptions) -> Void
+  ) {
+    Task { @MainActor in
+      completionHandler(self.alerts.muted || self.alerts.ringing ? [] : [.sound])
+    }
   }
 
   /// Tapped: open the order of the counter the notification was for.
   nonisolated func userNotificationCenter(
-    _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse
-  ) async {
+    _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+    withCompletionHandler completionHandler: @escaping @Sendable () -> Void
+  ) {
     let code = (response.notification.request.content.userInfo["code"] as? String).flatMap { counterCode($0) }
-    await MainActor.run {
-      if let code { alerts.openedCode = code }
+    Task { @MainActor in
+      if let code { self.alerts.openedCode = code }
+      completionHandler()
     }
   }
 }
