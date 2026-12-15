@@ -81,7 +81,8 @@ test("connect, READY after the server's window, I'm coming, Collected; the count
 
   // No Google review link on the demo branch: the private stars, saved by the real API
   await phone.getByRole("radio", { name: "4 stars out of 5" }).check();
-  await expect(phone.getByText("will see your rating.")).toBeVisible();
+  // The screen's own line (the live region outside #app announces the same words)
+  await expect(phone.locator("#app").getByText("will see your rating.")).toBeVisible();
 });
 
 test("Not ready yet takes READY back; the customer is told, then READY comes again", async ({
