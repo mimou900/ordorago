@@ -12,27 +12,39 @@
   },
   "signIn": {
     "title": "Sign in",
-    "lede": "We'll email you a link. No password to remember.",
+    "lede": "We'll email you a 6-digit code. No password to remember.",
     "emailLabel": "Email address",
     "emailPlaceholder": "you@restaurant.com",
-    "submit": "Email me a sign-in link",
+    "submit": "Email me a code",
     "sending": "Sending…",
-    "newHere": "New to ORDORAGO? The same link creates your account.",
+    "newHere": "New to ORDORAGO? The same code creates your account.",
     "errors": {
       "invalidEmail": "Enter a full email address, like anna@restaurant.com.",
-      "rateLimited": "Too many links sent to this address. Use the latest email, or try again in {minutes} minutes.",
-      "generic": "The link wasn't sent. Check your connection and try again."
+      "rateLimited": "Too many codes sent to this address. Use the latest email, or try again in {minutes} minutes.",
+      "generic": "The code wasn't sent. Check your connection and try again."
     },
     "startTitle": "Create your restaurant's account",
-    "startLede": "Your first 30 days of Pro are free. No card, no password: we email you a link."
+    "startLede": "Your first 30 days of Pro are free. No card, no password: we email you a code."
   },
   "checkEmail": {
     "title": "Check your email",
-    "lede": "We sent a sign-in link to <strong>{email}</strong>. It works once, for {minutes} minutes.",
-    "deviceHint": "Open it on the device you'll use for setup. Nothing there? Check your spam folder.",
+    "lede": "Enter the 6-digit code we sent to <strong>{email}</strong>.",
+    "codeLabel": "6-digit code",
+    "validFor": "The code works once, for {minutes} minutes.",
+    "checking": "Checking the code…",
+    "deviceHint": "Nothing there? Check your spam folder, or go back to fix the address.",
     "change": "Change address",
-    "resend": "Send a new link",
-    "resent": "A new link is on its way."
+    "resend": "Send a new code",
+    "resendIn": "Send a new code in {seconds} s",
+    "resent": "A new code is on its way. Use the latest email.",
+    "errors": {
+      "invalid": "That code isn't right. Check the latest email and type it again.",
+      "expired": "This code has expired. Send a new one below.",
+      "attempts": "Too many wrong tries for this code. Send a new one below.",
+      "rateLimited": "Too many tries. Wait a few minutes, then try again.",
+      "sendLimited": "Too many codes sent to this address. Use the latest email, or try again in {minutes} minutes.",
+      "generic": "That didn't go through. Check your connection and try again."
+    }
   },
   "business": {
     "title": "Your business",
@@ -537,15 +549,15 @@
     "signedInAs": "Signed in as {email}",
     "signInTitle": "Sign in to accept",
     "signInLede": "This invitation is for {email}. Sign in with that address to accept it.",
-    "sendLink": "Email me a sign-in link",
-    "linkSent": "Check {email}: the sign-in link brings you back here.",
     "otherAccount": "You're signed in as {email}.",
     "signOut": "Sign out",
     "otherAccountAfter": "Sign out first, then use the invitation link again.",
     "unusableTitle": "This invitation can't be used",
     "unusableLede": "It has expired, was cancelled, or was already accepted. Ask the owner to send a new one.",
     "goSignIn": "Go to sign in",
-    "failed": "That didn't go through. Try again."
+    "failed": "That didn't go through. Try again.",
+    "sendCode": "Email me a sign-in code",
+    "codeSent": "We sent a code to {email}. Enter it here to continue."
   },
   "site": {
     "nav": {
@@ -960,7 +972,7 @@
         },
         "staff": {
           "title": "If you work at a restaurant that uses ORDORAGO",
-          "p1": "Owners and managers sign in with their email address. We send a sign-in link and never ask for a password.",
+          "p1": "Owners and managers sign in with their email address. We send a sign-in code and never ask for a password.",
           "p2": "We store the email address, the business and location names you enter, team roles, and sign-in sessions, including the browser's IP address and type, to keep accounts secure. Tablets set up for orders keep a device key.",
           "p3": "We keep this while the account is open. You can ask us to close the account and delete this data at any time."
         },
@@ -1012,7 +1024,7 @@
         },
         "restaurants": {
           "title": "Restaurants",
-          "p1": "Restaurant accounts are for businesses. Whoever creates an account must be allowed to act for the business, keep sign-in links and tablet access within the team, and make sure staff mark the right orders."
+          "p1": "Restaurant accounts are for businesses. Whoever creates an account must be allowed to act for the business, keep sign-in codes and tablet access within the team, and make sure staff mark the right orders."
         },
         "use": {
           "title": "Acceptable use",

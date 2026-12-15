@@ -25,7 +25,7 @@ This project does not use Lovable. Ignore the Lovable note in the parent folder'
 - `packages/db`: Drizzle ORM + PostgreSQL, migrations only through drizzle-kit
 - `packages/shared`: Zod schemas, types, i18n strings, design tokens
 - Redis for pub/sub and queues. Local dev via Docker Compose.
-- Auth: Better Auth (magic-link plugin, Drizzle adapter; sessions in our database).
+- Auth: Better Auth (email code plugin, Drizzle adapter; sessions in our database).
   Email: Resend. Web push: `web-push` (VAPID).
 - All hosting and vendors in EU regions. Hosting shortlist (decide at the end of
   Phase 1): Vercel (web), Fly.io (API + worker + Redis, decision 37), Neon (Postgres).
@@ -144,7 +144,7 @@ At the start of each task, name the skills you'll use in one line.
 - `pnpm --filter @ordorago/db db:migrate:deploy` — the same without drizzle-kit (Fly's release step runs it from the image)
 - `docker build -t ordorago-api .` — the API + worker image staging runs; staging setup and deploys: `docs/staging.md`
 - Database tests create and drop their own throwaway database; they need `docker compose up -d`
-- `pnpm --filter @ordorago/api dev` — run the API on http://localhost:4000 (magic links are printed to its log in development); needs Postgres and Redis
+- `pnpm --filter @ordorago/api dev` — run the API on http://localhost:4000 (sign-in codes are printed to its log in development); needs Postgres and Redis
 - `pnpm --filter @ordorago/worker dev` — run the worker (READY commits, pending sweep, outbox reader and live updates); needs Postgres and Redis
 - `pnpm --filter @ordorago/web dev` — run the web app on http://localhost:3000 (needs the API running; sign in at `/sign-in`). It also rebuilds the customer page's inline script when `src/customer/view.ts` or `client.ts` change; the customer page is `/r/<counter code>` (`/r/demqr234` after `pnpm db:reset`)
 - Staff tablet locally: sign in as the owner, open `/owner` → "Set up a tablet for orders", then `/staff`, or choose "Counter screen" for `/staff/counter` (the device keeps its key in local storage; revoke with `POST /v1/devices/<id>/revoke`)

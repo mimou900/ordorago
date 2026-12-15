@@ -33,16 +33,26 @@ describe("invitation page (O6)", () => {
     expect(url).toContain(`/v1/invitations/${TOKEN}/accept`);
   });
 
-  it("not signed in: the sign-in link goes to the invited address and comes back here", async () => {
-    const fetchMock = mockApi({ status: 200, body: { status: true } });
+  it("not signed in: a code goes to the invited address and is entered right here", async () => {
+    const reload = vi.fn();
+    vi.stubGlobal("location", { ...window.location, reload });
+    const fetchMock = mockApi(
+      { status: 200, body: { status: true } },
+      { status: 200, body: { status: true } },
+    );
     renderWithIntl(<InviteFlow token={TOKEN} invitation={invitation} signedInAs={null} />);
     expect(screen.getByRole("heading", { name: "Sign in to accept" })).toBeTruthy();
     expect(screen.queryByRole("textbox")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Email me a sign-in link" }));
-    expect(await screen.findByText(/Check greta@kepykla.lt/)).toBeTruthy();
-    const body = bodyOf(fetchMock.mock.calls[0] as unknown[]);
-    expect(body.email).toBe("greta@kepykla.lt");
-    expect(body.callbackURL).toMatch(new RegExp(`/invite/${TOKEN}$`));
+    fireEvent.click(screen.getByRole("button", { name: "Email me a sign-in code" }));
+    expect(await screen.findByText(/We sent a code to greta@kepykla.lt/)).toBeTruthy();
+    expect(bodyOf(fetchMock.mock.calls[0] as unknown[])).toEqual({ email: "greta@kepykla.lt" });
+    fireEvent.change(screen.getByLabelText("6-digit code"), { target: { value: "123456" } });
+    // Signed in: the page reloads and offers Accept
+    await vi.waitFor(() => expect(reload).toHaveBeenCalled());
+    expect(bodyOf(fetchMock.mock.calls[1] as unknown[])).toEqual({
+      email: "greta@kepykla.lt",
+      code: "123456",
+    });
   });
 
   it("signed in as someone else: says so, offers to sign out, never Accept", () => {

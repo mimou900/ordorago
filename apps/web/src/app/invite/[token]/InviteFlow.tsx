@@ -1,11 +1,12 @@
 "use client";
 
 // Frame O6: accept an invitation to manage a location. Only a session for the invited
-// address can accept (the API checks it too). Not signed in: a sign-in link goes to that
-// address only, and brings the person back here. Signed in as someone else: the page says so
+// address can accept (the API checks it too). Not signed in: a sign-in code goes to that
+// address only, and is entered right here. Signed in as someone else: the page says so
 // and offers to sign out. An unusable link gets one message for every reason.
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
+import { CodeForm, sendSignInCode } from "@/components/SignInCode";
 import { ErrorText, Heading, PrimaryButton, Screen, SecondaryButton } from "@/components/ui";
 import { Wordmark } from "@/components/Wordmark";
 import { api } from "@/lib/api";
@@ -31,7 +32,7 @@ export function InviteFlow({
   const locale = useLocale();
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [linkSent, setLinkSent] = useState(false);
+  const [codeSent, setCodeSent] = useState(false);
   const top = <Wordmark label={tc("logo")} />;
 
   if (!invitation) {
@@ -60,25 +61,14 @@ export function InviteFlow({
     }
   }
 
-  async function sendLink() {
+  async function sendCode() {
     if (!invitation) return;
     setPending(true);
     setFailed(false);
-    try {
-      await api("/v1/auth/sign-in/magic-link", {
-        method: "POST",
-        locale,
-        body: {
-          email: invitation.email,
-          callbackURL: `${window.location.origin}/invite/${token}`,
-        },
-      });
-      setLinkSent(true);
-    } catch {
-      setFailed(true);
-    } finally {
-      setPending(false);
-    }
+    const problem = await sendSignInCode(invitation.email, locale);
+    setPending(false);
+    if (problem) setFailed(true);
+    else setCodeSent(true);
   }
 
   async function signOut() {
@@ -117,13 +107,17 @@ export function InviteFlow({
     <Screen top={top}>
       <Heading title={t("signInTitle")} lede={t("signInLede", { email: invitation.email })} />
       {error}
-      {linkSent ? (
-        <p role="status" className="m-0 text-[17px]">
-          {t("linkSent", { email: invitation.email })}
-        </p>
+      {codeSent ? (
+        <>
+          <p role="status" className="m-0 text-[17px]">
+            {t("codeSent", { email: invitation.email })}
+          </p>
+          {/* Signed in: the page reloads and offers "Accept" */}
+          <CodeForm email={invitation.email} onSignedIn={() => window.location.reload()} />
+        </>
       ) : (
-        <PrimaryButton type="button" disabled={pending} onClick={() => void sendLink()}>
-          {t("sendLink")}
+        <PrimaryButton type="button" disabled={pending} onClick={() => void sendCode()}>
+          {t("sendCode")}
         </PrimaryButton>
       )}
       {signedInAs ? (

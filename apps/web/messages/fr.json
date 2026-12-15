@@ -12,27 +12,39 @@
   },
   "signIn": {
     "title": "Connexion",
-    "lede": "Nous vous envoyons un lien par e‑mail. Aucun mot de passe à retenir.",
+    "lede": "Nous vous envoyons un code à 6 chiffres par e‑mail. Aucun mot de passe à retenir.",
     "emailLabel": "Adresse e‑mail",
     "emailPlaceholder": "vous@restaurant.fr",
-    "submit": "M'envoyer un lien de connexion",
+    "submit": "Recevoir un code par e‑mail",
     "sending": "Envoi…",
-    "newHere": "Nouveau sur ORDORAGO ? Le même lien crée votre compte.",
+    "newHere": "Nouveau sur ORDORAGO ? Le même code crée votre compte.",
     "errors": {
       "invalidEmail": "Saisissez une adresse e‑mail complète, par exemple anna@restaurant.fr.",
-      "rateLimited": "Trop de liens envoyés à cette adresse. Utilisez le dernier e‑mail ou réessayez dans {minutes} minutes.",
-      "generic": "Le lien n'a pas été envoyé. Vérifiez votre connexion et réessayez."
+      "rateLimited": "Trop de codes envoyés à cette adresse. Utilisez le dernier e‑mail ou réessayez dans {minutes} minutes.",
+      "generic": "Le code n'a pas été envoyé. Vérifiez votre connexion et réessayez."
     },
     "startTitle": "Créez le compte de votre restaurant",
-    "startLede": "Vos 30 premiers jours de Pro sont offerts. Sans carte ni mot de passe : nous vous envoyons un lien par e-mail."
+    "startLede": "Vos 30 premiers jours de Pro sont offerts. Sans carte ni mot de passe : nous vous envoyons un code par e‑mail."
   },
   "checkEmail": {
     "title": "Consultez vos e‑mails",
-    "lede": "Nous avons envoyé un lien de connexion à <strong>{email}</strong>. Il fonctionne une seule fois, pendant {minutes} minutes.",
-    "deviceHint": "Ouvrez-le sur l'appareil que vous utiliserez pour la configuration. Rien reçu ? Vérifiez vos courriers indésirables.",
+    "lede": "Saisissez le code à 6 chiffres envoyé à <strong>{email}</strong>.",
+    "codeLabel": "Code à 6 chiffres",
+    "validFor": "Le code ne fonctionne qu'une fois, pendant {minutes} minutes.",
+    "checking": "Vérification du code…",
+    "deviceHint": "Rien reçu ? Regardez dans vos courriers indésirables, ou revenez corriger l'adresse.",
     "change": "Changer d'adresse",
-    "resend": "Envoyer un nouveau lien",
-    "resent": "Un nouveau lien est en route."
+    "resend": "Recevoir un nouveau code",
+    "resendIn": "Nouveau code possible dans {seconds} s",
+    "resent": "Un nouveau code arrive. Utilisez le dernier e‑mail.",
+    "errors": {
+      "invalid": "Ce code n'est pas le bon. Vérifiez le dernier e‑mail et saisissez-le à nouveau.",
+      "expired": "Ce code a expiré. Demandez-en un nouveau ci-dessous.",
+      "attempts": "Trop d'essais avec ce code. Demandez-en un nouveau ci-dessous.",
+      "rateLimited": "Trop d'essais. Attendez quelques minutes, puis réessayez.",
+      "sendLimited": "Trop de codes envoyés à cette adresse. Utilisez le dernier e‑mail ou réessayez dans {minutes} minutes.",
+      "generic": "Cela n'a pas abouti. Vérifiez votre connexion et réessayez."
+    }
   },
   "business": {
     "title": "Votre entreprise",
@@ -537,15 +549,15 @@
     "signedInAs": "Connecté en tant que {email}",
     "signInTitle": "Connectez-vous pour accepter",
     "signInLede": "Cette invitation est pour {email}. Connectez-vous avec cette adresse pour l'accepter.",
-    "sendLink": "M'envoyer un lien de connexion",
-    "linkSent": "Consultez {email} : le lien de connexion vous ramène ici.",
     "otherAccount": "Vous êtes connecté en tant que {email}.",
     "signOut": "Se déconnecter",
     "otherAccountAfter": "Déconnectez-vous d'abord, puis rouvrez le lien d'invitation.",
     "unusableTitle": "Cette invitation ne peut pas être utilisée",
     "unusableLede": "Elle a expiré, a été annulée ou a déjà été acceptée. Demandez au propriétaire d'en envoyer une nouvelle.",
     "goSignIn": "Aller à la connexion",
-    "failed": "Ça n'est pas passé. Réessayez."
+    "failed": "Ça n'est pas passé. Réessayez.",
+    "sendCode": "Recevoir un code de connexion",
+    "codeSent": "Nous avons envoyé un code à {email}. Saisissez-le ici pour continuer."
   },
   "site": {
     "nav": {
@@ -960,7 +972,7 @@
         },
         "staff": {
           "title": "Si vous travaillez dans un restaurant qui utilise ORDORAGO",
-          "p1": "Les propriétaires et les responsables se connectent avec leur adresse e-mail. Nous envoyons un lien de connexion et ne demandons jamais de mot de passe.",
+          "p1": "Les propriétaires et les responsables se connectent avec leur adresse e-mail. Nous envoyons un code de connexion et ne demandons jamais de mot de passe.",
           "p2": "Nous enregistrons l’adresse e-mail, les noms de l’entreprise et des établissements saisis, les rôles de l’équipe et les sessions de connexion, y compris l’adresse IP et le type de navigateur, pour sécuriser les comptes. Les tablettes configurées pour les commandes gardent une clé d’appareil.",
           "p3": "Nous conservons ces données tant que le compte est ouvert. Vous pouvez à tout moment nous demander de fermer le compte et de supprimer ces données."
         },
@@ -1012,7 +1024,7 @@
         },
         "restaurants": {
           "title": "Restaurants",
-          "p1": "Les comptes restaurant sont réservés aux professionnels. La personne qui crée un compte doit être habilitée à agir pour l’entreprise, garder les liens de connexion et l’accès aux tablettes au sein de l’équipe, et veiller à ce que l’équipe marque les bonnes commandes."
+          "p1": "Les comptes restaurant sont réservés aux professionnels. La personne qui crée un compte doit être habilitée à agir pour l’entreprise, garder les codes de connexion et l’accès aux tablettes au sein de l’équipe, et veiller à ce que l’équipe marque les bonnes commandes."
         },
         "use": {
           "title": "Utilisation acceptable",

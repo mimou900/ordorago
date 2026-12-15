@@ -1,5 +1,5 @@
-// Sign-in emails. Production sends through Resend (EU); development prints the link to the
-// API log instead, which parseEnv forbids in production, so links are never logged there.
+// Sign-in emails. Production sends through Resend (EU); development prints the code to the
+// API log instead, which parseEnv forbids in production, so codes are never logged there.
 import type { FastifyBaseLogger } from "fastify";
 import { Resend } from "resend";
 import type { Env } from "./env.ts";
@@ -8,27 +8,34 @@ export const EMAIL_LOCALES = ["lt", "fr", "en"] as const;
 export type EmailLocale = (typeof EMAIL_LOCALES)[number];
 
 // Drafts: the lt and fr texts need native review before the pilot (decision 11).
+// The code leads the subject, so it can be read from the phone's notification.
 const messages: Record<
   EmailLocale,
-  { subject: string; body: (url: string, minutes: number) => string }
+  {
+    subject: (code: string) => string;
+    intro: string;
+    validity: (minutes: number) => string;
+    ignore: string;
+  }
 > = {
   en: {
-    subject: "Your ORDORAGO sign-in link",
-    body: (url, minutes) =>
-      `Tap this link to sign in to ORDORAGO:\n${url}\n\n` +
-      `It works once and expires in ${minutes} minutes. If you didn't ask for it, you can ignore this email.`,
+    subject: (code) => `${code} is your ORDORAGO code`,
+    intro: "Enter this code to sign in to ORDORAGO:",
+    validity: (minutes) => `It works once and expires in ${minutes} minutes.`,
+    ignore: "If you didn't ask for it, you can ignore this email. Never share this code.",
   },
   fr: {
-    subject: "Votre lien de connexion ORDORAGO",
-    body: (url, minutes) =>
-      `Touchez ce lien pour vous connecter à ORDORAGO :\n${url}\n\n` +
-      `Il ne fonctionne qu'une fois et expire dans ${minutes} minutes. Si vous ne l'avez pas demandé, vous pouvez ignorer cet e‑mail.`,
+    subject: (code) => `${code} est votre code ORDORAGO`,
+    intro: "Saisissez ce code pour vous connecter à ORDORAGO :",
+    validity: (minutes) => `Il ne fonctionne qu'une fois et expire dans ${minutes} minutes.`,
+    ignore:
+      "Si vous ne l'avez pas demandé, vous pouvez ignorer cet e‑mail. Ne communiquez jamais ce code.",
   },
   lt: {
-    subject: "Jūsų ORDORAGO prisijungimo nuoroda",
-    body: (url, minutes) =>
-      `Paspauskite šią nuorodą, kad prisijungtumėte prie ORDORAGO:\n${url}\n\n` +
-      `Ji veikia vieną kartą ir galioja ${minutes} min. Jei jos neprašėte, šį laišką galite ignoruoti.`,
+    subject: (code) => `${code} – jūsų ORDORAGO kodas`,
+    intro: "Įveskite šį kodą, kad prisijungtumėte prie ORDORAGO:",
+    validity: (minutes) => `Jis veikia vieną kartą ir galioja ${minutes} min.`,
+    ignore: "Jei jo neprašėte, šį laišką galite ignoruoti. Niekam nesakykite šio kodo.",
   },
 };
 
@@ -85,17 +92,31 @@ export function renderInvitationEmail(input: InvitationEmail) {
   return { subject: m.subject(input), text: m.body(input) };
 }
 
-export function renderMagicLinkEmail(url: string, locale: EmailLocale, minutes: number) {
+const CODE_PATTERN = /^\d{4,10}$/;
+
+/** The sign-in email: plain text, plus a simple HTML version with the code set large. */
+export function renderSignInCodeEmail(code: string, locale: EmailLocale, minutes: number) {
+  // Only digits ever reach the HTML; anything else is a bug, not something to escape
+  if (!CODE_PATTERN.test(code)) throw new Error("a sign-in code is digits only");
   const m = messages[locale];
-  return { subject: m.subject, text: m.body(url, minutes) };
+  const text = `${m.intro}\n\n${code}\n\n${m.validity(minutes)} ${m.ignore}`;
+  // Brand tokens (docs/design.md): Ink on Pearl. Inline styles: email clients drop <style>.
+  const html =
+    `<!doctype html><html lang="${locale}"><body style="margin:0;padding:24px;background:#F6F4EE;color:#14161F;font:16px/1.5 Inter,Arial,sans-serif">` +
+    `<p style="margin:0 0 16px">${m.intro}</p>` +
+    `<p style="margin:0 0 16px;font:700 36px/1.2 Outfit,Arial,sans-serif;letter-spacing:6px">${code}</p>` +
+    `<p style="margin:0 0 8px">${m.validity(minutes)}</p>` +
+    `<p style="margin:0;color:#5B5F6E;font-size:14px">${m.ignore}</p>` +
+    `</body></html>`;
+  return { subject: m.subject(code), text, html };
 }
 
 export interface Mailer {
-  sendMagicLink(input: {
+  sendSignInCode(input: {
     to: string;
-    url: string;
+    code: string;
     locale: EmailLocale;
-    /** How long the link stays valid, as written in the email. */
+    /** How long the code stays valid, as written in the email. */
     validMinutes: number;
   }): Promise<void>;
   /** A manager invitation (Task 18c). */
@@ -107,9 +128,9 @@ export function createMailer(env: Env, log: FastifyBaseLogger): Mailer {
     const resend = new Resend(env.RESEND_API_KEY);
     const from = env.EMAIL_FROM;
     return {
-      async sendMagicLink({ to, url, locale, validMinutes }) {
-        const { subject, text } = renderMagicLinkEmail(url, locale, validMinutes);
-        const { error } = await resend.emails.send({ from, to, subject, text });
+      async sendSignInCode({ to, code, locale, validMinutes }) {
+        const { subject, text, html } = renderSignInCodeEmail(code, locale, validMinutes);
+        const { error } = await resend.emails.send({ from, to, subject, text, html });
         if (error) throw new Error(`email not sent: ${error.name}`);
       },
       async sendInvitation(input) {
@@ -120,12 +141,12 @@ export function createMailer(env: Env, log: FastifyBaseLogger): Mailer {
     };
   }
   return {
-    async sendMagicLink({ url }) {
-      // Development only: parseEnv requires Resend in production
-      log.warn({ magicLink: url }, "magic link (development: printed, not emailed)");
+    async sendSignInCode({ code }) {
+      // Development only: parseEnv requires Resend in production. The address is not logged.
+      log.warn({ signInCode: code }, "sign-in code (development: printed, not emailed)");
     },
     async sendInvitation({ url }) {
-      // Development only, like the sign-in link
+      // Development only, like the sign-in code
       log.warn({ invitationLink: url }, "invitation (development: printed, not emailed)");
     },
   };

@@ -8,8 +8,9 @@ afterEach(() => vi.unstubAllGlobals());
 
 const typeEmail = (value: string) =>
   fireEvent.change(screen.getByLabelText("Email address"), { target: { value } });
-const submit = () =>
-  fireEvent.click(screen.getByRole("button", { name: "Email me a sign-in link" }));
+const submit = () => fireEvent.click(screen.getByRole("button", { name: "Email me a code" }));
+const typeCode = (value: string) =>
+  fireEvent.change(screen.getByLabelText("6-digit code"), { target: { value } });
 
 describe("sign in", () => {
   it("has one labelled field, one button, and no accessibility violations", async () => {
@@ -19,11 +20,11 @@ describe("sign in", () => {
     expect((await axe(container)).violations).toEqual([]);
   });
 
-  it("from the website's Start free, the same link is told as creating the account", () => {
+  it("from the website's Start free, the same code is told as creating the account", () => {
     renderWithIntl(<SignInFlow locales={["en"]} start />);
     expect(screen.getByRole("heading", { name: "Create your restaurant's account" })).toBeTruthy();
     expect(screen.getByText(/Your first 30 days of Pro are free/)).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Email me a sign-in link" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Email me a code" })).toBeTruthy();
   });
 
   it("shows the compact language button with an accessible name", () => {
@@ -54,24 +55,48 @@ describe("sign in", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("requests a link, then shows 'Check your email' with the 15-minute lifetime", async () => {
+  it("asks for a code, then shows one code field for the address it went to", async () => {
     const fetchMock = mockApi({ status: 200, body: { status: true } });
-    renderWithIntl(<SignInFlow locales={["en"]} />);
+    const { container } = renderWithIntl(<SignInFlow locales={["en"]} />);
     typeEmail("  anna@kepykla.lt ");
     submit();
     expect(await screen.findByRole("heading", { name: "Check your email" })).toBeTruthy();
     expect(screen.getByText("anna@kepykla.lt")).toBeTruthy();
-    expect(screen.getByText(/for 15 minutes/)).toBeTruthy();
+    expect(screen.getByText(/for 10 minutes/)).toBeTruthy();
 
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
-    expect(url).toBe("http://localhost:4000/v1/auth/sign-in/magic-link");
+    expect(url).toBe("http://localhost:4000/v1/auth/sign-in/send-code");
     expect(init.credentials).toBe("include");
-    expect(bodyOf(fetchMock.mock.calls[0] as unknown[])).toEqual({
-      email: "anna@kepykla.lt",
-      callbackURL: `${window.location.origin}/owner`,
-    });
+    expect(bodyOf(fetchMock.mock.calls[0] as unknown[])).toEqual({ email: "anna@kepykla.lt" });
     // The address never goes into the page URL
     expect(window.location.href).not.toContain("anna");
+
+    const field = screen.getByLabelText("6-digit code");
+    expect(field.getAttribute("autocomplete")).toBe("one-time-code");
+    expect(field.getAttribute("inputmode")).toBe("numeric");
+    expect(document.activeElement).toBe(field);
+    expect((await axe(container)).violations).toEqual([]);
+  });
+
+  it("a pasted code with spaces is sent by itself at six digits, then opens /owner", async () => {
+    const assign = vi.fn();
+    vi.stubGlobal("location", { ...window.location, assign });
+    const fetchMock = mockApi(
+      { status: 200, body: { status: true } },
+      { status: 200, body: { status: true } },
+    );
+    renderWithIntl(<SignInFlow locales={["en"]} />);
+    typeEmail("anna@kepykla.lt");
+    submit();
+    await screen.findByLabelText("6-digit code");
+    typeCode("042 917");
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("/owner"));
+    const [url] = fetchMock.mock.calls[1] as unknown as [string];
+    expect(url).toBe("http://localhost:4000/v1/auth/sign-in/verify-code");
+    expect(bodyOf(fetchMock.mock.calls[1] as unknown[])).toEqual({
+      email: "anna@kepykla.lt",
+      code: "042917",
+    });
   });
 
   it("explains the per-address limit when the API answers 429", async () => {
@@ -93,21 +118,12 @@ describe("sign in", () => {
     expect((await screen.findByRole("alert")).textContent).toMatch(/Check your connection/);
   });
 
-  it("'Send a new link' resends, and 'Change address' goes back to the form", async () => {
-    const fetchMock = mockApi(
-      { status: 200, body: { status: true } },
-      { status: 200, body: { status: true } },
-    );
-    const { container } = renderWithIntl(<SignInFlow locales={["en"]} />);
+  it("'Change address' goes back to the form", async () => {
+    mockApi({ status: 200, body: { status: true } });
+    renderWithIntl(<SignInFlow locales={["en"]} />);
     typeEmail("anna@kepykla.lt");
     submit();
     await screen.findByRole("heading", { name: "Check your email" });
-    expect((await axe(container)).violations).toEqual([]);
-
-    fireEvent.click(screen.getByRole("button", { name: "Send a new link" }));
-    expect(await screen.findByText("A new link is on its way.")).toBeTruthy();
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-
     fireEvent.click(screen.getByRole("button", { name: /Change address/ }));
     await waitFor(() => expect(screen.getByRole("heading", { name: "Sign in" })).toBeTruthy());
   });
