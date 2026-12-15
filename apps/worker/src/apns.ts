@@ -54,8 +54,8 @@ export interface ApnsMessage {
    */
   interruptionLevel?: "active" | "time-sensitive";
   /**
-   * Alerts only: a sound file in the app (default: iOS's own). READY uses the 10-second pager
-   * ring, so with a reminder every 10 s a locked phone rings and buzzes until "I'm coming". A phone
+   * Alerts only: a sound file in the app (default: iOS's own). READY uses the 5-second pager
+   * ring, so with a reminder every 5 s a locked phone rings and buzzes until "I'm coming". A phone
    * whose app predates the file plays the default sound instead.
    */
   sound?: string;
