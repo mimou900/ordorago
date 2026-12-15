@@ -398,4 +398,22 @@ describe("the private star rating", () => {
   it("an unknown token answers 404", async () => {
     expect((await rate("AAAAAAAAAAAAAAAAAAAAAA", { rating: 5 })).statusCode).toBe(404);
   });
+
+  it("one address rates at most 3 different orders a day at a branch; changing one still works", async () => {
+    const ip = freshIp();
+    const orders = [];
+    for (let i = 0; i < 4; i += 1) orders.push(await collectedOrder());
+    const rateFrom = (token: string, rating: number) =>
+      call("POST", `/v1/public/orders/${token}/rating`, { payload: { rating }, ip });
+    for (const o of orders.slice(0, 3)) {
+      const r = await rateFrom(o.token, 5);
+      expect(r.statusCode, r.body).toBe(204);
+    }
+    const fourth = orders[3] as { token: string; orderId: string };
+    expect((await rateFrom(fourth.token, 1)).statusCode).toBe(429);
+    expect((await stored(fourth.orderId)).rating).toBeNull();
+    expect((await rateFrom((orders[0] as { token: string }).token, 4)).statusCode).toBe(204);
+    // Another address is not held back
+    expect((await rate(fourth.token, { rating: 1 })).statusCode).toBe(204);
+  });
 });

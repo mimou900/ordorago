@@ -108,7 +108,11 @@ export function branchRoutes(
     return {
       ...toBranchDto(branch),
       counterCode: await ensureCounterCode(db, branch.id),
-      ratings: { days: RATINGS_DAYS, count: ratings?.count ?? 0, average: ratings?.average ?? null },
+      ratings: {
+        days: RATINGS_DAYS,
+        count: ratings?.count ?? 0,
+        average: ratings?.average ?? null,
+      },
     };
   });
 

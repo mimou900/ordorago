@@ -42,6 +42,12 @@ import type { Live } from "../live/index.ts";
 const customer: Actor = { kind: "customer" };
 /** A collected order can be rated for as long as the phone keeps it: a day. */
 const RATING_WINDOW_MS = 24 * 60 * 60 * 1000;
+/**
+ * Different orders one address may rate at one branch in a day. Joining an open order only
+ * needs its number, so without this someone could collect many orders' tokens and pull a
+ * restaurant's average down (security review, task 31). Changing a rating doesn't count.
+ */
+const RATINGS_PER_ADDRESS = 3;
 /** New customer-opened orders a branch accepts per minute (decision 39). */
 export const NEW_ORDERS_PER_MINUTE = 20;
 /** Over the cap, an address that already opened this many new numbers here is refused. */
@@ -489,10 +495,26 @@ export function publicRoutes(
       if (order.status !== "COLLECTED" || now.getTime() - collectedAt > RATING_WINDOW_MS) {
         throw new ApiError(409, "not_ratable", "This order cannot be rated now.");
       }
+      const key = `${prefix}:rated:${order.branchId}:${addressGroup(request.ip)}`;
+      const results = await redis
+        .multi()
+        .sadd(key, order.id)
+        .expire(key, RATING_WINDOW_MS / 1000, "NX")
+        .scard(key)
+        .exec();
+      const added = Number(results?.[0]?.[1] ?? 0);
+      const rated = Number(results?.[2]?.[1] ?? 0);
+      if (added === 1 && rated > RATINGS_PER_ADDRESS) {
+        await redis.srem(key, order.id);
+        throw new ApiError(429, "rate_limited", "Too many ratings from here today.");
+      }
       await db
         .update(schema.orders)
         .set({ rating: request.body.rating, ratedAt: now })
-        .where(sql`${schema.orders.id} = ${order.id} and ${schema.orders.status} = 'COLLECTED'`);
+        .where(
+          sql`${schema.orders.id} = ${order.id} and ${schema.orders.status} = 'COLLECTED'
+            and ${schema.orders.collectedAt} > now() - make_interval(secs => ${RATING_WINDOW_MS / 1000})`,
+        );
       return reply.status(204).send();
     },
   );

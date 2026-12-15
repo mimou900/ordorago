@@ -25,7 +25,8 @@ const allowed: Record<LinkKind, (u: URL) => boolean> = {
     const h = u.hostname;
     if (h === "g.page" || h === "maps.app.goo.gl") return hasPath(u);
     if (h === "goo.gl") return u.pathname.startsWith("/maps/");
-    if (h === "maps.google.com") return true;
+    // Not /url and the like: Google pages that send the visitor somewhere else
+    if (h === "maps.google.com") return u.pathname === "/" || u.pathname.startsWith("/maps");
     if (h === "search.google.com") return u.pathname.startsWith("/local/writereview");
     if (GOOGLE.test(h)) return u.pathname === "/maps" || u.pathname.startsWith("/maps/");
     return false;

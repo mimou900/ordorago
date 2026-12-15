@@ -68,6 +68,12 @@ describe("normalizeLink", () => {
     }
     expect(normalizeLink("review", "https://www.google.com/search?q=cafe")).toEqual(bad("host"));
     expect(normalizeLink("review", "https://goo.gl/xyz")).toEqual(bad("host"));
+    expect(normalizeLink("review", "https://maps.google.com/url?q=https://evil.example")).toEqual(
+      bad("host"),
+    );
+    expect(normalizeLink("review", "https://www.google.com/url?q=https://evil.example")).toEqual(
+      bad("host"),
+    );
     expect(normalizeLink("review", "https://g.page.evil.io/r/x")).toEqual(bad("host"));
     expect(normalizeLink("review", "https://tripadvisor.com/cafe")).toEqual(bad("host"));
   });
