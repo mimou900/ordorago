@@ -175,6 +175,9 @@ export async function buildApp(options: {
     keyGenerator: key,
   });
   const authUrl = (path: string) => new URL(path, env.BETTER_AUTH_URL);
+  const WRONG_CODES_PER_DAY = 30;
+  const dailyFailuresKey = (request: FastifyRequest) =>
+    `${livePrefix}:sign-in-wrong-codes:${addressOf(request)}`;
   // Only the web app may ask for or send a code. Browsers already need a CORS preflight for
   // these JSON posts; this also stops a signed-in-as-someone-else (login CSRF) attempt from
   // any other client that sets an Origin.
@@ -212,7 +215,7 @@ export async function buildApp(options: {
   );
 
   // Guessing is capped three ways: 5 tries per code (Better Auth), 10 checks per address
-  // and IP per hour, and 30 checks per address per day whatever the IP. Keying the hourly
+  // and IP per hour, and 30 wrong codes per address per day whatever the IP. Keying the hourly
   // limit on the IP too means someone else's wrong guesses cannot lock the owner out for the
   // hour; the daily cap bounds a slow guess from many IPs to about 1 in 33,000 a day.
   r.post(
@@ -227,29 +230,45 @@ export async function buildApp(options: {
           (request) => `sign-in-verify:${addressOf(request)}:${request.ip}`,
         ),
       },
-      // The plugin applies one limit per request, so the daily cap is a counter of its own
+      // The plugin applies one limit per request, so the daily cap is a counter of its own.
+      // It counts wrong codes only and is cleared by a successful sign-in, so the owner's own
+      // tries and a later success never hold anyone back.
       preHandler: async (request: FastifyRequest) => {
-        const key = `${livePrefix}:sign-in-verify-day:${addressOf(request)}`;
-        const [[, count]] = (await options.redis
-          .multi()
-          .incr(key)
-          .expire(key, 24 * 60 * 60, "NX")
-          .exec()) as [[unknown, number], [unknown, number]];
-        if (count > 30) {
-          throw new ApiError(429, "rate_limited", "Too many requests. Try again tomorrow.");
+        const failures = Number(await options.redis.get(dailyFailuresKey(request)));
+        if (failures >= WRONG_CODES_PER_DAY) {
+          throw new ApiError(429, "rate_limited", "Too many wrong codes. Try again tomorrow.");
         }
       },
     },
-    (request, reply) =>
-      forwardToAuth({
+    async (request, reply) => {
+      // Set inside rewrite (a callback), so TypeScript must not narrow it to "other"
+      let outcome = "other" as "signed_in" | "wrong" | "other";
+      await forwardToAuth({
         auth,
         request,
         reply,
         url: authUrl("/v1/auth/sign-in/email-otp"),
         method: "POST",
         body: { email: normalizeEmail(request.body.email), otp: request.body.code },
-        rewrite: signInCodeAnswer,
-      }),
+        rewrite: (status, body) => {
+          const answer = signInCodeAnswer(status, body);
+          const code = (answer?.body as { code?: string } | undefined)?.code;
+          if (status === 200) outcome = "signed_in";
+          else if (code === "code_invalid" || code === "code_attempts") outcome = "wrong";
+          return answer;
+        },
+      });
+      const key = dailyFailuresKey(request);
+      if (outcome === "signed_in") await options.redis.del(key);
+      if (outcome === "wrong") {
+        await options.redis
+          .multi()
+          .incr(key)
+          .expire(key, 24 * 60 * 60, "NX")
+          .exec();
+      }
+      return reply;
+    },
   );
   app.get("/v1/auth/get-session", toAuth);
   app.post("/v1/auth/sign-out", toAuth);

@@ -393,13 +393,23 @@ describe("rate limits", () => {
     expect((await verifyCode(ctx, address, "000000")).statusCode).toBe(400);
   });
 
-  it("allows 30 code checks per address per day, whatever the IP", async () => {
+  it("allows 30 wrong codes per address per day, whatever the IP", async () => {
     const address = email();
     const statuses: number[] = [];
-    for (let i = 0; i < 31; i++)
+    for (let i = 0; i < 31; i++) {
       statuses.push((await verifyCode(ctx, address, "000000")).statusCode);
+    }
     expect(statuses.slice(0, 30).every((s) => s === 400)).toBe(true);
     expect(statuses[30]).toBe(429);
+  });
+
+  it("a successful sign-in clears the count of wrong codes", async () => {
+    const address = email();
+    for (let i = 0; i < 29; i++) await verifyCode(ctx, address, "000000");
+    await signIn(ctx, address);
+    for (let i = 0; i < 5; i++) {
+      expect((await verifyCode(ctx, address, "000000")).statusCode).toBe(400);
+    }
   });
 
   it("limits survive a restart: they are kept in Redis, not in the API's memory", async () => {
