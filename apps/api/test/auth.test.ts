@@ -380,13 +380,33 @@ describe("rate limits", () => {
     expect(code).toBeUndefined();
   });
 
-  it("allows 10 code checks per address per hour, whatever the IP", async () => {
+  it("allows 10 code checks per address and IP per hour; other IPs are not locked out", async () => {
+    const address = email();
+    const ip = freshIp();
+    // Better Auth answers the 6th to 10th itself (5 per minute per IP); they still count here
+    for (let i = 0; i < 10; i++) await verifyCode(ctx, address, "000000", { ip });
+    const eleventh = await verifyCode(ctx, address, "000000", { ip });
+    expect(eleventh.statusCode).toBe(429);
+    // Our limiter's answer, not Better Auth's
+    expect(eleventh.json()).toMatchObject({ code: "rate_limited" });
+    // The owner, from another IP, can still try their code
+    expect((await verifyCode(ctx, address, "000000")).statusCode).toBe(400);
+  });
+
+  it("allows 30 code checks per address per day, whatever the IP", async () => {
     const address = email();
     const statuses: number[] = [];
-    for (let i = 0; i < 11; i++)
+    for (let i = 0; i < 31; i++)
       statuses.push((await verifyCode(ctx, address, "000000")).statusCode);
-    expect(statuses.slice(0, 10).every((s) => s === 400)).toBe(true);
-    expect(statuses[10]).toBe(429);
+    expect(statuses.slice(0, 30).every((s) => s === 400)).toBe(true);
+    expect(statuses[30]).toBe(429);
+  });
+
+  it("limits survive a restart: they are kept in Redis, not in the API's memory", async () => {
+    const address = email();
+    for (let i = 0; i < 3; i++) await requestCode(ctx, address);
+    const keys = await ctx.redis.keys(`${ctx.prefix}:rate-limit:*`);
+    expect(keys.length).toBeGreaterThan(0);
   });
 
   it("allows 5 code checks per minute per IP", async () => {

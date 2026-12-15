@@ -97,6 +97,7 @@ export async function buildApp(options: {
   app.removeContentTypeParser("text/plain");
 
   const mailer = options.mailer ?? createMailer(env, app.log);
+  const livePrefix = options.live?.prefix ?? DEFAULT_LIVE_PREFIX;
   const auth = createAuth({ env, db, mailer });
 
   await app.register(cors, {
@@ -108,6 +109,9 @@ export async function buildApp(options: {
   await app.register(rateLimit, {
     max: 120,
     timeWindow: "1 minute",
+    // In Redis, so a restart or a second API instance does not hand out a fresh budget
+    redis: options.redis,
+    nameSpace: `${livePrefix}:rate-limit:`,
     errorResponseBuilder: (_request, context) =>
       new ApiError(context.statusCode, "rate_limited", "Too many requests. Try again in a minute."),
   });
@@ -153,8 +157,8 @@ export async function buildApp(options: {
 
   // Sign-in by a code sent by email. Our own two routes take only what they need and pass
   // Better Auth a fixed body: no type other than "sign-in", no name or image, no redirect.
-  // Limits per address (whatever the IP) sit on top of Better Auth's 5 per minute per IP.
-  // In memory for now: move to the Redis store when the API runs on more than one instance.
+  // Limits per address sit on top of Better Auth's 5 per minute per IP (in memory: per
+  // instance, a second line of defence only).
   const emailBody = z.object({ email: z.string().trim().min(3).max(254) }).strict();
   const codeBody = z
     .object({
@@ -162,14 +166,13 @@ export async function buildApp(options: {
       code: z.string().regex(new RegExp(`^\\d{${SIGN_IN_CODE_LENGTH}}$`)),
     })
     .strict();
-  const perAddress = (prefix: string, max: number, timeWindow: string) => ({
-    rateLimit: {
-      max,
-      timeWindow,
-      hook: "preHandler" as const,
-      keyGenerator: (request: FastifyRequest) =>
-        `${prefix}:${normalizeEmail((request.body as { email: string }).email)}`,
-    },
+  const addressOf = (request: FastifyRequest) =>
+    normalizeEmail((request.body as { email: string }).email);
+  const limit = (max: number, timeWindow: string, key: (request: FastifyRequest) => string) => ({
+    max,
+    timeWindow,
+    hook: "preHandler" as const,
+    keyGenerator: key,
   });
   const authUrl = (path: string) => new URL(path, env.BETTER_AUTH_URL);
   // Only the web app may ask for or send a code. Browsers already need a CORS preflight for
@@ -188,11 +191,13 @@ export async function buildApp(options: {
     {
       onRequest: fromWebApp,
       schema: { body: emailBody },
-      config: perAddress(
-        "sign-in-code",
-        SIGN_IN_CODES_PER_WINDOW,
-        `${SIGN_IN_LIMIT_WINDOW_MINUTES} minutes`,
-      ),
+      config: {
+        rateLimit: limit(
+          SIGN_IN_CODES_PER_WINDOW,
+          `${SIGN_IN_LIMIT_WINDOW_MINUTES} minutes`,
+          (request) => `sign-in-code:${addressOf(request)}`,
+        ),
+      },
     },
     (request, reply) =>
       forwardToAuth({
@@ -206,14 +211,34 @@ export async function buildApp(options: {
       }),
   );
 
-  // Each code allows a few tries (SIGN_IN_CODE_ATTEMPTS) and each address only gets a few
-  // codes, so guessing is capped per address too, not only per IP
+  // Guessing is capped three ways: 5 tries per code (Better Auth), 10 checks per address
+  // and IP per hour, and 30 checks per address per day whatever the IP. Keying the hourly
+  // limit on the IP too means someone else's wrong guesses cannot lock the owner out for the
+  // hour; the daily cap bounds a slow guess from many IPs to about 1 in 33,000 a day.
   r.post(
     "/v1/auth/sign-in/verify-code",
     {
       onRequest: fromWebApp,
       schema: { body: codeBody },
-      config: perAddress("sign-in-verify", 10, "1 hour"),
+      config: {
+        rateLimit: limit(
+          10,
+          "1 hour",
+          (request) => `sign-in-verify:${addressOf(request)}:${request.ip}`,
+        ),
+      },
+      // The plugin applies one limit per request, so the daily cap is a counter of its own
+      preHandler: async (request: FastifyRequest) => {
+        const key = `${livePrefix}:sign-in-verify-day:${addressOf(request)}`;
+        const [[, count]] = (await options.redis
+          .multi()
+          .incr(key)
+          .expire(key, 24 * 60 * 60, "NX")
+          .exec()) as [[unknown, number], [unknown, number]];
+        if (count > 30) {
+          throw new ApiError(429, "rate_limited", "Too many requests. Try again tomorrow.");
+        }
+      },
     },
     (request, reply) =>
       forwardToAuth({
