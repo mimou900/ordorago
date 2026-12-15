@@ -574,6 +574,10 @@
     "linkFacebook": "Facebook",
     "linkTiktok": "TikTok",
     "linkWebsite": "Svetainė",
+    "ratings": "Klientų įvertinimai",
+    "ratingsSummary": "{average} iš 5, {count, plural, one {# įvertinimas} few {# įvertinimai} other {# įvertinimų}} per paskutines {days} d.",
+    "ratingsNone": "Per paskutines {days} d. įvertinimų nėra.",
+    "ratingsHow": "Žvaigždutėmis klientai vertina tik tada, kai nenurodyta „Google Maps“ atsiliepimo nuoroda. Įvertinimus matote tik jūs.",
     "save": "Išsaugoti",
     "saved": "Išsaugota",
     "errors": {

@@ -1160,7 +1160,7 @@ describe("collected: the private star rating", () => {
     star(n).checked = true;
     star(n).dispatchEvent(new Event("change", { bubbles: true }));
   }
-  const PUT = `PUT /v1/public/orders/${TOKEN}/rating`;
+  const PUT = `POST /v1/public/orders/${TOKEN}/rating`;
 
   it("the invitation rises in once, at the moment the order is collected", async () => {
     await collected();
@@ -1176,7 +1176,7 @@ describe("collected: the private star rating", () => {
     await vi.advanceTimersByTimeAsync(400);
     await flush();
     expect(calls.filter((c) => c === PUT)).toHaveLength(1);
-    const body = fakeFetch.mock.calls.find(([, init]) => init?.method === "PUT")?.[1]?.body;
+    const body = fakeFetch.mock.calls.find(([, init]) => init?.method === "POST" && String(init?.body).includes("rating"))?.[1]?.body;
     expect(JSON.parse(String(body))).toEqual({ rating: 4 });
     expect(text()).toContain("Thank you! Kepykla will see your rating.");
     expect(announced("polite")).toBe("Thank you! Kepykla will see your rating.");
@@ -1193,7 +1193,7 @@ describe("collected: the private star rating", () => {
     await vi.advanceTimersByTimeAsync(400);
     await flush();
     expect(calls.filter((c) => c === PUT)).toHaveLength(1);
-    const body = fakeFetch.mock.calls.find(([, init]) => init?.method === "PUT")?.[1]?.body;
+    const body = fakeFetch.mock.calls.find(([, init]) => init?.method === "POST" && String(init?.body).includes("rating"))?.[1]?.body;
     expect(JSON.parse(String(body))).toEqual({ rating: 5 });
   });
 

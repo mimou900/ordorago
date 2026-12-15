@@ -25,6 +25,7 @@ import { subscribeBodySchema, type IosApp } from "@ordorago/shared/push";
 import { schedulePushVerify, type OrdersQueue } from "@ordorago/worker/queue";
 import { parseOrderNumber } from "@ordorago/shared/number-format";
 import { acknowledge, type Actor } from "@ordorago/shared/orders";
+import { ratingSchema } from "@ordorago/shared/links";
 import { branchSettingsSchema } from "@ordorago/shared/schemas";
 import { serviceDateFor } from "@ordorago/shared/service-date";
 import type { FastifyInstance } from "fastify";
@@ -39,6 +40,8 @@ import type { Redis } from "ioredis";
 import type { Live } from "../live/index.ts";
 
 const customer: Actor = { kind: "customer" };
+/** A collected order can be rated for as long as the phone keeps it: a day. */
+const RATING_WINDOW_MS = 24 * 60 * 60 * 1000;
 /** New customer-opened orders a branch accepts per minute (decision 39). */
 export const NEW_ORDERS_PER_MINUTE = 20;
 /** Over the cap, an address that already opened this many new numbers here is refused. */
@@ -465,6 +468,32 @@ export function publicRoutes(
         throw new ApiError(409, result.error.code, `This order cannot do that now.`);
       }
       return viewOf(order.id);
+    },
+  );
+
+  /**
+   * The customer's private 1-5 star rating (docs/design/review-links.html), for the owner
+   * only. Allowed once the order is collected, for as long as the phone keeps the order
+   * (a day); a new rating replaces the last one. Never shown back to other phones.
+   */
+  r.post(
+    "/v1/public/orders/:token/rating",
+    {
+      schema: { params: tokenParams, body: ratingSchema },
+      config: { rateLimit: { max: 20, timeWindow: "1 minute" } },
+    },
+    async (request, reply) => {
+      const order = await orderByToken(request.params.token);
+      const now = new Date();
+      const collectedAt = order.collectedAt?.getTime() ?? 0;
+      if (order.status !== "COLLECTED" || now.getTime() - collectedAt > RATING_WINDOW_MS) {
+        throw new ApiError(409, "not_ratable", "This order cannot be rated now.");
+      }
+      await db
+        .update(schema.orders)
+        .set({ rating: request.body.rating, ratedAt: now })
+        .where(sql`${schema.orders.id} = ${order.id} and ${schema.orders.status} = 'COLLECTED'`);
+      return reply.status(204).send();
     },
   );
 

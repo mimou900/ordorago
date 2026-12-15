@@ -265,6 +265,33 @@ describe("seeing branches", () => {
     const again = (await call("GET", `/v1/branches/${s.branchA.id}`, s.manager.cookie)).json();
     expect(again.counterCode).toBe(first.counterCode);
   });
+
+  it("one branch comes with its customers' ratings of the last 30 days: average and count only", async () => {
+    const s = await setup();
+    const none = (await call("GET", `/v1/branches/${s.branchA.id}`, s.owner.cookie)).json();
+    expect(none.ratings).toEqual({ days: 30, count: 0, average: null });
+    const day = 24 * 60 * 60 * 1000;
+    const rows = [
+      { rating: 5, ratedAt: new Date() },
+      { rating: 4, ratedAt: new Date(Date.now() - 2 * day) },
+      { rating: 4, ratedAt: new Date(Date.now() - 3 * day) },
+      { rating: 1, ratedAt: new Date(Date.now() - 31 * day) }, // too old
+      { rating: null, ratedAt: null }, // not rated
+    ];
+    await ctx.db.insert(schema.orders).values(
+      rows.map((r, i) => ({
+        branchId: s.branchA.id,
+        number: String(500 + i),
+        serviceDate: "2026-12-01",
+        source: "customer" as const,
+        status: "COLLECTED" as const,
+        publicToken: `rate${unique()}${i}`.padEnd(22, "x"),
+        ...r,
+      })),
+    );
+    const res = (await call("GET", `/v1/branches/${s.branchA.id}`, s.owner.cookie)).json();
+    expect(res.ratings).toEqual({ days: 30, count: 3, average: 4.3 });
+  });
 });
 
 describe("updating branches", () => {

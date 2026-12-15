@@ -157,6 +157,30 @@ describe("location settings (O1, O2)", () => {
     );
   });
 
+  it("shows customers' ratings of the last 30 days as an average and a count", () => {
+    base();
+    renderWithIntl(
+      <LocationSettings
+        branch={{ ...BRANCH, ratings: { days: 30, count: 12, average: 4.3 } }}
+        allowed
+        locales={["lt", "fr", "en"]}
+      />,
+    );
+    expect(screen.getByText("4.3 out of 5, from 12 ratings in the last 30 days")).toBeTruthy();
+  });
+
+  it("says when there are no ratings yet", () => {
+    base();
+    renderWithIntl(
+      <LocationSettings
+        branch={{ ...BRANCH, ratings: { days: 30, count: 0, average: null } }}
+        allowed
+        locales={["lt", "fr", "en"]}
+      />,
+    );
+    expect(screen.getByText("No ratings in the last 30 days.")).toBeTruthy();
+  });
+
   it("says under each link what is wrong, focuses the first one and saves nothing", async () => {
     const calls = base();
     render();

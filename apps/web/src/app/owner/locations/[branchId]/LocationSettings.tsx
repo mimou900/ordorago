@@ -402,6 +402,7 @@ export function LocationSettings({
             </Section>
 
             <Section title={t("links")} lede={t("linksLede")}>
+              {branch.ratings ? <Ratings ratings={branch.ratings} /> : null}
               {LINK_KINDS.map((k) => (
                 <LinkField
                   key={k}
@@ -447,6 +448,30 @@ export function LocationSettings({
         </>
       )}
     </Screen>
+  );
+}
+
+/** The 30-day summary of customers' private stars (never single ratings). */
+function Ratings({ ratings }: { ratings: NonNullable<Branch["ratings"]> }) {
+  const t = useTranslations("settings");
+  const locale = useLocale();
+  const average =
+    ratings.average === null
+      ? null
+      : new Intl.NumberFormat(locale, {
+          minimumFractionDigits: 1,
+          maximumFractionDigits: 1,
+        }).format(ratings.average);
+  return (
+    <div className="flex flex-col gap-1 rounded-input bg-surface px-[18px] py-3.5">
+      <b className="font-semibold">{t("ratings")}</b>
+      <span className="text-[15px]">
+        {average !== null && ratings.count > 0
+          ? t("ratingsSummary", { average, count: ratings.count, days: ratings.days })
+          : t("ratingsNone", { days: ratings.days })}
+      </span>
+      <small className="text-[13px] text-text-secondary">{t("ratingsHow")}</small>
+    </div>
   );
 }
 

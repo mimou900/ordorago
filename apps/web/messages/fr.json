@@ -574,6 +574,10 @@
     "linkFacebook": "Facebook",
     "linkTiktok": "TikTok",
     "linkWebsite": "Site web",
+    "ratings": "Notes des clients",
+    "ratingsSummary": "{average} sur 5, d’après {count, plural, one {# note} other {# notes}} sur les {days} derniers jours",
+    "ratingsNone": "Aucune note sur les {days} derniers jours.",
+    "ratingsHow": "Les étoiles ne sont proposées aux clients que si aucun lien d’avis Google Maps n’est renseigné. Vous seul les voyez.",
     "save": "Enregistrer",
     "saved": "Enregistré",
     "errors": {

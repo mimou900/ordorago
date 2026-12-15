@@ -719,7 +719,7 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
     let saved: boolean;
     try {
       const res = await request(`/v1/public/orders/${sentFor}/rating`, {
-        method: "PUT",
+        method: "POST",
         body: JSON.stringify({ rating: value }),
       });
       saved = res.ok;

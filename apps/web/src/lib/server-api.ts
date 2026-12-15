@@ -43,6 +43,8 @@ export interface Branch {
   links?: Partial<
     Record<"review" | "instagram" | "facebook" | "tiktok" | "website", string | null>
   >;
+  /** Customers' private star ratings: only on a single branch's answer. */
+  ratings?: { days: number; count: number; average: number | null };
   settings: {
     numberFormat:
       | { kind: "range"; min: number; max: number }

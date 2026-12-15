@@ -574,6 +574,10 @@
     "linkFacebook": "Facebook",
     "linkTiktok": "TikTok",
     "linkWebsite": "Website",
+    "ratings": "Ratings from customers",
+    "ratingsSummary": "{average} out of 5, from {count, plural, one {# rating} other {# ratings}} in the last {days} days",
+    "ratingsNone": "No ratings in the last {days} days.",
+    "ratingsHow": "Customers are asked for stars only when no Google Maps review link is set. Only you see them.",
     "save": "Save changes",
     "saved": "Saved",
     "errors": {

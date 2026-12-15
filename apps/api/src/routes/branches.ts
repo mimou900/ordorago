@@ -64,6 +64,9 @@ export const toBranchDto = (b: BranchRow) => ({
 
 const params = z.object({ branchId: z.uuid() });
 
+/** Customers' private star ratings over this many days, for the owner. */
+const RATINGS_DAYS = 30;
+
 export function branchRoutes(
   app: FastifyInstance,
   deps: { db: Database; signedIn: onRequestHookHandler },
@@ -91,7 +94,22 @@ export function branchRoutes(
     const branch = await loadBranch(request.params.branchId);
     if (!branch || !canSeeBranch(caller.memberships, branch)) throw notFound("Branch not found.");
     // The stand's code, for the printable QR stand (Task 18b); public, as it is printed
-    return { ...toBranchDto(branch), counterCode: await ensureCounterCode(db, branch.id) };
+    // Customers' private ratings (docs/design/review-links.html): only the average and count
+    const [ratings] = await db
+      .select({
+        count: sql<number>`count(${schema.orders.rating})::int`,
+        average: sql<number | null>`round(avg(${schema.orders.rating}), 1)::float8`,
+      })
+      .from(schema.orders)
+      .where(
+        sql`${schema.orders.branchId} = ${branch.id} and ${schema.orders.rating} is not null
+          and ${schema.orders.ratedAt} > now() - make_interval(days => ${RATINGS_DAYS})`,
+      );
+    return {
+      ...toBranchDto(branch),
+      counterCode: await ensureCounterCode(db, branch.id),
+      ratings: { days: RATINGS_DAYS, count: ratings?.count ?? 0, average: ratings?.average ?? null },
+    };
   });
 
   /** Owners on any branch of their organization, managers on their own branches. */
