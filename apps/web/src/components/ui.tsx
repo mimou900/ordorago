@@ -6,15 +6,21 @@ export function Screen({
   top,
   children,
   foot,
+  align = "center",
 }: {
   top?: ReactNode;
   children: ReactNode;
   foot?: ReactNode;
+  /** "start" for long pages (the setup guide), which read from the top. */
+  align?: "center" | "start";
 }) {
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-[440px] flex-col px-6 pt-7 pb-7">
       <div className="flex min-h-11 items-center justify-between gap-4">{top}</div>
-      <main id="main" className="flex flex-1 flex-col justify-center gap-7 py-6">
+      <main
+        id="main"
+        className={`flex flex-1 flex-col gap-7 py-6 ${align === "center" ? "justify-center" : "justify-start"}`}
+      >
         {children}
       </main>
       {foot ? <div className="flex flex-col gap-3">{foot}</div> : null}

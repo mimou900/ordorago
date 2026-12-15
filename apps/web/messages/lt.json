@@ -137,15 +137,62 @@
     "settingsFor": "{name} nustatymai"
   },
   "review": {
-    "pendingTitle": "Tikriname jūsų restoraną",
-    "pendingLede": "Paprastai per vieną darbo dieną. Kai baigsime, parašysime el. paštu.",
-    "stepLook": "Peržiūrime adresą, nuorodą ir telefoną.",
-    "stepCall": "Jei kas neaišku, paskambiname įmonės telefonu.",
-    "stepThen": "Tada galėsite nustatyti darbuotojų planšetę ir priimti užsakymus.",
-    "meanwhile": "Kol laukiate, galite peržiūrėti vietos nustatymus.",
     "rejectedTitle": "Nepavyko patikrinti jūsų restorano",
     "rejectedLede": "Nepavyko patvirtinti jūsų atsiųstų duomenų. Parašykite mums ir kartu viską išspręsime.",
     "write": "Rašyti {email}"
+  },
+  "guide": {
+    "title": "Paruoškite {name}",
+    "count": "Atlikta {done} iš {total}",
+    "failed": "Neišsaugota. Patikrinkite ryšį ir bandykite dar kartą.",
+    "locked": "Atsivers, kai patikrinsime jūsų restoraną.",
+    "state": {
+      "done": "Atlikta",
+      "now": "Kitas žingsnis",
+      "todo": "Liko atlikti",
+      "locked": "Dar ne"
+    },
+    "review": {
+      "title": "Tikriname jūsų restoraną",
+      "lede": "Paprastai per vieną darbo dieną. Kai baigsime, parašysime el. paštu."
+    },
+    "business": {
+      "title": "Įmonės duomenys"
+    },
+    "location": {
+      "title": "Vieta"
+    },
+    "stand": {
+      "title": "Atsispausdinkite QR stovelį",
+      "sub": "Klientai jį nuskaito ir seka savo užsakymą.",
+      "done": "Atspausdinta",
+      "open": "Atidaryti QR stovelį",
+      "printed": "Atsispausdinau"
+    },
+    "tablet": {
+      "title": "Nustatykite darbuotojų planšetę",
+      "sub": "Prie prekystalio esanti planšetė rodo užsakymus ir mygtuką PARUOŠTA.",
+      "locked": "Atsivers, kai patikrinsime jūsų restoraną.",
+      "done": "{count, plural, one {# planšetė} few {# planšetės} other {# planšečių}}",
+      "how1": "Planšetėje prisijunkite ordorago.com su šiuo el. paštu.",
+      "how2": "Atidarykite šį puslapį planšetėje ir palieskite mygtuką žemiau.",
+      "open": "Šis įrenginys yra planšetė"
+    },
+    "test": {
+      "title": "Bandomasis užsakymas savo telefonu",
+      "sub": "Padarykite tai, ką darys klientas, tada paspauskite PARUOŠTA kaip darbuotojai.",
+      "done": "Jūsų bandomasis užsakymas suskambo",
+      "how1": "Nuskaitykite QR stovelį telefonu.",
+      "how2": "Įveskite numerį <b>{number}</b> ir sekite jį.",
+      "how3": "Planšetėje paspauskite PARUOŠTA prie užsakymo {number}.",
+      "how4": "Telefonas suskamba. Palieskite „Jau einu“.",
+      "waiting": "Laukiame jūsų bandomojo užsakymo…"
+    },
+    "live": {
+      "title": "Pradėkite dirbti",
+      "sub": "Padėkite QR stovelį ant prekystalio ir praneškite komandai. Tiek.",
+      "go": "Pradedame"
+    }
   },
   "titles": {
     "signIn": "Prisijungimas",

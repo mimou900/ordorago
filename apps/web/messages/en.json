@@ -137,15 +137,62 @@
     "settingsFor": "Settings for {name}"
   },
   "review": {
-    "pendingTitle": "We're checking your restaurant",
-    "pendingLede": "Usually within one working day. We'll email you as soon as it's done.",
-    "stepLook": "We look at your address, link and phone.",
-    "stepCall": "If something is unclear, we call the business phone.",
-    "stepThen": "Then you can set up your staff tablet and take orders.",
-    "meanwhile": "Meanwhile, you can check your location settings.",
     "rejectedTitle": "We couldn't check your restaurant",
     "rejectedLede": "We couldn't confirm the details you sent. Write to us and we'll sort it out together.",
     "write": "Write to {email}"
+  },
+  "guide": {
+    "title": "Set up {name}",
+    "count": "{done} of {total} done",
+    "failed": "That didn't save. Check your connection and try again.",
+    "locked": "Opens once we've checked your restaurant.",
+    "state": {
+      "done": "Done",
+      "now": "Next",
+      "todo": "To do",
+      "locked": "Not yet"
+    },
+    "review": {
+      "title": "We're checking your restaurant",
+      "lede": "Usually within one working day. We'll email you as soon as it's done."
+    },
+    "business": {
+      "title": "Business details"
+    },
+    "location": {
+      "title": "Location"
+    },
+    "stand": {
+      "title": "Print the QR stand",
+      "sub": "Customers scan it to follow their order.",
+      "done": "Printed",
+      "open": "Open the QR stand",
+      "printed": "I've printed it"
+    },
+    "tablet": {
+      "title": "Set up the staff tablet",
+      "sub": "The tablet at your counter shows orders and the READY button.",
+      "locked": "Opens once we've checked your restaurant.",
+      "done": "{count, plural, one {# tablet} other {# tablets}}",
+      "how1": "On the tablet, sign in at ordorago.com with this email.",
+      "how2": "Open this page there and tap the button below.",
+      "open": "This device is the tablet"
+    },
+    "test": {
+      "title": "Test order with your phone",
+      "sub": "Do what a customer will do, then press READY like your staff.",
+      "done": "Your test order rang",
+      "how1": "Scan the QR stand with your phone.",
+      "how2": "Type number <b>{number}</b> and follow it.",
+      "how3": "On the tablet, press READY on order {number}.",
+      "how4": "Your phone rings. Tap “I'm coming”.",
+      "waiting": "Waiting for your test order…"
+    },
+    "live": {
+      "title": "Go live",
+      "sub": "Put the QR stand on the counter and tell your team. That's it.",
+      "go": "We're live"
+    }
   },
   "titles": {
     "signIn": "Sign in",
