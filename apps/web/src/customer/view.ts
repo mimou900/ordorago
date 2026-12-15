@@ -305,6 +305,40 @@ export function queueText(t: Translate, order: OrderView): string {
   return ahead === 1 ? t("preparing.next") : t("preparing.queue", { count: ahead });
 }
 
+/** The three waiting scenes (docs/design/waiting-animation.html): one per order, never swapped mid-wait. */
+export type WaitingScene = "pan" | "bounce" | "pot";
+const SCENES: readonly WaitingScene[] = ["pan", "bounce", "pot"];
+
+/**
+ * The order's scene, from FNV-1a over "branch:number" in UTF-8. Every phone following the
+ * shared order sees the same one, and it survives a reload. OrdoragoKit's WaitingScene
+ * does the same sum, so the iPhone app agrees.
+ */
+export function waitingScene(branchCode: string, number: string): WaitingScene {
+  let hash = 0x811c9dc5;
+  for (const byte of new TextEncoder().encode(`${branchCode}:${number}`)) {
+    hash = Math.imul(hash ^ byte, 0x01000193) >>> 0;
+  }
+  return SCENES[hash % SCENES.length] as WaitingScene;
+}
+
+/**
+ * A common multiple of the three scene loops (waitingLoopsMs; tokens test checks it). The page
+ * sets --wait-phase to minus the clock modulo this, so a scene drawn anew carries on mid-loop.
+ */
+export const WAIT_CYCLE_MS = 62_400;
+
+// Drawn on a 240 x 190 grid. Classes: .ln stroke, .am amber, .so solid, .rg ring, .sh shadow.
+const SCENE_ART: Record<WaitingScene, string> = {
+  pan: `<ellipse class="sh" cx="120" cy="178" rx="78" ry="7"/><g class="pan"><g class="t1"><circle class="so" cx="84" cy="120" r="15"/></g><g class="t2"><circle class="am" cx="120" cy="114" r="20"/></g><g class="t3"><circle class="rg" cx="157" cy="122" r="12"/></g><path class="ln" d="M44 132h152q-6 30-38 30h-76q-32 0-38-30z"/><path class="ln" d="M196 138l40-10"/></g>`,
+  bounce: `<circle class="so" cx="40" cy="152" r="22"/><ellipse class="sh bs" cx="120" cy="176" rx="30" ry="6"/><g class="ball"><circle class="am" cx="120" cy="146" r="28"/></g><circle class="rg" cx="200" cy="152" r="19"/>`,
+  pot: `<g class="st"><path d="M92 58q-10-12 0-24q10-12 0-24"/></g><g class="st s2"><path d="M120 54q-10-12 0-24q10-12 0-24"/></g><g class="st s3"><path d="M148 58q-10-12 0-24q10-12 0-24"/></g><ellipse class="sh" cx="120" cy="180" rx="72" ry="7"/><path class="ln" d="M58 104h124v44q0 26-26 26h-72q-26 0-26-26z"/><path class="ln" d="M58 116h-16M182 116h16"/><g class="lid"><path class="ln" d="M52 96q68-34 136 0z"/><circle class="am" cx="120" cy="70" r="9"/></g>`,
+};
+
+/** Decoration only: "Being prepared" right under it says the same in words. */
+const waitingArt = (scene: WaitingScene) =>
+  `<div class="scene" data-scene="${scene}" aria-hidden="true"><svg viewBox="0 0 240 190" focusable="false">${SCENE_ART[scene]}</svg></div>`;
+
 function reconnectBanner(ctx: RenderContext) {
   if (!ctx.reconnectingSince) return "";
   return `<div class="banner" role="status">${ICONS.signal}<div>${escapeHtml(ctx.t("reconnecting.title"))}<small>${escapeHtml(ctx.t("reconnecting.detail", { time: ctx.reconnectingSince }))}</small></div></div>`;
@@ -416,6 +450,7 @@ ${top(ctx, muteButton(ctx))}
 ${reconnectBanner(ctx)}${soundBanner(ctx)}
 <div class="body spread">
 ${numberBlock(t, o.number, !recalled)}
+${waitingArt(waitingScene(ctx.branch.code, o.number))}
 <div class="${dim ? "dim" : ""}">
 ${heading(t("preparing.status"), "status")}
 ${queue ? `<p class="queue">${escapeHtml(queue)}</p>` : ""}

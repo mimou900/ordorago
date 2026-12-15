@@ -13,6 +13,7 @@ import {
   renderScreen,
   screenKey,
   screenTitle,
+  WAIT_CYCLE_MS,
   type AlertState,
   type BranchInfo,
   type ConnectError,
@@ -207,6 +208,8 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
       alerts: alertState(),
       soundAsleep: soundAsleep(),
     });
+    // innerHTML draws the waiting scene anew: start it where the old one was (WAIT_CYCLE_MS)
+    root.style.setProperty("--wait-phase", `${-(env.now() % WAIT_CYCLE_MS)}ms`);
     doc.title = screenTitle(screen, t, branch);
     if (animateCard) {
       animateCard = false;
