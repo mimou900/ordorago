@@ -176,6 +176,8 @@ export async function buildApp(options: {
   });
   const authUrl = (path: string) => new URL(path, env.BETTER_AUTH_URL);
   const WRONG_CODES_PER_DAY = 30;
+  /** Requests holding a slot of the daily cap, and whether a wrong code used it up. */
+  const reserved = new WeakMap<FastifyRequest, { wrong: boolean }>();
   const dailyFailuresKey = (request: FastifyRequest) =>
     `${livePrefix}:sign-in-wrong-codes:${addressOf(request)}`;
   // Only the web app may ask for or send a code. Browsers already need a CORS preflight for
@@ -231,18 +233,30 @@ export async function buildApp(options: {
         ),
       },
       // The plugin applies one limit per request, so the daily cap is a counter of its own.
-      // It counts wrong codes only and is cleared by a successful sign-in, so the owner's own
-      // tries and a later success never hold anyone back.
+      // It counts wrong codes only: each check reserves a slot atomically before the code is
+      // tried (so parallel requests cannot slip past the cap) and gives it back unless the
+      // code was wrong. It is never cleared early, so a sign-in does not reset it.
       preHandler: async (request: FastifyRequest) => {
-        const failures = Number(await options.redis.get(dailyFailuresKey(request)));
-        if (failures >= WRONG_CODES_PER_DAY) {
+        const key = dailyFailuresKey(request);
+        const [[, used]] = (await options.redis
+          .multi()
+          .incr(key)
+          .expire(key, 24 * 60 * 60, "NX")
+          .exec()) as [[unknown, number], [unknown, number]];
+        if (used > WRONG_CODES_PER_DAY) {
+          await options.redis.decr(key);
           throw new ApiError(429, "rate_limited", "Too many wrong codes. Try again tomorrow.");
         }
+        reserved.set(request, { wrong: false });
+      },
+      // After every answer, including the hourly limiter's 429: a slot not used up by a
+      // wrong code goes back
+      onResponse: async (request: FastifyRequest) => {
+        const slot = reserved.get(request);
+        if (slot && !slot.wrong) await options.redis.decr(dailyFailuresKey(request));
       },
     },
     async (request, reply) => {
-      // Set inside rewrite (a callback), so TypeScript must not narrow it to "other"
-      let outcome = "other" as "signed_in" | "wrong" | "other";
       await forwardToAuth({
         auth,
         request,
@@ -253,20 +267,11 @@ export async function buildApp(options: {
         rewrite: (status, body) => {
           const answer = signInCodeAnswer(status, body);
           const code = (answer?.body as { code?: string } | undefined)?.code;
-          if (status === 200) outcome = "signed_in";
-          else if (code === "code_invalid" || code === "code_attempts") outcome = "wrong";
+          const slot = reserved.get(request);
+          if (slot) slot.wrong = code === "code_invalid" || code === "code_attempts";
           return answer;
         },
       });
-      const key = dailyFailuresKey(request);
-      if (outcome === "signed_in") await options.redis.del(key);
-      if (outcome === "wrong") {
-        await options.redis
-          .multi()
-          .incr(key)
-          .expire(key, 24 * 60 * 60, "NX")
-          .exec();
-      }
       return reply;
     },
   );

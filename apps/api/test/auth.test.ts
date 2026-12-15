@@ -403,13 +403,23 @@ describe("rate limits", () => {
     expect(statuses[30]).toBe(429);
   });
 
-  it("a successful sign-in clears the count of wrong codes", async () => {
+  it("right codes and refused requests do not count as wrong codes", async () => {
     const address = email();
     for (let i = 0; i < 29; i++) await verifyCode(ctx, address, "000000");
     await signIn(ctx, address);
-    for (let i = 0; i < 5; i++) {
-      expect((await verifyCode(ctx, address, "000000")).statusCode).toBe(400);
-    }
+    await signIn(ctx, address);
+    // Still one wrong code left today, then the cap
+    expect((await verifyCode(ctx, address, "000000")).statusCode).toBe(400);
+    expect((await verifyCode(ctx, address, "000000")).statusCode).toBe(429);
+  });
+
+  it("parallel wrong codes cannot slip past the daily cap", async () => {
+    const address = email();
+    const results = await Promise.all(
+      Array.from({ length: 40 }, () => verifyCode(ctx, address, "000000")),
+    );
+    const allowed = results.filter((r) => r.statusCode !== 429).length;
+    expect(allowed).toBeLessThanOrEqual(30);
   });
 
   it("limits survive a restart: they are kept in Redis, not in the API's memory", async () => {
