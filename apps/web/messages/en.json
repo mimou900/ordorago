@@ -265,6 +265,20 @@
       "subtitle": "Enjoy your meal!",
       "note": "Order #{number} · You can close this page."
     },
+    "thanks": {
+      "reviewTitle": "How was it?",
+      "reviewBody": "A review on Google Maps helps {name} a lot. It takes a minute.",
+      "reviewAction": "Review on Google Maps",
+      "follow": "Follow {name}",
+      "website": "Website",
+      "newTab": "(opens in a new tab)",
+      "rateTitle": "How was your experience?",
+      "star": "{count, plural, one {# star out of 5} other {# stars out of 5}}",
+      "scaleLow": "Bad",
+      "scaleHigh": "Great",
+      "rated": "Thank you! {name} will see your rating.",
+      "rateError": "Your rating could not be sent. Please try again."
+    },
     "cancelled": {
       "title": "Order #{number} was cancelled",
       "lede": "Please talk to the staff at the counter.",
@@ -552,6 +566,18 @@
     "closeAfter": "Close open orders after",
     "hours": "hours",
     "closeHint": "An order nobody collected closes by itself, so tomorrow starts clean. 1 to 24 hours.",
+    "links": "Reviews and social",
+    "linksLede": "After collecting their order, customers are invited to review you on Google Maps and follow you. Leave a field empty to hide it.",
+    "linkReview": "Google Maps review link",
+    "linkReviewHint": "In your Google Business Profile, choose \"Ask for reviews\" and copy the link.",
+    "linkInstagram": "Instagram",
+    "linkFacebook": "Facebook",
+    "linkTiktok": "TikTok",
+    "linkWebsite": "Website",
+    "ratings": "Ratings from customers",
+    "ratingsSummary": "{average} out of 5, from {count, plural, one {# rating} other {# ratings}} in the last {days} days",
+    "ratingsNone": "No ratings in the last {days} days.",
+    "ratingsHow": "Customers are asked for stars only when no Google Maps review link is set. Only you see them.",
     "save": "Save changes",
     "saved": "Saved",
     "errors": {
@@ -560,7 +586,17 @@
       "range": "From must be a whole number no bigger than To, To at most 999999.",
       "prefix": "One letter, then up to two letters or digits, with 1 to 6 digits after.",
       "hours": "Choose between 1 and 24 hours.",
-      "failed": "That didn't save. Try again."
+      "failed": "That didn't save. Try again.",
+      "linkHttps": "Use an address that starts with https://.",
+      "linkInvalid": "This isn’t a web address we can use.",
+      "linkTooLong": "This address is too long.",
+      "linkHost": {
+        "review": "Use a Google Maps review link, such as g.page/r/… or maps.app.goo.gl/….",
+        "instagram": "Use an instagram.com address.",
+        "facebook": "Use a facebook.com address.",
+        "tiktok": "Use a tiktok.com address.",
+        "website": "This isn’t a web address we can use."
+      }
     },
     "devices": "Tablets and screens",
     "queue": "Order queue",

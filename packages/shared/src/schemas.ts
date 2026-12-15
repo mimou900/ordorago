@@ -1,6 +1,7 @@
 // Input schemas shared by the API (validation) and the web app (forms). Field names follow
 // docs/blueprint.md §3; settings live in branches.settings (jsonb).
 import { z } from "zod";
+import { branchLinksUpdateSchema } from "./links.ts";
 import { LAUNCH_LOCALES } from "./locales.ts";
 
 const name = z.string().trim().min(1).max(120);
@@ -135,7 +136,7 @@ export const branchCreateSchema = branchFields
  * branch, so the API checks that rule after merging the update.
  */
 export const branchUpdateSchema = branchFields
-  .extend({ settings: branchSettingsUpdateSchema })
+  .extend({ settings: branchSettingsUpdateSchema, links: branchLinksUpdateSchema })
   .partial();
 
 export type NumberFormatInput = z.input<typeof numberFormatSchema>;
