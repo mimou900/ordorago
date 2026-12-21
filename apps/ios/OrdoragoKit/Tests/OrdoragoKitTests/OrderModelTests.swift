@@ -14,6 +14,7 @@ final class FakeService: OrderService {
     Connection(token: PublicAPITests.token, order: FakeService.view(.waiting)))
   var acknowledgeResult: Result<OrderView, APIError> = .success(
     FakeService.view(.ready, acknowledged: true))
+  var rateResult: Result<Void, APIError> = .success(())
   var streams: [AsyncThrowingStream<OrderUpdate, any Error>.Continuation] = []
 
   static func view(_ status: OrderStatus, acknowledged: Bool = false, recalled: Bool = false)
@@ -40,6 +41,10 @@ final class FakeService: OrderService {
   func acknowledge(token: String) async throws -> OrderView {
     calls.append("acknowledge")
     return try acknowledgeResult.get()
+  }
+  func rate(token: String, rating: Int) async throws {
+    calls.append("rate \(rating)")
+    try rateResult.get()
   }
   func updates(token: String) -> AsyncThrowingStream<OrderUpdate, any Error> {
     calls.append("stream")

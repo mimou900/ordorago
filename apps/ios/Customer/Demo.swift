@@ -27,7 +27,7 @@ final class DemoService: OrderService {
       case "recalled": ("WAITING", false, true, "null", "null")
       case "ready": ("READY", false, false, "null", "null")
       case "onTheWay": ("READY", true, false, "null", "null")
-      case "collected": ("COLLECTED", false, false, "null", "null")
+      case "collected", "collectedStars": ("COLLECTED", false, false, "null", "null")
       case "cancelled": ("CANCELLED", false, false, "null", "\"out_of_stock\"")
       case "expired": ("EXPIRED", false, false, "null", "null")
       default: ("WAITING", false, false, "2", "null")
@@ -41,14 +41,19 @@ final class DemoService: OrderService {
 
   func branch(code: String) async throws -> Branch {
     if screen == "notFound" { throw APIError.notFound }
+    // "collected" has a Google review link; "collectedStars" has none, so it asks for stars
+    let review = screen == "collected" ? "\"https://g.page/r/kepykla/review\"" : "null"
     return decode("""
       {"code":"gbd7byn4","name":"Kepykla","logoUrl":null,"pickupText":"Collect it at the counter",
-       "defaultLocale":"en","languages":["lt","fr","en"]}
+       "defaultLocale":"en","languages":["lt","fr","en"],
+       "links":{"review":\(review),"instagram":"https://www.instagram.com/kepykla",
+       "facebook":"https://www.facebook.com/kepykla","tiktok":null,"website":"https://kepykla.lt/"}}
       """)
   }
   func connect(code: String, number: String) async throws -> Connection { throw APIError.numberOutOfFormat }
   func order(token: String) async throws -> OrderView { view }
   func acknowledge(token: String) async throws -> OrderView { view }
+  func rate(token: String, rating: Int) async throws {}
   func updates(token: String) -> AsyncThrowingStream<OrderUpdate, any Error> {
     let (stream, continuation) = AsyncThrowingStream<OrderUpdate, any Error>.makeStream()
     streams.append(continuation)  // kept open: a quiet, healthy stream

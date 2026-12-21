@@ -13,12 +13,19 @@ public struct OrderTiming: Sendable {
   public var checkAfterFailure: Duration = .seconds(15)
   /// Before reconnecting a dropped stream.
   public var reconnect: Duration = .seconds(3)
+  /// A chosen star is sent after this pause, so moving through the stars sends one.
+  public var ratingDebounce: Duration = .milliseconds(400)
   public init() {}
 }
 
 /// Why a number was refused, for the connect screen's message.
 public enum ConnectProblem: Sendable, Equatable {
   case empty, format, rateLimited, busy, generic
+}
+
+/// The private star rating on the collected screen: being sent, sent, or refused.
+public enum RatingState: Sendable, Equatable {
+  case idle, saving, saved, error
 }
 
 /// The App Clip's state for one counter: which screen, the order it follows, and its live
@@ -40,6 +47,9 @@ public final class OrderModel {
   /// The order card's state and the time the order was placed, for the Live Activity.
   public private(set) var card: OrderCardState?
   public private(set) var since: Date?
+  /// The customer's star rating (1-5) once chosen or known from the server.
+  public private(set) var rating: Int?
+  public private(set) var ratingState: RatingState = .idle
 
   @ObservationIgnored private let service: any OrderService
   @ObservationIgnored private let tokens: any TokenStore
@@ -49,6 +59,9 @@ public final class OrderModel {
   @ObservationIgnored private var checker: Task<Void, Never>?
   /// Bumped whenever the stream is replaced, so late work of an old one is ignored.
   @ObservationIgnored private var generation = 0
+  @ObservationIgnored private var ratingTask: Task<Void, Never>?
+  /// Bumped for each star chosen, so only the latest one's answer counts.
+  @ObservationIgnored private var ratingGeneration = 0
 
   public init(
     code: String, service: any OrderService, tokens: any TokenStore,
@@ -59,6 +72,9 @@ public final class OrderModel {
     self.tokens = tokens
     self.timing = timing
   }
+
+  /// After collecting: the Google review link and the restaurant's pages, or the stars.
+  public var invitation: Invitation { Invitation(branch?.links) }
 
   private var following: Bool { token != nil && !screen.isFinal && screen != .connect }
 
@@ -109,6 +125,7 @@ public final class OrderModel {
       let connection = try await service.connect(code: code, number: number)
       token = connection.token
       tokens.save(connection.token, code: code)
+      forgetRating()
       apply(connection.order)
       if following { openStream() }
     } catch let error as APIError {
@@ -135,9 +152,47 @@ public final class OrderModel {
     }
   }
 
+  /// A star was chosen: shown at once, sent after a short pause. Only for a collected order
+  /// and only without a Google review link (never both, see `Invitation`).
+  public func rate(_ value: Int) {
+    guard (1...5).contains(value), screen == .collected, let token,
+      case .stars = invitation
+    else { return }
+    rating = value
+    ratingState = .saving
+    ratingTask?.cancel()
+    ratingGeneration += 1
+    let current = ratingGeneration
+    let wait = timing.ratingDebounce
+    ratingTask = Task { [weak self] in
+      try? await Task.sleep(for: wait)
+      guard let self, !Task.isCancelled, self.ratingGeneration == current else { return }
+      let saved: Bool
+      do {
+        try await self.service.rate(token: token, rating: value)
+        saved = true
+      } catch {
+        saved = false
+      }
+      // A newer star, or another order, took over while this one was on its way
+      guard self.ratingGeneration == current, self.token == token else { return }
+      self.ratingState = saved ? .saved : .error
+      if !saved { self.rating = nil }
+    }
+  }
+
+  private func forgetRating() {
+    ratingTask?.cancel()
+    ratingTask = nil
+    ratingGeneration += 1
+    rating = nil
+    ratingState = .idle
+  }
+
   /// "Change number": forget this order on this phone and ask again.
   public func changeNumber() {
     pause()
+    forgetRating()
     tokens.forget(code: code)
     token = nil
     number = nil
@@ -151,6 +206,8 @@ public final class OrderModel {
     pickupText = view.branch.pickupText
     card = OrderCardState(view)
     if let date = view.sinceDate { since = date }
+    // The server's rating counts once known; a star chosen here stays until it is
+    if let known = view.rating, ratingState != .saving { rating = known }
     if let next = OrderScreen(view) { screen = next }
     if screen.isFinal {
       closeStream()
