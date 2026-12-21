@@ -2,6 +2,7 @@
 // that allows exactly the inline script and style it carries (by hash), our fonts, images
 // over https and the API. No framework runtime is sent to the phone (100 KB budget).
 import { createHash } from "node:crypto";
+import { APP_CLIP_BUNDLE_ID, APP_STORE_APP_ID } from "@ordorago/shared/apple";
 import { CLIENT_SCRIPT } from "./client-script.generated";
 import { CUSTOMER_CSS, PRELOAD_FONTS } from "./styles";
 import { escapeHtml } from "./view";
@@ -12,6 +13,13 @@ const sha256 = (text: string) => `'sha256-${createHash("sha256").update(text).di
 /** Hides the Connect form before the first paint when this phone already follows an order. */
 const resumeScript = (code: string) =>
   `try{var s=JSON.parse(localStorage.getItem(${JSON.stringify(`ordorago:order:${code}`)})||"null");if(s&&typeof s.token==="string"&&Date.now()-s.at<864e5)document.documentElement.setAttribute("data-resume","")}catch(e){}`;
+
+/**
+ * Safari's App Clip banner: a phone that opens a counter's page in Safari instead of the App
+ * Clip (a scan from another app, a link) is offered the App Clip card. No script; Safari
+ * shows it only once a version with the App Clip is on the App Store.
+ */
+const APP_CLIP_BANNER = `<meta name="apple-itunes-app" content="app-id=${APP_STORE_APP_ID}, app-clip-bundle-id=${APP_CLIP_BUNDLE_ID}, app-clip-display=card">`;
 
 /** JSON that can sit inside a <script> element without ending it. */
 const scriptJson = (value: unknown) =>
@@ -65,6 +73,7 @@ export function customerDocument(options: {
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#14161F">
 <meta name="color-scheme" content="dark">
+${config ? APP_CLIP_BANNER : ""}
 <title>${escapeHtml(options.title)}</title>
 ${PRELOAD_FONTS.map((href) => `<link rel="preload" href="${href}" as="font" type="font/woff2" crossorigin>`).join("\n")}
 <style>${CUSTOMER_CSS}</style>

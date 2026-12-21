@@ -5,3 +5,5 @@ export const APPLE_TEAM_ID = "ZDUL8RVQSJ";
 export const APP_BUNDLE_ID = "com.ordorago.app";
 /** The App Clip; also the topic of its APNs pushes. */
 export const APP_CLIP_BUNDLE_ID = "com.ordorago.app.Clip";
+/** The full app's Apple ID in App Store Connect, for Safari's App Clip banner. */
+export const APP_STORE_APP_ID = "6846867240";
