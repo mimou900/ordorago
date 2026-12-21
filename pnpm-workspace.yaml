@@ -41,5 +41,10 @@ auditConfig:
 #   injection on Windows (7.1.0, approved by the founder on 2026-12-01), and
 #   GHSA-w3gc-668g-rf8f, a high one in 7.0.0 to 7.1.0 (patch bump on 2026-12-13; same
 #   dependencies, no install scripts).
+# vite 8.3.7 (pulled in by Vitest, tests only): fixes GHSA-p4f5-76q4-ffq7, a critical remote
+#   code execution through a network-exposed dev server in 8.3.0 to 8.3.6 (patch bump on
+#   2026-12-21; no install scripts). We never run a Vite dev server, but the audit gate is
+#   right to block it.
 overrides:
   cross-spawn: 7.1.2
+  vite: 8.3.7
