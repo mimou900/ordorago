@@ -82,8 +82,8 @@ struct OrderModelTests {
     return t
   }
 
-  func model() -> OrderModel {
-    OrderModel(code: "gbd7byn4", service: service, tokens: tokens, timing: fast)
+  func model(timing: OrderTiming? = nil) -> OrderModel {
+    OrderModel(code: "gbd7byn4", service: service, tokens: tokens, timing: timing ?? fast)
   }
 
   @Test func `a new phone is asked for its number`() async {
@@ -174,11 +174,15 @@ struct OrderModelTests {
 
   @Test func `a dropped stream reconnects: the status first, then a new stream`() async {
     tokens.saved["gbd7byn4"] = PublicAPITests.token
-    let model = model()
+    // Only the reconnection is tested here. On a slow machine the silent-stream check (its own
+    // test below) could fire in the middle and add a status read of its own.
+    var timing = fast
+    timing.firstEvent = .seconds(60)
+    let model = model(timing: timing)
     await model.start()
     service.streams.last?.finish(throwing: URLError(.networkConnectionLost))
     await eventually { service.calls.filter { $0 == "stream" }.count == 2 }
-    #expect(Array(service.calls.suffix(2)) == ["order", "stream"])
+    #expect(service.calls == ["branch", "order", "stream", "order", "stream"])
   }
 
   @Test func `a silent stream isn't trusted: the status is checked instead (decision 35)`() async {
