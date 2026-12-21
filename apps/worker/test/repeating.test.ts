@@ -35,11 +35,17 @@ afterAll(async () => {
 });
 
 describe("repeating jobs", () => {
-  it("schedules the sweep, expiry and both purges", async () => {
+  it("schedules the sweep, expiry, both purges and the review counter", async () => {
     await scheduleRepeatingJobs(queue);
     const ids = (await queue.getJobSchedulers()).map((s) => s.key).sort();
     expect(ids).toEqual(
-      [JOB.expireOrders, JOB.purgeEndpoints, JOB.purgeEvents, JOB.sweepPending].sort(),
+      [
+        JOB.expireOrders,
+        JOB.purgeEndpoints,
+        JOB.purgeEvents,
+        JOB.reviewCounter,
+        JOB.sweepPending,
+      ].sort(),
     );
   });
 
@@ -53,6 +59,7 @@ describe("repeating jobs", () => {
       [JOB.purgeEndpoints]: 200,
       [JOB.expireOrders]: 200,
       [JOB.purgeEvents]: 200,
+      [JOB.reviewCounter]: 200,
     });
     worker = createOrdersWorker(db, redis, { log: silentLogger, prefix });
 

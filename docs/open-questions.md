@@ -343,6 +343,17 @@ Decisions needed before or during the build. When one is answered, move it to
     49). While the test step is open the page asks again every 10 s and when it comes back
     to the front. No invented progress (rule 10). `GET /v1/branches/{id}/setup`, owners and
     the location's managers only. Screens: `docs/design/owner-setup-guide.html` frames 3–6.
+51. **An App Store review counter that goes READY on its own** (2026-12-21, after the App
+    Store research in `reports/`: a reviewer stuck on "preparing" is the second rejection
+    risk, and nobody stands behind the counter during review). The worker's
+    `REVIEW_BRANCH_IDS` names one or more branches (empty everywhere else); every 5 s it
+    taps READY, as the system, on their orders that have waited a minute, then commits it
+    after the usual 3-second window. Both steps go through the state machine with their
+    events and outbox rows (rules 2 and 12), so the alert, the reminders and the order card
+    are exactly a real counter's. Real customers never see it: it acts only on the named
+    branches, which belong to ORDORAGO's own review restaurant (rule 10 is about invented
+    progress shown to diners; these are real state changes at a demo counter). No database
+    change: the list lives in the worker's settings. Review notes and the QR: `docs/app-review.md`.
 
 ### Skills
 

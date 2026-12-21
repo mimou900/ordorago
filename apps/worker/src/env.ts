@@ -69,6 +69,24 @@ const schema = z
       .string()
       .regex(/^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/, "APNS_APP_TOPIC must be a bundle ID")
       .default(APP_BUNDLE_ID),
+    /**
+     * The App Store review counter (decision 51): branch IDs, comma-separated, whose orders
+     * go READY on their own a minute after they were placed. Empty everywhere else.
+     */
+    REVIEW_BRANCH_IDS: z
+      .string()
+      .default("")
+      .transform((v) =>
+        v
+          .split(",")
+          .map((id) => id.trim())
+          .filter(Boolean),
+      )
+      .pipe(
+        z.array(
+          z.uuid({ message: "REVIEW_BRANCH_IDS must be branch IDs (UUIDs), comma-separated" }),
+        ),
+      ),
     /** Production unless a build run from Xcode needs the sandbox. */
     APNS_URL: z
       .enum(["https://api.push.apple.com", "https://api.sandbox.push.apple.com"], {
