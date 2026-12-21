@@ -1069,10 +1069,10 @@
         "customers": {
           "title": "Si vous suivez une commande",
           "p1": "Aucun compte n’est nécessaire. Nous ne demandons jamais votre nom, votre adresse e-mail ni votre numéro de téléphone, et nous n’utilisons pas votre position.",
-          "p2": "Nous enregistrons le numéro de commande saisi, l’établissement, les changements d’état de la commande et leurs horaires, ainsi que la langue de la page.",
+          "p2": "Nous enregistrons le numéro de commande saisi, l’établissement, les changements d’état de la commande et leurs horaires, la langue de la page et, si vous en donnez une, votre note en étoiles.",
           "p3": "Si vous activez les alertes, nous enregistrons l’adresse que votre téléphone ou votre navigateur nous donne pour les notifications (une adresse web push ou un jeton de notification Apple). Elle est chiffrée et supprimée 24 heures après la clôture de la commande.",
           "p4": "Votre téléphone garde un lien vers la commande pendant 24 heures pour que vous puissiez y revenir. L’application ORDORAGO pour iPhone garde la liste de vos commandes récentes uniquement sur le téléphone.",
-          "p5": "Les données de commande sans aucune donnée personnelle (numéro, horaires, état) sont conservées jusqu’à 24 mois pour montrer aux restaurants comment se déroule leur service, puis supprimées."
+          "p5": "Les données de commande sans aucune donnée personnelle (numéro, horaires, état, note en étoiles) sont conservées jusqu’à 24 mois pour montrer aux restaurants comment se déroule leur service, puis supprimées."
         },
         "staff": {
           "title": "Si vous travaillez dans un restaurant qui utilise ORDORAGO",

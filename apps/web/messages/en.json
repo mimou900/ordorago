@@ -1069,10 +1069,10 @@
         "customers": {
           "title": "If you follow an order",
           "p1": "You don't need an account. We never ask for your name, email address or phone number, and we don't use your location.",
-          "p2": "We store the order number you typed, the restaurant location, the order's status changes and their times, and the language of the page.",
+          "p2": "We store the order number you typed, the restaurant location, the order's status changes and their times, the language of the page and, if you give one, your star rating of the visit.",
           "p3": "If you turn on alerts, we store the address your phone or browser gives us for notifications (a web push address or an Apple push token). It is encrypted and deleted 24 hours after the order closes.",
           "p4": "Your phone keeps a link to the order for 24 hours so you can come back to it. The ORDORAGO app for iPhone keeps a list of your recent orders on the phone only.",
-          "p5": "Order records without any personal data (order number, times, status) are kept for up to 24 months to show restaurants how their service runs, then deleted."
+          "p5": "Order records without any personal data (order number, times, status, star rating) are kept for up to 24 months to show restaurants how their service runs, then deleted."
         },
         "staff": {
           "title": "If you work at a restaurant that uses ORDORAGO",

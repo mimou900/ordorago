@@ -1069,10 +1069,10 @@
         "customers": {
           "title": "Jei sekate užsakymą",
           "p1": "Paskyros nereikia. Niekada neklausiame jūsų vardo, el. pašto adreso ar telefono numerio ir nenaudojame jūsų buvimo vietos.",
-          "p2": "Saugome jūsų įvestą užsakymo numerį, restorano vietą, užsakymo būsenų pokyčius ir jų laikus bei puslapio kalbą.",
+          "p2": "Saugome jūsų įvestą užsakymo numerį, restorano vietą, užsakymo būsenų pokyčius ir jų laikus, puslapio kalbą ir, jei jį paliekate, jūsų įvertinimą žvaigždutėmis.",
           "p3": "Jei įjungiate pranešimus, saugome adresą, kurį pranešimams pateikia jūsų telefonas ar naršyklė (žiniatinklio pranešimų adresą arba „Apple“ pranešimų raktą). Jis užšifruojamas ir ištrinamas praėjus 24 valandoms po užsakymo uždarymo.",
           "p4": "Jūsų telefonas 24 valandas saugo nuorodą į užsakymą, kad galėtumėte prie jo grįžti. ORDORAGO programėlė „iPhone“ telefonui naujausių užsakymų sąrašą saugo tik telefone.",
-          "p5": "Užsakymų įrašai be jokių asmens duomenų (numeris, laikai, būsena) saugomi iki 24 mėnesių, kad restoranai matytų, kaip vyksta jų aptarnavimas, o tada ištrinami."
+          "p5": "Užsakymų įrašai be jokių asmens duomenų (numeris, laikai, būsena, įvertinimas žvaigždutėmis) saugomi iki 24 mėnesių, kad restoranai matytų, kaip vyksta jų aptarnavimas, o tada ištrinami."
         },
         "staff": {
           "title": "Jei dirbate restorane, kuris naudoja ORDORAGO",
