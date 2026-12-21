@@ -265,6 +265,20 @@
       "subtitle": "Bon appétit !",
       "note": "Commande n° {number} · Vous pouvez fermer cette page."
     },
+    "thanks": {
+      "reviewTitle": "C’était comment ?",
+      "reviewBody": "Un avis sur Google Maps aide beaucoup {name}. Ça prend une minute.",
+      "reviewAction": "Laisser un avis sur Google Maps",
+      "follow": "Suivre {name}",
+      "website": "Site web",
+      "newTab": "(s’ouvre dans un nouvel onglet)",
+      "rateTitle": "Comment s’est passée votre expérience ?",
+      "star": "{count, plural, one {# étoile sur 5} other {# étoiles sur 5}}",
+      "scaleLow": "Mauvais",
+      "scaleHigh": "Excellent",
+      "rated": "Merci ! {name} verra votre note.",
+      "rateError": "Votre note n’a pas pu être envoyée. Réessayez."
+    },
     "cancelled": {
       "title": "La commande n° {number} a été annulée",
       "lede": "Adressez-vous au personnel au comptoir.",
@@ -552,6 +566,18 @@
     "closeAfter": "Clôturer les commandes ouvertes après",
     "hours": "heures",
     "closeHint": "Une commande que personne n'a récupérée se clôture seule, pour repartir à zéro le lendemain. De 1 à 24 heures.",
+    "links": "Avis et réseaux sociaux",
+    "linksLede": "Après avoir récupéré leur commande, les clients sont invités à laisser un avis sur Google Maps et à vous suivre. Laissez un champ vide pour le masquer.",
+    "linkReview": "Lien pour laisser un avis Google Maps",
+    "linkReviewHint": "Dans votre fiche d’établissement Google, choisissez « Demander des avis » et copiez le lien.",
+    "linkInstagram": "Instagram",
+    "linkFacebook": "Facebook",
+    "linkTiktok": "TikTok",
+    "linkWebsite": "Site web",
+    "ratings": "Notes des clients",
+    "ratingsSummary": "{average} sur 5, d’après {count, plural, one {# note} other {# notes}} sur les {days} derniers jours",
+    "ratingsNone": "Aucune note sur les {days} derniers jours.",
+    "ratingsHow": "Les étoiles ne sont proposées aux clients que si aucun lien d’avis Google Maps n’est renseigné. Vous seul les voyez.",
     "save": "Enregistrer",
     "saved": "Enregistré",
     "errors": {
@@ -560,7 +586,17 @@
       "range": "« De » doit être un nombre entier pas plus grand que « À », et « À » au plus 999999.",
       "prefix": "Une lettre, puis jusqu'à deux lettres ou chiffres, avec 1 à 6 chiffres ensuite.",
       "hours": "Choisissez entre 1 et 24 heures.",
-      "failed": "L'enregistrement n'est pas passé. Réessayez."
+      "failed": "L'enregistrement n'est pas passé. Réessayez.",
+      "linkHttps": "Utilisez une adresse qui commence par https://.",
+      "linkInvalid": "Cette adresse web n’est pas utilisable.",
+      "linkTooLong": "Cette adresse est trop longue.",
+      "linkHost": {
+        "review": "Utilisez un lien d’avis Google Maps, comme g.page/r/… ou maps.app.goo.gl/….",
+        "instagram": "Utilisez une adresse instagram.com.",
+        "facebook": "Utilisez une adresse facebook.com.",
+        "tiktok": "Utilisez une adresse tiktok.com.",
+        "website": "Cette adresse web n’est pas utilisable."
+      }
     },
     "devices": "Tablettes et écrans",
     "queue": "File des commandes",

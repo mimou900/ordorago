@@ -7,6 +7,7 @@ import {
   bigint,
   boolean,
   char,
+  check,
   date,
   index,
   integer,
@@ -14,6 +15,7 @@ import {
   pgEnum,
   pgTable,
   primaryKey,
+  smallint,
   text,
   timestamp,
   uniqueIndex,
@@ -135,6 +137,15 @@ export const branches = pgTable(
     defaultLocale: text("default_locale").notNull(),
     pickupText: text("pickup_text").notNull(),
     logoUrl: text("logo_url"),
+    /**
+     * Public links shown to customers after they collect an order (docs/design/review-links.html).
+     * Checked by packages/shared/src/links.ts: https only, each on its own site. Null when not set.
+     */
+    reviewUrl: text("review_url"),
+    instagramUrl: text("instagram_url"),
+    facebookUrl: text("facebook_url"),
+    tiktokUrl: text("tiktok_url"),
+    websiteUrl: text("website_url"),
     settings: jsonb("settings").$type<BranchSettings>().notNull(),
     // The setup guide on /owner (decision 50): steps the data can't show by itself
     /** When the owner said the QR stand is printed and on the counter. */
@@ -298,8 +309,15 @@ export const orders = pgTable(
     /** "Not ready yet": set by a recall, cleared by the next READY. */
     recalledAt: at("recalled_at"),
     posExternalId: text("pos_external_id"),
+    /**
+     * The customer's private 1-5 star rating after collecting (docs/design/review-links.html),
+     * for the owner only. Anonymous; phones following a shared order share it (last one wins).
+     */
+    rating: smallint("rating"),
+    ratedAt: at("rated_at"),
   },
   (t) => [
+    check("orders_rating_range", sql`${t.rating} is null or ${t.rating} between 1 and 5`),
     // One open order per number per service day: every phone typing it shares it.
     uniqueIndex("orders_active_number_uq")
       .on(t.branchId, t.number, t.serviceDate)

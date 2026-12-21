@@ -14,7 +14,8 @@
     "./service-date": "./src/service-date.ts",
     "./live": "./src/live.ts",
     "./push": "./src/push.ts",
-    "./apple": "./src/apple.ts"
+    "./apple": "./src/apple.ts",
+    "./links": "./src/links.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
