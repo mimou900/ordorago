@@ -5,6 +5,7 @@ import { DelayedError, Worker, type ConnectionOptions, type Job } from "bullmq";
 import { runCommitReady, sweepPendingReady } from "./commit-ready.ts";
 import { expireDueOrders } from "./expire.ts";
 import { describeError, type Logger } from "./log.ts";
+import { advanceReviewOrders } from "./review-counter.ts";
 import type { PushJobs } from "./push.ts";
 import {
   JOB,
@@ -18,7 +19,14 @@ import {
 export function createOrdersWorker(
   db: Database,
   connection: ConnectionOptions,
-  options: { log: Logger; prefix?: string; now?: () => Date; push?: PushJobs | null },
+  options: {
+    log: Logger;
+    prefix?: string;
+    now?: () => Date;
+    push?: PushJobs | null;
+    /** The App Store review counter's branches (decision 51); none by default. */
+    reviewBranchIds?: readonly string[];
+  },
 ) {
   const now = options.now ?? (() => new Date());
 
@@ -75,6 +83,11 @@ export function createOrdersWorker(
       const purged = await purgeExpiredOrderEvents(db);
       options.log.info("purged old order history", { ...purged });
       return purged;
+    }
+    if (job.name === JOB.reviewCounter) {
+      const run = await advanceReviewOrders(db, options.reviewBranchIds ?? [], now());
+      if (run.requested + run.committed > 0) options.log.info("review counter", { ...run });
+      return run;
     }
     throw new Error(`unknown job ${job.name}`);
   }
