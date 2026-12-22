@@ -9,7 +9,7 @@ import { displayNumber, maxDigits, minutesSince, type KeypadAction } from "@/sta
 import { primaryButton } from "./OrderCard";
 
 const keyBase =
-  "h-[72px] cursor-pointer rounded-[18px] border-0 bg-[#2b2f40] transition-transform duration-150 ease-out active:scale-[0.97]";
+  "h-[72px] cursor-pointer rounded-[18px] border-0 bg-raised transition-transform duration-150 ease-out active:scale-[0.97]";
 const key = `${keyBase} font-display text-[30px] font-bold text-pearl`;
 const fnKey = `${keyBase} font-ui text-base font-semibold text-text-secondary`;
 
@@ -58,7 +58,7 @@ export function Keypad({
 
   return (
     <aside
-      className="flex flex-col gap-3 rounded-[28px] bg-surface p-[18px]"
+      className="flex flex-col gap-3 card-edge rounded-[28px] bg-surface p-[18px]"
       aria-labelledby="keypad-label"
     >
       <span id="keypad-label" className="text-[15px] font-semibold text-text-secondary">
@@ -70,7 +70,7 @@ export function Keypad({
         aria-invalid={invalid || undefined}
         aria-describedby={invalid ? "keypad-error" : undefined}
         className={`flex h-[88px] items-center justify-center rounded-input border-2 border-solid bg-ink ${
-          invalid ? "border-coral" : "border-control-border"
+          invalid ? "border-coral-text" : "border-control-border"
         } ${
           shown
             ? "font-display text-[64px] leading-none font-bold tracking-[0.06em]"
@@ -83,7 +83,7 @@ export function Keypad({
         <p
           id="keypad-error"
           role="alert"
-          className="m-0 flex items-start gap-2 text-[15px] leading-[1.35] font-medium text-coral"
+          className="m-0 flex items-start gap-2 text-[15px] leading-[1.35] font-medium text-coral-text"
         >
           <svg
             width="18"

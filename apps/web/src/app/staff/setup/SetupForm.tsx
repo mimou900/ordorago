@@ -14,7 +14,7 @@ import { saveKey } from "@/staff/device";
 import { primaryButton } from "../OrderCard";
 
 const field =
-  "h-16 w-full rounded-input border-2 border-solid border-control-border bg-surface px-[18px] text-lg font-medium text-pearl aria-invalid:border-coral";
+  "h-16 w-full rounded-input border-2 border-solid border-control-border bg-surface px-[18px] text-lg font-medium text-pearl aria-invalid:border-coral-text";
 
 type Problem = "nameRequired" | "failed" | "storage" | "notAllowed";
 

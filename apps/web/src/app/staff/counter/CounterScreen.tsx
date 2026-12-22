@@ -225,7 +225,7 @@ export function CounterScreen({ texts }: { texts: Record<string, CounterTexts> }
           ) : (
             <span
               aria-hidden="true"
-              className="grid size-14 flex-none place-items-center rounded-full bg-[#2b2f40] font-display text-xl font-bold"
+              className="grid size-14 flex-none place-items-center rounded-full bg-raised font-display text-xl font-bold"
             >
               {branch.name.slice(0, 1).toUpperCase()}
             </span>
@@ -317,7 +317,7 @@ export function CounterScreen({ texts }: { texts: Record<string, CounterTexts> }
         </div>
         <div className="flex items-center gap-3">
           {!live ? (
-            <span role="status" className="text-sm font-semibold text-amber">
+            <span role="status" className="text-sm font-semibold text-amber-text">
               {t("reconnecting")}
             </span>
           ) : null}
@@ -361,7 +361,7 @@ export function CounterScreen({ texts }: { texts: Record<string, CounterTexts> }
             soundOn.current = true;
             setSoundAsked(true);
           }}
-          className="fixed inset-0 z-10 flex cursor-pointer flex-col items-center justify-center gap-4 border-0 bg-[rgba(10,11,16,0.86)] p-8 text-center text-pearl"
+          className="fixed inset-0 z-10 flex cursor-pointer flex-col items-center justify-center gap-4 border-0 bg-scrim p-8 text-center text-pearl"
         >
           <span className="font-display text-[clamp(28px,3.6vw,44px)] font-bold">{t("sound")}</span>
           <span className="max-w-[40ch] text-lg text-text-secondary">{t("soundLede")}</span>

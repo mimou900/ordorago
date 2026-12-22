@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ORDORAGO light and dark mode — mockup</title>
+<style>
+:root{--display:Outfit,Inter,system-ui,sans-serif;--ui:Inter,system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;padding:32px;background:#dcd9d1;color:#1f1e1d;font:14px/1.5 system-ui,sans-serif}
+h1{font-size:22px;margin:0 0 6px}h2{font-size:16px;margin:36px 0 10px}
+.intro{max-width:95ch;margin:0 0 6px}
+.pair{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+.why{max-width:95ch;margin:10px 0 0;color:#3f3d39}
+
+/* Roles, not colour names. Fixed in both modes: lime, and Ink on lime. */
+.f{--page:#14161F;--text:#F6F4EE;--text-2:#A3A6B4;--text-3:#8C90A0;--card:#1E2130;--line:#2A2D3A;--control:#737889;--muted:#4A4E60;
+  --primary:#F6F4EE;--on-primary:#14161F;--amber-text:#F2B64D;--error-text:#FF5A4E;--dot-edge:#F2B64D;--chip:#2B2F40;--card-edge:transparent;
+  --num-bg:transparent;--num:#C8F031;
+  background:var(--page);color:var(--text);font:16px/1.45 var(--ui);border-radius:28px;padding:24px;display:flex;flex-direction:column;gap:16px}
+.f.light{--page:#F6F4EE;--text:#14161F;--text-2:#5A5D6B;--text-3:#6B6E7B;--card:#FFFFFF;--line:#DDD9CF;--control:#8E8A7E;--muted:#C9C5BA;
+  --primary:#14161F;--on-primary:#F6F4EE;--amber-text:#8A5A00;--error-text:#B3261E;--dot-edge:#14161F;--chip:#E6E2D8;--card-edge:#DDD9CF;
+  --num-bg:#C8F031;--num:#14161F}
+.phone{width:340px;min-height:640px}.wide{width:560px}
+.top{display:flex;align-items:center;gap:10px;font:700 17px var(--display)}
+.logo{width:40px;height:40px;border-radius:50%;background:var(--chip);display:grid;place-items:center}
+.c{text-align:center}.s2{color:var(--text-2)}.s3{color:var(--text-3);font-size:13.5px}
+.big{font:700 80px/1 var(--display)}
+.amber{color:var(--amber-text);font:700 25px var(--display)}
+.card{background:var(--card);border:1.5px solid var(--card-edge);border-radius:20px;padding:16px}
+.btn{display:grid;place-items:center;min-height:56px;border-radius:999px;background:var(--primary);color:var(--on-primary);font-weight:600;font-size:17px}
+.btn.out{background:none;color:var(--text);border:1.5px solid var(--control)}
+.row{display:flex;align-items:center;gap:12px}
+.d{width:14px;height:14px;border-radius:50%;border:2.5px solid var(--muted)}
+.d.done{background:var(--text);border-color:var(--text)}.d.now{background:#F2B64D;border-color:var(--dot-edge)}
+svg .ln{fill:none;stroke:var(--text);stroke-width:7;stroke-linecap:round;stroke-linejoin:round}
+.ready{background:#C8F031;color:#14161F}.ready .logo{background:#14161F;color:#F6F4EE}.ready .btn{background:#14161F;color:#F6F4EE}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.n{font:700 40px/1 var(--display)}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.nums b{display:grid;place-items:center;height:104px;border-radius:20px;background:var(--num-bg);color:var(--num);font:700 60px/1 var(--display)}
+.field{border:1.5px solid var(--control);border-radius:18px;padding:14px 16px;background:var(--card)}
+.err{color:var(--error-text);font-weight:500;font-size:15px}
+</style>
+</head>
+<body>
+<h1>Light and dark mode</h1>
+<p class="intro">Every screen follows the phone's, tablet's or computer's own setting. There is no extra switch: people already chose, and one control fewer keeps each screen to one action. Dark stays exactly as it is today.</p>
+<p class="intro"><b>What never changes:</b> the READY screen is full lime in both modes, and lime still means only READY.</p>
+<div id="out"></div>
+<script>
+const pan=`<svg width="190" height="140" viewBox="0 0 240 190" aria-hidden="true"><circle cx="84" cy="66" r="15" fill="var(--text)"/><circle cx="120" cy="38" r="20" fill="#F2B64D" stroke="var(--dot-edge)" stroke-width="4"/><circle cx="157" cy="68" r="12" class="ln"/><path class="ln" d="M44 132h152q-6 30-38 30h-76q-32 0-38-30z"/><path class="ln" d="M196 138l40-10"/></svg>`;
+const head=`<div class="top"><span class="logo">K</span>Kepykla</div>`;
+const S=[
+["Customer: being prepared","phone",`${head}<div class="c"><div class="s2">Your order</div><div class="big">#034</div>${pan}<div class="amber">Being prepared</div><b>2 orders before yours</b></div>
+<div class="row"><i class="d done"></i>Order received</div><div class="row"><i class="d now"></i><b>Being prepared</b><b style="margin-inline-start:auto;color:var(--amber-text);font-size:13px">Now</b></div><div class="row s2"><i class="d"></i>Ready for collection</div>
+<div class="card"><b>Go sit down</b><div class="s2">We'll buzz you the moment it's ready.</div></div><div class="btn">Turn on alerts</div>`,
+"Brand amber is too faint as text on Pearl (1.7:1), so the words use a deeper amber, #8A5A00 (5.4:1). The amber shapes keep the brand colour and get an Ink edge. Cards are white with a thin edge, so they still stand out."],
+["Customer: ready (the same in both modes)","phone ready",`${head}<div class="c" style="margin:auto 0"><div class="big">#034</div><div style="font:700 28px var(--display)">Ready! Come and get it</div></div><div class="btn">I'm coming</div>`,
+"The one moment that must be recognised instantly looks the same on every phone."],
+["Staff tablet","wide",`<div class="cols"><div><b class="s2">Waiting</b><div class="card" style="margin-top:8px"><div class="n">#035</div><div class="s2" style="margin:6px 0 12px">6 min</div><div class="btn" style="min-height:64px">READY</div></div></div>
+<div><b class="s2">Ready</b><div class="card" style="margin-top:8px"><div class="n">#034</div><div class="s2" style="margin:6px 0 12px">1 min</div><div class="btn" style="min-height:64px">Collected</div><div class="btn out" style="min-height:64px;margin-top:8px">Not ready yet</div></div></div></div>`,
+"Same layout and the same 64 px buttons. A bright kitchen is where a light screen helps most, because there is less glare and reflection."],
+["Counter screen","wide",`<b style="font:700 26px var(--display)">Ready to collect</b><div class="nums"><b>034</b><b>029</b><b>031</b></div><div class="s2">Preparing: 035, 036, 037</div>`,
+"Lime numbers on Pearl would be almost invisible (1.2:1). In light mode each number is Ink on a lime tile (13.7:1), readable from across the room."],
+["Owner and sign-in","wide",`<b style="font:700 24px var(--display)">Your restaurant</b><div><b>Name</b><div class="field" style="margin-top:6px">Kepykla</div></div><div><b>Order numbers</b><div class="field" style="margin-top:6px;border-color:var(--error-text)">9999</div><div class="err">⚠ Use a number from 1 to 999.</div></div><div class="btn">Save</div>`,
+"Coral is also too faint for small text on light (2.8:1), so error text uses a deeper red, #B3261E (5.9:1), always with an icon."]];
+document.getElementById("out").innerHTML=S.map(([h,c,b,w])=>`<h2>${h}</h2><div class="pair"><div class="f ${c}">${b}</div><div class="f light ${c}">${b}</div></div><p class="why"><b>Why:</b> ${w}</p>`).join("");
+</script>
+</body>
+</html>

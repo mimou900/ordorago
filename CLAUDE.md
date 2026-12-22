@@ -57,6 +57,9 @@ This project does not use Lovable. Ignore the Lovable note in the parent folder'
    screen, its "I'm coming" button, counter-screen numbers and the logo's last O.
    Never use it for decoration or other buttons; primary buttons elsewhere are
    Pearl on Ink.
+   Every screen follows the device's light or dark setting (`darkTheme` / `lightTheme` in
+   `packages/shared/src/tokens.ts`). In light mode Ink and Pearl trade places, words use the
+   deeper amber and red, and the READY screen stays the same.
    Fonts: Outfit (headings, numbers), Inter (UI); Noto Sans Arabic / SC fallbacks.
 9. The customer page must recover after the phone is locked: on visibilitychange,
    refetch status first, then reconnect SSE.

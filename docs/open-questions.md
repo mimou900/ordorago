@@ -360,6 +360,10 @@ Decisions needed before or during the build. When one is answered, move it to
     and moves anything that needs the API to the app's address. Releases are started by hand
     after staging has been checked. The iPhone app 1.0 talks to the live API only. Steps:
     `docs/production.md`.
+53. **Light and dark mode everywhere** (2026-12-22, founder): the customer page, the owner
+    pages, the staff tablet and the counter screen follow the device's own setting, with no
+    switch; the website keeps its switch. READY looks the same in both. The web comes first,
+    the iPhone app next. Colours and reasons: `docs/design.md`, "Light and dark mode".
 
 ### Skills
 

@@ -3,6 +3,7 @@
 // over https and the API. No framework runtime is sent to the phone (100 KB budget).
 import { createHash } from "node:crypto";
 import { APP_CLIP_BUNDLE_ID, APP_STORE_APP_ID } from "@ordorago/shared/apple";
+import { darkTheme, lightTheme } from "@ordorago/shared/tokens";
 import { CLIENT_SCRIPT } from "./client-script.generated";
 import { CUSTOMER_CSS, PRELOAD_FONTS } from "./styles";
 import { escapeHtml } from "./view";
@@ -71,8 +72,9 @@ export function customerDocument(options: {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#14161F">
-<meta name="color-scheme" content="dark">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="${lightTheme.ink}">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="${darkTheme.ink}">
+<meta name="color-scheme" content="light dark">
 ${config ? APP_CLIP_BANNER : ""}
 <title>${escapeHtml(options.title)}</title>
 ${PRELOAD_FONTS.map((href) => `<link rel="preload" href="${href}" as="font" type="font/woff2" crossorigin>`).join("\n")}

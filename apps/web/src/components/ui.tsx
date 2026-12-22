@@ -61,7 +61,7 @@ export function ErrorText({
     <p
       id={id}
       role={alert ? "alert" : undefined}
-      className="m-0 flex items-start gap-2 text-[14.5px] font-medium text-coral"
+      className="m-0 flex items-start gap-2 text-[14.5px] font-medium text-coral-text"
     >
       <svg
         width="16"
@@ -79,7 +79,7 @@ export function ErrorText({
 }
 
 export const inputClass =
-  "h-14 w-full rounded-input border-[1.5px] border-control-border bg-surface px-[18px] text-[17px] font-medium text-pearl placeholder:text-text-tertiary aria-invalid:border-coral";
+  "h-14 w-full rounded-input border-[1.5px] border-control-border bg-surface px-[18px] text-[17px] font-medium text-pearl placeholder:text-text-tertiary aria-invalid:border-coral-text";
 
 export const labelClass = "text-[15px] font-semibold";
 
