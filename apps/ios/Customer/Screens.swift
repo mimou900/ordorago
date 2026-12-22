@@ -133,23 +133,35 @@ struct PreparingScreen: View {
 
   var body: some View {
     Page(name: model.branch?.name ?? "", mute: alerts.muted, onMute: { alerts.muted.toggle() }, t: t) {
+      // A small iPhone or large text: the page scrolls, so no button is ever cut off
+      ViewThatFits(in: .vertical) {
+        content
+        ScrollView { content }.scrollIndicators(.hidden)
+      }
+    }
+  }
+
+  @ViewBuilder private var content: some View {
+    VStack(spacing: 16) {
       if model.reconnecting { ReconnectBanner(t: t) }
       VStack(spacing: 20) {
         VStack(spacing: 4) {
           Text(t("customer.order.yourOrder")).font(.ui(15)).foregroundStyle(Brand.textSecondary)
           Text(t("customer.order.number", model.number ?? "")).font(.display(96, relativeTo: .largeTitle))
             .minimumScaleFactor(0.5).lineLimit(1)
+            // Smaller only for a long number, never to make room for the scene below
+            .fixedSize(horizontal: false, vertical: true)
           Button(t("customer.order.changeNumber")) { model.changeNumber() }
             .font(.ui(16, weight: .semibold)).underline().frame(minHeight: 44)
         }
         .accessibilityElement(children: .contain)
+        // One scene per order, the same one the customer page shows (WaitingScene)
+        WaitingSceneView(scene: WaitingScene(branchCode: model.branch?.code ?? "", number: model.number ?? ""))
+          .layoutPriority(-1)  // decoration: it takes only the height the rest leaves
         VStack(spacing: 6) {
-          HStack(spacing: 12) {
-            BreathingDot()
-            Text(t("customer.preparing.status")).font(.display(26))
-          }
-          .foregroundStyle(Brand.amber)
-          .accessibilityAddTraits(.isHeader)
+          Text(t("customer.preparing.status")).font(.display(26))
+            .foregroundStyle(Brand.amber)
+            .accessibilityAddTraits(.isHeader)
           if let queue, !recalled {
             Text(queue == 0 ? t("customer.preparing.next") : t.plural("customer.preparing.queue", queue))
               .font(.ui(18, weight: .semibold))
@@ -162,7 +174,7 @@ struct PreparingScreen: View {
         }
         Steps(t: t)
         if !recalled { AlertCard(alerts: alerts, t: t) }
-        Spacer(minLength: 0)
+        Spacer(minLength: 0).layoutPriority(-2)
         VStack(spacing: 10) {
           Text(t("customer.preparing.live")).font(.ui(13.5)).foregroundStyle(Brand.textTertiary)
           if !recalled, alerts.offersPager {

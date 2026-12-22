@@ -25,7 +25,7 @@ interface Device {
 }
 
 const smallInput =
-  "h-12 w-full rounded-input border-[1.5px] border-solid border-control-border bg-surface px-4 text-base font-medium text-pearl aria-invalid:border-coral";
+  "h-12 w-full rounded-input border-[1.5px] border-solid border-control-border bg-surface px-4 text-base font-medium text-pearl aria-invalid:border-coral-text";
 const textButton =
   "min-h-11 cursor-pointer rounded-pill border-0 bg-transparent px-3 text-sm font-medium text-text-secondary underline underline-offset-3";
 const rowButton =

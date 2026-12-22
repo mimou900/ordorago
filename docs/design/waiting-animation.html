@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ORDORAGO waiting animation — round 2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Tokens: packages/shared/src/tokens.ts (light values proposed below) */
+:root{--display:"Outfit",Inter,system-ui,sans-serif;--ui:Inter,system-ui,sans-serif;--amber-fill:#F2B64D}
+*{box-sizing:border-box}
+html{background:#EDEBE5;color:#1f1e1d;font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+body{margin:0;padding:40px 32px 64px}
+.board-head{max-width:1100px;margin:0 0 24px}
+.board-head h1{font:600 22px/1.2 system-ui;margin:0 0 6px}
+.board-head p{margin:0 0 6px;color:#55534e;max-width:100ch}
+.toggles{display:flex;gap:8px;margin-top:10px}
+.toggle{padding:8px 14px;border-radius:999px;border:1px solid #c9c6bd;background:#fff;font:600 13px system-ui;cursor:pointer}
+.frames{display:flex;flex-wrap:wrap;gap:40px 32px;align-items:flex-start}
+figure{margin:0;width:390px}
+figcaption{font-size:15px;font-weight:700;margin:0 0 10px;min-height:62px}
+figcaption span{display:block;font-weight:400;font-size:13px;color:#55534e}
+.rec{display:inline-block!important;margin-inline-start:6px;padding:2px 8px;border-radius:999px;background:#1f1e1d;color:#fff!important;font-size:11px!important;vertical-align:middle}
+.notes{margin:14px 0 0;padding:0 0 0 16px;color:#3f3d39;font-size:13px}
+.notes li{margin:0 0 6px}
+.notes b{color:#1f1e1d}
+
+/* ---------------------------------------------------------------- product, both themes */
+.screen{
+  --bg:#14161F;--fg:#F6F4EE;--text-2:#A3A6B4;--text-3:#8C90A0;--muted:#4A4E60;--amber-text:#F2B64D;--line:#F6F4EE;--chip:#2B2F40;--shadow:#000;
+  width:390px;height:780px;background:var(--bg);color:var(--fg);border-radius:40px;padding:32px 24px 28px;
+  display:flex;flex-direction:column;justify-content:space-between;gap:12px;font:16px/1.45 var(--ui);overflow:hidden;position:relative}
+.light .screen{--bg:#F6F4EE;--fg:#14161F;--text-2:#5A5D6B;--text-3:#6B6E7B;--muted:#C9C5BA;--amber-text:#8A5A00;--line:#14161F;--chip:#E6E2D8;--shadow:#14161F;box-shadow:0 0 0 1px #DDD9CF}
+.top{display:flex;align-items:center;gap:12px}
+.top .logo{width:44px;height:44px;border-radius:50%;background:var(--chip);display:grid;place-items:center;font:700 17px var(--display)}
+.top b{font:700 18px var(--display)}
+.numblock{text-align:center}
+.numblock small{display:block;color:var(--text-2);font-size:15px}
+.big{font:700 80px/1 var(--display);letter-spacing:.01em;margin:2px 0}
+.hero{height:190px;display:grid;place-items:center}
+.hero svg{width:240px;height:190px;overflow:visible}
+.status{text-align:center;font:700 26px var(--display);color:var(--amber-text);margin:0}
+.queue{text-align:center;font:600 18px var(--ui);margin:4px 0 0}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.steps li{display:flex;align-items:center;gap:12px;font-size:15px;color:var(--text-2)}
+.steps i{width:14px;height:14px;border-radius:50%;border:2.5px solid var(--muted);flex:none}
+.steps li.done,.steps li.now{color:var(--fg)} .steps li.now{font-weight:600}
+.steps li.done i{background:var(--fg);border-color:var(--fg)}
+.steps li.now i{background:var(--amber-fill);border-color:var(--amber-fill)}
+.light .steps li.now i{border-color:var(--fg)}
+.steps em{font-style:normal;margin-inline-start:auto;font-size:13px;color:var(--amber-text);font-weight:600}
+.live{margin:0;text-align:center;color:var(--text-3);font-size:13.5px}
+
+svg .line{fill:none;stroke:var(--line);stroke-width:7;stroke-linecap:round;stroke-linejoin:round}
+svg .amber{fill:var(--amber-fill)}
+.light svg .amber{stroke:#14161F;stroke-width:4}
+svg .ring{fill:none;stroke:var(--line);stroke-width:7}
+svg .solid{fill:var(--line)}
+svg .shadow{fill:var(--shadow);opacity:.22}
+.light svg .shadow{opacity:.12}
+svg *{transform-box:fill-box}
+
+/* ---- D. The pan toss: the logo's O's flip out of a pan and land back in it */
+.anim .pan{transform-origin:15% 50%;animation:pan 2.6s cubic-bezier(.45,0,.3,1) infinite}
+.anim .toss1{animation:toss 2.6s cubic-bezier(.3,0,.4,1) infinite}
+.anim .toss2{animation:toss2 2.6s cubic-bezier(.3,0,.4,1) infinite}
+.anim .toss3{animation:toss 2.6s cubic-bezier(.3,0,.4,1) .08s infinite}
+.toss1,.toss2,.toss3{transform-origin:center}
+@keyframes pan{0%,60%,100%{transform:rotate(0)}10%{transform:rotate(7deg)}18%{transform:rotate(-9deg)}28%{transform:rotate(0)}}
+@keyframes toss{0%,14%{transform:translateY(0) rotate(0)}38%{transform:translateY(-92px) rotate(180deg)}62%,100%{transform:translateY(0) rotate(360deg)}}
+@keyframes toss2{0%,14%{transform:translateY(0) rotate(0)}40%{transform:translateY(-118px) rotate(-200deg) scale(1.08)}64%,100%{transform:translateY(0) rotate(-360deg)}}
+
+/* ---- E. The bouncing O: the amber O bounces with squash and stretch between the other two */
+.ball{transform-origin:50% 100%}
+.anim .ball{animation:bounce 1.6s infinite}
+.anim .bshadow{transform-origin:center;animation:bshadow 1.6s infinite}
+@keyframes bounce{
+  0%{transform:translateY(0) scale(1.18,.8);animation-timing-function:cubic-bezier(.2,.7,.4,1)}
+  8%{transform:translateY(-10px) scale(.88,1.12);animation-timing-function:cubic-bezier(.2,.7,.4,1)}
+  48%{transform:translateY(-96px) scale(1,1);animation-timing-function:cubic-bezier(.6,0,.8,.3)}
+  92%{transform:translateY(-6px) scale(.92,1.08);animation-timing-function:linear}
+  100%{transform:translateY(0) scale(1.18,.8)}}
+@keyframes bshadow{0%,100%{transform:scale(1.15);opacity:.25}48%{transform:scale(.45);opacity:.06}}
+
+/* ---- F. The pot: the lid rattles and steam curls up, on and on */
+.anim .lid{transform-origin:50% 100%;animation:lid 2.4s infinite}
+.anim .steam{animation:steam 2.4s ease-out infinite}
+.anim .steam.s2{animation-delay:.8s}
+.anim .steam.s3{animation-delay:1.6s}
+.anim .steam{opacity:0}
+@keyframes lid{0%,40%,100%{transform:translate(0,0) rotate(0)}6%{transform:translate(0,-9px) rotate(-6deg)}12%{transform:translate(0,0) rotate(0)}18%{transform:translate(0,-6px) rotate(5deg)}24%{transform:translate(0,0) rotate(0)}}
+@keyframes steam{0%{transform:translateY(10px) scale(.8);opacity:0}25%{opacity:.95}100%{transform:translateY(-46px) scale(1.15);opacity:0}}
+.steam path{fill:none;stroke:var(--amber-fill);stroke-width:7;stroke-linecap:round}
+</style>
+</head>
+<body>
+<div class="board-head">
+  <h1>Waiting animation, round 2: bigger, alive, ours</h1>
+  <p><b>Decided 2026-12-14:</b> build all three. Each order gets one, picked from the branch and number, so every phone following it (and the iPhone app) shows the same scene, and it never changes mid-wait. Built a little smaller than drawn here: about 200 × 160, down to 88 px tall on short screens.</p>
+  <p>Round 1 (a ripple on three small O's) was too small, too still and too generic. Round 2 makes the waiting animation the <b>hero of the screen</b>: about 240 × 190 px between the number and "Being prepared", visible from arm's length on the table. Each one plays with <b>the logo's O's</b>, as food or as a ball, so no other app looks like this.</p>
+  <p>Same rules as before: transform and opacity only; amber means preparing and lime stays for READY; a loop that never moves forward, so it can't read as progress or a countdown; perfectly still under Reduce Motion (press the button); light and dark both shown, chosen by the device.</p>
+  <div class="toggles"><button class="toggle" type="button" id="motion">Show as Reduce Motion (still)</button><button class="toggle" type="button" id="theme">Show light mode</button></div>
+</div>
+
+<div class="frames anim" id="frames">
+
+<figure>
+  <figcaption>D. The pan toss <span class="rec">Recommended</span><span>A pan flicks, the O's flip up into the air and land back in it, then a short rest. Every 2.6 s.</span></figcaption>
+  <div class="screen">
+    <div class="top"><span class="logo">B</span><b>Bistro Vilnius</b></div>
+    <div class="numblock"><small>Your order</small><div class="big">#034</div></div>
+    <div class="hero" aria-hidden="true">
+      <svg viewBox="0 0 240 190">
+        <ellipse class="shadow" cx="120" cy="178" rx="78" ry="7"/>
+        <g class="pan">
+          <g class="toss1"><circle class="solid" cx="84" cy="120" r="15"/></g>
+          <g class="toss2"><circle class="amber" cx="120" cy="114" r="20"/></g>
+          <g class="toss3"><circle class="ring" cx="157" cy="122" r="12"/></g>
+          <path class="line" d="M44 132 h152 q-6 30 -38 30 h-76 q-32 0 -38 -30 z"/>
+          <path class="line" d="M196 138 l40 -10"/>
+        </g>
+      </svg>
+    </div>
+    <div><p class="status">Being prepared</p><p class="queue">2 orders before yours</p></div>
+    <ol class="steps"><li class="done"><i></i>Order received</li><li class="now"><i></i>Being prepared<em>Now</em></li><li><i></i>Ready for collection</li></ol>
+    <p class="live">This page updates by itself.</p>
+  </div>
+  <ul class="notes">
+    <li><b>Says "someone is cooking your food right now."</b> A tossed pan is the clearest picture of active work there is, and it's about food, not software. Seeing effort makes a wait feel shorter and the result worth more (the "labour illusion", Buell &amp; Norton, Harvard).</li>
+    <li><b>Ours.</b> What flies out of the pan is the logo: a filled O, the amber O and an empty ring. The amber one flies highest because it's the order being made.</li>
+    <li><b>A clear story into READY.</b> While waiting, the O's are being cooked; at READY, the third O turns lime and fills the screen.</li>
+    <li><b>Not progress.</b> Each toss is identical and ends where it began, with a rest between tosses so it never feels frantic.</li>
+  </ul>
+</figure>
+
+<figure>
+  <figcaption>E. The bouncing O <span>The amber O bounces like a rubber ball, squashing and stretching over its shadow, between the filled O and the empty ring.</span></figcaption>
+  <div class="screen">
+    <div class="top"><span class="logo">B</span><b>Bistro Vilnius</b></div>
+    <div class="numblock"><small>Your order</small><div class="big">#034</div></div>
+    <div class="hero" aria-hidden="true">
+      <svg viewBox="0 0 240 190">
+        <circle class="solid" cx="40" cy="152" r="22"/>
+        <ellipse class="shadow bshadow" cx="120" cy="176" rx="30" ry="6"/>
+        <g class="ball"><circle class="amber" cx="120" cy="146" r="28"/></g>
+        <circle class="ring" cx="200" cy="152" r="19"/>
+      </svg>
+    </div>
+    <div><p class="status">Being prepared</p><p class="queue">2 orders before yours</p></div>
+    <ol class="steps"><li class="done"><i></i>Order received</li><li class="now"><i></i>Being prepared<em>Now</em></li><li><i></i>Ready for collection</li></ol>
+    <p class="live">This page updates by itself.</p>
+  </div>
+  <ul class="notes">
+    <li><b>Pure character.</b> Squash and stretch is the oldest trick for making a shape feel alive, and it turns the logo into a mascot.</li>
+    <li><b>Reads as energy, not cooking.</b> Fun and simple, but it doesn't say "food is being made" the way D and F do. A non-stop 1.6 s bounce is also the busiest of the three.</li>
+  </ul>
+</figure>
+
+<figure>
+  <figcaption>F. The pot <span>A pot simmers: amber steam curls rise and fade, and the lid gives a small double rattle.</span></figcaption>
+  <div class="screen">
+    <div class="top"><span class="logo">B</span><b>Bistro Vilnius</b></div>
+    <div class="numblock"><small>Your order</small><div class="big">#034</div></div>
+    <div class="hero" aria-hidden="true">
+      <svg viewBox="0 0 240 190">
+        <g class="steam s1"><path d="M92 58 q-10 -12 0 -24 q10 -12 0 -24"/></g>
+        <g class="steam s2"><path d="M120 54 q-10 -12 0 -24 q10 -12 0 -24"/></g>
+        <g class="steam s3"><path d="M148 58 q-10 -12 0 -24 q10 -12 0 -24"/></g>
+        <ellipse class="shadow" cx="120" cy="180" rx="72" ry="7"/>
+        <path class="line" d="M58 104 h124 v44 q0 26 -26 26 h-72 q-26 0 -26 -26 z"/>
+        <path class="line" d="M58 116 h-16 M182 116 h16"/>
+        <g class="lid"><path class="line" d="M52 96 q68 -34 136 0 z"/><circle class="amber" cx="120" cy="70" r="9"/></g>
+      </svg>
+    </div>
+    <div><p class="status">Being prepared</p><p class="queue">2 orders before yours</p></div>
+    <ol class="steps"><li class="done"><i></i>Order received</li><li class="now"><i></i>Being prepared<em>Now</em></li><li><i></i>Ready for collection</li></ol>
+    <p class="live">This page updates by itself.</p>
+  </div>
+  <ul class="notes">
+    <li><b>Warm and calm.</b> Rising steam is the most relaxing of the three, and clearly food.</li>
+    <li><b>Less ours.</b> A pot fits any food app; only the amber knob ties it to the brand. It also suits soup more than a burger or coffee counter.</li>
+  </ul>
+</figure>
+
+</div>
+<script>
+const f=document.getElementById("frames"),m=document.getElementById("motion"),t=document.getElementById("theme");
+m.addEventListener("click",()=>{const on=f.classList.toggle("anim");m.textContent=on?"Show as Reduce Motion (still)":"Show with motion";});
+t.addEventListener("click",()=>{const l=document.body.classList.toggle("light");t.textContent=l?"Show dark mode":"Show light mode";});
+</script>
+</body>
+</html>

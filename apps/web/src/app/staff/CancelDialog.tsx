@@ -12,7 +12,7 @@ import type { StaffOrder } from "@/staff/queue";
 import { outlineButton, staffButton } from "./OrderCard";
 
 const key =
-  "h-[72px] cursor-pointer rounded-[18px] border-0 bg-[#2b2f40] transition-transform duration-150 ease-out active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50";
+  "h-[72px] cursor-pointer rounded-[18px] border-0 bg-raised transition-transform duration-150 ease-out active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50";
 const digitKey = `${key} font-display text-[30px] font-bold text-pearl`;
 const fnKey = `${key} font-ui text-base font-semibold text-text-secondary`;
 
@@ -99,7 +99,7 @@ export function CancelDialog({
   }
 
   return (
-    <div className="fixed inset-0 z-20 grid place-items-center bg-[rgba(10,11,16,0.72)] p-4">
+    <div className="fixed inset-0 z-20 grid place-items-center bg-veil p-4">
       <div
         ref={box}
         role="dialog"
@@ -134,7 +134,7 @@ export function CancelDialog({
             {problem ? (
               <p
                 role="alert"
-                className="m-0 flex items-start gap-2 text-[15px] font-medium text-coral"
+                className="m-0 flex items-start gap-2 text-[15px] font-medium text-coral-text"
               >
                 <svg
                   width="18"
@@ -216,7 +216,7 @@ export function CancelDialog({
               {CANCEL_REASONS.map((r) => (
                 <label
                   key={r}
-                  className="flex min-h-16 cursor-pointer items-center gap-3.5 rounded-[18px] border-2 border-solid border-control-border px-[18px] text-[17px] font-semibold has-[:checked]:border-pearl has-[:checked]:bg-[#262a3b]"
+                  className="flex min-h-16 cursor-pointer items-center gap-3.5 rounded-[18px] border-2 border-solid border-control-border px-[18px] text-[17px] font-semibold has-[:checked]:border-pearl has-[:checked]:bg-selected"
                 >
                   <input
                     type="radio"
@@ -236,7 +236,7 @@ export function CancelDialog({
               </button>
               <button
                 type="button"
-                className={`${staffButton} bg-coral text-ink`}
+                className={`${staffButton} bg-coral text-ink-fixed`}
                 disabled={sending}
                 onClick={() => void confirm()}
               >

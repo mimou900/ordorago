@@ -223,7 +223,7 @@ export function SetupGuide({
           <li>{t("test.how4")}</li>
         </ol>
         <p className="mt-2 mb-0 flex items-center gap-2.5 text-[15px] text-text-secondary">
-          <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full bg-amber" />
+          <span aria-hidden="true" className="size-2.5 shrink-0 amber-dot rounded-full bg-amber" />
           {t("test.waiting")}
         </p>
       </>
@@ -259,7 +259,7 @@ export function SetupGuide({
       {state.reviewStatus === "pending" ? (
         <div className="flex items-start gap-3 rounded-card bg-surface px-4 py-3.5">
           <svg
-            className="mt-0.5 shrink-0 text-amber"
+            className="mt-0.5 shrink-0 text-amber-text"
             width="18"
             height="18"
             viewBox="0 0 24 24"

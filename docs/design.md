@@ -24,6 +24,24 @@ unpacking the board. Where a frame conflicts with `docs/ux.md` or the rules in
 | Text tertiary | `#8C90A0` | Captions, "Powered by" |
 | Text on lime card | `#C9CBD4` | Secondary copy on the Ink card inside READY |
 
+### Light and dark mode
+
+Approved 2026-12-22 (`docs/design/light-mode.html`). Every screen follows the device's own
+setting, without a switch; only the public website has one. The table above is dark mode.
+Light mode swaps Ink and Pearl, and `lightTheme` in `packages/shared/src/tokens.ts` holds the
+rest (contrast is tested there):
+
+| Token | Light | Why |
+| --- | --- | --- |
+| Surface | `#FFFFFF`, edge `#DDD9CF` | A white card needs an edge to stand out on Pearl |
+| Text secondary / tertiary | `#5A5D6B` / `#6B6E7B` | 5.9:1 / 4.6:1 on Pearl |
+| Control border | `#8A8679` | At least 3:1 |
+| Amber text | `#8A5A00` | Amber is 1.7:1 on Pearl. Amber shapes keep `#F2B64D` with an Ink edge |
+| Coral text | `#B3261E` | Coral is 2.8:1 on Pearl |
+| Counter numbers, ready ticks | Ink on lime | Lime is 1.2:1 on Pearl |
+
+The READY screen and the printed stand are the same in both modes.
+
 The board offers two alternative limes (`#B6F23A`, `#9BE84A`); `#C8F031` is the default.
 
 Fonts: Outfit 500/700 (wordmark, headings, numbers), Inter 400/600 (UI).
@@ -94,7 +112,13 @@ rule 8).
 2. **Preparing** — *updated from the frame to match `docs/ux.md`*:
    - Top bar: restaurant logo and name, mute button.
    - Number block, centred: "Your order", `#034` (Outfit 96/700), "Change number" link.
-   - Status: amber dot (the breathing dot) and "Being prepared" (Outfit 26/700, amber).
+   - Waiting scene between the number and the status (decided 2026-12-14,
+     `docs/design/waiting-animation.html`): a pan tossing the logo's O's, the amber O
+     bouncing, or a simmering pot, about 200 × 160 (smaller on short screens). The scene
+     comes from the branch and number, so every phone following the order and the iPhone
+     app show the same one, and it never changes mid-wait. Hidden from screen readers;
+     still with reduced motion.
+   - Status: "Being prepared" (Outfit 26/700, amber).
    - Queue position from real data: "2 orders before yours", rolling down as orders
      ahead are collected; at 1 it becomes "You're next". If the branch has enough history,
      a "Usually ready in about N min" line from real data, otherwise nothing.

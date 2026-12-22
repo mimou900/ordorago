@@ -51,18 +51,19 @@ notes are in `docs/app-review.md`.
 
 ## App Privacy ("Data collection")
 
-This must match `/privacy`. Suggested answers (check them; you sign them):
+The answers given in App Store Connect on 2026-12-22, approved by the founder. They must
+match `/privacy` and the `PrivacyInfo.xcprivacy` of the app and the App Clip; change all
+three together (a test checks the two files).
 
 - **Do you collect data?** Yes.
 - **Other Data**: the order number, the order's status times and the optional star
-  rating. Purpose: App Functionality. Not linked to the user's identity. Not used for
-  tracking.
-- **Push tokens:** Apple's categories have no entry for them, and they aren't a "Device
-  ID" (a token belongs to one app, not to the device). They are encrypted and deleted 24
-  hours after the order closes, as `/privacy` says. Most apps don't declare them; if you
-  prefer caution, add **Identifiers → Device ID** for App Functionality, not linked, no
-  tracking.
-- Nothing else: no name, email, phone number, location, contacts, analytics or tracking.
+  rating. Purposes: App Functionality and Analytics (showing restaurants how their service
+  runs). Not linked to the user's identity. Not used for tracking.
+- **Identifiers → Device ID**: the Apple push token. Purpose: App Functionality. **Linked**,
+  because Apple counts everything privacy law calls personal data as linked, and `/privacy`
+  treats the token as personal data. Not used for tracking. It is encrypted and deleted 24
+  hours after the order closes.
+- Nothing else: no name, email, phone number, location, contacts, third-party analytics or tracking.
 
 ## App Clip
 
@@ -71,7 +72,7 @@ This must match `/privacy`. Suggested answers (check them; you sign them):
 | Default experience: subtitle (56) | See when your order is ready |
 | Action | Open |
 | Header image | 1800 × 1200 PNG or JPEG, RGB, no transparency, no text |
-| Advanced experience | URL prefix `https://ordorago.com/r/`, same subtitle, action and image |
+| Advanced experience | URL prefix `https://ordorago.com/r` (Apple refuses a trailing slash), same subtitle, action and image |
 
 ## Screenshots
 

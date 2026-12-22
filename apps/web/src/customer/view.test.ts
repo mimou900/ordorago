@@ -1,6 +1,7 @@
 import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
 import { axe } from "vitest-axe";
+import { waitingLoopsMs } from "@ordorago/shared/tokens";
 import en from "../../messages/en.json";
 import fr from "../../messages/fr.json";
 import lt from "../../messages/lt.json";
@@ -20,6 +21,8 @@ import {
   type OrderView,
   type RenderContext,
   type Screen,
+  WAIT_CYCLE_MS,
+  waitingScene,
 } from "./view";
 
 const ALL = { en, fr, lt } as const;
@@ -407,6 +410,43 @@ describe("the reserved slot for a future 'I'm bored' feature", () => {
     expect(
       mount(renderScreen(of(o), ctx())).querySelector('[data-slot="waiting-extras"]'),
     ).toBeNull();
+  });
+});
+
+describe("the waiting scene (docs/design/waiting-animation.html)", () => {
+  it("picks one of the three scenes from the branch and number, the same on every phone and reload", () => {
+    // The same vectors are checked by OrdoragoKit's WaitingSceneTests, so the iPhone app agrees
+    expect(waitingScene("gbd7byn4", "034")).toBe("pan");
+    expect(waitingScene("gbd7byn4", "035")).toBe("bounce");
+    expect(waitingScene("demqr234", "034")).toBe("pot");
+    expect(waitingScene("demqr234", "A07")).toBe("pan");
+  });
+
+  it("the page's phase cycle is a whole number of every scene's loop, so no scene jumps", () => {
+    for (const ms of Object.values(waitingLoopsMs)) expect(WAIT_CYCLE_MS % ms).toBe(0);
+  });
+
+  it("uses all three scenes across a day's orders", () => {
+    const seen = new Set(Array.from({ length: 30 }, (_, i) => waitingScene("demqr234", String(i))));
+    expect([...seen].sort()).toEqual(["bounce", "pan", "pot"]);
+  });
+
+  it.each([false, true])(
+    "preparing (recalled: %s) shows the order's scene, hidden from screen readers",
+    (recalled) => {
+      const container = mount(renderScreen(of(order({ recalled })), ctx()));
+      const scene = container.querySelectorAll("[data-scene]");
+      expect(scene).toHaveLength(1);
+      expect(scene[0]?.getAttribute("data-scene")).toBe(waitingScene(branch.code, "034"));
+      expect(scene[0]?.getAttribute("aria-hidden")).toBe("true");
+    },
+  );
+
+  it.each([
+    ["ready", order({ status: "READY" })],
+    ["collected", order({ status: "COLLECTED" })],
+  ])("%s has no waiting scene", (_name, o) => {
+    expect(mount(renderScreen(of(o), ctx())).querySelector("[data-scene]")).toBeNull();
   });
 });
 

@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { Wordmark } from "@/components/Wordmark";
 import { enabledLocales } from "@/i18n/locales";
+import { linkOrigin } from "@/lib/origins";
 import { serverGet, type Branch } from "@/lib/server-api";
 import { PrintButton } from "./PrintButton";
 
@@ -28,14 +29,16 @@ export default async function StandPage({ params }: { params: Promise<{ branchId
     : null;
   const t = await getTranslations("stand");
 
-  const host = (await headers()).get("host") ?? "";
+  const requestHost = (await headers()).get("host") ?? "";
+  // Printed without https://; the same address as the QR code
+  const host = linkOrigin(requestHost).replace("https://", "");
   const shortLink = `${host}/r/${branch.counterCode}`;
 
   return (
     <main id="main" className="stand-page flex min-h-dvh flex-col items-center gap-4 px-4 py-8">
       <article
         lang={mainLocale}
-        className="stand flex aspect-[105/148] w-full max-w-[420px] flex-col items-center justify-between bg-white px-9 pt-10 pb-7 text-center text-ink shadow-[0_2px_14px_rgba(0,0,0,0.18)]"
+        className="stand flex aspect-[105/148] w-full max-w-[420px] flex-col items-center justify-between bg-paper px-9 pt-10 pb-7 text-center text-ink-fixed shadow-[0_2px_14px_rgba(0,0,0,0.18)]"
       >
         <p className="m-0 font-display text-[30px] leading-[1.1] font-bold [overflow-wrap:anywhere]">
           {branch.name}
@@ -67,7 +70,7 @@ export default async function StandPage({ params }: { params: Promise<{ branchId
             ) : null}
           </small>
         </p>
-        <span className="stand-mark text-sm text-ink">
+        <span className="stand-mark text-sm text-ink-fixed">
           <Wordmark label="ORDORAGO" os={["ring", "ring", "done"]} />
         </span>
       </article>

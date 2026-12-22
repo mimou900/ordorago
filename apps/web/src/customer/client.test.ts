@@ -8,7 +8,7 @@ import {
   type PageConfig,
   type PushBridge,
 } from "./client";
-import type { Messages, OrderView } from "./view";
+import { WAIT_CYCLE_MS, type Messages, type OrderView } from "./view";
 
 // ---------------------------------------------------------------- fakes
 
@@ -272,6 +272,17 @@ describe("live updates", () => {
     await flush();
     expect(text()).toContain("You're next");
     expect(announced("polite")).toBe("You're next");
+  });
+
+  it("a re-render never restarts the waiting scene: it picks up the page clock's phase", async () => {
+    now = 1_000_000;
+    await connected(view({ queuePosition: 3 }));
+    expect(root.querySelector("[data-scene]")).not.toBeNull();
+    expect(root.style.getPropertyValue("--wait-phase")).toBe(`${-(1_000_000 % WAIT_CYCLE_MS)}ms`);
+    now += 1234;
+    lastStream().emit("order", view({ queuePosition: 2 }));
+    await flush();
+    expect(root.style.getPropertyValue("--wait-phase")).toBe(`${-(1_001_234 % WAIT_CYCLE_MS)}ms`);
   });
 
   it("recall: back to Preparing with the message, politely, with no sound", async () => {

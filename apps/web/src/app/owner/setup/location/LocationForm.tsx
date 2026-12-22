@@ -250,7 +250,9 @@ export function LocationForm(props: {
                 {preview}
               </b>
             ) : (
-              <span className="text-sm font-medium text-coral">{t("numbers.previewInvalid")}</span>
+              <span className="text-sm font-medium text-coral-text">
+                {t("numbers.previewInvalid")}
+              </span>
             )}
           </div>
           {fieldError("numbers")}

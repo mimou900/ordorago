@@ -2,7 +2,14 @@
 // come from the shared tokens as CSS variables. Lime appears only on the READY screen, the
 // "I'm coming" button and the logo's last O (CLAUDE.md rule 8). Logical properties only, so
 // Arabic works (rule 5). Motion: transform and opacity only, off with reduced motion (rule 7).
-import { colors, fonts, motion } from "@ordorago/shared/tokens";
+import {
+  darkTheme,
+  fonts,
+  lightTheme,
+  motion,
+  waitingLoopsMs,
+  type ThemeToken,
+} from "@ordorago/shared/tokens";
 
 const stack = (list: readonly string[]) =>
   list.map((f) => (f.includes(" ") ? `"${f}"` : f)).join(", ");
@@ -55,11 +62,12 @@ const fontFaces = [
 /** The fonts preloaded on every customer page: the ones Latin-script languages need first. */
 export const PRELOAD_FONTS = ["/fonts/inter-latin.woff2", "/fonts/outfit-latin.woff2"];
 
+const themeVars = (c: Record<ThemeToken, string>) =>
+  `--ink:${c.ink};--pearl:${c.pearl};--surface:${c.surface};--raised:${c.raised};--control:${c.controlBorder};--muted:${c.mutedLine};--divider:${c.divider};--text-2:${c.textSecondary};--text-3:${c.textTertiary};--text-card:${c.textOnInkCard};--amber-text:${c.amberText};--coral:${c.coralText}`;
+
 export const CUSTOMER_CSS = `${fontFaces}
 :root{
---ink:${colors.ink};--pearl:${colors.pearl};--signal-lime:${colors.signalLime};--amber:${colors.amber};--coral:${colors.coral};
---surface:${colors.surface};--control:${colors.controlBorder};--muted:${colors.mutedLine};--divider:${colors.divider};
---text-2:${colors.textSecondary};--text-3:${colors.textTertiary};--text-card:${colors.textOnInkCard};
+--signal-lime:${darkTheme.signalLime};--amber:${darkTheme.amber};${themeVars(darkTheme)};
 --display:${stack(fonts.display)};--ui:${stack(fonts.ui)};
 --r-card:22px;--r-pill:999px;color-scheme:dark}
 *,*::before,*::after{box-sizing:border-box}
@@ -76,7 +84,7 @@ h1:focus-visible{outline:3px solid currentColor;outline-offset:3px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
 .rest{display:flex;align-items:center;gap:12px;min-width:0}
 .rest b{font:700 18px/1.2 var(--display);overflow-wrap:anywhere}
-.logo{flex:none;width:44px;height:44px;border-radius:50%;background:#2b2f40;display:grid;place-items:center;font:700 17px var(--display);object-fit:cover}
+.logo{flex:none;width:44px;height:44px;border-radius:50%;background:var(--raised);display:grid;place-items:center;font:700 17px var(--display);object-fit:cover}
 .icon-btn{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:0;background:var(--surface);color:var(--pearl);cursor:pointer}
 .langs{display:flex;align-items:center;gap:6px;color:var(--text-2)}
 .lang{display:grid;place-items:center;min-width:44px;height:44px;padding-inline:10px;border-radius:var(--r-pill);border:1.5px solid var(--control);color:var(--pearl);text-decoration:none;font:600 13px/1 var(--ui);letter-spacing:.04em}
@@ -100,8 +108,20 @@ h1:focus-visible{outline:3px solid currentColor;outline-offset:3px}
 .numblock{text-align:center;display:flex;flex-direction:column;align-items:center}
 .numblock small{color:var(--text-2);font-size:15px}
 .big{font:700 clamp(64px,26vw,96px)/1 var(--display);letter-spacing:.01em;margin:4px 0;overflow-wrap:anywhere}
-.status{margin:0;display:flex;align-items:center;justify-content:center;gap:12px;font:700 26px/1.2 var(--display);color:var(--amber)}
-.status::before{content:"";width:16px;height:16px;border-radius:50%;background:var(--amber);flex:none}
+.status{margin:0;display:flex;align-items:center;justify-content:center;gap:12px;font:700 26px/1.2 var(--display);color:var(--amber-text)}
+.scene{display:grid;place-items:center;margin-block:-8px}
+.scene svg{width:auto;height:clamp(88px,19vh,160px);overflow:visible}
+.scene *{transform-box:fill-box;transform-origin:center}
+.scene .ln{fill:none;stroke:var(--pearl);stroke-width:7;stroke-linecap:round;stroke-linejoin:round}
+.scene .am{fill:var(--amber)}
+.scene .so{fill:var(--pearl)}
+.scene .rg{fill:none;stroke:var(--pearl);stroke-width:7}
+.scene .sh{fill:#000;opacity:.22}
+.scene .st path{fill:none;stroke:var(--amber-text);stroke-width:7;stroke-linecap:round}
+.scene .st{opacity:.9}
+.scene .pan{transform-origin:15% 50%}
+.scene .ball{transform-origin:50% 100%}
+.scene .lid{transform-origin:50% 100%}
 .queue{margin:6px 0 0;text-align:center;font-weight:600;font-size:18px}
 .steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
 .steps li{display:flex;align-items:center;gap:12px;font-size:15px;color:var(--text-2)}
@@ -110,16 +130,16 @@ h1:focus-visible{outline:3px solid currentColor;outline-offset:3px}
 .steps .done i{background:var(--pearl);border-color:var(--pearl)}
 .steps .now{color:var(--pearl);font-weight:600}
 .steps .now i{background:var(--amber);border-color:var(--amber)}
-.steps em{font-style:normal;margin-inline-start:auto;font-size:13px;color:var(--amber);font-weight:600}
+.steps em{font-style:normal;margin-inline-start:auto;font-size:13px;color:var(--amber-text);font-weight:600}
 .card{background:var(--surface);border-radius:var(--r-card);padding:18px 20px;display:flex;gap:14px;align-items:flex-start}
 .card p{margin:0}
 .card b{display:block;font:700 19px/1.25 var(--display);margin-bottom:4px}
 .card span{color:var(--text-2);font-size:15px}
-.card.recalled{border:1.5px solid var(--amber)}
+.card.recalled{border:1.5px solid var(--amber-text)}
 /* Reserved for a future "I'm bored" feature on Preparing (open question 1); empty for now */
 .extras[hidden]{display:none}
-.ic{flex:none;width:40px;height:40px;border-radius:50%;background:#2b2f40;display:grid;place-items:center}
-.ic.amber{color:var(--amber)}
+.ic{flex:none;width:40px;height:40px;border-radius:50%;background:var(--raised);display:grid;place-items:center}
+.ic.amber{color:var(--amber-text)}
 .ic span,.card .ic svg{color:inherit}
 .live{margin:0;text-align:center;color:var(--text-3);font-size:13.5px}
 .banner{display:flex;align-items:center;gap:10px;padding:12px 16px;border-radius:16px;background:var(--surface);border:1.5px solid var(--control);font-weight:600;font-size:15px}
@@ -191,15 +211,53 @@ a.primary svg{flex:none}
 .ink-card b{display:block;font:700 19px/1.25 var(--display)}
 .ink-card span{color:var(--text-card);font-size:15px}
 .takeover{position:fixed;top:50%;inset-inline-start:50%;width:300vmax;height:300vmax;border-radius:50%;background:var(--signal-lime);z-index:10;pointer-events:none}
+/* Light mode follows the phone (docs/design/light-mode.html): Ink and Pearl trade places. READY
+   keeps the dark theme's colours, so that screen is the same in both modes. */
+@media (prefers-color-scheme:light){
+:root{${themeVars(lightTheme)};color-scheme:light}
+.screen.ready{${themeVars(darkTheme)}}
+.card:not(.recalled),.reason,.tile,.badge,.screen:not(.ready) .icon-btn{box-shadow:inset 0 0 0 1.5px var(--divider)}
+.scene .am{stroke:var(--pearl);stroke-width:4}
+.steps .now i,.mark .o.ready{border-color:var(--pearl)}
+.dots .ready{box-shadow:inset 0 0 0 2.5px var(--pearl)}
+/* Faded text still has to reach 4.5:1 on Pearl */
+.dim{opacity:.92}
+}
+/* Short phones: the button people need stays within reach (docs/ux.md §6) */
+@media (max-height:760px){
+.screen{padding-block:16px 20px;gap:12px}
+.body.spread{gap:12px}
+.spread .big{font-size:clamp(56px,19vw,76px);margin:0}
+.spread .scene svg{height:clamp(72px,12vh,88px)}
+.spread .steps{gap:6px}
+.spread .card{padding:14px 16px}
+}
 [data-resume] .when-new,:root:not([data-resume]) .when-resume{display:none}
 @media (prefers-reduced-motion:no-preference){
 button{transition:transform ${motion.micro.durationMs}ms ${motion.micro.easing}}
 button:active:not(:disabled){transform:scale(.97)}
-.status::before{animation:breathe ${motion.breathe.durationMs}ms ${motion.breathe.easing} infinite}
+.scene *{animation-delay:var(--wait-phase,0ms);animation-iteration-count:infinite}
+[data-scene=pan] .pan{animation-name:pan;animation-duration:${waitingLoopsMs.pan}ms;animation-timing-function:cubic-bezier(.45,0,.3,1)}
+[data-scene=pan] :is(.t1,.t2,.t3){animation-duration:${waitingLoopsMs.pan}ms;animation-timing-function:cubic-bezier(.3,0,.4,1)}
+[data-scene=pan] .t1{animation-name:toss}
+[data-scene=pan] .t2{animation-name:toss-high}
+[data-scene=pan] .t3{animation-name:toss;animation-delay:calc(var(--wait-phase,0ms) + 80ms)}
+[data-scene=bounce] .ball{animation-name:ball;animation-duration:${waitingLoopsMs.bounce}ms}
+[data-scene=bounce] .bs{animation-name:ball-shadow;animation-duration:${waitingLoopsMs.bounce}ms}
+[data-scene=pot] .lid{animation-name:lid;animation-duration:${waitingLoopsMs.pot}ms}
+[data-scene=pot] .st{opacity:0;animation-name:steam;animation-duration:${waitingLoopsMs.pot}ms;animation-timing-function:ease-out}
+[data-scene=pot] .s2{animation-delay:calc(var(--wait-phase,0ms) + ${waitingLoopsMs.pot / 3}ms)}
+[data-scene=pot] .s3{animation-delay:calc(var(--wait-phase,0ms) + ${(waitingLoopsMs.pot * 2) / 3}ms)}
 .thanks.rise{animation:rise ${motion.reveal.durationMs}ms ${motion.reveal.easing} 500ms both}
 .ready-number.land{animation:land ${motion.bounce.durationMs}ms ${motion.bounce.easing} 120ms both}
 }
-@keyframes breathe{50%{transform:scale(.7);opacity:.6}}
+@keyframes pan{0%,28%,100%{transform:none}10%{transform:rotate(7deg)}18%{transform:rotate(-9deg)}}
+@keyframes toss{0%,14%{transform:none}38%{transform:translateY(-92px) rotate(180deg)}62%,100%{transform:rotate(360deg)}}
+@keyframes toss-high{0%,14%{transform:none}40%{transform:translateY(-118px) rotate(-200deg) scale(1.08)}64%,100%{transform:rotate(-360deg)}}
+@keyframes ball{0%,100%{transform:scale(1.18,.8);animation-timing-function:cubic-bezier(.2,.7,.4,1)}8%{transform:translateY(-10px) scale(.88,1.12);animation-timing-function:cubic-bezier(.2,.7,.4,1)}48%{transform:translateY(-96px);animation-timing-function:cubic-bezier(.6,0,.8,.3)}92%{transform:translateY(-6px) scale(.92,1.08);animation-timing-function:linear}}
+@keyframes ball-shadow{0%,100%{transform:scale(1.15);opacity:.25}48%{transform:scale(.45);opacity:.06}}
+@keyframes lid{0%,24%,100%{transform:none}6%{transform:translateY(-9px) rotate(-6deg)}12%{transform:none}18%{transform:translateY(-6px) rotate(5deg)}}
+@keyframes steam{0%{transform:translateY(10px) scale(.8);opacity:0}25%{opacity:.95}100%{transform:translateY(-46px) scale(1.15);opacity:0}}
 @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes land{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
 `;

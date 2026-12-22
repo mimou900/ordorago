@@ -3,7 +3,7 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { colors } from "@ordorago/shared/tokens";
+import { darkTheme, lightTheme } from "@ordorago/shared/tokens";
 import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
 
@@ -128,12 +128,38 @@ describe("rule 5: every string goes through next-intl", () => {
 });
 
 describe("tokens", () => {
+  // Hex case carries no meaning (Prettier lowercases it), so compare in lower case
+  const css = read("src/app/globals.css").toLowerCase();
+  const kebab = (name: string) => name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+
   it("the Tailwind theme uses exactly the shared brand colours", () => {
-    // Hex case carries no meaning (Prettier lowercases it), so compare in lower case
-    const css = read("src/app/globals.css").toLowerCase();
-    for (const [name, hex] of Object.entries(colors)) {
-      const kebab = name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
-      expect(css, name).toContain(`--color-${kebab}: ${hex.toLowerCase()};`);
+    const theme = css.slice(css.indexOf("@theme"), css.indexOf("@layer base"));
+    for (const [name, hex] of Object.entries(darkTheme)) {
+      expect(theme, name).toContain(`--color-${kebab(name)}: ${hex.toLowerCase()};`);
     }
+  });
+
+  it("light mode sets exactly the shared light colours that differ", () => {
+    const start = css.indexOf("html:not(:has(.site-theme)) {");
+    const block = css.slice(start, css.indexOf("}", start));
+    const dark: Record<string, string> = darkTheme;
+    for (const [name, hex] of Object.entries(lightTheme)) {
+      if (hex === dark[name]) expect(block, name).not.toContain(`--color-${kebab(name)}:`);
+      else expect(block, name).toContain(`--color-${kebab(name)}: ${hex.toLowerCase()};`);
+    }
+  });
+
+  it("no page uses white or black: the theme has neither, so the class would do nothing", () => {
+    const offenders = source.filter(
+      (f) => f.endsWith(".tsx") && /\b(?:bg|text|border)-(?:white|black)\b/.test(read(f)),
+    );
+    expect(offenders).toEqual([]);
+  });
+
+  it("no page brings its own dark-only colour", () => {
+    const pages = source.filter((f) => /^src.(app|components)/.test(f) && f.endsWith(".tsx"));
+    // The printed stand is white paper in both modes
+    const offenders = pages.filter((f) => !/stand/.test(f) && /-\[(#|rgba?\()/.test(read(f)));
+    expect(offenders).toEqual([]);
   });
 });

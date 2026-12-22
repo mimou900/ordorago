@@ -162,7 +162,7 @@ export function OrderCard({
     return (
       <article
         {...anchor}
-        className="flex flex-col gap-3 rounded-card border-2 border-solid border-pearl bg-[#262a3b] py-3.5 ps-[18px] pe-2"
+        className="flex flex-col gap-3 rounded-card border-2 border-solid border-pearl bg-selected py-3.5 ps-[18px] pe-2"
         aria-label={t("card.labelPending", { number, seconds })}
       >
         <span className="font-display text-[56px] leading-none font-bold tracking-[0.01em]">
@@ -198,7 +198,7 @@ export function OrderCard({
   return (
     <article
       {...anchor}
-      className="flex flex-col gap-3 rounded-card border-2 border-solid border-transparent bg-surface py-3.5 ps-[18px] pe-2"
+      className="flex flex-col gap-3 rounded-card border-2 border-solid border-card-edge bg-surface py-3.5 ps-[18px] pe-2"
       aria-label={label}
     >
       <div className="flex items-start justify-between gap-2">
@@ -228,8 +228,11 @@ export function OrderCard({
               </span>
             ) : null}
             {waiting && showState ? (
-              <span className="inline-flex items-center gap-2 text-[15px] font-semibold text-amber">
-                <i aria-hidden="true" className="block size-3 flex-none rounded-full bg-amber" />
+              <span className="inline-flex items-center gap-2 text-[15px] font-semibold text-amber-text">
+                <i
+                  aria-hidden="true"
+                  className="block size-3 flex-none amber-dot rounded-full bg-amber"
+                />
                 {t("phone.waitingState", { minutes: minutesSince(order.createdAt, now) })}
               </span>
             ) : waiting ? (
@@ -257,7 +260,7 @@ export function OrderCard({
         {onMore ? (
           <button
             type="button"
-            className="grid size-16 flex-none cursor-pointer place-items-center rounded-pill border-0 bg-transparent text-pearl hover:bg-[#2b2f40]"
+            className="grid size-16 flex-none cursor-pointer place-items-center rounded-pill border-0 bg-transparent text-pearl hover:bg-raised"
             aria-label={t("more", { number })}
             onClick={(event) => onMore(order, event.currentTarget)}
           >

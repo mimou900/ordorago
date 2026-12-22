@@ -354,13 +354,23 @@ Decisions needed before or during the build. When one is answered, move it to
     branches, which belong to ORDORAGO's own review restaurant (rule 10 is about invented
     progress shown to diners; these are real state changes at a demo counter). No database
     change: the list lives in the worker's settings. Review notes and the QR: `docs/app-review.md`.
-52. **Lime on the website's offers** (2026-12-22, founder's request): the public website's
+52. **The live setup** (2026-12-22, founder's go-ahead for a paid live server): separate from
+    staging in every part. The web app is `app.ordorago.com` and the API
+    `api.app.ordorago.com` (decision 33); `ordorago.com` keeps the website and the QR links,
+    and moves anything that needs the API to the app's address. Releases are started by hand
+    after staging has been checked. The iPhone app 1.0 talks to the live API only. Steps:
+    `docs/production.md`.
+53. **Light and dark mode everywhere** (2026-12-22, founder): the customer page, the owner
+    pages, the staff tablet and the counter screen follow the device's own setting, with no
+    switch; the website keeps its switch. READY looks the same in both. The web comes first,
+    the iPhone app next. Colours and reasons: `docs/design.md`, "Light and dark mode".
+54. **Lime on the website's offers** (2026-12-22, founder's request): the public website's
     offers and prices use lime as their accent (the founding offer, the yearly saving, the
     recommended plan, whose whole card is lime with Ink words), to make them more attractive. This narrows
     decision 6 for that section only. In the product, and on the rest of the site, lime still
     means READY. It is a fill under Ink words, or words on the Ink card, never words on Pearl.
     The free-days pill in the home page's closing card is one of these offers.
-53. **A film on the first screen** (2026-12-22, founder's request): the website opens with an
+55. **A film on the first screen** (2026-12-22, founder's request): the website opens with an
     18-second silent film made for restaurant owners: a hook (stop shouting numbers, stop
     handing out pagers), the offer, three steps (they scan and their order opens, you tap
     READY, their phone rings), then the name with the free days. The headline says the same.
@@ -370,7 +380,7 @@ Decisions needed before or during the build. When one is answered, move it to
     restaurant); every screen in it is the product's own. Source and render script:
     `apps/web/film/`. It loops, has a pause button, and stays still with reduced motion.
     Voice and music are not made yet; if they come, sound starts off, behind a visible button.
-54. **The scan opens the order directly** (2026-12-22, founder): the website and the film show
+56. **The scan opens the order directly** (2026-12-22, founder): the website and the film show
     this as the main way: the customer scans a code on the restaurant's screen and lands on
     the waiting page. Typing the number is for restaurants with no screen to show the code.
     **Not built yet**: today every QR leads to the page where the number is typed. The
