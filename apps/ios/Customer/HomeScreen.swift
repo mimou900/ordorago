@@ -250,7 +250,7 @@ private struct QRScanner: UIViewControllerRepresentable {
   }
 }
 
-extension QRScanner.Coordinator: @preconcurrency DataScannerViewControllerDelegate {
+extension QRScanner.Coordinator: DataScannerViewControllerDelegate {
   func dataScanner(_ dataScanner: DataScannerViewController, didAdd addedItems: [RecognizedItem],
                    allItems: [RecognizedItem]) {
     take(addedItems)
