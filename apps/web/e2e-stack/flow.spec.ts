@@ -3,11 +3,15 @@
 // Redis in between. Nothing is faked: READY commits after the server's 3-second window,
 // alerts travel through the outbox and the live streams.
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import { qrSvg } from "../src/lib/qr";
+
+const API_URL = "http://127.0.0.1:4000";
 
 /** packages/db/src/cli/seed-e2e.ts (test values for the local database only). */
 const SEED = {
   queueKey: "e2eQueueTabletKeyForLocalTestsOnly000000000",
   counterKey: "e2eCounterScreenKeyForLocalTestsOnly0000000",
+  orderQrKey: "e2eOrderQrScreenKeyForLocalTestsOnly0000000",
   pin: "4821",
   counterCode: "demqr234",
 } as const;
@@ -159,4 +163,67 @@ test("the keypad: a number nobody connected to, READY, then the customer joins i
   await phone.getByLabel("Order number").fill(number);
   await phone.getByRole("button", { name: "Track my order" }).click();
   await expect(phone.getByRole("heading", { name: "Your order is ready!" })).toBeVisible();
+});
+
+/** The state the order QR screen gets, read with its own key as the screen does. */
+async function orderQrState() {
+  const abort = new AbortController();
+  const res = await fetch(`${API_URL}/v1/device/order-qr`, {
+    headers: { authorization: `Device ${SEED.orderQrKey}` },
+    signal: abort.signal,
+  });
+  const reader = res.body!.getReader();
+  const decoder = new TextDecoder();
+  let text = "";
+  let found: RegExpExecArray | null = null;
+  while (!(found = /event: state\ndata: (.+)\n\n/.exec(text))) {
+    const { value, done } = await reader.read();
+    if (done) throw new Error("the order QR stream ended");
+    text += decoder.decode(value, { stream: true });
+  }
+  abort.abort();
+  return JSON.parse(found[1] as string) as { offer: { number: string; ticket: string } | null };
+}
+
+test("the order QR screen: staff type the number, one scan opens the order, then READY", async ({
+  browser,
+}) => {
+  const number = freshNumber();
+  const staff = await tablet(browser);
+  const till = await device(browser, SEED.orderQrKey, { width: 1180, height: 820 });
+  await till.goto("/staff/order-qr");
+  await expect(till.getByRole("img", { name: /QR code/ })).toHaveCount(0);
+
+  const keypad = staff.getByRole("complementary", { name: "Order number" });
+  for (const d of number) await keypad.getByRole("button", { name: d, exact: true }).click();
+  await keypad.getByRole("button", { name: "Show QR code" }).click();
+  await expect(staff.getByText("On the customer's screen")).toBeVisible();
+  const code = till.getByRole("img", { name: `QR code for order ${padded(number)}` });
+  await expect(code).toBeVisible();
+  // Nothing is in the queue until the customer scans
+  await expect(card(staff, number)).toHaveCount(0);
+
+  // What the picture on the tablet really says is what the phone opens
+  const { offer } = await orderQrState();
+  const path = `/r/${SEED.counterCode}?s=${offer?.ticket}`;
+  const link = new URL(path, till.url()).toString();
+  expect(await code.getAttribute("src")).toBe(
+    `data:image/svg+xml,${encodeURIComponent(qrSvg(link))}`,
+  );
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const phone = await context.newPage();
+  await phone.goto(link);
+  await expect(phone.getByText(`#${padded(number)}`)).toBeVisible();
+  await expect(phone.getByText("Being prepared").first()).toBeVisible();
+  expect(new URL(phone.url()).search).toBe("");
+
+  // The code is gone from both tablets, and the order is in Waiting
+  // The screen speaks the location's main language, Lithuanian here
+  await expect(till.getByText(`Užsakymas ${padded(number)} jau jūsų telefone`)).toBeVisible();
+  await expect(code).toHaveCount(0);
+  await expect(staff.getByText("On the customer's screen")).toHaveCount(0);
+  await card(staff, number).getByRole("button", { name: "READY" }).click();
+  await expect(phone.getByRole("heading", { name: "Your order is ready!" })).toBeVisible({
+    timeout: 20_000,
+  });
 });

@@ -1253,3 +1253,102 @@ describe("collected: the private star rating", () => {
     expect(calls).not.toContain(PUT);
   });
 });
+
+describe("scanned from the order QR screen (decision 56)", () => {
+  const CONNECT = "POST /v1/public/branches/demqr234/connect";
+  const OTHER = "ZyXwVuTsRqPoNmLkJiHgFe";
+  let dropTicket: ReturnType<typeof vi.fn<() => void>>;
+  function scan(push?: PushBridge) {
+    dropTicket = vi.fn<() => void>();
+    const page = startCustomerPage(root, push ? { ...config, pushKey: "BKey" } : config, {
+      ...env(),
+      ticket: "abcdefgh2345",
+      dropTicket,
+      ...(push ? { push } : {}),
+    });
+    pages.push(page);
+    return page;
+  }
+  const saveOld = () =>
+    store.set("ordorago:order:demqr234", JSON.stringify({ token: OTHER, at: now }));
+
+  it("opens the order with nothing to type", async () => {
+    answer(CONNECT, { status: 201, body: { token: TOKEN, order: view() } });
+    scan();
+    expect(text()).toContain("Loading your order");
+    expect(root.querySelector("#number")).toBeNull();
+    await flush();
+    expect(text()).toContain("034");
+    expect(JSON.parse(fakeFetch.mock.calls.at(-1)?.[1]?.body as string)).toEqual({
+      ticket: "abcdefgh2345",
+    });
+    expect(lastStream().url).toContain(TOKEN);
+    expect(store.get("ordorago:order:demqr234")).toContain(TOKEN);
+    expect(dropTicket).toHaveBeenCalledOnce();
+  });
+
+  it("replaces the order this phone followed before", async () => {
+    saveOld();
+    answer(CONNECT, { status: 201, body: { token: TOKEN, order: view({ number: "035" }) } });
+    scan();
+    // Waking up meanwhile must not bring the old order back
+    document.dispatchEvent(new Event("visibilitychange"));
+    await flush();
+    expect(text()).toContain("035");
+    expect(calls).toEqual([CONNECT]);
+  });
+
+  it("an old code says so and offers the number form", async () => {
+    answer(CONNECT, { status: 410, body: { code: "ticket_expired" } });
+    scan();
+    await flush();
+    expect(text()).toContain("This code is too old. Enter the number on your receipt.");
+    expect(root.querySelector("#number")).not.toBeNull();
+    expect(dropTicket).toHaveBeenCalledOnce();
+  });
+
+  it("an old code never takes away the order this phone still follows", async () => {
+    saveOld();
+    answer(CONNECT, { status: 410, body: { code: "ticket_expired" } });
+    answer(`GET /v1/public/orders/${OTHER}`, { status: 200, body: view({ number: "012" }) });
+    scan();
+    await flush();
+    expect(text()).toContain("012");
+    expect(lastStream().url).toContain(OTHER);
+  });
+
+  it("tries again on a weak signal, then keeps the code for a reload", async () => {
+    answer(CONNECT, { status: 503 }, { status: 201, body: { token: TOKEN, order: view() } });
+    const page = scan();
+    await flush();
+    await vi.advanceTimersByTimeAsync(1_000);
+    await flush();
+    expect(text()).toContain("034");
+    page.stop();
+
+    calls = [];
+    store.clear();
+    answer(CONNECT, { status: 503 }, { status: 503 }, { status: 503 });
+    scan();
+    await vi.advanceTimersByTimeAsync(3_500);
+    await flush();
+    expect(calls.filter((c) => c === CONNECT)).toHaveLength(3);
+    expect(text()).toContain("We couldn't connect");
+    expect(dropTicket).not.toHaveBeenCalled();
+  });
+
+  it("renews alerts quietly when this phone allowed them before, and never asks by itself", async () => {
+    const push = {
+      permission: vi.fn(() => "granted" as const),
+      ask: vi.fn(async () => "granted" as const),
+      subscribe: vi.fn(async () => ({ endpoint: "https://push.test/1" })),
+      forget: vi.fn(),
+    };
+    answer(CONNECT, { status: 201, body: { token: TOKEN, order: view() } });
+    answer(`POST /v1/public/orders/${TOKEN}/subscriptions`, { status: 201 });
+    scan(push);
+    await flush();
+    expect(push.subscribe).toHaveBeenCalledOnce();
+    expect(push.ask).not.toHaveBeenCalled();
+  });
+});

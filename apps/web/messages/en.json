@@ -207,7 +207,8 @@
     "counter": "Counter screen",
     "locationSettings": "Location settings",
     "stand": "QR stand",
-    "invite": "Invitation"
+    "invite": "Invitation",
+    "orderQr": "Order QR screen"
   },
   "customer": {
     "titles": {
@@ -227,7 +228,8 @@
         "format": "That isn't one of this restaurant's order numbers. Check your receipt.",
         "rateLimited": "Too many tries from this network. Wait a minute, then try again.",
         "busy": "Lots of orders right now. Wait a moment, then try again.",
-        "generic": "We couldn't connect. Check your signal and try again."
+        "generic": "We couldn't connect. Check your signal and try again.",
+        "expired": "This code is too old. Enter the number on your receipt."
       }
     },
     "loading": "Loading your order…",
@@ -453,7 +455,9 @@
       "useQueue": "Order queue",
       "useQueueHint": "For staff: keypad, READY and Collected.",
       "useCounter": "Counter screen",
-      "useCounterHint": "For customers: shows ready numbers. Nothing can be tapped."
+      "useCounterHint": "For customers: shows ready numbers. Nothing can be tapped.",
+      "useOrderQr": "Order QR screen",
+      "useOrderQrHint": "Faces the customer at the till and shows the code of their new order."
     },
     "more": "More for order {number}",
     "cancel": {
@@ -517,6 +521,16 @@
       "taken": "Someone here already uses this PIN. Choose another.",
       "failed": "That didn't go through. Try again.",
       "notAllowed": "Only an owner or the location's manager can manage PINs."
+    },
+    "orderQr": {
+      "show": "Show QR code",
+      "onScreen": "On the customer's screen",
+      "notScanned": "Not scanned yet",
+      "byItself": "Changes by itself after a scan",
+      "hide": "Hide",
+      "next": "Next number",
+      "shown": "{number} is on the customer's screen.",
+      "newNumber": "{number} is not in the queue. Show its QR code to the customer, or mark it ready."
     }
   },
   "counter": {
@@ -533,6 +547,19 @@
     "unmuted": "Sound on. Mute",
     "qr": "QR code to follow your order",
     "reconnecting": "Reconnecting"
+  },
+  "orderQr": {
+    "yourOrder": "Your order",
+    "scan": "Scan it. We'll tell you when it's ready.",
+    "noApp": "No app needed",
+    "scanned": "Order {number} is on your phone",
+    "scannedNext": "Turn on alerts there, then go sit down.",
+    "idle": "Order at the counter",
+    "idleNext": "Your QR code will show here.",
+    "offline": "Please listen for your number",
+    "offlineWhy": "This screen is offline for a moment.",
+    "qr": "QR code for order {number}",
+    "reconnecting": "Reconnecting…"
   },
   "settings": {
     "back": "Your locations",
@@ -636,7 +663,16 @@
         "email_failed": "The email couldn't be sent. Check the address and try again.",
         "failed": "That didn't go through. Try again."
       }
-    }
+    },
+    "orderQr": "New order QR codes",
+    "orderQrLede": "For a tablet facing your customers. They scan their own code and their order opens.",
+    "orderQrStaff": "Staff type the number",
+    "orderQrStaffHint": "For receipts with a number. Staff type it and the code shows on the customer's tablet.",
+    "orderQrAuto": "ORDORAGO gives the number",
+    "orderQrAutoHint": "For receipts without a number. The next number shows by itself after each scan. If a customer doesn't scan, staff press “Next number”.",
+    "orderQrDevices": "No customer tablet yet? Set one up from “Tablets and screens”. Your counter QR keeps working.",
+    "orderQrScreen": "Order QR screen",
+    "recommended": "Recommended"
   },
   "stand": {
     "print": "Print",

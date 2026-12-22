@@ -237,6 +237,10 @@ without reading instructions.
   large buttons; quick search by number.
 - **Counter screen mode:** a full-screen view for a TV or spare tablet that shows READY
   numbers in lime. It also covers customers with no phone.
+- **Order QR screen** (decision 56): a tablet facing the customer shows the QR code of their
+  own new order. The code carries a random ticket kept in Redis for 15 minutes; the first
+  scan creates the order (or joins the open one with that number), later scans of the same
+  code join it. Nothing enters the queue before a scan.
 - **Always visible:** branch name and a live connection indicator. If the connection
   drops, show it in red and queue the taps until it returns.
 - **Undo:** READY waits 3 seconds before it commits ("READY in 3s · Undo"), so a wrong
@@ -392,7 +396,7 @@ integrations use API keys.
 | --- | --- | --- | --- |
 | GET | `/r/{short_code}` | Customer | QR entry: the web app's customer page (`apps/web`), which calls the public API |
 | GET | `/v1/public/branches/{code}` | Customer | Branding, languages, pickup text, number format (`code` = the counter QR short code) |
-| POST | `/v1/public/branches/{code}/connect` | Customer | Body: number. Returns order token and status |
+| POST | `/v1/public/branches/{code}/connect` | Customer | Body: number, or the ticket from an order QR screen (410 `ticket_expired` when too old). Returns order token and status |
 | GET | `/v1/public/orders/{token}` | Customer | Current status |
 | GET | `/v1/public/orders/{token}/stream` | Customer | SSE live updates |
 | POST | `/v1/public/orders/{token}/subscriptions` | Customer, App Clip | Register web push, APNs or Live Activity token |
@@ -405,6 +409,8 @@ integrations use API keys.
 | POST | `/v1/orders/{id}/undo` | Staff | Cancel a pending READY (3 s window) or reopen a COLLECTED order (2 min) |
 | POST | `/v1/orders/{id}/recall` | Staff (any member of the order's branch) | "Not ready yet": READY back to WAITING, before COLLECTED. 409 `not_ready` or `order_closed` otherwise |
 | GET | `/v1/branches/{id}/stream` | Staff | SSE for queue and counter screen |
+| POST | `/v1/branches/{id}/order-qr` (also `/hide`, `/next`) | Staff | Shows a number's QR code on the order QR screen, hides it, or skips an automatic number |
+| GET | `/v1/device/order-qr` | Order QR screen | SSE: the number and ticket on offer, and the last scan |
 | GET | `/v1/branches/{id}/history` | Staff, owner | Closed orders, filters |
 | GET | `/v1/branches/{id}/stats` | Owner | Pickup metrics |
 | POST | `/v1/integrations/orders` | API key | POS creates or updates an order |

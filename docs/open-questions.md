@@ -385,7 +385,8 @@ Decisions needed before or during the build. When one is answered, move it to
     can put a tablet facing the customer that shows the new order's QR code at once, and
     scanning it opens the waiting page; restaurants without that screen keep the counter QR
     and the typed number. The founder publishes the website first and the tablet's QR screen
-    is the next feature. **Not built yet.** How the
+    is the next feature. **Built 2026-12-22**; the App Clip still
+    asks for the number until its next App Store version reads the code. How the
     tablet learns of a new order (2026-12-22, founder): the owner chooses in the location's
     settings, "Staff type the number" or "ORDORAGO gives the number". The first is the
     default because it always matches the receipt. Plan:

@@ -124,6 +124,30 @@ describe("location settings (O1, O2)", () => {
     });
   });
 
+  it("the owner chooses how order QR codes get their number; staff typing is recommended", async () => {
+    const calls = base({ [`PATCH /v1/branches/${BRANCH.id}`]: () => Response.json(BRANCH) });
+    renderWithIntl(
+      <LocationSettings
+        branch={{ ...BRANCH, settings: { ...BRANCH.settings, orderQr: "staff" } }}
+        allowed
+        locales={["lt", "fr", "en"]}
+      />,
+    );
+    expect(screen.getByRole("heading", { name: "New order QR codes", level: 2 })).toBeTruthy();
+    const staff = screen.getByRole("radio", { name: /Staff type the number.*Recommended/ });
+    expect((staff as HTMLInputElement).checked).toBe(true);
+    fireEvent.click(screen.getByRole("radio", { name: /ORDORAGO gives the number/ }));
+    // A question of its own: the order-number choice above is untouched
+    expect((screen.getByRole("radio", { name: /Numbers only/ }) as HTMLInputElement).checked).toBe(
+      true,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(await screen.findByText("Saved")).toBeTruthy();
+    expect(calls.find((c) => c.method === "PATCH")?.body).toMatchObject({
+      settings: { orderQr: "auto" },
+    });
+  });
+
   it("saves the review and social links tidied, and empties remove them", async () => {
     const calls = base({ [`PATCH /v1/branches/${BRANCH.id}`]: () => Response.json(BRANCH) });
     renderWithIntl(

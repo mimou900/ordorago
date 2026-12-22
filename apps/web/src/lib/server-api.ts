@@ -50,5 +50,7 @@ export interface Branch {
       | { kind: "range"; min: number; max: number }
       | { kind: "prefix"; prefix: string; digits: number };
     languages: string[];
+    /** How a new order's number reaches the order QR screen; absent on older answers. */
+    orderQr?: "staff" | "auto";
   };
 }

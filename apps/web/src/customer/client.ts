@@ -84,6 +84,10 @@ export interface Env {
    * again, or null where the phone can't (no Wake Lock, Low Power Mode, page hidden).
    */
   keepAwake?: (() => Promise<(() => void) | null>) | null;
+  /** The ticket from an order QR screen's code (`?s=`), if this page was opened by one. */
+  ticket?: string | null;
+  /** Takes the ticket out of the address once it is settled. */
+  dropTicket?(): void;
 }
 
 /** How long a saved order is resumed: data is minimal and kept a day at most (rule 4). */
@@ -103,6 +107,9 @@ const STALE_AFTER_MS = 40_000;
 const CHECK_EVERY_MS = 5_000;
 /** After a refused or failed check (e.g. 429 on a crowded shared network), wait longer. */
 const CHECK_AFTER_FAILURE_MS = 15_000;
+
+/** Waits between tries to open a scanned order when the network fails. */
+const TICKET_RETRY_MS = [1_000, 2_000];
 
 const storageKey = (code: string) => `ordorago:order:${code}`;
 const MUTE_KEY = "ordorago:muted";
@@ -134,6 +141,7 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
   let lastUpdate: number | null = null;
   let reconnecting = false;
   let reconnectTimer: number | null = null;
+  let openingTicket = false;
   let muted = safeGet(MUTE_KEY) === "1";
   // Task 16: the alert card. Push confirmed by the server, push failed, and pager mode
   let alertsOn = false;
@@ -628,11 +636,44 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
 
   /** Rule 9: after the phone wakes up, the status first, then the stream. */
   async function resume() {
-    if (!token) return;
+    // A scanned order is on its way: don't bring back the one it replaces
+    if (!token || openingTicket) return;
     closeStream();
     reconnectingSoon();
     await refresh();
     if (followingOpenOrder()) openStream();
+  }
+
+  /** Opens the order of a typed number or a scanned ticket and follows it; null once done. */
+  async function openOrder(
+    body: { number: string } | { ticket: string },
+  ): Promise<ConnectError | null> {
+    try {
+      const res = await request(`/v1/public/branches/${encodeURIComponent(branch.code)}/connect`, {
+        method: "POST",
+        body: JSON.stringify(body),
+      });
+      if (res.ok) {
+        const answer = (await res.json()) as { token: string; order: OrderView };
+        // The same check as a saved token: it goes into request paths
+        if (typeof answer.token !== "string" || !TOKEN.test(answer.token)) throw new Error("token");
+        token = answer.token;
+        safeSet(storageKey(branch.code), JSON.stringify({ token, at: env.now() }));
+        apply(answer.order);
+        openStream();
+        return null;
+      }
+      if (res.status === 410) return "expired";
+      if (res.status === 400) return "format";
+      if (res.status === 429) {
+        // The restaurant is flooded with new numbers (decision 39), or this network is
+        const answer = (await res.json().catch(() => null)) as { code?: string } | null;
+        return answer?.code === "branch_busy" ? "busy" : "rateLimited";
+      }
+    } catch {
+      // network: generic
+    }
+    return "generic";
   }
 
   async function connect(number: string) {
@@ -642,32 +683,44 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
       return;
     }
     show({ kind: "connect", number, error: null, sending: true });
-    let error: ConnectError = "generic";
-    try {
-      const res = await request(`/v1/public/branches/${encodeURIComponent(branch.code)}/connect`, {
-        method: "POST",
-        body: JSON.stringify({ number }),
-      });
-      if (res.ok) {
-        const body = (await res.json()) as { token: string; order: OrderView };
-        // The same check as a saved token: it goes into request paths
-        if (typeof body.token !== "string" || !TOKEN.test(body.token)) throw new Error("token");
-        token = body.token;
-        safeSet(storageKey(branch.code), JSON.stringify({ token, at: env.now() }));
-        apply(body.order);
-        openStream();
-        return;
-      }
-      if (res.status === 400) error = "format";
-      else if (res.status === 429) {
-        // The restaurant is flooded with new numbers (decision 39), or this network is
-        const body = (await res.json().catch(() => null)) as { code?: string } | null;
-        error = body?.code === "branch_busy" ? "busy" : "rateLimited";
-      }
-    } catch {
-      // network: generic
-    }
+    const error = await openOrder({ number });
+    if (error === null) return;
     show({ kind: "connect", number, error, sending: false });
+    focusInput();
+  }
+
+  /**
+   * Scanned from the order QR screen (decision 56): the ticket opens the order by itself. It
+   * replaces an order this phone followed before. A weak signal gets a few tries; when it
+   * can't work, the number form is there as always.
+   */
+  async function openTicket(ticket: string) {
+    openingTicket = true;
+    try {
+      await tryTicket(ticket);
+    } finally {
+      openingTicket = false;
+    }
+  }
+
+  async function tryTicket(ticket: string) {
+    let error = await openOrder({ ticket });
+    for (const wait of TICKET_RETRY_MS) {
+      if (error !== "generic") break;
+      await new Promise<void>((resolve) => env.setTimeout(() => resolve(), wait));
+      error = await openOrder({ ticket });
+    }
+    // Settled either way: a reload follows the order, and never sends an old ticket again
+    if (error === null || error === "expired" || error === "format") env.dropTicket?.();
+    if (error === null) return;
+    if (error === "format") error = "expired";
+    // An old code, but this phone still follows an order here: show that one
+    if (error === "expired" && token) {
+      await refresh();
+      if (followingOpenOrder()) openStream();
+      return;
+    }
+    show({ kind: "connect", number: "", error, sending: false });
     focusInput();
   }
 
@@ -834,11 +887,14 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
 
   // ------------------------------------------------------------ start
 
-  if (token) {
+  if (token || env.ticket) {
     render();
     void (async () => {
-      await refresh();
-      if (followingOpenOrder()) openStream();
+      if (env.ticket) await openTicket(env.ticket);
+      else {
+        await refresh();
+        if (followingOpenOrder()) openStream();
+      }
       // Allowed before: renew the subscription quietly (the browser may have rotated it)
       if (permissionNow() === "granted") await enableAlerts(Promise.resolve("granted"));
     })();
@@ -1051,5 +1107,11 @@ export function boot() {
     reducedMotion: () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
     keepAwake: browserKeepAwake(window),
     push: browserPush(window),
+    ticket: new URLSearchParams(window.location.search).get("s"),
+    dropTicket: () => {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("s");
+      window.history.replaceState(null, "", url.toString());
+    },
   });
 }

@@ -12,7 +12,14 @@ import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import { API_URL, ApiError } from "@/lib/api";
-import { deviceApi, deviceHeaders, forgetKey, savedKey, type DeviceInfo } from "@/staff/device";
+import {
+  deviceApi,
+  deviceHeaders,
+  forgetKey,
+  savedKey,
+  screenPath,
+  type DeviceInfo,
+} from "@/staff/device";
 import {
   applyOrder,
   columns,
@@ -37,10 +44,18 @@ import {
 } from "@/staff/taps";
 import { CancelDialog } from "./CancelDialog";
 import { Keypad } from "./Keypad";
-import { OrderCard, Tick, Walker, primaryButton, staffButton } from "./OrderCard";
+import { OrderCard, Tick, Walker, outlineButton, primaryButton, staffButton } from "./OrderCard";
 
 type Phase = "loading" | "notSetUp" | "signedOut" | "queue";
 type Tab = "orders" | "ready" | "history";
+
+/** What the customer's order QR screen shows (decision 56). */
+interface OrderQrState {
+  /** A screen is set up here; without one nothing about it shows. */
+  screen: boolean;
+  mode: "staff" | "auto";
+  number: string | null;
+}
 
 /** Two missed heartbeats (25 s each) and a margin: the stream is stuck, open a new one. */
 const STALL_MS = 60_000;
@@ -68,6 +83,7 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
   const [key, setKey] = useState<string | null>(null);
   const [info, setInfo] = useState<DeviceInfo | null>(null);
   const [orders, setOrders] = useState<StaffOrder[]>([]);
+  const [orderQr, setOrderQr] = useState<OrderQrState | null>(null);
   const [live, setLive] = useState(false);
   const [offline, setOffline] = useState(false);
   const [taps, setTapsState] = useState<SavedTap[]>([]);
@@ -116,8 +132,9 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
       deviceApi<DeviceInfo>(saved, "/v1/device").then(
         (result) => {
           if (stopped) return;
-          // A counter screen's key belongs on the counter screen
-          if (result.device.mode !== "queue") return window.location.replace("/staff/counter");
+          // A customer screen's key belongs on its own page
+          if (result.device.mode !== "queue")
+            return window.location.replace(screenPath(result.device.mode));
           setInfo(result);
           setPhase("queue");
         },
@@ -175,6 +192,8 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
           } else if (event.event === "order") {
             const order = JSON.parse(event.data) as StaffOrder;
             setOrders((previous) => applyOrder(previous, order));
+          } else if (event.event === "order-qr") {
+            setOrderQr(JSON.parse(event.data) as OrderQrState);
           }
         },
       )
@@ -439,6 +458,55 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
     }
   }, [act, action, branchId, collected, muted, ready, t]);
 
+  /**
+   * Changes the customer's order QR screen. Never saved for later like a tap on an order:
+   * by the time the connection is back, that customer is gone.
+   */
+  const changeOrderQr = useCallback(
+    async (path: "" | "/hide" | "/next", number?: string) => {
+      if (!key || !branchId) return false;
+      setBusy((b) => new Set(b).add("order-qr"));
+      setError(null);
+      try {
+        const body = number === undefined ? {} : { body: { number } };
+        setOrderQr(
+          await deviceApi<OrderQrState>(key, `/v1/branches/${branchId}/order-qr${path}`, {
+            method: "POST",
+            ...body,
+          }),
+        );
+        return true;
+      } catch (e) {
+        if (e instanceof ApiError && e.status === 401) signOut();
+        else if (isNetworkError(e)) setOffline(true);
+        setError(t("errors.generic"));
+        return false;
+      } finally {
+        setBusy((b) => {
+          const next = new Set(b);
+          next.delete("order-qr");
+          return next;
+        });
+      }
+    },
+    [branchId, key, signOut, t],
+  );
+  const typedNumber = action.kind === "empty" || action.kind === "invalid" ? null : action.number;
+  const showQr =
+    orderQr?.screen && orderQr.mode === "staff"
+      ? {
+          disabled: offline || busy.has("order-qr"),
+          onShow: () => {
+            if (typedNumber === null) return;
+            void changeOrderQr("", typedNumber).then((shown) => {
+              if (!shown) return;
+              setDigits("");
+              setAnnounce(t("orderQr.shown", { number: typedNumber }));
+            });
+          },
+        }
+      : undefined;
+
   // History (phone, frame S6): today's closed orders, fetched when the tab opens
   useEffect(() => {
     if (!key || !branchId || tab !== "history") return;
@@ -575,6 +643,37 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
     </>
   );
 
+  const qrStrip =
+    orderQr?.screen && orderQr.number !== null ? (
+      <section
+        aria-labelledby="order-qr-label"
+        className="flex items-center gap-4 rounded-card border-2 border-solid border-pearl bg-selected py-3.5 ps-5 pe-3.5 max-sm:flex-wrap lg:col-span-3 lg:col-start-1 lg:row-start-1"
+      >
+        <span className="font-display text-[48px] leading-none font-bold">{orderQr.number}</span>
+        <p
+          id="order-qr-label"
+          className="m-0 min-w-0 flex-1 text-[17px] leading-[1.3] font-semibold"
+        >
+          {t("orderQr.onScreen")}
+          <span className="block text-[15px] font-normal text-text-secondary">
+            {orderQr.mode === "staff" ? t("orderQr.notScanned") : t("orderQr.byItself")}
+          </span>
+        </p>
+        <button
+          type="button"
+          className={`${outlineButton} max-sm:w-full`}
+          disabled={offline || busy.has("order-qr")}
+          onClick={() =>
+            void (orderQr.mode === "staff"
+              ? changeOrderQr("/hide")
+              : changeOrderQr("/next", orderQr.number ?? undefined))
+          }
+        >
+          {orderQr.mode === "staff" ? t("orderQr.hide") : t("orderQr.next")}
+        </button>
+      </section>
+    ) : null;
+
   const snackBar = snack ? (
     <div
       role="status"
@@ -628,6 +727,7 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
         <main id="main" className="flex flex-1 flex-col gap-3 px-4 pt-3 pb-4">
           {tab !== "history" ? (
             <>
+              {qrStrip}
               <label className="flex h-16 items-center gap-2.5 rounded-input border-2 border-solid border-control-border bg-surface px-[18px] text-text-tertiary focus-within:outline-3 focus-within:outline-offset-3 focus-within:outline-pearl">
                 <svg
                   width="22"
@@ -658,11 +758,23 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
                 <div className="flex flex-col gap-3 rounded-card border-2 border-dashed border-control-border bg-surface py-3.5 ps-[18px] pe-4">
                   <span className="font-display text-[48px] leading-none font-bold">{typed}</span>
                   <span className="text-[15px] text-text-secondary">
-                    {t("phone.newNumber", { number: action.number })}
+                    {showQr
+                      ? t("orderQr.newNumber", { number: action.number })
+                      : t("phone.newNumber", { number: action.number })}
                   </span>
+                  {showQr ? (
+                    <button
+                      type="button"
+                      className={primaryButton}
+                      disabled={showQr.disabled}
+                      onClick={showQr.onShow}
+                    >
+                      {t("orderQr.show")}
+                    </button>
+                  ) : null}
                   <button
                     type="button"
-                    className={primaryButton}
+                    className={showQr ? outlineButton : primaryButton}
                     disabled={busy.has("keypad")}
                     onClick={() => void submitKeypad()}
                   >
@@ -736,19 +848,25 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
       <main
         id="main"
         tabIndex={-1}
-        className="relative grid flex-1 grid-cols-1 gap-4 p-4 ps-6 outline-none lg:grid-cols-[repeat(3,minmax(0,1fr))_352px]"
+        className={`relative grid flex-1 grid-cols-1 gap-4 p-4 ps-6 outline-none lg:grid-cols-[repeat(3,minmax(0,1fr))_352px] ${
+          qrStrip ? "lg:grid-rows-[auto_1fr_auto]" : ""
+        }`}
       >
-        <div className="lg:col-start-4 lg:row-span-2 lg:row-start-1">
+        <div
+          className={`lg:col-start-4 lg:row-start-1 ${qrStrip ? "lg:row-span-3" : "lg:row-span-2"}`}
+        >
           <Keypad
             digits={digits}
             format={format ?? { kind: "range", min: 1, max: 999 }}
             action={action}
             now={now}
             busy={busy.has("keypad")}
+            qr={showQr}
             onDigits={setDigits}
             onSubmit={() => void submitKeypad()}
           />
         </div>
+        {qrStrip}
         <Column
           id="col-waiting"
           title={t("columns.waiting")}

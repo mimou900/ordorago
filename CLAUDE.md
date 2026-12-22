@@ -153,7 +153,7 @@ At the start of each task, name the skills you'll use in one line.
 - `pnpm --filter @ordorago/api review list` — restaurants waiting to be checked; `review approve <org id>` / `review reject <org id>` decides and emails the owners (decision 49; uses `DATABASE_URL`, so run it where the database is)
 - `pnpm --filter @ordorago/worker dev` — run the worker (READY commits, pending sweep, outbox reader and live updates); needs Postgres and Redis
 - `pnpm --filter @ordorago/web dev` — run the web app on http://localhost:3000 (needs the API running; sign in at `/sign-in`). It also rebuilds the customer page's inline script when `src/customer/view.ts` or `client.ts` change; the customer page is `/r/<counter code>` (`/r/demqr234` after `pnpm db:reset`)
-- Staff tablet locally: sign in as the owner, open `/owner` → "Set up a tablet for orders", then `/staff`, or choose "Counter screen" for `/staff/counter` (the device keeps its key in local storage; revoke with `POST /v1/devices/<id>/revoke`)
+- Staff tablet locally: sign in as the owner, open `/owner` → "Set up a tablet for orders", then `/staff`, or choose "Counter screen" for `/staff/counter` or "Order QR screen" for `/staff/order-qr` (the device keeps its key in local storage; revoke with `POST /v1/devices/<id>/revoke`)
 - `pnpm format` / `pnpm format:check` — Prettier (Markdown is excluded)
 - `pnpm --filter @ordorago/web test:e2e:stack` — the whole product against the real stack (API, worker, Postgres, Redis, the web build): a phone, the staff tablet and the counter screen; needs `docker compose up -d` and ports 4000 and 3299 free (it resets the local database through `pnpm --filter @ordorago/db db:seed-e2e`)
 - `pnpm --filter @ordorago/ios generate` — rewrite the App Clip's texts (`Localizable.xcstrings`, from the lt/fr/en `customer` messages) and `Brand.swift` (from the tokens) after changing either; CI fails if they drift. The iOS project itself (`apps/ios/project.yml`, XcodeGen) is built and tested only on GitHub's Macs by `.github/workflows/ios.yml`, which runs when `apps/ios/**` changes
@@ -167,6 +167,7 @@ Roadmap and gates: `docs/blueprint.md` §14.
 - [x] Phase 0 Foundations (weeks 1–2): monorepo, CI, Docker, database schema, state machine, auth, branch setup, i18n + tokens. Done 2026-11-04 (PRs #1–#11); moved later: the 10 draft language files (with native review) and a light-theme logo
 - [ ] Phase 1 MVP (weeks 3–8): customer app, staff queue, SSE, worker + web push, pager mode, counter screen
   - [x] Restaurant accounts (2026-12-15): sign-in with a 6-digit email code (#86), restaurants checked by ORDORAGO before they take orders (#89), setup guide on `/owner` and owner pages checked on phones (#90)
+  - [x] Order QR screen (2026-12-22, decision 56): a tablet facing the customer shows the code of their own order; staff type the number or ORDORAGO gives it, as the owner chooses. Still open: the App Clip asks for the number until its next version reads the code
 - [ ] Gate "pilot-ready": full flow works on every device in the test matrix
 - [ ] Phase 2 Pilot (weeks 9–12): 3–5 restaurants in LT and FR, before/after data, Stripe
 - [ ] Gate "real usage": 3 restaurants use it every service for 2 weeks

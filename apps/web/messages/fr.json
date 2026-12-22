@@ -207,7 +207,8 @@
     "counter": "Écran du comptoir",
     "locationSettings": "Réglages de l'établissement",
     "stand": "Présentoir QR",
-    "invite": "Invitation"
+    "invite": "Invitation",
+    "orderQr": "Écran QR de commande"
   },
   "customer": {
     "titles": {
@@ -227,7 +228,8 @@
         "format": "Ce n'est pas un numéro de commande de ce restaurant. Vérifiez votre ticket.",
         "rateLimited": "Trop d'essais depuis ce réseau. Patientez une minute, puis réessayez.",
         "busy": "Beaucoup de commandes en ce moment. Patientez un instant, puis réessayez.",
-        "generic": "La connexion a échoué. Vérifiez votre réseau et réessayez."
+        "generic": "La connexion a échoué. Vérifiez votre réseau et réessayez.",
+        "expired": "Ce code n'est plus valable. Saisissez le numéro de votre ticket."
       }
     },
     "loading": "Chargement de votre commande…",
@@ -453,7 +455,9 @@
       "useQueue": "File des commandes",
       "useQueueHint": "Pour l'équipe : clavier, PRÊTE et Récupérée.",
       "useCounter": "Écran du comptoir",
-      "useCounterHint": "Pour les clients : affiche les numéros prêts. Rien à toucher."
+      "useCounterHint": "Pour les clients : affiche les numéros prêts. Rien à toucher.",
+      "useOrderQr": "Écran QR de commande",
+      "useOrderQrHint": "Face au client, à la caisse : affiche le code de sa nouvelle commande."
     },
     "more": "Plus d'options pour la commande {number}",
     "cancel": {
@@ -517,6 +521,16 @@
       "taken": "Quelqu'un ici utilise déjà ce code. Choisissez-en un autre.",
       "failed": "Ça n'est pas passé. Réessayez.",
       "notAllowed": "Seul un propriétaire ou le responsable de l'établissement peut gérer les codes."
+    },
+    "orderQr": {
+      "show": "Afficher le QR code",
+      "onScreen": "Sur l'écran du client",
+      "notScanned": "Pas encore scanné",
+      "byItself": "Change tout seul après un scan",
+      "hide": "Masquer",
+      "next": "Numéro suivant",
+      "shown": "{number} est sur l'écran du client.",
+      "newNumber": "{number} n'est pas dans la file. Affichez son QR code au client, ou marquez-la prête."
     }
   },
   "counter": {
@@ -533,6 +547,19 @@
     "unmuted": "Son activé. Couper",
     "qr": "QR code pour suivre votre commande",
     "reconnecting": "Reconnexion"
+  },
+  "orderQr": {
+    "yourOrder": "Votre commande",
+    "scan": "Scannez. On vous prévient quand c'est prêt.",
+    "noApp": "Sans application",
+    "scanned": "La commande {number} est sur votre téléphone",
+    "scannedNext": "Activez les alertes sur votre téléphone, puis allez vous asseoir.",
+    "idle": "Commandez au comptoir",
+    "idleNext": "Votre QR code s'affichera ici.",
+    "offline": "Écoutez l'appel de votre numéro",
+    "offlineWhy": "Cet écran est hors ligne un instant.",
+    "qr": "QR code de la commande {number}",
+    "reconnecting": "Reconnexion…"
   },
   "settings": {
     "back": "Vos établissements",
@@ -636,7 +663,16 @@
         "email_failed": "L'e‑mail n'a pas pu être envoyé. Vérifiez l'adresse et réessayez.",
         "failed": "Ça n'est pas passé. Réessayez."
       }
-    }
+    },
+    "orderQr": "QR codes des nouvelles commandes",
+    "orderQrLede": "Pour une tablette tournée vers vos clients. Ils scannent leur propre code et leur commande s'ouvre.",
+    "orderQrStaff": "L'équipe saisit le numéro",
+    "orderQrStaffHint": "Pour les tickets avec un numéro. L'équipe le saisit et le code s'affiche sur la tablette du client.",
+    "orderQrAuto": "ORDORAGO donne le numéro",
+    "orderQrAutoHint": "Pour les tickets sans numéro. Le numéro suivant s'affiche tout seul après chaque scan. Si un client ne scanne pas, l'équipe appuie sur « Numéro suivant ».",
+    "orderQrDevices": "Pas encore de tablette pour vos clients ? Configurez-en une depuis « Tablettes et écrans ». Le QR code de votre comptoir continue de fonctionner.",
+    "orderQrScreen": "Écran QR de commande",
+    "recommended": "Recommandé"
   },
   "stand": {
     "print": "Imprimer",

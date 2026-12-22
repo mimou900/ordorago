@@ -11,9 +11,12 @@ import type { PageConfig } from "./client";
 
 const sha256 = (text: string) => `'sha256-${createHash("sha256").update(text).digest("base64")}'`;
 
-/** Hides the Connect form before the first paint when this phone already follows an order. */
+/**
+ * Hides the Connect form before the first paint when this phone already follows an order, or
+ * came from an order QR screen (`?s=`): neither has anything to type.
+ */
 const resumeScript = (code: string) =>
-  `try{var s=JSON.parse(localStorage.getItem(${JSON.stringify(`ordorago:order:${code}`)})||"null");if(s&&typeof s.token==="string"&&Date.now()-s.at<864e5)document.documentElement.setAttribute("data-resume","")}catch(e){}`;
+  `try{var q=/[?&]s=/.test(location.search),s=q?null:JSON.parse(localStorage.getItem(${JSON.stringify(`ordorago:order:${code}`)})||"null");if(q||s&&typeof s.token==="string"&&Date.now()-s.at<864e5)document.documentElement.setAttribute("data-resume","")}catch(e){}`;
 
 /**
  * Safari's App Clip banner: a phone that opens a counter's page in Safari instead of the App
