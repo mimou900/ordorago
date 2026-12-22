@@ -21,7 +21,7 @@ concurrency:
 jobs:
   ios:
     name: iOS build and test
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 30
     env:
       XCODEGEN_VERSION: "2.49.1"

@@ -23,7 +23,7 @@ jobs:
   upload:
     name: Build and upload to TestFlight
     if: github.ref == 'refs/heads/main'
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 45
     env:
       XCODEGEN_VERSION: "2.49.1"

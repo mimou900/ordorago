@@ -132,8 +132,9 @@ private struct SocialIcon: View {
   }
 }
 
-/// A filled 24 × 24 mark, scaled to its frame.
-private struct BrandMark: Shape {
+/// A filled 24 × 24 mark, scaled to its frame. Not tied to the main actor: SwiftUI may ask a
+/// shape for its path on another thread.
+nonisolated private struct BrandMark: Shape {
   enum Mark { case facebook, tiktok }
   let mark: Mark
 
