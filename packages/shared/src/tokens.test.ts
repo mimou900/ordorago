@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { colors, contrastRatio, motion, toCssVariables, waitingLoopsMs } from "./tokens.ts";
+import {
+  colors,
+  contrastRatio,
+  darkTheme,
+  lightTheme,
+  motion,
+  toCssVariables,
+  waitingLoopsMs,
+} from "./tokens.ts";
 
 describe("brand colours", () => {
   it("match CLAUDE.md rule 8 exactly", () => {
@@ -33,6 +41,43 @@ describe("contrast (WCAG 2.2 AA: 4.5 for text)", () => {
     ["Lime text on the Ink 'I'm coming' button", colors.signalLime, colors.ink],
   ])("%s passes AA", (_pair, foreground, background) => {
     expect(contrastRatio(foreground, background)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe.each([
+  ["dark", darkTheme],
+  ["light", lightTheme],
+])("%s mode", (_mode, c) => {
+  it.each([
+    ["text on the page", c.pearl, c.ink],
+    ["text on a card", c.pearl, c.surface],
+    ["text on a key", c.pearl, c.raised],
+    ["text on the chosen card", c.pearl, c.selected],
+    ["secondary text on the page", c.textSecondary, c.ink],
+    ["secondary text on a card", c.textSecondary, c.surface],
+    ["secondary text on a key", c.textSecondary, c.raised],
+    ["tertiary text on the page", c.textTertiary, c.ink],
+    ["tertiary text on a card", c.textTertiary, c.surface],
+    ["amber text on the page", c.amberText, c.ink],
+    ["amber text on a card", c.amberText, c.surface],
+    ["error text on the page", c.coralText, c.ink],
+    ["error text on a card", c.coralText, c.surface],
+    ["Ink on lime", c.inkFixed, c.signalLime],
+    ["Ink on the amber banner", c.inkFixed, c.amber],
+    ["Ink on the coral button", c.inkFixed, c.coral],
+  ])("%s passes AA (4.5:1)", (_pair, foreground, background) => {
+    expect(contrastRatio(foreground, background)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each([
+    ["the page", c.ink],
+    ["a card", c.surface],
+  ])("control edges on %s pass 3:1", (_where, background) => {
+    expect(contrastRatio(c.controlBorder, background)).toBeGreaterThanOrEqual(3);
+  });
+
+  it("keeps lime the same: READY looks alike in both modes", () => {
+    expect(c.signalLime).toBe(colors.signalLime);
   });
 });
 

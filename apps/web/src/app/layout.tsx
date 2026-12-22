@@ -1,4 +1,5 @@
 import type { Locale } from "@ordorago/shared/locales";
+import { darkTheme, lightTheme } from "@ordorago/shared/tokens";
 import type { Metadata, Viewport } from "next";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -23,7 +24,13 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export const viewport: Viewport = { themeColor: "#14161F", colorScheme: "dark" };
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: lightTheme.ink },
+    { media: "(prefers-color-scheme: dark)", color: darkTheme.ink },
+  ],
+  colorScheme: "light dark",
+};
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const locale = (await getLocale()) as Locale;

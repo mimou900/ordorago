@@ -19,6 +19,17 @@
   --color-text-secondary: #a3a6b4;
   --color-text-tertiary: #8c90a0;
   --color-text-on-ink-card: #c9cbd4;
+  --color-raised: #2b2f40;
+  --color-selected: #262a3b;
+  --color-card-edge: #1e2130;
+  --color-amber-text: #f2b64d;
+  --color-coral-text: #ff5a4e;
+  --color-ink-fixed: #14161f;
+  --color-scrim: rgb(10 11 16 / 0.86);
+  /* The printed stand, in both modes */
+  --color-paper: #ffffff;
+  /* Behind a dialog, in both modes */
+  --color-veil: rgb(10 11 16 / 0.72);
 
   --font-display: var(--font-outfit), var(--font-inter), system-ui, sans-serif;
   --font-ui: var(--font-inter), system-ui, sans-serif;
@@ -33,6 +44,7 @@
 
 @layer base {
   html {
+    color-scheme: dark;
     background: var(--color-ink);
     color: var(--color-pearl);
     font-family: var(--font-ui);
@@ -112,17 +124,65 @@
 }
 
 /*
+ * Light mode for the product's own pages (docs/design/light-mode.html; values are lightTheme in
+ * packages/shared/src/tokens.ts). They follow the device's setting, with no switch. Ink and
+ * Pearl trade places, as on the website below, which keeps its own palette and switch. Outside
+ * any layer on purpose, so it wins over the utilities.
+ */
+@media (prefers-color-scheme: light) {
+  html:not(:has(.site-theme)) {
+    --color-ink: #f6f4ee;
+    --color-pearl: #14161f;
+    --color-surface: #ffffff;
+    --color-border: #d3cfc3;
+    --color-control-border: #8a8679;
+    --color-muted-line: #c9c5ba;
+    --color-divider: #ddd9cf;
+    --color-text-secondary: #5a5d6b;
+    --color-text-tertiary: #6b6e7b;
+    --color-raised: #e6e2d8;
+    --color-selected: #f0ede4;
+    --color-card-edge: #ddd9cf;
+    --color-amber-text: #8a5a00;
+    --color-coral-text: #b3261e;
+    --color-scrim: rgb(246 244 238 / 0.94);
+    color-scheme: light;
+  }
+  /* Lime on a light page is 1.2:1, so here READY is Ink on lime, or lime with an Ink edge */
+  html:not(:has(.site-theme)) :is(.ready-mark, .counter-number) {
+    background: var(--color-signal-lime);
+    color: var(--color-ink-fixed);
+  }
+  html:not(:has(.site-theme)) .ready-mark {
+    border-radius: 999px;
+    box-shadow: 0 0 0 3px var(--color-signal-lime);
+  }
+  html:not(:has(.site-theme)) :is(.ready-dot, .amber-dot) {
+    box-shadow: 0 0 0 2px var(--color-ink-fixed);
+  }
+  html:not(:has(.site-theme)) [data-o="ready"] {
+    border-color: var(--color-ink-fixed);
+    box-shadow: none;
+  }
+  /* White cards on Pearl need an edge to stand out */
+  html:not(:has(.site-theme))
+    :is(.rounded-card, .rounded-input, .card-edge).bg-surface:not(.border-solid, input, select) {
+    box-shadow: inset 0 0 0 1.5px var(--color-card-edge);
+  }
+}
+
+/*
  * The stand is paper: the wordmark prints in ink, its O's as outlines and dots. Outside any
  * layer on purpose, so it wins over the wordmark's own Pearl utility classes.
  */
 .stand-mark [role="img"] {
-  color: var(--color-ink);
+  color: var(--color-ink-fixed);
 }
 .stand-mark [data-o] {
-  border-color: var(--color-ink);
+  border-color: var(--color-ink-fixed);
 }
 .stand-mark [data-o="done"] {
-  background: var(--color-ink);
+  background: var(--color-ink-fixed);
 }
 
 /*
@@ -136,7 +196,7 @@
   }
   html:has(.stand-page),
   html:has(.stand-page) body {
-    background: #fff;
+    background: var(--color-paper);
   }
   html:has(.stand-page) body > a[href="#main"],
   .stand-controls {

@@ -25,6 +25,47 @@ export const colors = {
 
 export type ColorToken = keyof typeof colors;
 
+/**
+ * Light and dark mode (docs/design/light-mode.html). Every screen follows the device's own
+ * setting. The light theme swaps Ink and Pearl, so a primary button turns from Pearl on Ink to
+ * Ink on Pearl by itself. The names below are what a colour is for, where one brand colour
+ * can't do the job in both modes.
+ */
+export const darkTheme = {
+  ...colors,
+  /** Keypad keys, icon circles, hover */
+  raised: "#2B2F40",
+  /** The card or choice being acted on */
+  selected: "#262A3B",
+  /** A card's edge: on Ink the surface colour is enough */
+  cardEdge: colors.surface,
+  amberText: colors.amber,
+  coralText: colors.coral,
+  /** Ink in both modes: on lime, amber and coral, and on printed paper */
+  inkFixed: colors.ink,
+} as const;
+
+export type ThemeToken = keyof typeof darkTheme;
+
+export const lightTheme: Record<ThemeToken, string> = {
+  ...darkTheme,
+  ink: colors.pearl,
+  pearl: colors.ink,
+  surface: "#FFFFFF",
+  border: "#D3CFC3",
+  controlBorder: "#8A8679",
+  mutedLine: "#C9C5BA",
+  divider: "#DDD9CF",
+  textSecondary: "#5A5D6B",
+  textTertiary: "#6B6E7B",
+  raised: "#E6E2D8",
+  selected: "#F0EDE4",
+  cardEdge: "#DDD9CF",
+  // Amber and Coral are 1.7:1 and 2.8:1 on Pearl: too faint for words
+  amberText: "#8A5A00",
+  coralText: "#B3261E",
+};
+
 export const fonts = {
   /** Headings and order numbers. Latin only: other scripts fall back below. */
   display: ["Outfit", "Inter", "system-ui", "sans-serif"],

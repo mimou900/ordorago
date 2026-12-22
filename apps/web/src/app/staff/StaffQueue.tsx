@@ -545,7 +545,7 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
       {offline ? (
         <p
           role="status"
-          className="m-0 flex items-center gap-3 bg-amber px-6 py-3.5 text-base font-semibold text-ink"
+          className="m-0 flex items-center gap-3 bg-amber px-6 py-3.5 text-base font-semibold text-ink-fixed"
         >
           <svg
             width="22"
@@ -567,7 +567,7 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
       {error ? (
         <p
           role="alert"
-          className="m-0 flex items-center gap-3 bg-coral px-6 py-3.5 text-base font-semibold text-ink"
+          className="m-0 flex items-center gap-3 bg-coral px-6 py-3.5 text-base font-semibold text-ink-fixed"
         >
           {error}
         </p>
@@ -671,7 +671,7 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
                 </div>
               ) : null}
               {action.kind === "invalid" ? (
-                <p role="alert" className="m-0 text-[15px] font-medium text-coral">
+                <p role="alert" className="m-0 text-[15px] font-medium text-coral-text">
                   {format?.kind === "range"
                     ? t("keypad.outOfRange", { min: format.min, max: format.max })
                     : format
@@ -753,8 +753,13 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
           id="col-waiting"
           title={t("columns.waiting")}
           count={cols.waiting.length}
-          icon={<i aria-hidden="true" className="block size-3 flex-none rounded-full bg-amber" />}
-          tone="text-amber"
+          icon={
+            <i
+              aria-hidden="true"
+              className="block size-3 flex-none amber-dot rounded-full bg-amber"
+            />
+          }
+          tone="text-amber-text"
         >
           {cols.waiting.map(card)}
         </Column>
@@ -788,7 +793,7 @@ function ConnectionPill({ live, offline }: { live: boolean; offline: boolean }) 
     return (
       <span
         role="status"
-        className="inline-flex items-center gap-2 rounded-pill bg-surface px-3 py-1.5 text-sm font-semibold text-coral"
+        className="inline-flex items-center gap-2 rounded-pill bg-surface px-3 py-1.5 text-sm font-semibold text-coral-text"
       >
         <svg
           width="16"
@@ -810,12 +815,12 @@ function ConnectionPill({ live, offline }: { live: boolean; offline: boolean }) 
     <span
       role="status"
       className={`inline-flex items-center gap-2 rounded-pill bg-surface px-3 py-1.5 text-sm font-semibold ${
-        live ? "text-pearl" : "text-amber"
+        live ? "text-pearl" : "text-amber-text"
       }`}
     >
       <i
         aria-hidden="true"
-        className={`block size-2.5 rounded-full ${live ? "bg-pearl" : "bg-amber"}`}
+        className={`block size-2.5 rounded-full ${live ? "bg-pearl" : "amber-dot bg-amber"}`}
       />
       {live ? t("live") : t("reconnecting")}
     </span>
