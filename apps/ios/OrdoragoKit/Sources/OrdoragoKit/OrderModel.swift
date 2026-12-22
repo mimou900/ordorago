@@ -15,12 +15,14 @@ public struct OrderTiming: Sendable {
   public var reconnect: Duration = .seconds(3)
   /// A chosen star is sent after this pause, so moving through the stars sends one.
   public var ratingDebounce: Duration = .milliseconds(400)
+  /// Between tries to open a scanned order on a weak signal.
+  public var ticketRetry: Duration = .seconds(1)
   public init() {}
 }
 
 /// Why a number was refused, for the connect screen's message.
 public enum ConnectProblem: Sendable, Equatable {
-  case empty, format, rateLimited, busy, generic
+  case empty, format, rateLimited, busy, expired, generic
 }
 
 /// The private star rating on the collected screen: being sent, sent, or refused.
@@ -78,8 +80,9 @@ public final class OrderModel {
 
   private var following: Bool { token != nil && !screen.isFinal && screen != .connect }
 
-  /// Opens the counter: its details, then the saved order or the number screen.
-  public func start() async {
+  /// Opens the counter: its details, then the scanned order (`ticket`, from an order QR
+  /// screen), the saved order, or the number screen.
+  public func start(ticket: String? = nil) async {
     do {
       let branch = try await service.branch(code: code)
       self.branch = branch
@@ -91,6 +94,7 @@ public final class OrderModel {
       screen = .unavailable
       return
     }
+    if let ticket, await open(ticket: ticket) { return }
     token = tokens.load(code: code)
     if token == nil {
       screen = .connect
@@ -99,8 +103,59 @@ public final class OrderModel {
     }
   }
 
+  /// A scan couldn't be opened, and the number screen says so.
+  private var ticketFailed = false
+
+  /// The scanned order replaces the one this phone followed here before. False when it can't
+  /// be opened: an old code goes back to the saved order, if any; else the number screen
+  /// says why.
+  private func open(ticket: String) async -> Bool {
+    var problem = ConnectProblem.generic
+    for attempt in 0..<3 {
+      if attempt > 0 { try? await Task.sleep(for: timing.ticketRetry * attempt) }
+      if Task.isCancelled { return true }
+      do {
+        follow(try await service.connect(code: code, ticket: ticket))
+        return true
+      } catch {
+        problem = Self.problem(error)
+        if problem != .generic { break }
+      }
+    }
+    if problem == .expired, tokens.load(code: code) != nil { return false }
+    connectProblem = problem
+    ticketFailed = true
+    screen = .connect
+    return true
+  }
+
+  private func follow(_ connection: Connection) {
+    ticketFailed = false
+    token = connection.token
+    tokens.save(connection.token, code: code)
+    forgetRating()
+    apply(connection.order)
+    if following { openStream() }
+  }
+
+  private static func problem(_ error: any Error) -> ConnectProblem {
+    switch error as? APIError {
+    case .numberOutOfFormat: .format
+    case .ticketExpired: .expired
+    case .rateLimited: .rateLimited
+    case .busy: .busy
+    default: .generic
+    }
+  }
+
   /// Rule 9: after the phone wakes up, the status first, then the stream.
   public func resume() async {
+    if token == nil, ticketFailed, let saved = tokens.load(code: code) {
+      // The scan didn't work out: the order this phone already followed comes back
+      ticketFailed = false
+      connectProblem = nil
+      token = saved
+    }
     guard token != nil else { return }
     _ = await refresh()
     if following { openStream() }
@@ -122,22 +177,9 @@ public final class OrderModel {
     sending = true
     defer { sending = false }
     do {
-      let connection = try await service.connect(code: code, number: number)
-      token = connection.token
-      tokens.save(connection.token, code: code)
-      forgetRating()
-      apply(connection.order)
-      if following { openStream() }
-    } catch let error as APIError {
-      connectProblem =
-        switch error {
-        case .numberOutOfFormat: .format
-        case .rateLimited: .rateLimited
-        case .busy: .busy
-        default: .generic
-        }
+      follow(try await service.connect(code: code, number: number))
     } catch {
-      connectProblem = .generic
+      connectProblem = Self.problem(error)
     }
   }
 

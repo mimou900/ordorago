@@ -51,6 +51,7 @@ final class DemoService: OrderService {
       """)
   }
   func connect(code: String, number: String) async throws -> Connection { throw APIError.numberOutOfFormat }
+  func connect(code: String, ticket: String) async throws -> Connection { throw APIError.ticketExpired }
   func order(token: String) async throws -> OrderView { view }
   func acknowledge(token: String) async throws -> OrderView { view }
   func rate(token: String, rating: Int) async throws {}

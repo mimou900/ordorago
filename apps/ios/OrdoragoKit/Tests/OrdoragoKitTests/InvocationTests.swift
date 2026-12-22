@@ -39,6 +39,51 @@ struct InvocationTests {
   }
 }
 
+struct OrderTicketTests {
+  @Test(arguments: [
+    ("https://ordorago.com/r/gbd7byn4?s=abcdefgh2345", "abcdefgh2345"),
+    ("https://app.ordorago.com/r/gbd7byn4?x=1&s=abcdefgh2345", "abcdefgh2345"),
+    ("https://ordorago.com/r/gbd7byn4", nil),  // the printed counter QR
+    ("https://ordorago.com/r/gbd7byn4?s=", nil),
+    ("https://ordorago.com/r/gbd7byn4?s=abcdefgh234", nil),  // too short
+    ("https://ordorago.com/r/gbd7byn4?s=abcdefgh2341", nil),  // no 1, l, o, i or 0
+    ("https://evil.example/r/gbd7byn4?s=abcdefgh2345", nil),
+  ] as [(String, String?)])
+  func `reads the ticket of an order QR screen's code only`(link: String, ticket: String?) throws {
+    let url = try #require(URL(string: link))
+    #expect(orderTicket(from: url) == ticket)
+    #expect(Invocation(url: url)?.ticket == ticket)
+  }
+}
+
+struct OpeningTests {
+  private let scan = Invocation(code: "gbd7byn4", ticket: "abcdefgh2345")
+  private let now = Date(timeIntervalSince1970: 1_800_000_000)
+
+  @Test func `a link scanned or pasted inside the app keeps its ticket`() {
+    #expect(Invocation(input: " https://ordorago.com/r/gbd7byn4?s=abcdefgh2345 ") == scan)
+    #expect(Invocation(input: "GBD7 BYN4") == Invocation(code: "gbd7byn4"))
+    #expect(Invocation(input: "https://evil.example/r/gbd7byn4?s=abcdefgh2345") == nil)
+  }
+
+  @Test func `the same order code scanned again is tried again`() {
+    let first = Opening.next(scan, after: nil, now: now)
+    #expect(Opening.next(scan, after: first, now: now.addingTimeInterval(10)).id != first.id)
+  }
+
+  @Test func `one link delivered twice opens once`() {
+    let first = Opening.next(scan, after: nil, now: now)
+    #expect(Opening.next(scan, after: first, now: now.addingTimeInterval(0.5)).id == first.id)
+  }
+
+  @Test func `the counter already on screen stays as it is, another one opens`() {
+    let first = Opening(Invocation(code: "gbd7byn4"))
+    #expect(Opening.next(Invocation(code: "gbd7byn4"), after: first, now: now).id == first.id)
+    #expect(Opening.next(Invocation(code: "hhkm3456"), after: first, now: now).id != first.id)
+    #expect(Opening.next(scan, after: first, now: now).id != first.id)
+  }
+}
+
 struct CounterCodeTests {
   @Test(arguments: [
     ("gbd7byn4", "gbd7byn4"),

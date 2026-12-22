@@ -8,7 +8,7 @@ struct OrdoragoClipApp: App {
   /// The last counter, so the App Clip reopened from a notification or the App Library
   /// still knows which order to show.
   @AppStorage("ordorago.lastCode") private var lastCode = ""
-  @State private var code: String?
+  @State private var opened: Opening?
   @State private var orders = RecentOrders()
 
   var body: some Scene {
@@ -18,21 +18,29 @@ struct OrdoragoClipApp: App {
           gallery
         } else if let demo = demoRoot {
           demo
-        } else if let code = code ?? (lastCode.isEmpty ? nil : lastCode) {
-          OrderRoot(code: code, alerts: delegate.alerts).id(code)
+        } else if let opened = current {
+          // A new scan of an order QR code starts afresh, even at the same counter
+          OrderRoot(code: opened.invocation.code, ticket: opened.invocation.ticket,
+                    alerts: delegate.alerts)
+            .id(opened.id)
             .environment(\.goHome, { goHome() })
         } else {
           // Opened with no link (an App Reviewer, the App Library): scan or type a code,
           // never an empty screen
-          HomeScreen(orders: orders, open: open)
+          HomeScreen(orders: orders, open: { open($0) })
         }
       }
       .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
-        if let url = activity.webpageURL { open(branchCode(from: url)) }
+        if let url = activity.webpageURL { open(Invocation(url: url)) }
       }
-      .onOpenURL { url in open(branchCode(from: url)) }
-      .onChange(of: delegate.alerts.openedCode) { _, opened in open(opened) }
+      .onOpenURL { url in open(Invocation(url: url)) }
+      .onChange(of: delegate.alerts.openedCode) { _, code in if let code { open(Invocation(code: code)) } }
     }
+  }
+
+  /// What was opened, or the last counter when the App Clip comes back without a link.
+  private var current: Opening? {
+    opened ?? (lastCode.isEmpty ? nil : Opening(Invocation(code: lastCode)))
   }
 
   private var demoGallery: AnyView? {
@@ -63,13 +71,13 @@ struct OrdoragoClipApp: App {
   }
 
   private func goHome() {
-    code = nil
+    opened = nil
     lastCode = ""
   }
 
-  private func open(_ code: String?) {
-    guard let code else { return }
-    self.code = code
-    lastCode = code
+  private func open(_ invocation: Invocation?) {
+    guard let invocation else { return }
+    opened = .next(invocation, after: current)
+    lastCode = invocation.code
   }
 }

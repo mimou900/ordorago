@@ -75,6 +75,15 @@ struct PublicAPITests {
     #expect(String(decoding: sent.httpBody ?? Data(), as: UTF8.self) == "{\"number\":\"34\"}")
   }
 
+  @Test func `a scanned ticket is sent on its own, without a number`() async throws {
+    let (api, host) = api { _ in
+      .init(status: 201, body: "{\"token\":\"\(Self.token)\",\"order\":\(ModelsTests.preparing)}")
+    }
+    _ = try await api.connect(code: "gbd7byn4", ticket: "abcdefgh2345")
+    let sent = try #require(StubProtocol.requests(to: host).first)
+    #expect(String(decoding: sent.httpBody ?? Data(), as: UTF8.self) == "{\"ticket\":\"abcdefgh2345\"}")
+  }
+
   @Test func `a token that isn't a token is never used in a request path`() async throws {
     let (api, host) = api { _ in
       .init(status: 201, body: "{\"token\":\"../../x\",\"order\":\(ModelsTests.preparing)}")
@@ -95,6 +104,7 @@ struct PublicAPITests {
 
   @Test(arguments: [
     (400, "number_out_of_format", APIError.numberOutOfFormat),
+    (410, "ticket_expired", APIError.ticketExpired),
     (429, "rate_limited", APIError.rateLimited),
     (429, "branch_busy", APIError.busy),
     (404, "not_found", APIError.notFound),

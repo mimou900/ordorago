@@ -12,6 +12,8 @@ final class FakeService: OrderService {
   var orderResult: Result<OrderView, APIError> = .success(FakeService.view(.waiting))
   var connectResult: Result<Connection, APIError> = .success(
     Connection(token: PublicAPITests.token, order: FakeService.view(.waiting)))
+  /// Answers for scanned tickets, in order; then `connectResult`.
+  var ticketResults: [Result<Connection, APIError>] = []
   var acknowledgeResult: Result<OrderView, APIError> = .success(
     FakeService.view(.ready, acknowledged: true))
   var rateResult: Result<Void, APIError> = .success(())
@@ -33,6 +35,10 @@ final class FakeService: OrderService {
   func connect(code: String, number: String) async throws -> Connection {
     calls.append("connect \(number)")
     return try connectResult.get()
+  }
+  func connect(code: String, ticket: String) async throws -> Connection {
+    calls.append("ticket \(ticket)")
+    return try (ticketResults.isEmpty ? connectResult : ticketResults.removeFirst()).get()
   }
   func order(token: String) async throws -> OrderView {
     calls.append("order")
@@ -79,6 +85,7 @@ struct OrderModelTests {
     t.check = .milliseconds(50)
     t.checkAfterFailure = .milliseconds(50)
     t.reconnect = .milliseconds(20)
+    t.ticketRetry = .milliseconds(10)
     return t
   }
 
@@ -116,6 +123,53 @@ struct OrderModelTests {
     #expect(tokens.saved["gbd7byn4"] == PublicAPITests.token)
     #expect(model.number == "034")
     #expect(model.card == OrderCardState(status: .waiting, acknowledged: false, recalled: false, cancelReason: nil))
+  }
+
+  @Test func `a scan from the order QR screen opens the order, nothing to type`() async {
+    // It replaces the order this phone followed here before
+    tokens.saved["gbd7byn4"] = "ZyXwVuTsRqPoNmLkJiHgFe"
+    let model = model()
+    await model.start(ticket: "abcdefgh2345")
+    #expect(service.calls == ["branch", "ticket abcdefgh2345", "stream"])
+    #expect(tokens.saved["gbd7byn4"] == PublicAPITests.token)
+    #expect(model.screen == .preparing(queuePosition: 1))
+  }
+
+  @Test func `a weak signal gets more tries`() async {
+    service.ticketResults = [.failure(.http(503)), .failure(.http(503))]
+    let model = model()
+    await model.start(ticket: "abcdefgh2345")
+    #expect(model.screen == .preparing(queuePosition: 1))
+  }
+
+  @Test func `an old code asks for the number and says why`() async {
+    service.ticketResults = [.failure(.ticketExpired)]
+    let model = model()
+    await model.start(ticket: "abcdefgh2345")
+    #expect(model.screen == .connect)
+    #expect(model.connectProblem == .expired)
+    #expect(service.calls == ["branch", "ticket abcdefgh2345"])
+  }
+
+  @Test func `after a failed scan, waking the phone brings its saved order back`() async {
+    tokens.saved["gbd7byn4"] = PublicAPITests.token
+    service.ticketResults = [.failure(.busy)]
+    let model = model()
+    await model.start(ticket: "abcdefgh2345")
+    #expect(model.screen == .connect)
+    #expect(model.connectProblem == .busy)
+    await model.resume()
+    #expect(model.screen == .preparing(queuePosition: 1))
+    #expect(model.connectProblem == nil)
+  }
+
+  @Test func `an old code keeps the order this phone still follows`() async {
+    tokens.saved["gbd7byn4"] = PublicAPITests.token
+    service.ticketResults = [.failure(.ticketExpired)]
+    let model = model()
+    await model.start(ticket: "abcdefgh2345")
+    #expect(service.calls == ["branch", "ticket abcdefgh2345", "order", "stream"])
+    #expect(model.connectProblem == nil)
   }
 
   @Test func `an empty number is refused before asking the server`() async {

@@ -119,6 +119,7 @@ struct ConnectScreen: View {
     case .format: "format"
     case .rateLimited: "rateLimited"
     case .busy: "busy"
+    case .expired: "expired"
     case .generic: "generic"
     }
   }

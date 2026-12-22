@@ -4,6 +4,8 @@ import SwiftUI
 /// One counter's order: the screens, the live connection, and the alert hand-over.
 struct OrderRoot: View {
   let code: String
+  /// From an order QR screen's code: opens that order with nothing to type.
+  let ticket: String?
   @Bindable var alerts: AlertsHub
   @State private var model: OrderModel
   @State private var registration = AlertRegistration()
@@ -12,9 +14,10 @@ struct OrderRoot: View {
 
   private static let api = PublicAPI.configured
 
-  init(code: String, alerts: AlertsHub, service: (any OrderService)? = nil,
+  init(code: String, ticket: String? = nil, alerts: AlertsHub, service: (any OrderService)? = nil,
        tokens: (any TokenStore)? = nil) {
     self.code = code
+    self.ticket = ticket
     self.alerts = alerts
     _model = State(initialValue: OrderModel(
       code: code, service: service ?? Self.api, tokens: tokens ?? SavedOrders()))
@@ -35,7 +38,7 @@ struct OrderRoot: View {
       .preferredColorScheme(model.screen == .ready || model.screen == .onTheWay ? .light : .dark)
       .task {
         if alerts.status != .ephemeral { await alerts.refreshStatus() }
-        await model.start()
+        await model.start(ticket: ticket)
       }
       .onChange(of: phase) { _, now in
         switch now {
