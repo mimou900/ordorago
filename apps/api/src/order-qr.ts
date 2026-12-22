@@ -14,8 +14,10 @@ import type { Live } from "./live/index.ts";
 
 type Branch = typeof schema.branches.$inferSelect;
 
-/** A scanned or replaced code still opens its order for this long (a slow phone, a retry). */
-export const TICKET_SECONDS = 15 * 60;
+/** A code still opens its order for this long after it was shown (a slow phone). */
+const TICKET_SECONDS = 15 * 60;
+/** Once scanned, for this long: retries and a friend's phone, not a photo of the screen. */
+const USED_TICKET_SECONDS = 3 * 60;
 /** Staff mode: a code nobody scans leaves the screen after this. */
 const STAFF_OFFER_MS = 3 * 60_000;
 /** Automatic mode: the code waits for the next customer, with a fresh ticket this often. */
@@ -28,7 +30,7 @@ const STATE_SECONDS = 36 * 60 * 60;
 /** Same letters as the counter codes: no look-alikes. 12 of 31 is about 59 random bits. */
 const ALPHABET = "23456789abcdefghjkmnpqrstuvwxyz";
 const TICKET_LENGTH = 12;
-export const TICKET = new RegExp(`^[${ALPHABET}]{${TICKET_LENGTH}}$`);
+const TICKET = new RegExp(`^[${ALPHABET}]{${TICKET_LENGTH}}$`);
 const newTicket = () =>
   Array.from({ length: TICKET_LENGTH }, () => ALPHABET[randomInt(ALPHABET.length)]).join("");
 
@@ -110,6 +112,13 @@ export function createOrderQr(deps: { db: Database; redis: Redis; live: Live; pr
       if (swapped === 1) return true;
     }
     throw new Error("the order QR state kept changing");
+  }
+
+  /** The ticket's own record, or null when unknown or too old. */
+  async function readTicket(ticket: string): Promise<Ticket | null> {
+    if (!TICKET.test(ticket)) return null;
+    const raw = await redis.get(ticketKey(ticket));
+    return raw ? (JSON.parse(raw) as Ticket) : null;
   }
 
   async function makeOffer(
@@ -233,12 +242,17 @@ export function createOrderQr(deps: { db: Database; redis: Redis; live: Live; pr
       await live.publishOrderQr(branch.id);
     },
 
-    /** Takes the code off the screen. */
+    /** Takes the code off the screen. If nobody used it yet, it stops working too. */
     async hide(branch: Branch) {
-      const changed = await update(branch.id, (state) =>
-        state.offer ? withOffer(state, null) : null,
-      );
-      if (changed) await live.publishOrderQr(branch.id);
+      let ticket: string | null = null;
+      const changed = await update(branch.id, (state) => {
+        ticket = state.offer?.ticket ?? null;
+        return state.offer ? withOffer(state, null) : null;
+      });
+      if (!changed || !ticket) return;
+      const record = await readTicket(ticket);
+      if (record && !record.orderId) await redis.del(ticketKey(ticket));
+      await live.publishOrderQr(branch.id);
     },
 
     /**
@@ -254,23 +268,40 @@ export function createOrderQr(deps: { db: Database; redis: Redis; live: Live; pr
       if (changed) await live.publishOrderQr(branch.id);
     },
 
-    /** The ticket's own record, or null when unknown or older than 15 minutes. */
-    async ticket(ticket: string): Promise<Ticket | null> {
-      if (!TICKET.test(ticket)) return null;
-      const raw = await redis.get(ticketKey(ticket));
-      return raw ? (JSON.parse(raw) as Ticket) : null;
-    },
+    ticket: readTicket,
 
-    /** A phone opened the order with this ticket: the code leaves the screen. */
-    async scanned(branch: Branch, ticket: string, record: Ticket, orderId: string) {
-      await redis.set(ticketKey(ticket), JSON.stringify({ ...record, orderId }), "KEEPTTL", "XX");
+    /**
+     * A phone opened this order, with the code (`scan`) or by typing its number: the number
+     * leaves the screen, so nobody else joins it by mistake. A scan is confirmed even when
+     * the offer has moved on already (the order itself makes `refresh` skip its number).
+     */
+    async opened(
+      branch: Branch,
+      order: { id: string; number: string; serviceDate: string },
+      scan: { ticket: string; record: Ticket } | null,
+    ) {
+      if (scan) {
+        const used: Ticket = { ...scan.record, orderId: order.id };
+        const key = ticketKey(scan.ticket);
+        await redis.set(key, JSON.stringify(used), "EX", USED_TICKET_SECONDS, "XX");
+      }
       const changed = await update(branch.id, async (state) => {
-        if (state.offer?.ticket !== ticket) return null;
         const now = new Date();
-        const next = modeOf(branch) === "auto" ? await autoOffer(branch, state, now, false) : null;
+        const { offer } = state;
+        const shown = offer?.number === order.number && offer.serviceDate === order.serviceDate;
+        if (!shown && !scan) return null;
+        // Two phones scanning together are one piece of news
+        const told =
+          state.scanned?.number === order.number && now.getTime() - state.scanned.at < SCANNED_MS;
+        if (!shown && told) return null;
+        const next = !shown
+          ? offer
+          : modeOf(branch) === "auto"
+            ? await autoOffer(branch, state, now, false)
+            : null;
         return {
           ...withOffer(state, next),
-          scanned: { number: record.number, at: now.getTime() },
+          scanned: told ? state.scanned : { number: order.number, at: now.getTime() },
         };
       });
       if (changed) await live.publishOrderQr(branch.id);

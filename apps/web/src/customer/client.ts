@@ -659,6 +659,8 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
         if (typeof answer.token !== "string" || !TOKEN.test(answer.token)) throw new Error("token");
         token = answer.token;
         safeSet(storageKey(branch.code), JSON.stringify({ token, at: env.now() }));
+        // Settled, by scan or by typing: a reload follows this order, not an old code
+        env.dropTicket?.();
         apply(answer.order);
         openStream();
         return null;
@@ -710,10 +712,10 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
       await new Promise<void>((resolve) => env.setTimeout(() => resolve(), wait));
       error = await openOrder({ ticket });
     }
-    // Settled either way: a reload follows the order, and never sends an old ticket again
-    if (error === null || error === "expired" || error === "format") env.dropTicket?.();
     if (error === null) return;
     if (error === "format") error = "expired";
+    // It will never work: a reload must not send it again
+    if (error === "expired") env.dropTicket?.();
     // An old code, but this phone still follows an order here: show that one
     if (error === "expired" && token) {
       await refresh();

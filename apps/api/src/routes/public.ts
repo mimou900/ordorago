@@ -297,15 +297,14 @@ export function publicRoutes(
       // Joining an open order doesn't count as opening one
       if (!created) await release();
       // A new order appears on the staff queue at once (customers never see this change)
-      if (created) await live.publishStaff(order, "created");
-      if (scan) {
-        try {
-          await orderQr.scanned(branch, scan.ticket, scan.record, order.id);
-        } catch (error) {
-          // The customer has their order; the code leaves the screen by itself later
-          request.log.error({ err: error }, "could not take a scanned code off the screen");
-        }
+      // Before the queue hears of the order, so the order QR screen confirms the scan first
+      try {
+        await orderQr.opened(branch, order, scan);
+      } catch (error) {
+        // The customer has their order; the code leaves the screen by itself later
+        request.log.error({ err: error }, "could not take an opened code off the screen");
       }
+      if (created) await live.publishStaff(order, "created");
       return reply
         .status(created ? 201 : 200)
         .send({ token: order.publicToken, order: await viewOf(order.id) });

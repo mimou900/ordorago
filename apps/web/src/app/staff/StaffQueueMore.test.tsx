@@ -375,6 +375,19 @@ describe("the customer's order QR screen (decision 56)", () => {
     expect(calls.find((c) => c.path.endsWith("/next"))?.body).toEqual({ number: "035" });
   });
 
+  it("when the screen is gone, its button and strip go too", async () => {
+    await start(
+      { screen: true, mode: "staff", number: "034" },
+      {
+        [`${PATH}/hide`]: () =>
+          Response.json({ code: "order_qr_unavailable", message: "" }, { status: 409 }),
+      },
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Hide" }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Show QR code" })).toBeNull());
+    expect(screen.queryByText("On the customer's screen")).toBeNull();
+  });
+
   it("offline, a code is never saved for later", async () => {
     await start({ screen: true, mode: "staff", number: null }, { [PATH]: offlineFetch });
     const show = await screen.findByRole("button", { name: "Show QR code" });

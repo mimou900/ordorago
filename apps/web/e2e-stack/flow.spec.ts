@@ -197,7 +197,8 @@ test("the order QR screen: staff type the number, one scan opens the order, then
   const keypad = staff.getByRole("complementary", { name: "Order number" });
   for (const d of number) await keypad.getByRole("button", { name: d, exact: true }).click();
   await keypad.getByRole("button", { name: "Show QR code" }).click();
-  await expect(staff.getByText("On the customer's screen")).toBeVisible();
+  const strip = staff.getByRole("region", { name: /On the customer's screen/ });
+  await expect(strip.getByText(padded(number))).toBeVisible();
   const code = till.getByRole("img", { name: `QR code for order ${padded(number)}` });
   await expect(code).toBeVisible();
   // Nothing is in the queue until the customer scans
@@ -221,7 +222,7 @@ test("the order QR screen: staff type the number, one scan opens the order, then
   // The screen speaks the location's main language, Lithuanian here
   await expect(till.getByText(`Užsakymas ${padded(number)} jau jūsų telefone`)).toBeVisible();
   await expect(code).toHaveCount(0);
-  await expect(staff.getByText("On the customer's screen")).toHaveCount(0);
+  await expect(strip).toHaveCount(0);
   await card(staff, number).getByRole("button", { name: "READY" }).click();
   await expect(phone.getByRole("heading", { name: "Your order is ready!" })).toBeVisible({
     timeout: 20_000,

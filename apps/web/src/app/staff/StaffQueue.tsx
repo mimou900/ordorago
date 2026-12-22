@@ -178,6 +178,7 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
       const current = new AbortController();
       controller = current;
       lastEvent = Date.now();
+      let first = true;
       readStream(
         `${API_URL}/v1/branches/${branchId}/stream`,
         { headers: deviceHeaders(key), signal: current.signal },
@@ -186,6 +187,9 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
           if (event.event === "queue") {
             const queue = (JSON.parse(event.data) as { orders: StaffOrder[] }).orders;
             setOrders(queue.filter(isOpen));
+            // A new stream tells of the order QR screen again, if there still is one
+            if (first) setOrderQr(null);
+            first = false;
             setLive(true);
             setOffline(false);
             attempt = 0;
@@ -479,6 +483,8 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
       } catch (e) {
         if (e instanceof ApiError && e.status === 401) signOut();
         else if (isNetworkError(e)) setOffline(true);
+        // The screen was signed out, or the owner changed how numbers arrive
+        else if (e instanceof ApiError && e.code === "order_qr_unavailable") setOrderQr(null);
         setError(t("errors.generic"));
         return false;
       } finally {

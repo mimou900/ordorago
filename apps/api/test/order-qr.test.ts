@@ -210,6 +210,44 @@ describe("staff type the number", () => {
     expect((await l.connect({ ticket: offer?.ticket })).json().token).toBe(typed.token);
   });
 
+  it("typing the number instead of scanning takes the code away too", async () => {
+    const l = await location("staff");
+    const screen = await screenOf(l);
+    await l.show("34");
+    await screen.until(offering("034"));
+    // Another customer's number changes nothing on screen
+    await l.connect({ number: "12" });
+    await l.connect({ number: "34" });
+    const after = await screen.until((s) => s.offer === null);
+    expect(after.scanned?.number).toBe("034");
+  });
+
+  it("a hidden code stops working; a replaced one still opens its order", async () => {
+    const l = await location("staff");
+    const screen = await screenOf(l);
+    await l.show("43");
+    const hidden = (await screen.until(offering("043"))).offer?.ticket;
+    await l.hide();
+    expect((await l.connect({ ticket: hidden })).statusCode).toBe(410);
+    await l.show("34");
+    const slow = (await screen.until(offering("034"))).offer?.ticket;
+    await l.show("35");
+    await screen.until(offering("035"));
+    expect((await l.connect({ ticket: slow })).json()).toMatchObject({ order: { number: "034" } });
+    // The scan is confirmed, and the next customer's code stays
+    const after = await screen.until((s) => s.scanned !== null);
+    expect(after).toMatchObject({ offer: { number: "035" }, scanned: { number: "034" } });
+  });
+
+  it("a used code lives 3 more minutes, not 15", async () => {
+    const l = await location("staff");
+    const screen = await screenOf(l);
+    await l.show("34");
+    const ticket = (await screen.until(offering("034"))).offer?.ticket;
+    await l.connect({ ticket });
+    expect(await ctx.redis.ttl(`${ctx.prefix}:order-qr-ticket:${ticket}`)).toBeLessThanOrEqual(180);
+  });
+
   it("hides the code, and refuses numbers outside the format", async () => {
     const l = await location("staff");
     const screen = await screenOf(l);
@@ -246,6 +284,12 @@ describe("ORDORAGO gives the number", () => {
     await l.connect({ ticket: first.offer?.ticket });
     const second = await screen.until(offering("002"));
     expect(second.scanned?.number).toBe("001");
+    // Even when the count moved on before the scan arrived, the customer sees it worked
+    await l.next("002");
+    await screen.until(offering("003"));
+    await l.connect({ ticket: second.offer?.ticket });
+    const late = await screen.until((s) => s.scanned?.number === "002");
+    expect(late.offer?.number).toBe("003");
     expect((await l.show("34")).statusCode).toBe(409);
   });
 

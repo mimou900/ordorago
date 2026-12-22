@@ -1317,17 +1317,16 @@ describe("scanned from the order QR screen (decision 56)", () => {
     expect(lastStream().url).toContain(OTHER);
   });
 
-  it("tries again on a weak signal, then keeps the code for a reload", async () => {
+  it("tries again on a weak signal", async () => {
     answer(CONNECT, { status: 503 }, { status: 201, body: { token: TOKEN, order: view() } });
-    const page = scan();
+    scan();
     await flush();
     await vi.advanceTimersByTimeAsync(1_000);
     await flush();
     expect(text()).toContain("034");
-    page.stop();
+  });
 
-    calls = [];
-    store.clear();
+  it("keeps the code for a reload when nothing answers, until a typed number settles it", async () => {
     answer(CONNECT, { status: 503 }, { status: 503 }, { status: 503 });
     scan();
     await vi.advanceTimersByTimeAsync(3_500);
@@ -1335,6 +1334,16 @@ describe("scanned from the order QR screen (decision 56)", () => {
     expect(calls.filter((c) => c === CONNECT)).toHaveLength(3);
     expect(text()).toContain("We couldn't connect");
     expect(dropTicket).not.toHaveBeenCalled();
+
+    // Typing the number instead settles it: the old code must not come back on a reload
+    answer(CONNECT, { status: 201, body: { token: TOKEN, order: view() } });
+    (root.querySelector("#number") as HTMLInputElement).value = "34";
+    root
+      .querySelector("form")
+      ?.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    await flush();
+    expect(text()).toContain("034");
+    expect(dropTicket).toHaveBeenCalledOnce();
   });
 
   it("renews alerts quietly when this phone allowed them before, and never asks by itself", async () => {
