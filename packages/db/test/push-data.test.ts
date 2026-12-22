@@ -108,6 +108,7 @@ describe("purgeClosedOrderEndpoints", () => {
           reminderDelaySeconds: 120,
           maxReminders: 2,
           autoCloseHours: 4,
+          orderQr: "staff",
           numberFormat: { kind: "range", min: 1, max: 999 },
           languages: ["lt"],
         },

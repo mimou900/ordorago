@@ -1,8 +1,8 @@
 "use client";
 
 // Frame S5: set this tablet up for orders. The API returns the tablet's own key once; it is
-// kept on this tablet only, and the staff queue uses it from then on. The counter-screen
-// choice arrives with the counter screen itself (Task 18).
+// kept on this tablet only, and the staff queue uses it from then on. The same
+// form sets up the two screens that face customers (counter and order QR).
 import type { Locale } from "@ordorago/shared/locales";
 import { useTranslations } from "next-intl";
 import { useId, useRef, useState, type FormEvent } from "react";
@@ -10,7 +10,7 @@ import { ErrorText, Hint } from "@/components/ui";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import { Wordmark } from "@/components/Wordmark";
 import { api, ApiError } from "@/lib/api";
-import { saveKey } from "@/staff/device";
+import { saveKey, screenPath, type DeviceMode } from "@/staff/device";
 import { primaryButton } from "../OrderCard";
 
 const field =
@@ -33,7 +33,7 @@ export function SetupForm({
   const tc = useTranslations("common");
   const [branchId, setBranchId] = useState(locations[0]?.id ?? "");
   const [name, setName] = useState(() => t("defaultName"));
-  const [mode, setMode] = useState<"queue" | "counter">("queue");
+  const [mode, setMode] = useState<DeviceMode>("queue");
   const [problem, setProblem] = useState<Problem | null>(null);
   const [pending, setPending] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
@@ -59,7 +59,7 @@ export function SetupForm({
         return;
       }
       // A full load: the screen starts fresh with the device's key
-      window.location.assign(mode === "counter" ? "/staff/counter" : "/staff");
+      window.location.assign(screenPath(mode));
     } catch (e) {
       setProblem(e instanceof ApiError && e.status === 403 ? "notAllowed" : "failed");
       setPending(false);
@@ -118,6 +118,7 @@ export function SetupForm({
                 [
                   ["queue", t("useQueue"), t("useQueueHint")],
                   ["counter", t("useCounter"), t("useCounterHint")],
+                  ["order_qr", t("useOrderQr"), t("useOrderQrHint")],
                 ] as const
               ).map(([value, label, hint]) => (
                 <label

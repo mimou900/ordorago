@@ -61,6 +61,16 @@ export function createLive(deps: {
       }
     },
 
+    /** The order QR screen's state changed: it and the staff tablets read it again. */
+    async publishOrderQr(branchId: string) {
+      const message: LiveMessage = { audience: "order_qr" };
+      try {
+        await redis.publish(liveChannel(options.prefix, branchId), JSON.stringify(message));
+      } catch (error) {
+        log.error({ err: error, branchId }, "could not publish an order QR update");
+      }
+    },
+
     /** Ends every open stream (the browsers reconnect to another instance). */
     endStreams() {
       for (const stream of [...open]) stream.close();

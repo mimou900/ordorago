@@ -12,6 +12,8 @@ export type ErrorCode =
   | "rate_limited"
   | "internal_error"
   | "number_out_of_format"
+  | "order_qr_unavailable"
+  | "ticket_expired"
   // Web push (Task 15): off without an encryption key; a phone following too many orders
   | "push_unavailable"
   | "too_many_orders"

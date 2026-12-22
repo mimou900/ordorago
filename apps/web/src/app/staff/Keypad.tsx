@@ -6,7 +6,7 @@
 import type { NumberFormat } from "@ordorago/shared/number-format";
 import { useTranslations } from "next-intl";
 import { displayNumber, maxDigits, minutesSince, type KeypadAction } from "@/staff/queue";
-import { primaryButton } from "./OrderCard";
+import { outlineButton, primaryButton } from "./OrderCard";
 
 const keyBase =
   "h-[72px] cursor-pointer rounded-[18px] border-0 bg-raised transition-transform duration-150 ease-out active:scale-[0.97]";
@@ -19,6 +19,7 @@ export function Keypad({
   action,
   now,
   busy,
+  qr,
   onDigits,
   onSubmit,
 }: {
@@ -27,6 +28,8 @@ export function Keypad({
   action: KeypadAction;
   now: number;
   busy: boolean;
+  /** "Show QR code" (decision 56): only when staff type numbers for an order QR screen. */
+  qr?: { disabled: boolean; onShow(): void } | undefined;
   /** Takes an update, so quick taps in a row never read a stale number. */
   onDigits(update: (digits: string) => string): void;
   onSubmit(): void;
@@ -34,6 +37,9 @@ export function Keypad({
   const t = useTranslations("staff");
   const shown = displayNumber(digits, format);
   const invalid = action.kind === "invalid";
+  // With both buttons, the filled one is the likely next step: the code for a new number,
+  // READY for one already waiting. They never swap places
+  const codeFirst = qr !== undefined && action.kind === "ready" && !action.order;
   const longest = maxDigits(format);
   const press = (d: string) =>
     onDigits((current) => (current.length < longest ? current + d : current));
@@ -143,9 +149,19 @@ export function Keypad({
           </svg>
         </button>
       </div>
+      {qr ? (
+        <button
+          type="button"
+          className={`${codeFirst ? primaryButton : outlineButton} min-h-[76px] w-full text-[20px]`}
+          disabled={busy || qr.disabled || action.kind === "empty" || invalid}
+          onClick={qr.onShow}
+        >
+          {t("orderQr.show")}
+        </button>
+      ) : null}
       <button
         type="button"
-        className={`${primaryButton} min-h-[76px] w-full text-[22px] disabled:bg-muted-line disabled:text-text-secondary disabled:opacity-100`}
+        className={`${codeFirst ? outlineButton : primaryButton} min-h-[76px] w-full text-[22px] disabled:bg-muted-line disabled:text-text-secondary disabled:opacity-100`}
         disabled={busy || action.kind === "empty" || invalid || action.kind === "pending"}
         onClick={onSubmit}
       >

@@ -20,7 +20,7 @@ type Problem = "nameRequired" | "pickupRequired" | "range" | "prefix" | "hours" 
 interface Device {
   id: string;
   name: string;
-  mode: "queue" | "counter";
+  mode: "queue" | "counter" | "order_qr";
   lastSeenAt: string | null;
 }
 
@@ -59,6 +59,7 @@ export function LocationSettings({
     branch.settings.languages.filter((l) => (locales as readonly string[]).includes(l)),
   );
   const [main, setMain] = useState(branch.defaultLocale);
+  const [orderQr, setOrderQr] = useState(branch.settings.orderQr);
   const [format, setFormat] = useState<Format>(branch.settings.numberFormat);
   const [range, setRange] = useState(() =>
     branch.settings.numberFormat.kind === "range"
@@ -149,7 +150,12 @@ export function LocationSettings({
           name: name.trim(),
           pickupText: pickup.trim(),
           defaultLocale: main,
-          settings: { languages, numberFormat: parsedFormat.data, autoCloseHours: h },
+          settings: {
+            languages,
+            numberFormat: parsedFormat.data,
+            autoCloseHours: h,
+            ...(orderQr ? { orderQr } : {}),
+          },
           links: checked,
         },
       });
@@ -315,6 +321,7 @@ export function LocationSettings({
               <fieldset className="m-0 flex flex-col gap-2.5 border-0 p-0">
                 <legend className="sr-only">{t("numbers")}</legend>
                 <Choice
+                  name="number-format"
                   checked={kind === "range"}
                   label={t("range")}
                   hint={t("rangeHint")}
@@ -338,6 +345,7 @@ export function LocationSettings({
                   </div>
                 </Choice>
                 <Choice
+                  name="number-format"
                   checked={kind === "prefix"}
                   label={t("prefix")}
                   hint={t("prefixHint")}
@@ -374,6 +382,30 @@ export function LocationSettings({
                 </div>
               ) : null}
             </Section>
+
+            {orderQr ? (
+              <Section title={t("orderQr")} lede={t("orderQrLede")}>
+                <fieldset className="m-0 flex flex-col gap-2.5 border-0 p-0">
+                  <legend className="sr-only">{t("orderQr")}</legend>
+                  <Choice
+                    name="order-qr"
+                    checked={orderQr === "staff"}
+                    label={t("orderQrStaff")}
+                    hint={t("orderQrStaffHint")}
+                    badge={t("recommended")}
+                    onChoose={() => setOrderQr("staff")}
+                  />
+                  <Choice
+                    name="order-qr"
+                    checked={orderQr === "auto"}
+                    label={t("orderQrAuto")}
+                    hint={t("orderQrAutoHint")}
+                    onChoose={() => setOrderQr("auto")}
+                  />
+                </fieldset>
+                <Hint>{t("orderQrDevices")}</Hint>
+              </Section>
+            ) : null}
 
             <Section title={t("closing")}>
               <div className="flex flex-col gap-2">
@@ -552,17 +584,22 @@ function Section({ title, lede, children }: { title: string; lede?: string; chil
 }
 
 function Choice({
+  name,
   checked,
   label,
   hint,
+  badge,
   onChoose,
   children,
 }: {
+  /** The radio group's name: one per question on the page. */
+  name: string;
   checked: boolean;
   label: string;
   hint: string;
+  badge?: string;
   onChoose(): void;
-  children: ReactNode;
+  children?: ReactNode;
 }) {
   return (
     <div
@@ -573,17 +610,22 @@ function Choice({
       <label className="flex cursor-pointer items-start gap-3.5">
         <input
           type="radio"
-          name="number-format"
+          name={name}
           checked={checked}
           onChange={onChoose}
           className="m-0 mt-0.5 size-[22px] flex-none accent-pearl"
         />
         <span>
           <b className="block font-semibold">{label}</b>
-          <span className="text-sm text-text-secondary">{hint}</span>
+          <span className="block text-sm text-text-secondary">{hint}</span>
+          {badge ? (
+            <span className="mt-2 inline-block rounded-pill border-[1.5px] border-solid border-control-border px-2.5 py-0.5 text-[13px] font-semibold">
+              {badge}
+            </span>
+          ) : null}
         </span>
       </label>
-      {checked ? <div className="ps-9">{children}</div> : null}
+      {checked && children ? <div className="ps-9">{children}</div> : null}
     </div>
   );
 }
@@ -685,7 +727,12 @@ function Counter({ branchId }: { branchId: string }) {
         {devices && devices.length > 0 ? (
           <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
             {devices.map((d) => {
-              const mode = d.mode === "counter" ? t("counter") : t("queue");
+              const mode =
+                d.mode === "counter"
+                  ? t("counter")
+                  : d.mode === "order_qr"
+                    ? t("orderQrScreen")
+                    : t("queue");
               const out = signedOut.includes(d.id);
               return (
                 <li

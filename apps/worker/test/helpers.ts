@@ -43,6 +43,7 @@ export async function makeBranch(db: Database) {
         autoCloseHours: 4,
         numberFormat: { kind: "range", min: 1, max: 999 },
         languages: ["lt"],
+        orderQr: "staff",
       },
     })
     .returning();

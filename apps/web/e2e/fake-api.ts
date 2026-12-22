@@ -14,6 +14,8 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 
 const PORT = Number(process.env.FAKE_API_PORT ?? 4199);
 export const BRANCH_CODE = "e2etest1";
+/** What the order QR screen's code carries. */
+const ORDER_QR_TICKET = "e2eticket234";
 
 interface Order {
   number: string;
@@ -90,7 +92,13 @@ const server = createServer(async (req, res) => {
   }
 
   if (req.method === "POST" && path === `/v1/public/branches/${BRANCH_CODE}/connect`) {
-    const number = String((await body(req)).number ?? "").trim();
+    const asked = await body(req);
+    // Scanned from the order QR screen (decision 56): one known ticket, every other is old
+    if (asked.ticket !== undefined && asked.ticket !== ORDER_QR_TICKET) {
+      send(res, 410, { code: "ticket_expired" });
+      return;
+    }
+    const number = asked.ticket ? "34" : String(asked.number ?? "").trim();
     const n = Number(number);
     if (!/^\d{1,3}$/.test(number) || n < 1) {
       send(res, 400, { code: "invalid_number" });
@@ -187,6 +195,9 @@ export const STAFF_BRANCH = "e2e00000-0000-4000-8000-000000000001";
 const DEVICE = /^Device [A-Za-z0-9_-]{43}$/;
 /** 43 "c": the branch's counter screen (Task 18a); any other key is its order queue. */
 const COUNTER_KEY = `Device ${"c".repeat(43)}`;
+/** 43 "o": an order QR screen, always offering 034. 43 "s": a queue tablet beside one. */
+const ORDER_QR_KEY = `Device ${"o".repeat(43)}`;
+const STAFF_WITH_QR_KEY = `Device ${"s".repeat(43)}`;
 
 interface StaffOrder {
   id: string;
@@ -257,11 +268,15 @@ async function staffRoute(req: IncomingMessage, res: ServerResponse, path: strin
     return true;
   }
   const counter = req.headers.authorization === COUNTER_KEY;
+  const orderQr = req.headers.authorization === ORDER_QR_KEY;
+  const staffQr = (number: string | null) => ({ screen: true, mode: "staff", number });
   if (req.method === "GET" && path === "/v1/device") {
     send(res, 200, {
       device: counter
         ? { id: "d2", name: "Counter TV", mode: "counter" }
-        : { id: "d1", name: "Front counter", mode: "queue" },
+        : orderQr
+          ? { id: "d3", name: "Till", mode: "order_qr" }
+          : { id: "d1", name: "Front counter", mode: "queue" },
       counterCode: "e2ecdunt",
       branch: {
         id: STAFF_BRANCH,
@@ -283,14 +298,29 @@ async function staffRoute(req: IncomingMessage, res: ServerResponse, path: strin
     res.write(sse("numbers", { numbers: readyNumbers() }));
     return true;
   }
-  // A counter screen can't act on orders
-  if (counter) {
+  if (req.method === "GET" && path === "/v1/device/order-qr" && orderQr) {
+    openStream(req, res, new Set());
+    const offer = { number: "034", ticket: ORDER_QR_TICKET };
+    res.write(sse("state", { mode: "staff", offer, scanned: null }));
+    return true;
+  }
+  if (req.method === "POST" && path === `/v1/branches/${STAFF_BRANCH}/order-qr`) {
+    send(res, 200, staffQr(String((await body(req)).number)));
+    return true;
+  }
+  if (req.method === "POST" && path === `/v1/branches/${STAFF_BRANCH}/order-qr/hide`) {
+    send(res, 200, staffQr(null));
+    return true;
+  }
+  // Screens facing customers can't act on orders
+  if (counter || orderQr) {
     send(res, 403, { code: "forbidden" });
     return true;
   }
   if (req.method === "GET" && path === `/v1/branches/${STAFF_BRANCH}/stream`) {
     openStream(req, res, staffStreams);
     res.write(sse("queue", { orders: [...staffOrders.values()].filter(isOpenOrder) }));
+    if (req.headers.authorization === STAFF_WITH_QR_KEY) res.write(sse("order-qr", staffQr(null)));
     return true;
   }
   if (req.method === "GET" && path === `/v1/branches/${STAFF_BRANCH}/orders/closed`) {

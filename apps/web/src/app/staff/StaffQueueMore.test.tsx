@@ -37,7 +37,11 @@ function order(over: Partial<StaffOrder> & { number: string }): StaffOrder {
 
 type Handler = (body: unknown) => Response | Promise<Response>;
 
-function fakeApi(queue: StaffOrder[], actions: Record<string, Handler> = {}) {
+function fakeApi(
+  queue: StaffOrder[],
+  actions: Record<string, Handler> = {},
+  orderQr?: { screen: boolean; mode: "staff" | "auto"; number: string | null },
+) {
   const calls: { method: string; path: string; body: unknown }[] = [];
   vi.stubGlobal(
     "fetch",
@@ -52,7 +56,8 @@ function fakeApi(queue: StaffOrder[], actions: Record<string, Handler> = {}) {
           start(controller) {
             controller.enqueue(
               new TextEncoder().encode(
-                `event: queue\ndata: ${JSON.stringify({ orders: queue })}\n\n`,
+                `event: queue\ndata: ${JSON.stringify({ orders: queue })}\n\n` +
+                  (orderQr ? `event: order-qr\ndata: ${JSON.stringify(orderQr)}\n\n` : ""),
               ),
             );
           },
@@ -295,5 +300,103 @@ describe("phone layout (S6)", () => {
     expect(screen.getAllByRole("button", { name: "Undo" })).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     await waitFor(() => expect(screen.queryByText("031")).toBeNull());
+  });
+});
+
+describe("the customer's order QR screen (decision 56)", () => {
+  const type = (digits: string) => {
+    for (const d of digits) fireEvent.click(screen.getByRole("button", { name: d }));
+  };
+  const start = async (
+    orderQr: { screen: boolean; mode: "staff" | "auto"; number: string | null },
+    actions: Record<string, Handler> = {},
+  ) => {
+    const calls = fakeApi([order({ number: "043" })], actions, orderQr);
+    const view = renderWithIntl(<StaffQueue locales={["en"]} />);
+    await screen.findByRole("article", { name: "Order 043" });
+    return { calls, view };
+  };
+  const PATH = `POST /v1/branches/${BRANCH}/order-qr`;
+
+  it("without such a screen, the keypad is as it always was", async () => {
+    await start({ screen: false, mode: "staff", number: null });
+    type("34");
+    expect(screen.queryByRole("button", { name: "Show QR code" })).toBeNull();
+    expect(screen.queryByText("On the customer's screen")).toBeNull();
+  });
+
+  it("staff type the number and show its code; Hide takes it away", async () => {
+    const { calls, view } = await start(
+      { screen: true, mode: "staff", number: null },
+      {
+        [PATH]: () => Response.json({ screen: true, mode: "staff", number: "034" }),
+        [`${PATH}/hide`]: () => Response.json({ screen: true, mode: "staff", number: null }),
+      },
+    );
+    const show = await screen.findByRole("button", { name: "Show QR code" });
+    expect(show).toHaveProperty("disabled", true);
+    type("34");
+    fireEvent.click(show);
+    expect(await screen.findByText("On the customer's screen")).toBeTruthy();
+    expect(screen.getByText("Not scanned yet")).toBeTruthy();
+    expect(calls.find((c) => c.path.endsWith("/order-qr"))?.body).toEqual({ number: "034" });
+    expect(screen.getByText("034 is on the customer's screen.")).toBeTruthy();
+    // Ready for the next number
+    expect(screen.getByText("Type the number")).toBeTruthy();
+    expect((await axe(view.container)).violations).toEqual([]);
+    fireEvent.click(screen.getByRole("button", { name: "Hide" }));
+    await waitFor(() => expect(screen.queryByText("On the customer's screen")).toBeNull());
+  });
+
+  it("the filled button is the next step: the code for a new number, READY for a waiting one", async () => {
+    await start({ screen: true, mode: "staff", number: null });
+    const show = await screen.findByRole("button", { name: "Show QR code" });
+    // The card has a READY of its own; the keypad's is the last one after "Show QR code"
+    const ready = show.nextElementSibling as HTMLElement;
+    expect(ready.textContent).toBe("READY");
+    type("34");
+    expect(show.className).toContain("bg-pearl");
+    expect(ready.className).not.toContain("bg-pearl");
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    type("43");
+    expect(show.className).not.toContain("bg-pearl");
+    expect(ready.className).toContain("bg-pearl");
+  });
+
+  it("ORDORAGO gives the number: no code button, and Next number names the one on screen", async () => {
+    const { calls } = await start(
+      { screen: true, mode: "auto", number: "035" },
+      { [`${PATH}/next`]: () => Response.json({ screen: true, mode: "auto", number: "036" }) },
+    );
+    expect(await screen.findByText("Changes by itself after a scan")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Show QR code" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Next number" }));
+    expect(await screen.findByText("036")).toBeTruthy();
+    expect(calls.find((c) => c.path.endsWith("/next"))?.body).toEqual({ number: "035" });
+  });
+
+  it("when the screen is gone, its button and strip go too", async () => {
+    await start(
+      { screen: true, mode: "staff", number: "034" },
+      {
+        [`${PATH}/hide`]: () =>
+          Response.json({ code: "order_qr_unavailable", message: "" }, { status: 409 }),
+      },
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Hide" }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Show QR code" })).toBeNull());
+    expect(screen.queryByText("On the customer's screen")).toBeNull();
+  });
+
+  it("offline, a code is never saved for later", async () => {
+    await start({ screen: true, mode: "staff", number: null }, { [PATH]: offlineFetch });
+    const show = await screen.findByRole("button", { name: "Show QR code" });
+    type("34");
+    fireEvent.click(show);
+    await screen.findByRole("alert");
+    await waitFor(() => expect(show).toHaveProperty("disabled", true));
+    expect(window.localStorage.getItem("ordorago:staff-taps") ?? "[]").toBe("[]");
+    // What was typed is still there to try again
+    expect(screen.getByText("34")).toBeTruthy();
   });
 });

@@ -51,3 +51,29 @@ export function parseOrderNumber(input: string, format: NumberFormat): ParseResu
   const result = inRange(digits, 0, 10 ** format.digits - 1, format.digits);
   return result.ok ? { ok: true, number: prefix + result.number } : result;
 }
+
+/**
+ * The number ORDORAGO gives the next order (order QR screen, `orderQr: "auto"`): the one
+ * after `last`, skipping numbers in `taken` (still open), and back to the first after the
+ * highest. Null when every number is taken. Zero is never given out: it reads as "no number".
+ */
+export function nextOrderNumber(
+  format: NumberFormat,
+  last: string | null,
+  taken: ReadonlySet<string>,
+): string | null {
+  const prefix = format.kind === "prefix" ? format.prefix.toUpperCase() : "";
+  const low = format.kind === "range" ? Math.max(1, format.min) : 1;
+  const high = format.kind === "range" ? format.max : 10 ** format.digits - 1;
+  const width = format.kind === "range" ? String(format.max).length : format.digits;
+  const parsed = last === null ? null : parseOrderNumber(last, format);
+  let value = parsed?.ok ? Number(parsed.number.slice(prefix.length)) : low - 1;
+  // One try more than there are taken numbers always meets a free one, if there is any
+  const tries = Math.min(high - low + 1, taken.size + 1);
+  for (let i = 0; i < tries; i += 1) {
+    value = value >= low - 1 && value < high ? value + 1 : low;
+    const number = prefix + String(value).padStart(width, "0");
+    if (!taken.has(number)) return number;
+  }
+  return null;
+}

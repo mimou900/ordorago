@@ -323,6 +323,29 @@
         }
       }
     },
+    "customer.connect.errors.expired": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This code is too old. Enter the number on your receipt."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce code n'est plus valable. Saisissez le numéro de votre ticket."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Šis kodas nebegalioja. Įveskite numerį iš čekio."
+          }
+        }
+      }
+    },
     "customer.loading": {
       "extractionState": "manual",
       "localizations": {

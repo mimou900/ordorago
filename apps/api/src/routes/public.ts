@@ -38,6 +38,7 @@ import { reviewStatusOfBranch } from "../review.ts";
 import { linksOf } from "./branches.ts";
 import type { Redis } from "ioredis";
 import type { Live } from "../live/index.ts";
+import type { OrderQr, Ticket } from "../order-qr.ts";
 
 const customer: Actor = { kind: "customer" };
 /** A collected order can be rated for as long as the phone keeps it: a day. */
@@ -87,7 +88,14 @@ const CODE = /^[A-Za-z0-9]{8}$/;
 const TOKEN = /^[A-Za-z0-9_-]{22}$/;
 const codeParams = z.object({ code: z.string() });
 const tokenParams = z.object({ token: z.string() });
-const connectBody = z.strictObject({ number: z.string().max(64) });
+/** The number a customer typed, or the ticket from the order QR screen's code. */
+const connectBody = z.union([
+  z.strictObject({ number: z.string().max(64) }),
+  z.strictObject({ ticket: z.string().max(64) }),
+]);
+
+const ticketExpired = () =>
+  new ApiError(410, "ticket_expired", "This code is no longer valid. Ask for a new one.");
 
 const notFoundOrder = () => notFound("Order not found.");
 
@@ -103,6 +111,7 @@ export function publicRoutes(
   deps: {
     db: Database;
     live: Live;
+    orderQr: OrderQr;
     pushKey: KeyObject | null;
     queue: OrdersQueue;
     /** Defaults to NEW_ORDERS_PER_MINUTE. */
@@ -112,7 +121,7 @@ export function publicRoutes(
     prefix: string;
   },
 ) {
-  const { db, live, pushKey, queue, redis, prefix } = deps;
+  const { db, live, orderQr, pushKey, queue, redis, prefix } = deps;
   const newOrdersPerMinute = deps.newOrdersPerMinute ?? NEW_ORDERS_PER_MINUTE;
   const r = app.withTypeProvider<ZodTypeProvider>();
 
@@ -221,7 +230,8 @@ export function publicRoutes(
   /**
    * Connect: open (or join) today's order for this number. Limited per address, since each
    * new order appears on the staff queue: 30 a minute still lets a whole room on one Wi-Fi
-   * connect at once.
+   * connect at once. A ticket (decision 56) names a number staff or ORDORAGO put on the
+   * order QR screen: the scan opens that order, and scanning the same code again joins it.
    */
   r.post(
     "/v1/public/branches/:code/connect",
@@ -232,8 +242,30 @@ export function publicRoutes(
     async (request, reply) => {
       const { branch } = await branchByCode(request.params.code);
       const settings = branchSettingsSchema.parse(branch.settings);
-      const parsed = parseOrderNumber(request.body.number, settings.numberFormat);
+      const now = new Date();
+      const serviceDate = serviceDateFor(branch.timezone, now);
+      let scan: { ticket: string; record: Ticket } | null = null;
+      if ("ticket" in request.body) {
+        const { ticket } = request.body;
+        const record = await orderQr.ticket(ticket);
+        if (!record || record.branchId !== branch.id || record.serviceDate !== serviceDate) {
+          throw ticketExpired();
+        }
+        if (record.orderId) {
+          const [order] = await db
+            .select()
+            .from(schema.orders)
+            .where(eq(schema.orders.id, record.orderId));
+          if (!order) throw ticketExpired();
+          return reply.send({ token: order.publicToken, order: await viewOf(order.id) });
+        }
+        scan = { ticket, record };
+      }
+      const typed = "number" in request.body ? request.body.number : (scan?.record.number ?? "");
+      const parsed = parseOrderNumber(typed, settings.numberFormat);
       if (!parsed.ok) {
+        // The number format changed under a code that was already on the screen
+        if (scan) throw ticketExpired();
         throw new ApiError(
           400,
           "number_out_of_format",
@@ -241,12 +273,14 @@ export function publicRoutes(
           { reason: parsed.error },
         );
       }
-      const now = new Date();
-      const serviceDate = serviceDateFor(branch.timezone, now);
       const { mine, release } = await reserveNewOrder(branch.id, request.ip);
       let result: Awaited<ReturnType<typeof insertOrder>>;
       try {
-        await capNewOrders(branch.id, parsed.number, serviceDate, now, mine);
+        // Staff put this number on the screen themselves: a flood of made-up numbers must
+        // not keep their customer out
+        if (scan?.record.mode !== "staff") {
+          await capNewOrders(branch.id, parsed.number, serviceDate, now, mine);
+        }
         result = await insertOrder(db, {
           branchId: branch.id,
           number: parsed.number,
@@ -263,6 +297,13 @@ export function publicRoutes(
       // Joining an open order doesn't count as opening one
       if (!created) await release();
       // A new order appears on the staff queue at once (customers never see this change)
+      // Before the queue hears of the order, so the order QR screen confirms the scan first
+      try {
+        await orderQr.opened(branch, order, scan);
+      } catch (error) {
+        // The customer has their order; the code leaves the screen by itself later
+        request.log.error({ err: error }, "could not take an opened code off the screen");
+      }
       if (created) await live.publishStaff(order, "created");
       return reply
         .status(created ? 201 : 200)

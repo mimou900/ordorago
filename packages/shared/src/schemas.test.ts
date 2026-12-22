@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   branchCreateSchema,
   branchSettingsSchema,
+  branchSettingsUpdateSchema,
   branchUpdateSchema,
   numberFormatSchema,
   organizationCreateSchema,
@@ -51,7 +52,15 @@ describe("branchSettingsSchema", () => {
       autoCloseHours: 4,
       numberFormat: { kind: "range", min: 1, max: 999 },
       languages: ["en"],
+      orderQr: "staff",
     });
+  });
+
+  it("knows two ways for a number to reach the order QR screen", () => {
+    expect(branchSettingsSchema.parse({ orderQr: "auto" }).orderQr).toBe("auto");
+    expect(branchSettingsSchema.safeParse({ orderQr: "pos" }).success).toBe(false);
+    // An update that doesn't name it leaves the stored choice alone
+    expect(branchSettingsUpdateSchema.parse({ languages: ["lt"] })).toEqual({ languages: ["lt"] });
   });
 
   it("rejects duplicate languages and languages outside the launch set", () => {

@@ -11,6 +11,7 @@ import { requireApprovedBranch } from "../review.ts";
 import { callerOf, hashDeviceKey, newDeviceKey } from "../session.ts";
 import type { LiveSignal } from "../live/hub.ts";
 import type { Live } from "../live/index.ts";
+import type { OrderQr } from "../order-qr.ts";
 import { toBranchDto } from "./branches.ts";
 
 type DeviceRow = typeof schema.devices.$inferSelect;
@@ -28,7 +29,7 @@ export const toDeviceDto = (d: DeviceRow) => ({
 const createBody = z.strictObject({
   branchId: z.uuid(),
   name: z.string().trim().min(1).max(60),
-  mode: z.enum(["queue", "counter"]),
+  mode: z.enum(["queue", "counter", "order_qr"]),
 });
 const branchParams = z.object({ branchId: z.uuid() });
 const deviceParams = z.object({ deviceId: z.uuid() });
@@ -51,11 +52,12 @@ export function deviceRoutes(
     signedIn: onRequestHookHandler;
     device: onRequestHookHandler;
     live: Live;
+    orderQr: OrderQr;
     /** How often an open counter stream checks the device was not revoked. */
     revokeCheckMs?: number;
   },
 ) {
-  const { db, signedIn, device, live } = deps;
+  const { db, signedIn, device, live, orderQr } = deps;
   const revokeCheckMs = deps.revokeCheckMs ?? 30_000;
   const r = app.withTypeProvider<ZodTypeProvider>();
 
@@ -81,6 +83,8 @@ export function deviceRoutes(
           createdByUserId: caller.userId,
         })
         .returning()) as [DeviceRow];
+      // Staff tablets get their "Show QR code" button at once
+      if (row.mode === "order_qr") await live.publishOrderQr(branch.id);
       return reply.status(201).send({ device: toDeviceDto(row), key });
     },
   );
@@ -112,7 +116,7 @@ export function deviceRoutes(
     const caller = request.device;
     if (!caller) throw new ApiError(401, "unauthorized", "Set up this device to continue.");
     if (caller.mode !== "counter") {
-      throw new ApiError(403, "forbidden", "This device is an order queue.");
+      throw new ApiError(403, "forbidden", "This device is not a counter screen.");
     }
     const readyNumbers = async () =>
       (
@@ -166,6 +170,65 @@ export function deviceRoutes(
     return reply;
   });
 
+  /**
+   * The order QR screen's live state (docs/design/order-qr-screen.html): the number on offer
+   * with the ticket its QR code carries, and the last scan for a few seconds. Automatic mode
+   * always has a number on offer while the screen is open.
+   */
+  r.get("/v1/device/order-qr", { onRequest: device }, async (request, reply) => {
+    const caller = request.device;
+    if (!caller) throw new ApiError(401, "unauthorized", "Set up this device to continue.");
+    if (caller.mode !== "order_qr") {
+      throw new ApiError(403, "forbidden", "This device is not an order QR screen.");
+    }
+    // Decision 49: no codes for a restaurant that isn't approved
+    await requireApprovedBranch(db, caller.branchId);
+    const loadBranch = async () =>
+      (await db.select().from(schema.branches).where(eq(schema.branches.id, caller.branchId)))[0];
+
+    const stream = live.openStream(reply);
+    let last = "";
+    const send = async () => {
+      if (stream.closed) return;
+      const branch = await loadBranch();
+      if (!branch) return stream.close();
+      await orderQr.refresh(branch);
+      const state = await orderQr.screenView(branch);
+      const text = JSON.stringify(state);
+      if (stream.closed || text === last) return;
+      last = text;
+      stream.send("state", state);
+    };
+
+    let stop: (() => Promise<void>) | undefined;
+    stream.onClose(() => void stop?.());
+    // Also how an old code leaves the screen: nothing else happens when time runs out
+    const check = setInterval(() => {
+      void db
+        .select({ revokedAt: schema.devices.revokedAt })
+        .from(schema.devices)
+        .where(eq(schema.devices.id, caller.deviceId))
+        .then(
+          ([row]) => {
+            if (!row || row.revokedAt) stream.close();
+            else void live.hub.run(caller.branchId, send);
+          },
+          () => undefined,
+        );
+    }, revokeCheckMs);
+    stream.onClose(() => clearInterval(check));
+    try {
+      const stopWatching = await live.hub.watch(caller.branchId, send);
+      if (stream.closed) await stopWatching();
+      else stop = stopWatching;
+      await live.hub.run(caller.branchId, send);
+    } catch (error) {
+      request.log.error({ err: error }, "could not start an order QR stream");
+      stream.close();
+    }
+    return reply;
+  });
+
   /** Devices still signed in at a branch, newest first. */
   r.get(
     "/v1/branches/:branchId/devices",
@@ -197,6 +260,15 @@ export function deviceRoutes(
         .update(schema.devices)
         .set({ revokedAt: new Date() })
         .where(and(eq(schema.devices.id, row.id), isNull(schema.devices.revokedAt)));
+      if (row.mode === "order_qr") {
+        const [branch] = await db
+          .select()
+          .from(schema.branches)
+          .where(eq(schema.branches.id, row.branchId));
+        // With no screen left, no code is on offer
+        if (branch && !(await orderQr.hasScreen(branch.id))) await orderQr.hide(branch);
+        await live.publishOrderQr(row.branchId);
+      }
       return reply.status(204).send();
     },
   );

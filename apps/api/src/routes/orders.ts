@@ -25,7 +25,7 @@ import {
   type TransitionError,
   type TransitionResult,
 } from "@ordorago/shared/orders";
-import { branchSettingsSchema } from "@ordorago/shared/schemas";
+import { branchSettingsSchema, type OrderQrMode } from "@ordorago/shared/schemas";
 import { serviceDateFor } from "@ordorago/shared/service-date";
 import { scheduleReadyCommit, type OrdersQueue } from "@ordorago/worker/queue";
 import type {
@@ -41,6 +41,7 @@ import { ApiError, notFound } from "../errors.ts";
 import { requireApprovedBranch } from "../review.ts";
 import type { LiveSignal } from "../live/hub.ts";
 import type { Live } from "../live/index.ts";
+import type { OrderQr } from "../order-qr.ts";
 import { callerOf } from "../session.ts";
 import { PIN, type StaffPins } from "../staff-pins.ts";
 
@@ -74,6 +75,8 @@ const createBody = z.strictObject({
   /** Staff typed a number nobody connected to and pressed READY: same 3-second window. */
   ready: z.boolean().optional(),
 });
+/** The number to show, or the one on screen that nobody scanned. */
+const orderQrBody = z.strictObject({ number: z.string().max(64) });
 const cancelBody = z.strictObject({
   /** A shared device's staff PIN (Task 17b); a signed-in person needs none. */
   pin: z.string().regex(PIN).optional(),
@@ -125,11 +128,12 @@ export function orderRoutes(
     queue: OrdersQueue;
     live: Live;
     pins: StaffPins;
+    orderQr: OrderQr;
     /** How often an open device stream checks the device was not revoked. */
     revokeCheckMs?: number;
   },
 ) {
-  const { db, staff, queue, live, pins } = deps;
+  const { db, staff, queue, live, pins, orderQr } = deps;
   const revokeCheckMs = deps.revokeCheckMs ?? REVOKE_CHECK_MS;
   const r = app.withTypeProvider<ZodTypeProvider>();
 
@@ -243,7 +247,8 @@ export function orderRoutes(
    * Live queue for staff tablets: the open queue first (`queue`), then every change to one
    * of the branch's orders (`order`), the pending READY and closed orders included, so a
    * tablet can show the countdown and drop finished cards. The stream ends after its
-   * maximum lifetime; the reconnect checks sign-in and branch access again.
+   * maximum lifetime; the reconnect checks sign-in and branch access again. `order-qr` says
+   * what the customer's order QR screen shows, when the location has one.
    */
   r.get(
     "/v1/branches/:branchId/stream",
@@ -255,9 +260,29 @@ export function orderRoutes(
         const orders = await openQueue(branch.id);
         if (!stream.closed) stream.send("queue", { orders });
       };
+      let lastOrderQr = "";
+      const sendOrderQr = async () => {
+        // The settings may have changed since the stream opened
+        const [current] = await db
+          .select()
+          .from(schema.branches)
+          .where(eq(schema.branches.id, branch.id));
+        if (!current || stream.closed) return;
+        const state = await orderQr.staffView(current);
+        const text = JSON.stringify(state);
+        if (stream.closed || text === lastOrderQr) return;
+        // Most locations have no such screen: nothing to say until one is set up
+        if (!state.screen && !lastOrderQr) return;
+        lastOrderQr = text;
+        stream.send("order-qr", state);
+      };
       const onSignal = async (signal: LiveSignal) => {
         if (stream.closed) return;
-        if ("resync" in signal) return sendQueue();
+        if ("resync" in signal) {
+          await sendQueue();
+          return sendOrderQr();
+        }
+        if (signal.audience === "order_qr") return sendOrderQr();
         const [row] = await db
           .select()
           .from(schema.orders)
@@ -280,6 +305,8 @@ export function orderRoutes(
             .then(
               ([row]) => {
                 if (!row || row.revokedAt) stream.close();
+                // An old code leaves the customer's screen by itself: say so here too
+                else void live.hub.run(branch.id, sendOrderQr);
               },
               () => undefined,
             );
@@ -292,6 +319,7 @@ export function orderRoutes(
         else stop = stopWatching;
         // Through the branch's queue, so no change handled before it can arrive after it
         await live.hub.run(branch.id, sendQueue);
+        await live.hub.run(branch.id, sendOrderQr);
       } catch (error) {
         request.log.error({ err: error }, "could not start a staff stream");
         stream.close();
@@ -332,6 +360,62 @@ export function orderRoutes(
           ? await startReady(caller, order.id, request.log)
           : order;
       return reply.status(created ? 201 : 200).send(toStaffOrderDto(result));
+    },
+  );
+
+  /** A branch with an order QR screen, in the given mode; 409 otherwise. */
+  async function orderQrBranch(caller: StaffCaller, branchId: string, mode: OrderQrMode) {
+    const branch = await visibleBranch(caller, branchId);
+    const settings = branchSettingsSchema.parse(branch.settings);
+    if (settings.orderQr !== mode || !(await orderQr.hasScreen(branch.id))) {
+      throw new ApiError(409, "order_qr_unavailable", "The order QR screen can't do that here.");
+    }
+    return { branch, settings };
+  }
+
+  /** Staff typed the receipt's number: its QR code shows on the customer's screen. */
+  r.post(
+    "/v1/branches/:branchId/order-qr",
+    { onRequest: staff, schema: { params: branchParams, body: orderQrBody } },
+    async (request) => {
+      const { branch, settings } = await orderQrBranch(
+        staffOf(request),
+        request.params.branchId,
+        "staff",
+      );
+      const parsed = parseOrderNumber(request.body.number, settings.numberFormat);
+      if (!parsed.ok) {
+        throw new ApiError(
+          400,
+          "number_out_of_format",
+          "This number does not match the location's order numbers.",
+          { reason: parsed.error },
+        );
+      }
+      await orderQr.show(branch, parsed.number);
+      return orderQr.staffView(branch);
+    },
+  );
+
+  /** Takes the code off the customer's screen. */
+  r.post(
+    "/v1/branches/:branchId/order-qr/hide",
+    { onRequest: staff, schema: { params: branchParams } },
+    async (request) => {
+      const { branch } = await orderQrBranch(staffOf(request), request.params.branchId, "staff");
+      await orderQr.hide(branch);
+      return orderQr.staffView(branch);
+    },
+  );
+
+  /** Automatic numbers: this customer didn't scan, give the next one a new number. */
+  r.post(
+    "/v1/branches/:branchId/order-qr/next",
+    { onRequest: staff, schema: { params: branchParams, body: orderQrBody } },
+    async (request) => {
+      const { branch } = await orderQrBranch(staffOf(request), request.params.branchId, "auto");
+      await orderQr.skip(branch, request.body.number);
+      return orderQr.staffView(branch);
     },
   );
 

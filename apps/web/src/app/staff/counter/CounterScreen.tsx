@@ -10,9 +10,17 @@ import { useEffect, useRef, useState } from "react";
 import { Wordmark } from "@/components/Wordmark";
 import { API_URL, ApiError } from "@/lib/api";
 import { counterLayout, newNumbers } from "@/staff/counter";
-import { deviceApi, deviceHeaders, forgetKey, savedKey, type DeviceInfo } from "@/staff/device";
+import {
+  deviceApi,
+  deviceHeaders,
+  forgetKey,
+  savedKey,
+  screenPath,
+  type DeviceInfo,
+} from "@/staff/device";
 import { counterChime, saveMuted, savedMuted, unlockSound } from "@/staff/sound";
 import { readStream, StreamRefused } from "@/staff/sse";
+import { useScreenOn } from "@/staff/useScreenOn";
 
 export interface CounterTexts {
   title: string;
@@ -59,7 +67,8 @@ export function CounterScreen({ texts }: { texts: Record<string, CounterTexts> }
       deviceApi<CounterInfo>(saved, "/v1/device").then(
         (result) => {
           if (stopped) return;
-          if (result.device.mode !== "counter") window.location.replace("/staff");
+          if (result.device.mode !== "counter")
+            window.location.replace(screenPath(result.device.mode));
           else setInfo(result);
         },
         (e: unknown) => {
@@ -139,29 +148,7 @@ export function CounterScreen({ texts }: { texts: Record<string, CounterTexts> }
     };
   }, [key, info]);
 
-  // A screen facing customers stays on (Wake Lock), taken again when the page returns
-  useEffect(() => {
-    if (!info) return;
-    const nav = navigator as Navigator & {
-      wakeLock?: { request(type: "screen"): Promise<{ release(): Promise<void> }> };
-    };
-    let lock: { release(): Promise<void> } | null = null;
-    const hold = () => {
-      if (document.visibilityState !== "visible" || !nav.wakeLock) return;
-      nav.wakeLock.request("screen").then(
-        (l) => {
-          lock = l;
-        },
-        () => undefined,
-      );
-    };
-    hold();
-    document.addEventListener("visibilitychange", hold);
-    return () => {
-      document.removeEventListener("visibilitychange", hold);
-      void lock?.release().catch(() => undefined);
-    };
-  }, [info]);
+  useScreenOn(info !== null);
 
   // New numbers pop in and chime; numbers that leave fade out first
   useEffect(() => {

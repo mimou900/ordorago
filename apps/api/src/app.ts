@@ -30,6 +30,7 @@ import type { Env } from "./env.ts";
 import { ApiError } from "./errors.ts";
 import { createLive, type LiveOptions } from "./live/index.ts";
 import { createMailer, type Mailer } from "./mailer.ts";
+import { createOrderQr } from "./order-qr.ts";
 import { branchRoutes } from "./routes/branches.ts";
 import { deviceRoutes } from "./routes/devices.ts";
 import { invitationRoutes } from "./routes/invitations.ts";
@@ -283,8 +284,19 @@ export async function buildApp(options: {
   const signedIn = requireSignIn(auth, db, env.WEB_URL);
   // Order routes also accept a shared device's key (Task 17)
   const staff = requireStaff(db, signedIn);
+  const live = createLive({
+    db,
+    redis: options.redis,
+    log: app.log,
+    options: { prefix: DEFAULT_LIVE_PREFIX, ...options.live },
+  });
+  // Open streams would otherwise hold the server open; browsers reconnect elsewhere
+  app.addHook("preClose", async () => live.endStreams());
+  app.addHook("onClose", async () => live.close());
+
+  const orderQr = createOrderQr({ db, redis: options.redis, live, prefix: livePrefix });
   organizationRoutes(app, { db, signedIn, mailer });
-  branchRoutes(app, { db, signedIn });
+  branchRoutes(app, { db, signedIn, orderQr });
   invitationRoutes(app, { db, signedIn, mailer, webUrl: env.WEB_URL });
   const pins = createStaffPins({
     db,
@@ -298,21 +310,12 @@ export async function buildApp(options: {
     pins,
     ...(options.pinsPerWindow ? { pinsPerWindow: options.pinsPerWindow } : {}),
   });
-  const live = createLive({
-    db,
-    redis: options.redis,
-    log: app.log,
-    options: { prefix: DEFAULT_LIVE_PREFIX, ...options.live },
-  });
-  // Open streams would otherwise hold the server open; browsers reconnect elsewhere
-  app.addHook("preClose", async () => live.endStreams());
-  app.addHook("onClose", async () => live.close());
-
   deviceRoutes(app, {
     db,
     signedIn,
     device: requireDevice(db),
     live,
+    orderQr,
     ...(options.live?.heartbeatMs ? { revokeCheckMs: options.live.heartbeatMs } : {}),
   });
 
@@ -322,12 +325,14 @@ export async function buildApp(options: {
     queue: options.queue,
     live,
     pins,
+    orderQr,
     // Tests check revoked devices at their fast heartbeat; production every 30 s
     ...(options.live?.heartbeatMs ? { revokeCheckMs: options.live.heartbeatMs } : {}),
   });
   publicRoutes(app, {
     db,
     live,
+    orderQr,
     pushKey: env.PUSH_ENCRYPTION_KEY ? secretKey(env.PUSH_ENCRYPTION_KEY) : null,
     queue: options.queue,
     redis: options.redis,

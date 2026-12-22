@@ -56,8 +56,14 @@ export async function deviceApi<T>(
   return data as T;
 }
 
+export type DeviceMode = "queue" | "counter" | "order_qr";
+
+/** The page each kind of device belongs on. */
+export const screenPath = (mode: DeviceMode) =>
+  mode === "counter" ? "/staff/counter" : mode === "order_qr" ? "/staff/order-qr" : "/staff";
+
 export interface DeviceInfo {
-  device: { id: string; name: string; mode: "queue" | "counter" };
+  device: { id: string; name: string; mode: DeviceMode };
   branch: {
     id: string;
     name: string;

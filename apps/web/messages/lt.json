@@ -207,7 +207,8 @@
     "counter": "Prekystalio ekranas",
     "locationSettings": "Vietos nustatymai",
     "stand": "QR stovelis",
-    "invite": "Kvietimas"
+    "invite": "Kvietimas",
+    "orderQr": "Užsakymo QR ekranas"
   },
   "customer": {
     "titles": {
@@ -227,7 +228,8 @@
         "format": "Tai ne šio restorano užsakymo numeris. Patikrinkite čekį.",
         "rateLimited": "Per daug bandymų iš šio tinklo. Palaukite minutę ir bandykite dar kartą.",
         "busy": "Šiuo metu labai daug užsakymų. Palaukite akimirką ir bandykite dar kartą.",
-        "generic": "Nepavyko prisijungti. Patikrinkite ryšį ir bandykite dar kartą."
+        "generic": "Nepavyko prisijungti. Patikrinkite ryšį ir bandykite dar kartą.",
+        "expired": "Šis kodas nebegalioja. Įveskite numerį iš čekio."
       }
     },
     "loading": "Įkeliamas jūsų užsakymas…",
@@ -453,7 +455,9 @@
       "useQueue": "Užsakymų eilė",
       "useQueueHint": "Darbuotojams: klaviatūra, PARUOŠTA ir Atsiimta.",
       "useCounter": "Prekystalio ekranas",
-      "useCounterHint": "Klientams: rodo paruoštus numerius. Nieko spausti nereikia."
+      "useCounterHint": "Klientams: rodo paruoštus numerius. Nieko spausti nereikia.",
+      "useOrderQr": "Užsakymo QR ekranas",
+      "useOrderQrHint": "Atsuktas į klientą prie kasos: rodo jo naujo užsakymo kodą."
     },
     "more": "Daugiau užsakymui {number}",
     "cancel": {
@@ -517,6 +521,16 @@
       "taken": "Šį PIN kodą čia jau kažkas naudoja. Pasirinkite kitą.",
       "failed": "Nepavyko. Bandykite dar kartą.",
       "notAllowed": "PIN kodus tvarkyti gali tik savininkas arba vietos vadovas."
+    },
+    "orderQr": {
+      "show": "Rodyti QR kodą",
+      "onScreen": "Kliento ekrane",
+      "notScanned": "Dar nenuskenuota",
+      "byItself": "Po nuskenavimo pasikeičia savaime",
+      "hide": "Slėpti",
+      "next": "Kitas numeris",
+      "shown": "{number} rodomas kliento ekrane.",
+      "newNumber": "{number} eilėje nėra. Parodykite klientui QR kodą arba pažymėkite, kad paruošta."
     }
   },
   "counter": {
@@ -533,6 +547,19 @@
     "unmuted": "Garsas įjungtas. Išjungti",
     "qr": "QR kodas užsakymui sekti",
     "reconnecting": "Jungiamasi iš naujo"
+  },
+  "orderQr": {
+    "yourOrder": "Jūsų užsakymas",
+    "scan": "Nuskenuokite. Pranešime, kai bus paruošta.",
+    "noApp": "Be programėlės",
+    "scanned": "Užsakymas {number} jau jūsų telefone",
+    "scannedNext": "Įjunkite pranešimus telefone ir eikite prisėsti.",
+    "idle": "Užsisakykite prie prekystalio",
+    "idleNext": "Čia pamatysite savo QR kodą.",
+    "offline": "Klausykite savo numerio",
+    "offlineWhy": "Ekranas trumpam neprisijungęs.",
+    "qr": "Užsakymo {number} QR kodas",
+    "reconnecting": "Jungiamasi iš naujo…"
   },
   "settings": {
     "back": "Jūsų vietos",
@@ -636,7 +663,16 @@
         "email_failed": "Laiško išsiųsti nepavyko. Patikrinkite adresą ir bandykite dar kartą.",
         "failed": "Nepavyko. Bandykite dar kartą."
       }
-    }
+    },
+    "orderQr": "Naujų užsakymų QR kodai",
+    "orderQrLede": "Planšetei, atsuktai į klientus. Klientas nuskenuoja savo kodą ir atsidaro jo užsakymas.",
+    "orderQrStaff": "Numerį įveda darbuotojai",
+    "orderQrStaffHint": "Kai ant čekio yra numeris. Darbuotojas jį įveda, ir kodas atsiranda kliento planšetėje.",
+    "orderQrAuto": "Numerį suteikia ORDORAGO",
+    "orderQrAutoHint": "Kai ant čekio numerio nėra. Po kiekvieno nuskenavimo kitas numeris atsiranda savaime. Jei klientas nenuskenuoja, darbuotojas spaudžia „Kitas numeris“.",
+    "orderQrDevices": "Dar neturite klientams skirtos planšetės? Nustatykite ją skiltyje „Planšetės ir ekranai“. Prekystalio QR kodas veikia kaip anksčiau.",
+    "orderQrScreen": "Užsakymo QR ekranas",
+    "recommended": "Rekomenduojama"
   },
   "stand": {
     "print": "Spausdinti",

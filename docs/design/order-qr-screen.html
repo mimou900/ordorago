@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ORDORAGO order QR screen — mockups</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Tokens: packages/shared/src/tokens.ts */
+:root{--lime:#C8F031;--display:"Outfit",Inter,system-ui,sans-serif;--ui:Inter,system-ui,sans-serif}
+.dark{--ink:#14161F;--pearl:#F6F4EE;--surface:#1E2130;--raised:#2B2F40;--selected:#262A3B;--control:#737889;--divider:#2A2D3A;--edge:#1E2130;--text-2:#A3A6B4;--text-3:#8C90A0;--amber:#F2B64D}
+.light{--ink:#F6F4EE;--pearl:#14161F;--surface:#FFFFFF;--raised:#E6E2D8;--selected:#F0EDE4;--control:#8A8679;--divider:#DDD9CF;--edge:#DDD9CF;--text-2:#5A5D6B;--text-3:#6B6E7B;--amber:#8A5A00}
+*{box-sizing:border-box}
+html{background:#EDEBE5;color:#1f1e1d;font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+body{margin:0;padding:40px clamp(12px,4vw,32px) 64px}
+.board{max-width:90ch;margin:0 0 32px}
+.board h1{font:600 24px/1.2 system-ui;margin:0 0 8px}
+.board p{margin:0 0 6px;color:#55534e}
+.sec{font:600 19px/1.2 system-ui;margin:52px 0 18px}
+.frames{display:flex;flex-wrap:wrap;gap:40px 32px;align-items:flex-start}
+figure{margin:0;max-width:100%}
+.scroll{overflow-x:auto}
+figcaption{font-size:14px;font-weight:600;color:#55534e;margin:0 0 10px}
+figcaption span{font-weight:400}
+.notes{max-width:640px;margin:12px 0 0;padding:0 0 0 18px;color:#55534e;font-size:13.5px}
+.notes li{margin:0 0 4px}
+
+.ink{background:var(--ink);color:var(--pearl);font:16px/1.4 var(--ui)}
+button{font-family:var(--ui)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--pearl);outline-offset:3px}
+.mark{display:inline-flex;align-items:baseline;font:700 18px/1 var(--display);color:var(--text-2)}
+.mark i{display:inline-block;width:.72em;height:.72em;border-radius:50%;border:.115em solid var(--text-2);margin:0 .035em}
+.mark i.r{background:var(--lime);border-color:var(--lime)}
+.light .mark i.r{border-color:var(--text-2)}
+
+/* ---- customer's tablet ---- */
+.tab{width:1024px;height:720px;border-radius:28px;overflow:hidden;display:grid;grid-template-rows:auto 1fr auto;padding:32px 48px 26px}
+.tab.port{width:600px;height:880px;padding:30px 36px 24px}
+.who{display:flex;align-items:center;gap:12px;font:700 24px/1 var(--display)}
+.who b{width:48px;height:48px;border-radius:50%;background:var(--raised);display:grid;place-items:center;font-size:18px}
+.foot{display:flex;justify-content:space-between;align-items:center;color:var(--text-2);font-size:16px}
+.show{display:grid;grid-template-columns:1fr 440px;gap:48px;align-items:center}
+.port .show{grid-template-columns:1fr;justify-items:center;text-align:center;gap:26px;align-content:center}
+.port .show .qr{order:-1;width:420px;height:420px}
+.port .foot{justify-content:center}
+.qr{width:440px;height:440px;border-radius:28px;background:#F6F4EE;padding:8px;overflow:hidden}
+.light .qr{border:2px solid var(--divider)}
+.qr svg{display:block;width:100%;height:100%}
+.lbl{font:500 24px/1.2 var(--ui);color:var(--text-2);margin:0}
+.big{font:700 148px/.95 var(--display);letter-spacing:.01em;margin:6px 0 24px}
+.say{font:700 38px/1.12 var(--display);margin:0}
+.say2{font:500 23px/1.3 var(--ui);color:var(--text-2);margin:10px 0 0}
+.mid{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.mid .say{font-size:52px}
+.mid .say2{font-size:26px;max-width:30ch}
+.tick{width:128px;height:128px;border-radius:50%;background:var(--pearl);color:var(--ink);display:grid;place-items:center;margin-bottom:30px}
+.off{color:var(--amber);font-weight:600}
+
+/* ---- staff tablet ---- */
+.staff{width:900px;border-radius:28px;display:grid;grid-template-columns:1fr 352px;gap:16px;padding:18px}
+.strip{display:flex;align-items:center;gap:16px;background:var(--selected);border:2px solid var(--pearl);border-radius:22px;padding:14px 14px 14px 20px}
+.strip .n{font:700 48px/1 var(--display)}
+.strip .t{flex:1;font-weight:600;font-size:17px;line-height:1.3}
+.strip .t small{display:block;font:400 15px/1.35 var(--ui);color:var(--text-2)}
+.btn{min-height:64px;padding:0 24px;border-radius:999px;border:0;font:600 18px/1 var(--ui);cursor:pointer;white-space:nowrap}
+.pri{background:var(--pearl);color:var(--ink)}
+.out{background:transparent;color:var(--pearl);border:2px solid var(--control)}
+.wh{display:flex;align-items:center;gap:10px;font:700 17px var(--display);color:var(--amber);margin:20px 0 12px}
+.wh::before{content:"";width:12px;height:12px;border-radius:50%;background:#F2B64D}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{background:var(--surface);border-radius:22px;padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.card b{font:700 56px/1 var(--display)}
+.card span{color:var(--text-2);font-size:15px}
+.kp{background:var(--surface);border-radius:28px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.kp .l{font-weight:600;font-size:15px;color:var(--text-2)}
+.disp{height:88px;border-radius:18px;background:var(--ink);border:2px solid var(--control);display:grid;place-items:center;font:700 64px/1 var(--display);letter-spacing:.06em}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.keys button{height:68px;border-radius:18px;border:0;background:var(--raised);color:var(--pearl);font:700 30px var(--display)}
+.keys .fn{font:600 16px var(--ui);color:var(--text-2)}
+.kp .btn{width:100%}
+
+/* ---- owner and phone ---- */
+.phone{width:390px;max-width:100%;min-width:0;border-radius:40px;padding:30px 24px;display:flex;flex-direction:column;gap:14px}
+.phone h2{font:700 24px/1.15 var(--display);margin:0}
+.phone p{margin:0;color:var(--text-2);font-size:15px}
+.opt{display:flex;gap:14px;padding:16px;border-radius:22px;border:2px solid var(--control);cursor:pointer}
+.opt input{flex:none;width:22px;height:22px;margin:2px 0 0;accent-color:var(--pearl)}
+.opt:has(input:checked){border-color:var(--pearl);background:var(--surface)}
+.opt b{display:block;font-weight:600;font-size:17px}
+.opt span span{display:block;color:var(--text-2);font-size:14.5px;margin-top:3px}
+.rec{display:inline-block;margin-top:8px;padding:3px 10px;border-radius:999px;border:1.5px solid var(--control);font:600 13px var(--ui)}
+.setup{width:560px;max-width:100%;min-width:0;border-radius:28px;padding:28px;display:flex;flex-direction:column;gap:12px}
+.setup .legend{font-weight:600}
+.cust{width:390px;max-width:100%;height:760px;border-radius:40px;padding:28px 24px 26px;display:flex;flex-direction:column}
+.cust .top{display:flex;justify-content:space-between;color:var(--text-2);font-weight:600;font-size:15px}
+.cust .c{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.cust .no{font:700 112px/1 var(--display)}
+.cust .st{font:700 28px/1.1 var(--display);color:var(--amber);margin:14px 0 6px}
+.alert{background:var(--surface);border-radius:22px;padding:16px 18px;margin-bottom:14px}
+.alert b{display:block;font-size:17px}
+.alert span{color:var(--text-2);font-size:15px}
+</style>
+</head>
+<body>
+<header class="board">
+  <h1>Order QR screen: mockups for approval</h1>
+  <p>A tablet facing the customer shows the QR code of their own order. One scan opens the waiting page, with nothing to type. The counter QR with the typed number stays.</p>
+  <p><b>The owner chooses</b> how a new number gets there: staff type it (the default), or ORDORAGO gives it.</p>
+  <p>English is the source text. The customer's tablet speaks the location's two main languages, like the counter screen. The QR codes here are samples. Every screen follows the tablet's light or dark setting.</p>
+</header>
+
+<h2 class="sec">1. The customer's tablet</h2>
+<div class="frames">
+<figure><figcaption>Q1 · A new order <span>the one job of this screen</span></figcaption><div class="scroll">
+<div class="tab ink dark">
+  <div class="who"><b>K</b>Kepykla</div>
+  <div class="show"><div><p class="lbl">Your order · Jūsų užsakymas</p><div class="big">034</div><p class="say">Scan it. We'll tell you when it's ready.</p><p class="say2" lang="lt">Nuskenuokite. Pranešime, kai bus paruošta.</p></div><div class="qr" role="img" aria-label="QR code for order 034"><svg viewBox="0 0 41 41" shape-rendering="crispEdges" aria-hidden="true"><path fill="#14161F" d="M4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM10 4h1v1h-1zM13 4h1v1h-1zM16 4h1v1h-1zM17 4h1v1h-1zM18 4h1v1h-1zM21 4h1v1h-1zM23 4h1v1h-1zM24 4h1v1h-1zM27 4h1v1h-1zM30 4h1v1h-1zM31 4h1v1h-1zM32 4h1v1h-1zM33 4h1v1h-1zM34 4h1v1h-1zM35 4h1v1h-1zM36 4h1v1h-1zM4 5h1v1h-1zM10 5h1v1h-1zM13 5h1v1h-1zM16 5h1v1h-1zM17 5h1v1h-1zM18 5h1v1h-1zM19 5h1v1h-1zM21 5h1v1h-1zM24 5h1v1h-1zM26 5h1v1h-1zM28 5h1v1h-1zM30 5h1v1h-1zM36 5h1v1h-1zM4 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM15 6h1v1h-1zM17 6h1v1h-1zM21 6h1v1h-1zM22 6h1v1h-1zM23 6h1v1h-1zM24 6h1v1h-1zM27 6h1v1h-1zM28 6h1v1h-1zM30 6h1v1h-1zM32 6h1v1h-1zM33 6h1v1h-1zM34 6h1v1h-1zM36 6h1v1h-1zM4 7h1v1h-1zM6 7h1v1h-1zM7 7h1v1h-1zM8 7h1v1h-1zM10 7h1v1h-1zM12 7h1v1h-1zM13 7h1v1h-1zM14 7h1v1h-1zM15 7h1v1h-1zM16 7h1v1h-1zM18 7h1v1h-1zM19 7h1v1h-1zM20 7h1v1h-1zM23 7h1v1h-1zM24 7h1v1h-1zM25 7h1v1h-1zM26 7h1v1h-1zM28 7h1v1h-1zM30 7h1v1h-1zM32 7h1v1h-1zM33 7h1v1h-1zM34 7h1v1h-1zM36 7h1v1h-1zM4 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM10 8h1v1h-1zM12 8h1v1h-1zM13 8h1v1h-1zM14 8h1v1h-1zM15 8h1v1h-1zM19 8h1v1h-1zM22 8h1v1h-1zM25 8h1v1h-1zM28 8h1v1h-1zM30 8h1v1h-1zM32 8h1v1h-1zM33 8h1v1h-1zM34 8h1v1h-1zM36 8h1v1h-1zM4 9h1v1h-1zM10 9h1v1h-1zM12 9h1v1h-1zM13 9h1v1h-1zM14 9h1v1h-1zM16 9h1v1h-1zM17 9h1v1h-1zM19 9h1v1h-1zM20 9h1v1h-1zM21 9h1v1h-1zM22 9h1v1h-1zM24 9h1v1h-1zM25 9h1v1h-1zM28 9h1v1h-1zM30 9h1v1h-1zM36 9h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1zM9 10h1v1h-1zM10 10h1v1h-1zM12 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM20 10h1v1h-1zM22 10h1v1h-1zM24 10h1v1h-1zM26 10h1v1h-1zM28 10h1v1h-1zM30 10h1v1h-1zM31 10h1v1h-1zM32 10h1v1h-1zM33 10h1v1h-1zM34 10h1v1h-1zM35 10h1v1h-1zM36 10h1v1h-1zM12 11h1v1h-1zM14 11h1v1h-1zM18 11h1v1h-1zM19 11h1v1h-1zM22 11h1v1h-1zM25 11h1v1h-1zM26 11h1v1h-1zM27 11h1v1h-1zM28 11h1v1h-1zM4 12h1v1h-1zM6 12h1v1h-1zM7 12h1v1h-1zM8 12h1v1h-1zM9 12h1v1h-1zM10 12h1v1h-1zM13 12h1v1h-1zM14 12h1v1h-1zM17 12h1v1h-1zM19 12h1v1h-1zM20 12h1v1h-1zM21 12h1v1h-1zM22 12h1v1h-1zM26 12h1v1h-1zM30 12h1v1h-1zM31 12h1v1h-1zM32 12h1v1h-1zM33 12h1v1h-1zM34 12h1v1h-1zM7 13h1v1h-1zM9 13h1v1h-1zM15 13h1v1h-1zM16 13h1v1h-1zM18 13h1v1h-1zM22 13h1v1h-1zM23 13h1v1h-1zM25 13h1v1h-1zM27 13h1v1h-1zM30 13h1v1h-1zM31 13h1v1h-1zM33 13h1v1h-1zM34 13h1v1h-1zM35 13h1v1h-1zM36 13h1v1h-1zM4 14h1v1h-1zM9 14h1v1h-1zM10 14h1v1h-1zM15 14h1v1h-1zM19 14h1v1h-1zM22 14h1v1h-1zM24 14h1v1h-1zM25 14h1v1h-1zM32 14h1v1h-1zM34 14h1v1h-1zM6 15h1v1h-1zM9 15h1v1h-1zM11 15h1v1h-1zM12 15h1v1h-1zM14 15h1v1h-1zM15 15h1v1h-1zM18 15h1v1h-1zM24 15h1v1h-1zM25 15h1v1h-1zM26 15h1v1h-1zM27 15h1v1h-1zM29 15h1v1h-1zM30 15h1v1h-1zM32 15h1v1h-1zM33 15h1v1h-1zM34 15h1v1h-1zM35 15h1v1h-1zM36 15h1v1h-1zM5 16h1v1h-1zM7 16h1v1h-1zM10 16h1v1h-1zM11 16h1v1h-1zM16 16h1v1h-1zM19 16h1v1h-1zM22 16h1v1h-1zM23 16h1v1h-1zM25 16h1v1h-1zM27 16h1v1h-1zM28 16h1v1h-1zM29 16h1v1h-1zM32 16h1v1h-1zM33 16h1v1h-1zM6 17h1v1h-1zM11 17h1v1h-1zM13 17h1v1h-1zM14 17h1v1h-1zM15 17h1v1h-1zM18 17h1v1h-1zM19 17h1v1h-1zM20 17h1v1h-1zM21 17h1v1h-1zM24 17h1v1h-1zM25 17h1v1h-1zM26 17h1v1h-1zM27 17h1v1h-1zM30 17h1v1h-1zM31 17h1v1h-1zM33 17h1v1h-1zM35 17h1v1h-1zM36 17h1v1h-1zM5 18h1v1h-1zM6 18h1v1h-1zM7 18h1v1h-1zM10 18h1v1h-1zM11 18h1v1h-1zM13 18h1v1h-1zM14 18h1v1h-1zM15 18h1v1h-1zM17 18h1v1h-1zM21 18h1v1h-1zM23 18h1v1h-1zM26 18h1v1h-1zM29 18h1v1h-1zM30 18h1v1h-1zM33 18h1v1h-1zM34 18h1v1h-1zM35 18h1v1h-1zM4 19h1v1h-1zM6 19h1v1h-1zM16 19h1v1h-1zM18 19h1v1h-1zM20 19h1v1h-1zM23 19h1v1h-1zM24 19h1v1h-1zM25 19h1v1h-1zM26 19h1v1h-1zM28 19h1v1h-1zM29 19h1v1h-1zM30 19h1v1h-1zM31 19h1v1h-1zM33 19h1v1h-1zM34 19h1v1h-1zM10 20h1v1h-1zM12 20h1v1h-1zM13 20h1v1h-1zM14 20h1v1h-1zM18 20h1v1h-1zM20 20h1v1h-1zM21 20h1v1h-1zM23 20h1v1h-1zM26 20h1v1h-1zM28 20h1v1h-1zM29 20h1v1h-1zM31 20h1v1h-1zM32 20h1v1h-1zM36 20h1v1h-1zM4 21h1v1h-1zM7 21h1v1h-1zM8 21h1v1h-1zM12 21h1v1h-1zM15 21h1v1h-1zM20 21h1v1h-1zM21 21h1v1h-1zM22 21h1v1h-1zM23 21h1v1h-1zM24 21h1v1h-1zM27 21h1v1h-1zM30 21h1v1h-1zM31 21h1v1h-1zM33 21h1v1h-1zM34 21h1v1h-1zM35 21h1v1h-1zM36 21h1v1h-1zM5 22h1v1h-1zM6 22h1v1h-1zM9 22h1v1h-1zM10 22h1v1h-1zM11 22h1v1h-1zM12 22h1v1h-1zM13 22h1v1h-1zM14 22h1v1h-1zM19 22h1v1h-1zM20 22h1v1h-1zM21 22h1v1h-1zM24 22h1v1h-1zM26 22h1v1h-1zM28 22h1v1h-1zM29 22h1v1h-1zM30 22h1v1h-1zM31 22h1v1h-1zM32 22h1v1h-1zM34 22h1v1h-1zM35 22h1v1h-1zM7 23h1v1h-1zM13 23h1v1h-1zM18 23h1v1h-1zM19 23h1v1h-1zM21 23h1v1h-1zM22 23h1v1h-1zM23 23h1v1h-1zM24 23h1v1h-1zM29 23h1v1h-1zM31 23h1v1h-1zM32 23h1v1h-1zM33 23h1v1h-1zM34 23h1v1h-1zM35 23h1v1h-1zM36 23h1v1h-1zM5 24h1v1h-1zM7 24h1v1h-1zM10 24h1v1h-1zM11 24h1v1h-1zM12 24h1v1h-1zM14 24h1v1h-1zM15 24h1v1h-1zM17 24h1v1h-1zM19 24h1v1h-1zM20 24h1v1h-1zM23 24h1v1h-1zM24 24h1v1h-1zM25 24h1v1h-1zM26 24h1v1h-1zM28 24h1v1h-1zM32 24h1v1h-1zM33 24h1v1h-1zM35 24h1v1h-1zM36 24h1v1h-1zM4 25h1v1h-1zM6 25h1v1h-1zM7 25h1v1h-1zM8 25h1v1h-1zM9 25h1v1h-1zM11 25h1v1h-1zM16 25h1v1h-1zM17 25h1v1h-1zM19 25h1v1h-1zM22 25h1v1h-1zM27 25h1v1h-1zM29 25h1v1h-1zM30 25h1v1h-1zM36 25h1v1h-1zM4 26h1v1h-1zM7 26h1v1h-1zM10 26h1v1h-1zM13 26h1v1h-1zM14 26h1v1h-1zM16 26h1v1h-1zM17 26h1v1h-1zM19 26h1v1h-1zM20 26h1v1h-1zM24 26h1v1h-1zM26 26h1v1h-1zM28 26h1v1h-1zM29 26h1v1h-1zM30 26h1v1h-1zM31 26h1v1h-1zM33 26h1v1h-1zM35 26h1v1h-1zM4 27h1v1h-1zM7 27h1v1h-1zM11 27h1v1h-1zM12 27h1v1h-1zM14 27h1v1h-1zM18 27h1v1h-1zM19 27h1v1h-1zM22 27h1v1h-1zM25 27h1v1h-1zM26 27h1v1h-1zM28 27h1v1h-1zM29 27h1v1h-1zM30 27h1v1h-1zM31 27h1v1h-1zM34 27h1v1h-1zM4 28h1v1h-1zM9 28h1v1h-1zM10 28h1v1h-1zM11 28h1v1h-1zM14 28h1v1h-1zM15 28h1v1h-1zM17 28h1v1h-1zM18 28h1v1h-1zM19 28h1v1h-1zM20 28h1v1h-1zM21 28h1v1h-1zM27 28h1v1h-1zM28 28h1v1h-1zM29 28h1v1h-1zM30 28h1v1h-1zM31 28h1v1h-1zM32 28h1v1h-1zM33 28h1v1h-1zM35 28h1v1h-1zM36 28h1v1h-1zM12 29h1v1h-1zM15 29h1v1h-1zM18 29h1v1h-1zM20 29h1v1h-1zM22 29h1v1h-1zM23 29h1v1h-1zM24 29h1v1h-1zM25 29h1v1h-1zM28 29h1v1h-1zM32 29h1v1h-1zM34 29h1v1h-1zM35 29h1v1h-1zM36 29h1v1h-1zM4 30h1v1h-1zM5 30h1v1h-1zM6 30h1v1h-1zM7 30h1v1h-1zM8 30h1v1h-1zM9 30h1v1h-1zM10 30h1v1h-1zM14 30h1v1h-1zM16 30h1v1h-1zM18 30h1v1h-1zM19 30h1v1h-1zM20 30h1v1h-1zM22 30h1v1h-1zM24 30h1v1h-1zM25 30h1v1h-1zM27 30h1v1h-1zM28 30h1v1h-1zM30 30h1v1h-1zM32 30h1v1h-1zM34 30h1v1h-1zM4 31h1v1h-1zM10 31h1v1h-1zM12 31h1v1h-1zM17 31h1v1h-1zM19 31h1v1h-1zM20 31h1v1h-1zM23 31h1v1h-1zM25 31h1v1h-1zM26 31h1v1h-1zM27 31h1v1h-1zM28 31h1v1h-1zM32 31h1v1h-1zM33 31h1v1h-1zM34 31h1v1h-1zM4 32h1v1h-1zM6 32h1v1h-1zM7 32h1v1h-1zM8 32h1v1h-1zM10 32h1v1h-1zM12 32h1v1h-1zM13 32h1v1h-1zM14 32h1v1h-1zM16 32h1v1h-1zM17 32h1v1h-1zM22 32h1v1h-1zM25 32h1v1h-1zM28 32h1v1h-1zM29 32h1v1h-1zM30 32h1v1h-1zM31 32h1v1h-1zM32 32h1v1h-1zM33 32h1v1h-1zM35 32h1v1h-1zM4 33h1v1h-1zM6 33h1v1h-1zM7 33h1v1h-1zM8 33h1v1h-1zM10 33h1v1h-1zM12 33h1v1h-1zM15 33h1v1h-1zM17 33h1v1h-1zM18 33h1v1h-1zM19 33h1v1h-1zM20 33h1v1h-1zM24 33h1v1h-1zM26 33h1v1h-1zM29 33h1v1h-1zM32 33h1v1h-1zM33 33h1v1h-1zM34 33h1v1h-1zM36 33h1v1h-1zM4 34h1v1h-1zM6 34h1v1h-1zM7 34h1v1h-1zM8 34h1v1h-1zM10 34h1v1h-1zM12 34h1v1h-1zM14 34h1v1h-1zM17 34h1v1h-1zM23 34h1v1h-1zM26 34h1v1h-1zM28 34h1v1h-1zM29 34h1v1h-1zM30 34h1v1h-1zM31 34h1v1h-1zM33 34h1v1h-1zM4 35h1v1h-1zM10 35h1v1h-1zM14 35h1v1h-1zM15 35h1v1h-1zM16 35h1v1h-1zM17 35h1v1h-1zM18 35h1v1h-1zM20 35h1v1h-1zM23 35h1v1h-1zM24 35h1v1h-1zM25 35h1v1h-1zM27 35h1v1h-1zM32 35h1v1h-1zM33 35h1v1h-1zM34 35h1v1h-1zM4 36h1v1h-1zM5 36h1v1h-1zM6 36h1v1h-1zM7 36h1v1h-1zM8 36h1v1h-1zM9 36h1v1h-1zM10 36h1v1h-1zM12 36h1v1h-1zM13 36h1v1h-1zM14 36h1v1h-1zM15 36h1v1h-1zM21 36h1v1h-1zM23 36h1v1h-1zM26 36h1v1h-1zM27 36h1v1h-1zM28 36h1v1h-1zM30 36h1v1h-1zM31 36h1v1h-1zM33 36h1v1h-1zM35 36h1v1h-1z"/></svg></div></div>
+  <div class="foot"><span>No app needed · Be programėlės</span><span class="mark" role="img" aria-label="ORDORAGO"><i></i>RD<i></i>RAG<i class="r"></i></span></div>
+</div></div>
+<ul class="notes"><li>The number is large, so the customer can check it against the receipt before scanning.</li><li>The code is about 9 cm wide on a 10-inch tablet, so it scans from across the counter without leaning in.</li><li>No lime: nothing is ready yet.</li></ul></figure>
+
+<figure><figcaption>Q2 · Scanned <span>for about 4 seconds</span></figcaption><div class="scroll">
+<div class="tab ink dark">
+  <div class="who"><b>K</b>Kepykla</div>
+  <div class="mid"><div class="tick"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></div><p class="say">Order 034 is on your phone</p><p class="say2">Turn on alerts there, then go sit down.</p><p class="say2" lang="lt">Įjunkite pranešimus telefone ir eikite prisėsti.</p></div>
+  <div class="foot"><span></span><span class="mark" role="img" aria-label="ORDORAGO"><i></i>RD<i></i>RAG<i class="r"></i></span></div>
+</div></div>
+<ul class="notes"><li>The code disappears at once, so the next person can't scan it by mistake.</li><li>It points to the one step left: alerts need a tap on the phone.</li></ul></figure>
+
+<figure><figcaption>Q3 · Between orders <span>when staff type the number</span></figcaption><div class="scroll">
+<div class="tab ink dark">
+  <div class="who"><b>K</b>Kepykla</div>
+  <div class="mid"><p class="say">Order at the counter</p><p class="say2">Your QR code will show here.</p><p class="say2" lang="lt">Čia pamatysite savo QR kodą.</p></div>
+  <div class="foot"><span></span><span class="mark" role="img" aria-label="ORDORAGO"><i></i>RD<i></i>RAG<i class="r"></i></span></div>
+</div></div>
+<ul class="notes"><li>When ORDORAGO gives the number, this screen is skipped: the next code follows the last one.</li></ul></figure>
+
+<figure><figcaption>Q4 · No internet <span>never an old code</span></figcaption><div class="scroll">
+<div class="tab ink dark">
+  <div class="who"><b>K</b>Kepykla</div>
+  <div class="mid"><p class="say">Please listen for your number</p><p class="say2">This screen is offline for a moment.</p><p class="say2" lang="lt">Klausykite savo numerio. Ekranas trumpam neprisijungęs.</p></div>
+  <div class="foot"><span class="off">Reconnecting…</span><span class="mark" role="img" aria-label="ORDORAGO"><i></i>RD<i></i>RAG<i class="r"></i></span></div>
+</div></div></figure>
+
+<figure><figcaption>Q5 · Upright and in light mode</figcaption><div class="scroll">
+<div class="tab port ink light">
+  <div class="who"><b>K</b>Kepykla</div>
+  <div class="show"><div><p class="lbl">Your order · Jūsų užsakymas</p><div class="big" style="font-size:120px;margin-bottom:14px">034</div><p class="say" style="font-size:32px">Scan it. We'll tell you when it's ready.</p><p class="say2" lang="lt">Nuskenuokite. Pranešime, kai bus paruošta.</p></div><div class="qr" role="img" aria-label="QR code for order 034"><svg viewBox="0 0 41 41" shape-rendering="crispEdges" aria-hidden="true"><path fill="#14161F" d="M4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM10 4h1v1h-1zM13 4h1v1h-1zM16 4h1v1h-1zM17 4h1v1h-1zM18 4h1v1h-1zM21 4h1v1h-1zM23 4h1v1h-1zM24 4h1v1h-1zM27 4h1v1h-1zM30 4h1v1h-1zM31 4h1v1h-1zM32 4h1v1h-1zM33 4h1v1h-1zM34 4h1v1h-1zM35 4h1v1h-1zM36 4h1v1h-1zM4 5h1v1h-1zM10 5h1v1h-1zM13 5h1v1h-1zM16 5h1v1h-1zM17 5h1v1h-1zM18 5h1v1h-1zM19 5h1v1h-1zM21 5h1v1h-1zM24 5h1v1h-1zM26 5h1v1h-1zM28 5h1v1h-1zM30 5h1v1h-1zM36 5h1v1h-1zM4 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM15 6h1v1h-1zM17 6h1v1h-1zM21 6h1v1h-1zM22 6h1v1h-1zM23 6h1v1h-1zM24 6h1v1h-1zM27 6h1v1h-1zM28 6h1v1h-1zM30 6h1v1h-1zM32 6h1v1h-1zM33 6h1v1h-1zM34 6h1v1h-1zM36 6h1v1h-1zM4 7h1v1h-1zM6 7h1v1h-1zM7 7h1v1h-1zM8 7h1v1h-1zM10 7h1v1h-1zM12 7h1v1h-1zM13 7h1v1h-1zM14 7h1v1h-1zM15 7h1v1h-1zM16 7h1v1h-1zM18 7h1v1h-1zM19 7h1v1h-1zM20 7h1v1h-1zM23 7h1v1h-1zM24 7h1v1h-1zM25 7h1v1h-1zM26 7h1v1h-1zM28 7h1v1h-1zM30 7h1v1h-1zM32 7h1v1h-1zM33 7h1v1h-1zM34 7h1v1h-1zM36 7h1v1h-1zM4 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM10 8h1v1h-1zM12 8h1v1h-1zM13 8h1v1h-1zM14 8h1v1h-1zM15 8h1v1h-1zM19 8h1v1h-1zM22 8h1v1h-1zM25 8h1v1h-1zM28 8h1v1h-1zM30 8h1v1h-1zM32 8h1v1h-1zM33 8h1v1h-1zM34 8h1v1h-1zM36 8h1v1h-1zM4 9h1v1h-1zM10 9h1v1h-1zM12 9h1v1h-1zM13 9h1v1h-1zM14 9h1v1h-1zM16 9h1v1h-1zM17 9h1v1h-1zM19 9h1v1h-1zM20 9h1v1h-1zM21 9h1v1h-1zM22 9h1v1h-1zM24 9h1v1h-1zM25 9h1v1h-1zM28 9h1v1h-1zM30 9h1v1h-1zM36 9h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1zM9 10h1v1h-1zM10 10h1v1h-1zM12 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM20 10h1v1h-1zM22 10h1v1h-1zM24 10h1v1h-1zM26 10h1v1h-1zM28 10h1v1h-1zM30 10h1v1h-1zM31 10h1v1h-1zM32 10h1v1h-1zM33 10h1v1h-1zM34 10h1v1h-1zM35 10h1v1h-1zM36 10h1v1h-1zM12 11h1v1h-1zM14 11h1v1h-1zM18 11h1v1h-1zM19 11h1v1h-1zM22 11h1v1h-1zM25 11h1v1h-1zM26 11h1v1h-1zM27 11h1v1h-1zM28 11h1v1h-1zM4 12h1v1h-1zM6 12h1v1h-1zM7 12h1v1h-1zM8 12h1v1h-1zM9 12h1v1h-1zM10 12h1v1h-1zM13 12h1v1h-1zM14 12h1v1h-1zM17 12h1v1h-1zM19 12h1v1h-1zM20 12h1v1h-1zM21 12h1v1h-1zM22 12h1v1h-1zM26 12h1v1h-1zM30 12h1v1h-1zM31 12h1v1h-1zM32 12h1v1h-1zM33 12h1v1h-1zM34 12h1v1h-1zM7 13h1v1h-1zM9 13h1v1h-1zM15 13h1v1h-1zM16 13h1v1h-1zM18 13h1v1h-1zM22 13h1v1h-1zM23 13h1v1h-1zM25 13h1v1h-1zM27 13h1v1h-1zM30 13h1v1h-1zM31 13h1v1h-1zM33 13h1v1h-1zM34 13h1v1h-1zM35 13h1v1h-1zM36 13h1v1h-1zM4 14h1v1h-1zM9 14h1v1h-1zM10 14h1v1h-1zM15 14h1v1h-1zM19 14h1v1h-1zM22 14h1v1h-1zM24 14h1v1h-1zM25 14h1v1h-1zM32 14h1v1h-1zM34 14h1v1h-1zM6 15h1v1h-1zM9 15h1v1h-1zM11 15h1v1h-1zM12 15h1v1h-1zM14 15h1v1h-1zM15 15h1v1h-1zM18 15h1v1h-1zM24 15h1v1h-1zM25 15h1v1h-1zM26 15h1v1h-1zM27 15h1v1h-1zM29 15h1v1h-1zM30 15h1v1h-1zM32 15h1v1h-1zM33 15h1v1h-1zM34 15h1v1h-1zM35 15h1v1h-1zM36 15h1v1h-1zM5 16h1v1h-1zM7 16h1v1h-1zM10 16h1v1h-1zM11 16h1v1h-1zM16 16h1v1h-1zM19 16h1v1h-1zM22 16h1v1h-1zM23 16h1v1h-1zM25 16h1v1h-1zM27 16h1v1h-1zM28 16h1v1h-1zM29 16h1v1h-1zM32 16h1v1h-1zM33 16h1v1h-1zM6 17h1v1h-1zM11 17h1v1h-1zM13 17h1v1h-1zM14 17h1v1h-1zM15 17h1v1h-1zM18 17h1v1h-1zM19 17h1v1h-1zM20 17h1v1h-1zM21 17h1v1h-1zM24 17h1v1h-1zM25 17h1v1h-1zM26 17h1v1h-1zM27 17h1v1h-1zM30 17h1v1h-1zM31 17h1v1h-1zM33 17h1v1h-1zM35 17h1v1h-1zM36 17h1v1h-1zM5 18h1v1h-1zM6 18h1v1h-1zM7 18h1v1h-1zM10 18h1v1h-1zM11 18h1v1h-1zM13 18h1v1h-1zM14 18h1v1h-1zM15 18h1v1h-1zM17 18h1v1h-1zM21 18h1v1h-1zM23 18h1v1h-1zM26 18h1v1h-1zM29 18h1v1h-1zM30 18h1v1h-1zM33 18h1v1h-1zM34 18h1v1h-1zM35 18h1v1h-1zM4 19h1v1h-1zM6 19h1v1h-1zM16 19h1v1h-1zM18 19h1v1h-1zM20 19h1v1h-1zM23 19h1v1h-1zM24 19h1v1h-1zM25 19h1v1h-1zM26 19h1v1h-1zM28 19h1v1h-1zM29 19h1v1h-1zM30 19h1v1h-1zM31 19h1v1h-1zM33 19h1v1h-1zM34 19h1v1h-1zM10 20h1v1h-1zM12 20h1v1h-1zM13 20h1v1h-1zM14 20h1v1h-1zM18 20h1v1h-1zM20 20h1v1h-1zM21 20h1v1h-1zM23 20h1v1h-1zM26 20h1v1h-1zM28 20h1v1h-1zM29 20h1v1h-1zM31 20h1v1h-1zM32 20h1v1h-1zM36 20h1v1h-1zM4 21h1v1h-1zM7 21h1v1h-1zM8 21h1v1h-1zM12 21h1v1h-1zM15 21h1v1h-1zM20 21h1v1h-1zM21 21h1v1h-1zM22 21h1v1h-1zM23 21h1v1h-1zM24 21h1v1h-1zM27 21h1v1h-1zM30 21h1v1h-1zM31 21h1v1h-1zM33 21h1v1h-1zM34 21h1v1h-1zM35 21h1v1h-1zM36 21h1v1h-1zM5 22h1v1h-1zM6 22h1v1h-1zM9 22h1v1h-1zM10 22h1v1h-1zM11 22h1v1h-1zM12 22h1v1h-1zM13 22h1v1h-1zM14 22h1v1h-1zM19 22h1v1h-1zM20 22h1v1h-1zM21 22h1v1h-1zM24 22h1v1h-1zM26 22h1v1h-1zM28 22h1v1h-1zM29 22h1v1h-1zM30 22h1v1h-1zM31 22h1v1h-1zM32 22h1v1h-1zM34 22h1v1h-1zM35 22h1v1h-1zM7 23h1v1h-1zM13 23h1v1h-1zM18 23h1v1h-1zM19 23h1v1h-1zM21 23h1v1h-1zM22 23h1v1h-1zM23 23h1v1h-1zM24 23h1v1h-1zM29 23h1v1h-1zM31 23h1v1h-1zM32 23h1v1h-1zM33 23h1v1h-1zM34 23h1v1h-1zM35 23h1v1h-1zM36 23h1v1h-1zM5 24h1v1h-1zM7 24h1v1h-1zM10 24h1v1h-1zM11 24h1v1h-1zM12 24h1v1h-1zM14 24h1v1h-1zM15 24h1v1h-1zM17 24h1v1h-1zM19 24h1v1h-1zM20 24h1v1h-1zM23 24h1v1h-1zM24 24h1v1h-1zM25 24h1v1h-1zM26 24h1v1h-1zM28 24h1v1h-1zM32 24h1v1h-1zM33 24h1v1h-1zM35 24h1v1h-1zM36 24h1v1h-1zM4 25h1v1h-1zM6 25h1v1h-1zM7 25h1v1h-1zM8 25h1v1h-1zM9 25h1v1h-1zM11 25h1v1h-1zM16 25h1v1h-1zM17 25h1v1h-1zM19 25h1v1h-1zM22 25h1v1h-1zM27 25h1v1h-1zM29 25h1v1h-1zM30 25h1v1h-1zM36 25h1v1h-1zM4 26h1v1h-1zM7 26h1v1h-1zM10 26h1v1h-1zM13 26h1v1h-1zM14 26h1v1h-1zM16 26h1v1h-1zM17 26h1v1h-1zM19 26h1v1h-1zM20 26h1v1h-1zM24 26h1v1h-1zM26 26h1v1h-1zM28 26h1v1h-1zM29 26h1v1h-1zM30 26h1v1h-1zM31 26h1v1h-1zM33 26h1v1h-1zM35 26h1v1h-1zM4 27h1v1h-1zM7 27h1v1h-1zM11 27h1v1h-1zM12 27h1v1h-1zM14 27h1v1h-1zM18 27h1v1h-1zM19 27h1v1h-1zM22 27h1v1h-1zM25 27h1v1h-1zM26 27h1v1h-1zM28 27h1v1h-1zM29 27h1v1h-1zM30 27h1v1h-1zM31 27h1v1h-1zM34 27h1v1h-1zM4 28h1v1h-1zM9 28h1v1h-1zM10 28h1v1h-1zM11 28h1v1h-1zM14 28h1v1h-1zM15 28h1v1h-1zM17 28h1v1h-1zM18 28h1v1h-1zM19 28h1v1h-1zM20 28h1v1h-1zM21 28h1v1h-1zM27 28h1v1h-1zM28 28h1v1h-1zM29 28h1v1h-1zM30 28h1v1h-1zM31 28h1v1h-1zM32 28h1v1h-1zM33 28h1v1h-1zM35 28h1v1h-1zM36 28h1v1h-1zM12 29h1v1h-1zM15 29h1v1h-1zM18 29h1v1h-1zM20 29h1v1h-1zM22 29h1v1h-1zM23 29h1v1h-1zM24 29h1v1h-1zM25 29h1v1h-1zM28 29h1v1h-1zM32 29h1v1h-1zM34 29h1v1h-1zM35 29h1v1h-1zM36 29h1v1h-1zM4 30h1v1h-1zM5 30h1v1h-1zM6 30h1v1h-1zM7 30h1v1h-1zM8 30h1v1h-1zM9 30h1v1h-1zM10 30h1v1h-1zM14 30h1v1h-1zM16 30h1v1h-1zM18 30h1v1h-1zM19 30h1v1h-1zM20 30h1v1h-1zM22 30h1v1h-1zM24 30h1v1h-1zM25 30h1v1h-1zM27 30h1v1h-1zM28 30h1v1h-1zM30 30h1v1h-1zM32 30h1v1h-1zM34 30h1v1h-1zM4 31h1v1h-1zM10 31h1v1h-1zM12 31h1v1h-1zM17 31h1v1h-1zM19 31h1v1h-1zM20 31h1v1h-1zM23 31h1v1h-1zM25 31h1v1h-1zM26 31h1v1h-1zM27 31h1v1h-1zM28 31h1v1h-1zM32 31h1v1h-1zM33 31h1v1h-1zM34 31h1v1h-1zM4 32h1v1h-1zM6 32h1v1h-1zM7 32h1v1h-1zM8 32h1v1h-1zM10 32h1v1h-1zM12 32h1v1h-1zM13 32h1v1h-1zM14 32h1v1h-1zM16 32h1v1h-1zM17 32h1v1h-1zM22 32h1v1h-1zM25 32h1v1h-1zM28 32h1v1h-1zM29 32h1v1h-1zM30 32h1v1h-1zM31 32h1v1h-1zM32 32h1v1h-1zM33 32h1v1h-1zM35 32h1v1h-1zM4 33h1v1h-1zM6 33h1v1h-1zM7 33h1v1h-1zM8 33h1v1h-1zM10 33h1v1h-1zM12 33h1v1h-1zM15 33h1v1h-1zM17 33h1v1h-1zM18 33h1v1h-1zM19 33h1v1h-1zM20 33h1v1h-1zM24 33h1v1h-1zM26 33h1v1h-1zM29 33h1v1h-1zM32 33h1v1h-1zM33 33h1v1h-1zM34 33h1v1h-1zM36 33h1v1h-1zM4 34h1v1h-1zM6 34h1v1h-1zM7 34h1v1h-1zM8 34h1v1h-1zM10 34h1v1h-1zM12 34h1v1h-1zM14 34h1v1h-1zM17 34h1v1h-1zM23 34h1v1h-1zM26 34h1v1h-1zM28 34h1v1h-1zM29 34h1v1h-1zM30 34h1v1h-1zM31 34h1v1h-1zM33 34h1v1h-1zM4 35h1v1h-1zM10 35h1v1h-1zM14 35h1v1h-1zM15 35h1v1h-1zM16 35h1v1h-1zM17 35h1v1h-1zM18 35h1v1h-1zM20 35h1v1h-1zM23 35h1v1h-1zM24 35h1v1h-1zM25 35h1v1h-1zM27 35h1v1h-1zM32 35h1v1h-1zM33 35h1v1h-1zM34 35h1v1h-1zM4 36h1v1h-1zM5 36h1v1h-1zM6 36h1v1h-1zM7 36h1v1h-1zM8 36h1v1h-1zM9 36h1v1h-1zM10 36h1v1h-1zM12 36h1v1h-1zM13 36h1v1h-1zM14 36h1v1h-1zM15 36h1v1h-1zM21 36h1v1h-1zM23 36h1v1h-1zM26 36h1v1h-1zM27 36h1v1h-1zM28 36h1v1h-1zM30 36h1v1h-1zM31 36h1v1h-1zM33 36h1v1h-1zM35 36h1v1h-1z"/></svg></div></div>
+  <div class="foot"><span class="mark" role="img" aria-label="ORDORAGO"><i></i>RD<i></i>RAG<i class="r"></i></span></div>
+</div></div></figure>
+</div>
+
+<h2 class="sec">2. What the customer sees after the scan</h2>
+<div class="frames"><figure><figcaption>C1 · Their order, already open <span>today's waiting page</span></figcaption>
+<div class="cust ink dark"><div class="top"><span>Kepykla</span><span>EN</span></div><div class="c"><div class="no">034</div><div class="st">Preparing</div><p style="margin:0;color:var(--text-2)">2 orders ahead of you</p></div><div class="alert"><b>Go sit down</b><span>We'll buzz you the moment it's ready.</span></div><button class="btn pri" type="button">Turn on alerts</button></div>
+<ul class="notes" style="max-width:390px"><li>Simplified drawing: the real page keeps its waiting scene and its present texts.</li><li>Phones allow sound and alerts only after a tap, so this button stays.</li><li>If the code is too old, the page asks for the number, as it does today.</li></ul></figure></div>
+
+<h2 class="sec">3. The staff tablet</h2>
+<div class="frames">
+<figure><figcaption>S1 · Staff type the number <span>default</span></figcaption><div class="scroll">
+<div class="staff ink dark"><div><div class="strip"><span class="n">034</span><span class="t">On the customer's screen<small>Not scanned yet</small></span><button class="btn out" type="button">Hide</button></div>
+<div class="wh">Waiting</div><div class="cards"><div class="card"><b>033</b><span>Waiting 2 min</span><button class="btn pri" type="button">READY</button></div><div class="card"><b>031</b><span>Waiting 6 min</span><button class="btn pri" type="button">READY</button></div></div></div>
+<div class="kp"><span class="l">Order number</span><div class="disp">035</div><div class="keys"><button type="button">1</button><button type="button">2</button><button type="button">3</button><button type="button">4</button><button type="button">5</button><button type="button">6</button><button type="button">7</button><button type="button">8</button><button type="button">9</button><button class="fn" type="button">Clear</button><button type="button">0</button><button class="fn" type="button">Delete</button></div><button class="btn pri" type="button">Show QR code</button><button class="btn out" type="button">READY</button></div></div></div>
+<ul class="notes"><li>Type the receipt number, press "Show QR code". The code is on the customer's side at once.</li><li>Wrong number? Type the right one and press again. Nothing enters the queue until the customer scans.</li><li>The two buttons never swap places. Only the filled one changes: "Show QR code" for a new number, READY for one already waiting.</li><li>Without a customer tablet, the keypad looks exactly as it does today.</li></ul></figure>
+
+<figure><figcaption>S2 · ORDORAGO gives the number</figcaption><div class="scroll">
+<div class="staff ink dark" style="grid-template-columns:1fr;width:640px"><div><div class="strip"><span class="n">035</span><span class="t">On the customer's screen<small>Changes by itself after a scan</small></span><button class="btn out" type="button">Next number</button></div>
+<div class="wh">Waiting</div><div class="cards"><div class="card"><b>034</b><span>Waiting less than 1 min</span><button class="btn pri" type="button">READY</button></div><div class="card"><b>033</b><span>Waiting 3 min</span><button class="btn pri" type="button">READY</button></div></div></div></div></div>
+<ul class="notes"><li>Staff do nothing when the customer scans. They write the number on the bag or cup.</li><li>If a customer doesn't scan, press "Next number". Otherwise the next customer gets that number.</li><li>The keypad stays on the right as today (left out of this drawing).</li></ul></figure>
+</div>
+
+<h2 class="sec">4. The owner's choice and the tablet setup</h2>
+<div class="frames">
+<figure><figcaption>O1 · Location settings <span>new section after "Order numbers"</span></figcaption>
+<fieldset class="phone ink dark" style="border:0;margin:0"><h2>New order QR codes</h2><p>For a tablet facing your customers. They scan their own code and their order opens.</p>
+<label class="opt"><input type="radio" name="o1" checked><span><b>Staff type the number</b><span>For receipts with a number. Staff type it and the code shows on the customer's tablet.</span><i class="rec" style="font-style:normal">Recommended</i></span></label>
+<label class="opt"><input type="radio" name="o1"><span><b>ORDORAGO gives the number</b><span>For receipts without a number. The next number shows by itself after each scan. If a customer doesn't scan, staff press "Next number".</span></span></label>
+<p>No customer tablet yet? Set one up from "Tablets and screens". Your counter QR keeps working.</p></fieldset></figure>
+<figure><figcaption>O2 · Setting up the tablet <span>one more choice under "What is it for?"</span></figcaption>
+<fieldset class="setup ink dark" style="border:0;margin:0"><span class="legend">What is this device for?</span>
+<label class="opt"><input type="radio" name="o2"><span><b>Order queue</b><span>Staff press READY here.</span></span></label>
+<label class="opt"><input type="radio" name="o2"><span><b>Counter screen</b><span>Shows the numbers that are ready.</span></span></label>
+<label class="opt"><input type="radio" name="o2" checked><span><b>Order QR screen</b><span>Faces the customer at the till and shows the code of their new order.</span></span></label></fieldset></figure>
+</div>
+</body>
+</html>
