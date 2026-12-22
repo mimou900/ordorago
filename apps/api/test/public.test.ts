@@ -3,7 +3,15 @@
 import { applyOrderTransition, eq, schema } from "@ordorago/db";
 import { commitReady } from "@ordorago/shared/orders";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { WEB_URL, buildTestApp, freshIp, signIn, type TestContext } from "./helpers.ts";
+import {
+  BUSINESS,
+  WEB_URL,
+  approveOrg,
+  buildTestApp,
+  freshIp,
+  signIn,
+  type TestContext,
+} from "./helpers.ts";
 
 let ctx: TestContext;
 beforeAll(async () => {
@@ -40,9 +48,10 @@ beforeAll(async () => {
   const org = (
     await call("POST", "/v1/organizations", {
       cookie: owner.cookie,
-      payload: { name: "Kepykla", country: "lt" },
+      payload: { ...BUSINESS, name: "Kepykla", country: "lt" },
     })
   ).json();
+  await approveOrg(ctx, org.id);
   const branch = (
     await call("POST", `/v1/organizations/${org.id}/branches`, {
       cookie: owner.cookie,
@@ -102,6 +111,7 @@ describe("the counter QR code", () => {
       name: "Vilnius Old Town",
       logoUrl: null,
       pickupText: "Atsiimkite prie prekystalio",
+      links: { review: null, instagram: null, facebook: null, tiktok: null, website: null },
       defaultLocale: "lt",
       languages: ["lt", "en"],
       numberFormat: { kind: "range", min: 1, max: 999 },
@@ -326,5 +336,84 @@ describe("I'm coming", () => {
   it("answers 404 for an unknown token", async () => {
     const res = await call("POST", "/v1/public/orders/AAAAAAAAAAAAAAAAAAAAAA/acknowledge");
     expect(res.statusCode).toBe(404);
+  });
+});
+
+describe("the private star rating", () => {
+  async function collectedOrder() {
+    const { token } = await connect();
+    const orderId = await orderIdOf(token);
+    await makeReady(orderId);
+    expect((await staff(orderId, "collected")).statusCode).toBeLessThan(300);
+    return { token, orderId };
+  }
+  const rate = (token: string, payload: unknown) =>
+    call("POST", `/v1/public/orders/${token}/rating`, { payload });
+  async function stored(orderId: string) {
+    const [row] = await ctx.db.select().from(schema.orders).where(eq(schema.orders.id, orderId));
+    return { rating: row?.rating ?? null, ratedAt: row?.ratedAt ?? null };
+  }
+
+  it("a collected order takes 1 to 5 stars; a new rating replaces the last", async () => {
+    const { token, orderId } = await collectedOrder();
+    expect((await rate(token, { rating: 4 })).statusCode).toBe(204);
+    expect((await stored(orderId)).rating).toBe(4);
+    expect((await stored(orderId)).ratedAt).toBeInstanceOf(Date);
+    expect((await rate(token, { rating: 2 })).statusCode).toBe(204);
+    expect((await stored(orderId)).rating).toBe(2);
+  });
+
+  it("the rating is never shown back to the phones following the order", async () => {
+    const { token } = await collectedOrder();
+    await rate(token, { rating: 5 });
+    expect((await status(token)).json()).not.toHaveProperty("rating");
+  });
+
+  it.each([0, 6, 3.5, "4", null])("refuses %j stars", async (rating) => {
+    const { token, orderId } = await collectedOrder();
+    expect((await rate(token, { rating })).statusCode).toBe(400);
+    expect((await stored(orderId)).rating).toBeNull();
+  });
+
+  it("an order that is not collected can't be rated", async () => {
+    const { token, orderId } = await connect().then(async (c) => ({
+      ...c,
+      orderId: await orderIdOf(c.token),
+    }));
+    const res = await rate(token, { rating: 5 });
+    expect(res.statusCode).toBe(409);
+    expect(res.json()).toMatchObject({ code: "not_ratable" });
+    expect((await stored(orderId)).rating).toBeNull();
+  });
+
+  it("a day after collecting, the order can't be rated any more", async () => {
+    const { token, orderId } = await collectedOrder();
+    await ctx.db
+      .update(schema.orders)
+      .set({ collectedAt: new Date(Date.now() - 25 * 60 * 60 * 1000) })
+      .where(eq(schema.orders.id, orderId));
+    expect((await rate(token, { rating: 5 })).statusCode).toBe(409);
+  });
+
+  it("an unknown token answers 404", async () => {
+    expect((await rate("AAAAAAAAAAAAAAAAAAAAAA", { rating: 5 })).statusCode).toBe(404);
+  });
+
+  it("one address rates at most 3 different orders a day at a branch; changing one still works", async () => {
+    const ip = freshIp();
+    const orders = [];
+    for (let i = 0; i < 4; i += 1) orders.push(await collectedOrder());
+    const rateFrom = (token: string, rating: number) =>
+      call("POST", `/v1/public/orders/${token}/rating`, { payload: { rating }, ip });
+    for (const o of orders.slice(0, 3)) {
+      const r = await rateFrom(o.token, 5);
+      expect(r.statusCode, r.body).toBe(204);
+    }
+    const fourth = orders[3] as { token: string; orderId: string };
+    expect((await rateFrom(fourth.token, 1)).statusCode).toBe(429);
+    expect((await stored(fourth.orderId)).rating).toBeNull();
+    expect((await rateFrom((orders[0] as { token: string }).token, 4)).statusCode).toBe(204);
+    // Another address is not held back
+    expect((await rate(fourth.token, { rating: 1 })).statusCode).toBe(204);
   });
 });

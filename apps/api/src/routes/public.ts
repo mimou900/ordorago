@@ -25,6 +25,7 @@ import { subscribeBodySchema, type IosApp } from "@ordorago/shared/push";
 import { schedulePushVerify, type OrdersQueue } from "@ordorago/worker/queue";
 import { parseOrderNumber } from "@ordorago/shared/number-format";
 import { acknowledge, type Actor } from "@ordorago/shared/orders";
+import { ratingSchema } from "@ordorago/shared/links";
 import { branchSettingsSchema } from "@ordorago/shared/schemas";
 import { serviceDateFor } from "@ordorago/shared/service-date";
 import type { FastifyInstance } from "fastify";
@@ -33,10 +34,20 @@ import { z } from "zod";
 import { loadCustomerView, type CustomerViewResult } from "../customer-view.ts";
 import { countUp } from "../counter.ts";
 import { ApiError, notFound } from "../errors.ts";
+import { reviewStatusOfBranch } from "../review.ts";
+import { linksOf } from "./branches.ts";
 import type { Redis } from "ioredis";
 import type { Live } from "../live/index.ts";
 
 const customer: Actor = { kind: "customer" };
+/** A collected order can be rated for as long as the phone keeps it: a day. */
+const RATING_WINDOW_MS = 24 * 60 * 60 * 1000;
+/**
+ * Different orders one address may rate at one branch in a day. Joining an open order only
+ * needs its number, so without this someone could collect many orders' tokens and pull a
+ * restaurant's average down (security review, task 31). Changing a rating doesn't count.
+ */
+const RATINGS_PER_ADDRESS = 3;
 /** New customer-opened orders a branch accepts per minute (decision 39). */
 export const NEW_ORDERS_PER_MINUTE = 20;
 /** Over the cap, an address that already opened this many new numbers here is refused. */
@@ -108,7 +119,10 @@ export function publicRoutes(
   async function branchByCode(code: string) {
     if (!CODE.test(code)) throw notFound("Branch not found.");
     const branch = await findBranchByCode(db, code);
-    if (!branch) throw notFound("Branch not found.");
+    // A restaurant ORDORAGO hasn't approved yet has no customer page (decision 49)
+    if (!branch || (await reviewStatusOfBranch(db, branch.id)) !== "approved") {
+      throw notFound("Branch not found.");
+    }
     return { branch, code: code.toLowerCase() };
   }
 
@@ -137,6 +151,8 @@ export function publicRoutes(
       name: branch.name,
       logoUrl: branch.logoUrl,
       pickupText: branch.pickupText,
+      // Shown after collecting; checked when the owner saved them (packages/shared/links)
+      links: linksOf(branch),
       defaultLocale: branch.defaultLocale,
       languages: settings.languages,
       numberFormat: settings.numberFormat,
@@ -458,6 +474,48 @@ export function publicRoutes(
         throw new ApiError(409, result.error.code, `This order cannot do that now.`);
       }
       return viewOf(order.id);
+    },
+  );
+
+  /**
+   * The customer's private 1-5 star rating (docs/design/review-links.html), for the owner
+   * only. Allowed once the order is collected, for as long as the phone keeps the order
+   * (a day); a new rating replaces the last one. Never shown back to other phones.
+   */
+  r.post(
+    "/v1/public/orders/:token/rating",
+    {
+      schema: { params: tokenParams, body: ratingSchema },
+      config: { rateLimit: { max: 20, timeWindow: "1 minute" } },
+    },
+    async (request, reply) => {
+      const order = await orderByToken(request.params.token);
+      const now = new Date();
+      const collectedAt = order.collectedAt?.getTime() ?? 0;
+      if (order.status !== "COLLECTED" || now.getTime() - collectedAt > RATING_WINDOW_MS) {
+        throw new ApiError(409, "not_ratable", "This order cannot be rated now.");
+      }
+      const key = `${prefix}:rated:${order.branchId}:${addressGroup(request.ip)}`;
+      const results = await redis
+        .multi()
+        .sadd(key, order.id)
+        .expire(key, RATING_WINDOW_MS / 1000, "NX")
+        .scard(key)
+        .exec();
+      const added = Number(results?.[0]?.[1] ?? 0);
+      const rated = Number(results?.[2]?.[1] ?? 0);
+      if (added === 1 && rated > RATINGS_PER_ADDRESS) {
+        await redis.srem(key, order.id);
+        throw new ApiError(429, "rate_limited", "Too many ratings from here today.");
+      }
+      await db
+        .update(schema.orders)
+        .set({ rating: request.body.rating, ratedAt: now })
+        .where(
+          sql`${schema.orders.id} = ${order.id} and ${schema.orders.status} = 'COLLECTED'
+            and ${schema.orders.collectedAt} > now() - make_interval(secs => ${RATING_WINDOW_MS / 1000})`,
+        );
+      return reply.status(204).send();
     },
   );
 

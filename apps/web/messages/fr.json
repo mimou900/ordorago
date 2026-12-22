@@ -12,29 +12,43 @@
   },
   "signIn": {
     "title": "Connexion",
-    "lede": "Nous vous envoyons un lien par e‑mail. Aucun mot de passe à retenir.",
+    "lede": "Nous vous envoyons un code à 6 chiffres par e‑mail. Aucun mot de passe à retenir.",
     "emailLabel": "Adresse e‑mail",
     "emailPlaceholder": "vous@restaurant.fr",
-    "submit": "M'envoyer un lien de connexion",
+    "submit": "Recevoir un code par e‑mail",
     "sending": "Envoi…",
-    "newHere": "Nouveau sur ORDORAGO ? Le même lien crée votre compte.",
+    "newHere": "Nouveau sur ORDORAGO ? Le même code crée votre compte.",
     "errors": {
       "invalidEmail": "Saisissez une adresse e‑mail complète, par exemple anna@restaurant.fr.",
-      "rateLimited": "Trop de liens envoyés à cette adresse. Utilisez le dernier e‑mail ou réessayez dans {minutes} minutes.",
-      "generic": "Le lien n'a pas été envoyé. Vérifiez votre connexion et réessayez."
-    }
+      "rateLimited": "Trop de codes envoyés à cette adresse. Utilisez le dernier e‑mail ou réessayez dans {minutes} minutes.",
+      "generic": "Le code n'a pas été envoyé. Vérifiez votre connexion et réessayez."
+    },
+    "startTitle": "Créez le compte de votre restaurant",
+    "startLede": "Vos 30 premiers jours de Pro sont offerts. Sans carte ni mot de passe : nous vous envoyons un code par e‑mail."
   },
   "checkEmail": {
     "title": "Consultez vos e‑mails",
-    "lede": "Nous avons envoyé un lien de connexion à <strong>{email}</strong>. Il fonctionne une seule fois, pendant {minutes} minutes.",
-    "deviceHint": "Ouvrez-le sur l'appareil que vous utiliserez pour la configuration. Rien reçu ? Vérifiez vos courriers indésirables.",
+    "lede": "Saisissez le code à 6 chiffres envoyé à <strong>{email}</strong>.",
+    "codeLabel": "Code à 6 chiffres",
+    "validFor": "Le code ne fonctionne qu'une fois, pendant {minutes} minutes.",
+    "checking": "Vérification du code…",
+    "deviceHint": "Rien reçu ? Regardez dans vos courriers indésirables, ou revenez corriger l'adresse.",
     "change": "Changer d'adresse",
-    "resend": "Envoyer un nouveau lien",
-    "resent": "Un nouveau lien est en route."
+    "resend": "Recevoir un nouveau code",
+    "resendIn": "Nouveau code possible dans {seconds} s",
+    "resent": "Un nouveau code arrive. Utilisez le dernier e‑mail.",
+    "errors": {
+      "invalid": "Ce code n'est pas le bon. Vérifiez le dernier e‑mail et saisissez-le à nouveau.",
+      "expired": "Ce code a expiré. Demandez-en un nouveau ci-dessous.",
+      "attempts": "Trop d'essais avec ce code. Demandez-en un nouveau ci-dessous.",
+      "rateLimited": "Trop d'essais. Attendez quelques minutes, puis réessayez.",
+      "sendLimited": "Trop de codes envoyés à cette adresse. Utilisez le dernier e‑mail ou réessayez dans {minutes} minutes.",
+      "generic": "Cela n'a pas abouti. Vérifiez votre connexion et réessayez."
+    }
   },
   "business": {
     "title": "Votre entreprise",
-    "lede": "La société qui exploite votre restaurant. Vous pourrez ajouter d'autres établissements plus tard.",
+    "lede": "Nous vérifions chaque restaurant avant qu'il prenne des commandes. Cela protège vos clients.",
     "nameLabel": "Nom de l'entreprise",
     "countryLabel": "Pays",
     "countryHint": "Définit vos langues et votre fuseau horaire. Vous pourrez les modifier pour chaque établissement.",
@@ -44,10 +58,20 @@
       "LV": "Lettonie",
       "EE": "Estonie"
     },
-    "submit": "Continuer",
+    "addressLabel": "Adresse",
+    "addressHint": "Là où les clients récupèrent leurs commandes.",
+    "websiteUrlLabel": "Site web ou lien Google Maps",
+    "websiteUrlHint": "N'importe quelle page publique qui montre votre restaurant.",
+    "phoneLabel": "Téléphone de l'établissement",
+    "companyLabel": "Numéro de TVA ou SIRET <optional>(facultatif)</optional>",
+    "why": "Vos clients ne voient jamais votre téléphone ni votre numéro d'entreprise. Nous les utilisons seulement pour vérifier que votre restaurant existe.",
+    "submit": "Envoyer pour vérification",
     "saving": "Enregistrement…",
     "errors": {
-      "nameRequired": "Saisissez le nom de votre entreprise.",
+      "name": "Indiquez le nom de votre entreprise.",
+      "address": "Indiquez l'adresse de votre restaurant.",
+      "websiteUrl": "Indiquez un lien qui commence par https://, comme votre page Google Maps.",
+      "phone": "Indiquez un numéro joignable, avec au moins 6 chiffres.",
       "generic": "Votre entreprise n'a pas été enregistrée. Vérifiez votre connexion et réessayez."
     }
   },
@@ -111,6 +135,64 @@
     "setUpTablet": "Configurer une tablette pour les commandes",
     "settings": "Réglages",
     "settingsFor": "Réglages de {name}"
+  },
+  "review": {
+    "rejectedTitle": "Nous n'avons pas pu vérifier votre restaurant",
+    "rejectedLede": "Nous n'avons pas pu confirmer les informations envoyées. Écrivez-nous et nous trouverons une solution ensemble.",
+    "write": "Écrire à {email}"
+  },
+  "guide": {
+    "title": "Configurer {name}",
+    "count": "{done} sur {total} terminées",
+    "failed": "Ce n'est pas enregistré. Vérifiez votre connexion et réessayez.",
+    "locked": "Disponible une fois votre restaurant vérifié.",
+    "state": {
+      "done": "Terminé",
+      "now": "Prochaine étape",
+      "todo": "À faire",
+      "locked": "Pas encore"
+    },
+    "review": {
+      "title": "Nous vérifions votre restaurant",
+      "lede": "En général sous un jour ouvré. Nous vous écrivons dès que c'est fait."
+    },
+    "business": {
+      "title": "Informations de l'entreprise"
+    },
+    "location": {
+      "title": "Établissement"
+    },
+    "stand": {
+      "title": "Imprimer le présentoir QR",
+      "sub": "Les clients le scannent pour suivre leur commande.",
+      "done": "Imprimé",
+      "open": "Ouvrir le présentoir QR",
+      "printed": "Je l'ai imprimé"
+    },
+    "tablet": {
+      "title": "Installer la tablette de l'équipe",
+      "sub": "La tablette du comptoir affiche les commandes et le bouton PRÊTE.",
+      "locked": "Disponible une fois votre restaurant vérifié.",
+      "done": "{count, plural, one {# tablette} other {# tablettes}}",
+      "how1": "Sur la tablette, connectez-vous sur ordorago.com avec cette adresse e‑mail.",
+      "how2": "Ouvrez cette page sur la tablette et touchez le bouton ci-dessous.",
+      "open": "Cet appareil est la tablette"
+    },
+    "test": {
+      "title": "Commande test avec votre téléphone",
+      "sub": "Faites comme un client, puis appuyez sur PRÊTE comme votre équipe.",
+      "done": "Votre commande test a sonné",
+      "how1": "Scannez le présentoir QR avec votre téléphone.",
+      "how2": "Tapez le numéro <b>{number}</b> et suivez-le.",
+      "how3": "Sur la tablette, appuyez sur PRÊTE pour la commande {number}.",
+      "how4": "Votre téléphone sonne. Touchez « J'arrive ».",
+      "waiting": "En attente de votre commande test…"
+    },
+    "live": {
+      "title": "Passer en service",
+      "sub": "Posez le présentoir QR sur le comptoir et prévenez l'équipe. C'est tout.",
+      "go": "Nous sommes en service"
+    }
   },
   "titles": {
     "signIn": "Connexion",
@@ -182,6 +264,20 @@
       "title": "Récupérée.",
       "subtitle": "Bon appétit !",
       "note": "Commande n° {number} · Vous pouvez fermer cette page."
+    },
+    "thanks": {
+      "reviewTitle": "C’était comment ?",
+      "reviewBody": "Un avis sur Google Maps aide beaucoup {name}. Ça prend une minute.",
+      "reviewAction": "Laisser un avis sur Google Maps",
+      "follow": "Suivre {name}",
+      "website": "Site web",
+      "newTab": "(s’ouvre dans un nouvel onglet)",
+      "rateTitle": "Comment s’est passée votre expérience ?",
+      "star": "{count, plural, one {# étoile sur 5} other {# étoiles sur 5}}",
+      "scaleLow": "Mauvais",
+      "scaleHigh": "Excellent",
+      "rated": "Merci ! {name} verra votre note.",
+      "rateError": "Votre note n’a pas pu être envoyée. Réessayez."
     },
     "cancelled": {
       "title": "La commande n° {number} a été annulée",
@@ -470,6 +566,18 @@
     "closeAfter": "Clôturer les commandes ouvertes après",
     "hours": "heures",
     "closeHint": "Une commande que personne n'a récupérée se clôture seule, pour repartir à zéro le lendemain. De 1 à 24 heures.",
+    "links": "Avis et réseaux sociaux",
+    "linksLede": "Après avoir récupéré leur commande, les clients sont invités à laisser un avis sur Google Maps et à vous suivre. Laissez un champ vide pour le masquer.",
+    "linkReview": "Lien pour laisser un avis Google Maps",
+    "linkReviewHint": "Dans votre fiche d’établissement Google, choisissez « Demander des avis » et copiez le lien.",
+    "linkInstagram": "Instagram",
+    "linkFacebook": "Facebook",
+    "linkTiktok": "TikTok",
+    "linkWebsite": "Site web",
+    "ratings": "Notes des clients",
+    "ratingsSummary": "{average} sur 5, d’après {count, plural, one {# note} other {# notes}} sur les {days} derniers jours",
+    "ratingsNone": "Aucune note sur les {days} derniers jours.",
+    "ratingsHow": "Les étoiles ne sont proposées aux clients que si aucun lien d’avis Google Maps n’est renseigné. Vous seul les voyez.",
     "save": "Enregistrer",
     "saved": "Enregistré",
     "errors": {
@@ -478,7 +586,17 @@
       "range": "« De » doit être un nombre entier pas plus grand que « À », et « À » au plus 999999.",
       "prefix": "Une lettre, puis jusqu'à deux lettres ou chiffres, avec 1 à 6 chiffres ensuite.",
       "hours": "Choisissez entre 1 et 24 heures.",
-      "failed": "L'enregistrement n'est pas passé. Réessayez."
+      "failed": "L'enregistrement n'est pas passé. Réessayez.",
+      "linkHttps": "Utilisez une adresse qui commence par https://.",
+      "linkInvalid": "Cette adresse web n’est pas utilisable.",
+      "linkTooLong": "Cette adresse est trop longue.",
+      "linkHost": {
+        "review": "Utilisez un lien d’avis Google Maps, comme g.page/r/… ou maps.app.goo.gl/….",
+        "instagram": "Utilisez une adresse instagram.com.",
+        "facebook": "Utilisez une adresse facebook.com.",
+        "tiktok": "Utilisez une adresse tiktok.com.",
+        "website": "Cette adresse web n’est pas utilisable."
+      }
     },
     "devices": "Tablettes et écrans",
     "queue": "File des commandes",
@@ -535,15 +653,15 @@
     "signedInAs": "Connecté en tant que {email}",
     "signInTitle": "Connectez-vous pour accepter",
     "signInLede": "Cette invitation est pour {email}. Connectez-vous avec cette adresse pour l'accepter.",
-    "sendLink": "M'envoyer un lien de connexion",
-    "linkSent": "Consultez {email} : le lien de connexion vous ramène ici.",
     "otherAccount": "Vous êtes connecté en tant que {email}.",
     "signOut": "Se déconnecter",
     "otherAccountAfter": "Déconnectez-vous d'abord, puis rouvrez le lien d'invitation.",
     "unusableTitle": "Cette invitation ne peut pas être utilisée",
     "unusableLede": "Elle a expiré, a été annulée ou a déjà été acceptée. Demandez au propriétaire d'en envoyer une nouvelle.",
     "goSignIn": "Aller à la connexion",
-    "failed": "Ça n'est pas passé. Réessayez."
+    "failed": "Ça n'est pas passé. Réessayez.",
+    "sendCode": "Recevoir un code de connexion",
+    "codeSent": "Nous avons envoyé un code à {email}. Saisissez-le ici pour continuer."
   },
   "site": {
     "nav": {
@@ -554,7 +672,21 @@
       "privacy": "Confidentialité",
       "terms": "Conditions",
       "legal": "Mentions légales",
-      "copyright": "© {year} ORDORAGO"
+      "copyright": "© {year} ORDORAGO",
+      "themeLight": "Passer en mode clair",
+      "themeDark": "Passer en mode sombre",
+      "footerTitle": "Ce soir, c'est leur téléphone qui sonne.",
+      "footerLede": "Prêt en dix minutes. Vos 30 premiers jours de Pro sont offerts, sans carte.",
+      "footerStart": "Commencer gratuitement",
+      "footerDemo": "Réserver une démo",
+      "footerProduct": "Produit",
+      "footerCompany": "Entreprise",
+      "footerHow": "Comment ça marche",
+      "footerLive": "Démo en direct",
+      "footerPricing": "Tarifs",
+      "footerFaq": "Questions",
+      "footerContact": "Nous écrire",
+      "footerHosted": "Hébergé dans l'UE. Jamais le nom de vos clients."
     },
     "updated": "Dernière mise à jour : {date}",
     "addressPending": "communiquée sur demande à {email}",
@@ -567,7 +699,7 @@
       "lede": "Vos clients scannent, s'assoient, et leur propre téléphone sonne quand la commande est prête. Même verrouillé dans une poche.",
       "ctaPrimary": "Réserver une démo",
       "ctaDemo": "Essayer la démo",
-      "heroNote": "Aucune appli pour vos clients. Aucun matériel pour vous.",
+      "heroNote": "Sans carte. Sans appli pour vos clients. Sans matériel pour vous.",
       "hero": {
         "date": "Samedi 13 décembre",
         "now": "maintenant",
@@ -632,10 +764,13 @@
         "replayCta": "Je veux ça à mon comptoir",
         "replayAgain": "Rejouer",
         "note": "Cette démo tourne dans votre navigateur avec des commandes fictives.",
-        "where": "Où est le téléphone du client ?"
+        "where": "Où est le téléphone du client ?",
+        "guideReady": "Vous appuyez sur PRÊTE",
+        "guidePhone": "Leur téléphone sonne",
+        "guideCollect": "Vous remettez la commande"
       },
       "compare": {
-        "title": "Bipeurs contre leur propre téléphone",
+        "title": "Fini de crier les numéros. Fini d'acheter des bipeurs.",
         "colPagers": "Bipeurs",
         "colUs": "ORDORAGO",
         "rows": {
@@ -692,25 +827,55 @@
         "setup": {
           "title": "Rien à installer",
           "body": "Imprimez le QR, ouvrez une tablette."
+        },
+        "pick": "Choisissez une fonction à essayer",
+        "demo": {
+          "readyHint": "Un seul gros bouton, même avec des gants. Essayez.",
+          "undoHint": "Appuyez sur PRÊTE, puis sur Annuler dans les 3 secondes.",
+          "recallHint": "Mauvaise commande appelée ? Renvoyez-la.",
+          "offlineHint": "Le Wi-Fi a coupé. Continuez à travailler.",
+          "counterHint": "La TV au-dessus du comptoir. Appelez la commande suivante.",
+          "setupHint": "Trois étapes, une dizaine de minutes. Cochez-les.",
+          "readyDone": "Prête. Leur téléphone sonne en ce moment.",
+          "again": "Recommencer",
+          "undoDone": "Annulé. Personne n'a été prévenu.",
+          "recallButton": "Retour en préparation",
+          "recallAgain": "Remettre en prête",
+          "recallDone": "De nouveau en préparation. Leur écran change aussi.",
+          "offline": "Hors ligne",
+          "online": "De retour en ligne",
+          "queued": "Gardé sur la tablette. Envoyé au retour du Wi-Fi.",
+          "wifiBack": "Le Wi-Fi est revenu",
+          "sent": "Envoyé. Rien de perdu.",
+          "callNext": "Appeler la commande suivante",
+          "setupPrint": "Imprimez le présentoir QR",
+          "setupStick": "Posez-le sur le comptoir",
+          "setupTablet": "Ouvrez ORDORAGO sur une tablette",
+          "setupDone": "C'est en ligne. C'est tout."
         }
       },
       "privacy": {
         "title": "Nous ne voulons pas les données de vos clients.",
-        "names": {
-          "title": "Aucun nom",
-          "body": "Ni compte, ni e-mail, ni numéro de téléphone."
-        },
-        "deleted": {
-          "title": "Effacé en 24 heures",
-          "body": "Les adresses d'alerte sont effacées après la commande."
-        },
-        "eu": {
-          "title": "Hébergé dans l'UE",
-          "body": "Serveurs et base de données dans l'UE."
+        "demo": {
+          "title": "Ce qu'une commande laisse derrière elle",
+          "timeNow": "Maintenant",
+          "timeLater": "24 heures plus tard",
+          "name": "Nom",
+          "email": "E-mail",
+          "phone": "Numéro de téléphone",
+          "number": "Commande 034",
+          "alert": "Adresse d'alerte",
+          "never": "Jamais demandé",
+          "kept": "Gardé, pour vos statistiques",
+          "encrypted": "Chiffrée, jusqu'à la fin de la commande",
+          "deleted": "Effacée",
+          "skip": "Avancer de 24 heures",
+          "back": "Revenir à maintenant",
+          "eu": "Serveurs et base de données dans l'UE."
         }
       },
       "faq": {
-        "title": "Avant de réserver une démo",
+        "title": "Les questions des restaurateurs",
         "app": {
           "q": "Mes clients doivent-ils télécharger une appli ?",
           "a": "Non. La page de commande s'ouvre dans le navigateur du téléphone. Sur iPhone, elle peut aussi s'ouvrir en App Clip, une petite partie d'appli qui ne s'installe pas."
@@ -730,6 +895,10 @@
         "languages": {
           "q": "Quelles langues sont disponibles ?",
           "a": "Anglais, français et lituanien aujourd'hui. Chaque client voit la langue de son téléphone. D'autres langues arrivent."
+        },
+        "after": {
+          "q": "Que se passe-t-il après les 30 jours offerts ?",
+          "a": "Vous choisissez : garder Pro, ou passer à Starter et continuer gratuitement. Nous ne vous facturons jamais sans votre accord."
         }
       },
       "book": {
@@ -754,8 +923,8 @@
         "mailBody": "Restaurant : {restaurant}\nVille : {city}\nContact : {contact}\nCommandes un jour d'affluence : {volume}"
       },
       "sticky": {
-        "text": "Voyez-le à votre comptoir : 15 minutes, sans engagement.",
-        "cta": "Réserver une démo"
+        "text": "Offre de lancement : 30 jours de Pro offerts. Sans carte.",
+        "cta": "Commencer gratuitement"
       },
       "surfaces": {
         "title": "Où que soit le téléphone, il sonne.",
@@ -770,7 +939,25 @@
         "counter": {
           "title": "Écran comptoir",
           "body": "Les numéros prêts sur une TV, pour les batteries à plat."
-        }
+        },
+        "browser": {
+          "title": "Tous les téléphones",
+          "body": "Android ou iPhone, directement dans le navigateur."
+        },
+        "language": {
+          "title": "Leur langue",
+          "body": "Chaque téléphone dans sa propre langue."
+        },
+        "coming": {
+          "title": "« J'arrive »",
+          "body": "Votre équipe voit qui arrive."
+        },
+        "samples": {
+          "en": "Your order is ready!",
+          "fr": "Votre commande est prête !",
+          "lt": "Jūsų užsakymas paruoštas!"
+        },
+        "sub": "Six écrans, une commande. Continuez à défiler."
       },
       "how": {
         "title": "Trois étapes. Sans appli, sans bipeur.",
@@ -786,6 +973,59 @@
           "title": "Ça sonne",
           "body": "Votre équipe appuie sur PRÊTE. Leur propre téléphone sonne."
         }
+      },
+      "offerBadge": "Offre de lancement : 30 jours de Pro offerts",
+      "ctaStart": "Commencer gratuitement",
+      "pricing": {
+        "title": "Moins cher qu'un café par jour.",
+        "sub": "Commencez par 30 jours de Pro offerts. Ensuite, gardez Pro ou restez sur Starter, gratuitement.",
+        "offerTag": "Offre de lancement",
+        "offer": "Vos 30 premiers jours de Pro sont offerts. Sans carte bancaire.",
+        "offerFine": "Pour les restaurants qui nous rejoignent pendant notre lancement en Lituanie et en France.",
+        "billingLabel": "Période de facturation",
+        "monthly": "Mensuel",
+        "yearly": "Annuel",
+        "yearlySave": "2 mois offerts",
+        "free": "Gratuit",
+        "perMonth": "{price, number, ::currency/EUR precision-integer} / mois",
+        "perYear": "{price, number, ::currency/EUR precision-integer} / an",
+        "recommended": "Recommandé",
+        "soon": "Bientôt",
+        "anchor": "Un kit de bipeurs coûte souvent 350 à 700 € à l'achat, plus 15 à 20 € par bipeur perdu. Pro coûte moins de 0,65 € par jour.",
+        "fine": "Prix hors TVA. Aucune carte pour commencer.",
+        "starter": {
+          "name": "Starter",
+          "for": "Food trucks, pop-up et petits cafés",
+          "cta": "Commencer gratuitement",
+          "orders": "Jusqu'à 300 commandes par mois",
+          "stand": "Présentoir QR à imprimer",
+          "tablet": "Tablette équipe et écran comptoir",
+          "brand": "« Propulsé par ORDORAGO » sur la page de commande"
+        },
+        "pro": {
+          "name": "Pro",
+          "for": "Cafés animés, kebabs, burgers, boulangeries",
+          "cta": "Essayer Pro 30 jours gratuits",
+          "everything": "Tout Starter",
+          "unlimited": "Commandes illimitées",
+          "reports": "Rapports de temps d'attente"
+        },
+        "multi": {
+          "name": "Multi-site",
+          "for": "Chaînes, stands de food hall, plusieurs comptoirs",
+          "cta": "Commencer gratuitement",
+          "everything": "Tout Pro",
+          "sites": "Plusieurs comptoirs ou adresses",
+          "account": "Toutes vos adresses dans un seul compte",
+          "support": "Support prioritaire",
+          "logo": "Écrans personnalisés à votre logo et vos couleurs"
+        }
+      },
+      "marquee": {
+        "a": "Aucune appli à installer",
+        "b": "Aucun bipeur à perdre",
+        "c": "Plus de numéros à crier",
+        "d": "Juste leur téléphone"
       }
     },
     "support": {
@@ -829,14 +1069,14 @@
         "customers": {
           "title": "Si vous suivez une commande",
           "p1": "Aucun compte n’est nécessaire. Nous ne demandons jamais votre nom, votre adresse e-mail ni votre numéro de téléphone, et nous n’utilisons pas votre position.",
-          "p2": "Nous enregistrons le numéro de commande saisi, l’établissement, les changements d’état de la commande et leurs horaires, ainsi que la langue de la page.",
+          "p2": "Nous enregistrons le numéro de commande saisi, l’établissement, les changements d’état de la commande et leurs horaires, la langue de la page et, si vous en donnez une, votre note en étoiles.",
           "p3": "Si vous activez les alertes, nous enregistrons l’adresse que votre téléphone ou votre navigateur nous donne pour les notifications (une adresse web push ou un jeton de notification Apple). Elle est chiffrée et supprimée 24 heures après la clôture de la commande.",
           "p4": "Votre téléphone garde un lien vers la commande pendant 24 heures pour que vous puissiez y revenir. L’application ORDORAGO pour iPhone garde la liste de vos commandes récentes uniquement sur le téléphone.",
-          "p5": "Les données de commande sans aucune donnée personnelle (numéro, horaires, état) sont conservées jusqu’à 24 mois pour montrer aux restaurants comment se déroule leur service, puis supprimées."
+          "p5": "Les données de commande sans aucune donnée personnelle (numéro, horaires, état, note en étoiles) sont conservées jusqu’à 24 mois pour montrer aux restaurants comment se déroule leur service, puis supprimées."
         },
         "staff": {
           "title": "Si vous travaillez dans un restaurant qui utilise ORDORAGO",
-          "p1": "Les propriétaires et les responsables se connectent avec leur adresse e-mail. Nous envoyons un lien de connexion et ne demandons jamais de mot de passe.",
+          "p1": "Les propriétaires et les responsables se connectent avec leur adresse e-mail. Nous envoyons un code de connexion et ne demandons jamais de mot de passe.",
           "p2": "Nous enregistrons l’adresse e-mail, les noms de l’entreprise et des établissements saisis, les rôles de l’équipe et les sessions de connexion, y compris l’adresse IP et le type de navigateur, pour sécuriser les comptes. Les tablettes configurées pour les commandes gardent une clé d’appareil.",
           "p3": "Nous conservons ces données tant que le compte est ouvert. Vous pouvez à tout moment nous demander de fermer le compte et de supprimer ces données."
         },
@@ -888,7 +1128,7 @@
         },
         "restaurants": {
           "title": "Restaurants",
-          "p1": "Les comptes restaurant sont réservés aux professionnels. La personne qui crée un compte doit être habilitée à agir pour l’entreprise, garder les liens de connexion et l’accès aux tablettes au sein de l’équipe, et veiller à ce que l’équipe marque les bonnes commandes."
+          "p1": "Les comptes restaurant sont réservés aux professionnels. La personne qui crée un compte doit être habilitée à agir pour l’entreprise, garder les codes de connexion et l’accès aux tablettes au sein de l’équipe, et veiller à ce que l’équipe marque les bonnes commandes."
         },
         "use": {
           "title": "Utilisation acceptable",

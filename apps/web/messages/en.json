@@ -12,29 +12,43 @@
   },
   "signIn": {
     "title": "Sign in",
-    "lede": "We'll email you a link. No password to remember.",
+    "lede": "We'll email you a 6-digit code. No password to remember.",
     "emailLabel": "Email address",
     "emailPlaceholder": "you@restaurant.com",
-    "submit": "Email me a sign-in link",
+    "submit": "Email me a code",
     "sending": "Sending…",
-    "newHere": "New to ORDORAGO? The same link creates your account.",
+    "newHere": "New to ORDORAGO? The same code creates your account.",
     "errors": {
       "invalidEmail": "Enter a full email address, like anna@restaurant.com.",
-      "rateLimited": "Too many links sent to this address. Use the latest email, or try again in {minutes} minutes.",
-      "generic": "The link wasn't sent. Check your connection and try again."
-    }
+      "rateLimited": "Too many codes sent to this address. Use the latest email, or try again in {minutes} minutes.",
+      "generic": "The code wasn't sent. Check your connection and try again."
+    },
+    "startTitle": "Create your restaurant's account",
+    "startLede": "Your first 30 days of Pro are free. No card, no password: we email you a code."
   },
   "checkEmail": {
     "title": "Check your email",
-    "lede": "We sent a sign-in link to <strong>{email}</strong>. It works once, for {minutes} minutes.",
-    "deviceHint": "Open it on the device you'll use for setup. Nothing there? Check your spam folder.",
+    "lede": "Enter the 6-digit code we sent to <strong>{email}</strong>.",
+    "codeLabel": "6-digit code",
+    "validFor": "The code works once, for {minutes} minutes.",
+    "checking": "Checking the code…",
+    "deviceHint": "Nothing there? Check your spam folder, or go back to fix the address.",
     "change": "Change address",
-    "resend": "Send a new link",
-    "resent": "A new link is on its way."
+    "resend": "Send a new code",
+    "resendIn": "Send a new code in {seconds} s",
+    "resent": "A new code is on its way. Use the latest email.",
+    "errors": {
+      "invalid": "That code isn't right. Check the latest email and type it again.",
+      "expired": "This code has expired. Send a new one below.",
+      "attempts": "Too many wrong tries for this code. Send a new one below.",
+      "rateLimited": "Too many tries. Wait a few minutes, then try again.",
+      "sendLimited": "Too many codes sent to this address. Use the latest email, or try again in {minutes} minutes.",
+      "generic": "That didn't go through. Check your connection and try again."
+    }
   },
   "business": {
     "title": "Your business",
-    "lede": "The company that runs your restaurant. You can add more locations later.",
+    "lede": "We check every restaurant before it takes orders. It keeps ORDORAGO safe for your customers.",
     "nameLabel": "Business name",
     "countryLabel": "Country",
     "countryHint": "Sets your languages and time zone. You can change them for each location.",
@@ -44,10 +58,20 @@
       "LV": "Latvia",
       "EE": "Estonia"
     },
-    "submit": "Continue",
+    "addressLabel": "Address",
+    "addressHint": "Where customers pick up their orders.",
+    "websiteUrlLabel": "Website or Google Maps link",
+    "websiteUrlHint": "Any public page that shows your restaurant.",
+    "phoneLabel": "Business phone",
+    "companyLabel": "VAT or company number <optional>(optional)</optional>",
+    "why": "Customers never see your phone or company number. We only use them to check that your restaurant is real.",
+    "submit": "Send for review",
     "saving": "Saving…",
     "errors": {
-      "nameRequired": "Enter your business name.",
+      "name": "Enter your business name.",
+      "address": "Enter your restaurant's address.",
+      "websiteUrl": "Enter a link that starts with https://, like your Google Maps page.",
+      "phone": "Enter a phone number we can call, with at least 6 digits.",
       "generic": "Your business wasn't saved. Check your connection and try again."
     }
   },
@@ -111,6 +135,64 @@
     "setUpTablet": "Set up a tablet for orders",
     "settings": "Settings",
     "settingsFor": "Settings for {name}"
+  },
+  "review": {
+    "rejectedTitle": "We couldn't check your restaurant",
+    "rejectedLede": "We couldn't confirm the details you sent. Write to us and we'll sort it out together.",
+    "write": "Write to {email}"
+  },
+  "guide": {
+    "title": "Set up {name}",
+    "count": "{done} of {total} done",
+    "failed": "That didn't save. Check your connection and try again.",
+    "locked": "Opens once we've checked your restaurant.",
+    "state": {
+      "done": "Done",
+      "now": "Next",
+      "todo": "To do",
+      "locked": "Not yet"
+    },
+    "review": {
+      "title": "We're checking your restaurant",
+      "lede": "Usually within one working day. We'll email you as soon as it's done."
+    },
+    "business": {
+      "title": "Business details"
+    },
+    "location": {
+      "title": "Location"
+    },
+    "stand": {
+      "title": "Print the QR stand",
+      "sub": "Customers scan it to follow their order.",
+      "done": "Printed",
+      "open": "Open the QR stand",
+      "printed": "I've printed it"
+    },
+    "tablet": {
+      "title": "Set up the staff tablet",
+      "sub": "The tablet at your counter shows orders and the READY button.",
+      "locked": "Opens once we've checked your restaurant.",
+      "done": "{count, plural, one {# tablet} other {# tablets}}",
+      "how1": "On the tablet, sign in at ordorago.com with this email.",
+      "how2": "Open this page there and tap the button below.",
+      "open": "This device is the tablet"
+    },
+    "test": {
+      "title": "Test order with your phone",
+      "sub": "Do what a customer will do, then press READY like your staff.",
+      "done": "Your test order rang",
+      "how1": "Scan the QR stand with your phone.",
+      "how2": "Type number <b>{number}</b> and follow it.",
+      "how3": "On the tablet, press READY on order {number}.",
+      "how4": "Your phone rings. Tap “I'm coming”.",
+      "waiting": "Waiting for your test order…"
+    },
+    "live": {
+      "title": "Go live",
+      "sub": "Put the QR stand on the counter and tell your team. That's it.",
+      "go": "We're live"
+    }
   },
   "titles": {
     "signIn": "Sign in",
@@ -182,6 +264,20 @@
       "title": "Collected.",
       "subtitle": "Enjoy your meal!",
       "note": "Order #{number} · You can close this page."
+    },
+    "thanks": {
+      "reviewTitle": "How was it?",
+      "reviewBody": "A review on Google Maps helps {name} a lot. It takes a minute.",
+      "reviewAction": "Review on Google Maps",
+      "follow": "Follow {name}",
+      "website": "Website",
+      "newTab": "(opens in a new tab)",
+      "rateTitle": "How was your experience?",
+      "star": "{count, plural, one {# star out of 5} other {# stars out of 5}}",
+      "scaleLow": "Bad",
+      "scaleHigh": "Great",
+      "rated": "Thank you! {name} will see your rating.",
+      "rateError": "Your rating could not be sent. Please try again."
     },
     "cancelled": {
       "title": "Order #{number} was cancelled",
@@ -470,6 +566,18 @@
     "closeAfter": "Close open orders after",
     "hours": "hours",
     "closeHint": "An order nobody collected closes by itself, so tomorrow starts clean. 1 to 24 hours.",
+    "links": "Reviews and social",
+    "linksLede": "After collecting their order, customers are invited to review you on Google Maps and follow you. Leave a field empty to hide it.",
+    "linkReview": "Google Maps review link",
+    "linkReviewHint": "In your Google Business Profile, choose \"Ask for reviews\" and copy the link.",
+    "linkInstagram": "Instagram",
+    "linkFacebook": "Facebook",
+    "linkTiktok": "TikTok",
+    "linkWebsite": "Website",
+    "ratings": "Ratings from customers",
+    "ratingsSummary": "{average} out of 5, from {count, plural, one {# rating} other {# ratings}} in the last {days} days",
+    "ratingsNone": "No ratings in the last {days} days.",
+    "ratingsHow": "Customers are asked for stars only when no Google Maps review link is set. Only you see them.",
     "save": "Save changes",
     "saved": "Saved",
     "errors": {
@@ -478,7 +586,17 @@
       "range": "From must be a whole number no bigger than To, To at most 999999.",
       "prefix": "One letter, then up to two letters or digits, with 1 to 6 digits after.",
       "hours": "Choose between 1 and 24 hours.",
-      "failed": "That didn't save. Try again."
+      "failed": "That didn't save. Try again.",
+      "linkHttps": "Use an address that starts with https://.",
+      "linkInvalid": "This isn’t a web address we can use.",
+      "linkTooLong": "This address is too long.",
+      "linkHost": {
+        "review": "Use a Google Maps review link, such as g.page/r/… or maps.app.goo.gl/….",
+        "instagram": "Use an instagram.com address.",
+        "facebook": "Use a facebook.com address.",
+        "tiktok": "Use a tiktok.com address.",
+        "website": "This isn’t a web address we can use."
+      }
     },
     "devices": "Tablets and screens",
     "queue": "Order queue",
@@ -535,15 +653,15 @@
     "signedInAs": "Signed in as {email}",
     "signInTitle": "Sign in to accept",
     "signInLede": "This invitation is for {email}. Sign in with that address to accept it.",
-    "sendLink": "Email me a sign-in link",
-    "linkSent": "Check {email}: the sign-in link brings you back here.",
     "otherAccount": "You're signed in as {email}.",
     "signOut": "Sign out",
     "otherAccountAfter": "Sign out first, then use the invitation link again.",
     "unusableTitle": "This invitation can't be used",
     "unusableLede": "It has expired, was cancelled, or was already accepted. Ask the owner to send a new one.",
     "goSignIn": "Go to sign in",
-    "failed": "That didn't go through. Try again."
+    "failed": "That didn't go through. Try again.",
+    "sendCode": "Email me a sign-in code",
+    "codeSent": "We sent a code to {email}. Enter it here to continue."
   },
   "site": {
     "nav": {
@@ -554,7 +672,21 @@
       "privacy": "Privacy",
       "terms": "Terms",
       "legal": "Legal notice",
-      "copyright": "© {year} ORDORAGO"
+      "copyright": "© {year} ORDORAGO",
+      "themeLight": "Switch to light mode",
+      "themeDark": "Switch to dark mode",
+      "footerTitle": "Tonight, let their phone ring.",
+      "footerLede": "Set up in ten minutes. Your first 30 days of Pro are free, no card.",
+      "footerStart": "Start free",
+      "footerDemo": "Book a demo",
+      "footerProduct": "Product",
+      "footerCompany": "Company",
+      "footerHow": "How it works",
+      "footerLive": "Live demo",
+      "footerPricing": "Pricing",
+      "footerFaq": "Questions",
+      "footerContact": "Write to us",
+      "footerHosted": "Hosted in the EU. No customer names, ever."
     },
     "updated": "Last updated: {date}",
     "addressPending": "available on request at {email}",
@@ -567,7 +699,7 @@
       "lede": "Customers scan, sit down, and their own phone rings when the order is ready. Even locked in a pocket.",
       "ctaPrimary": "Book a demo",
       "ctaDemo": "Try the live demo",
-      "heroNote": "No app for your customers. No hardware for you.",
+      "heroNote": "No card. No app for your customers. No hardware for you.",
       "hero": {
         "date": "Saturday 13 December",
         "now": "now",
@@ -632,10 +764,13 @@
         "replayCta": "Get this at my counter",
         "replayAgain": "Play again",
         "note": "This demo runs in your browser with made-up orders.",
-        "where": "Where is the customer's phone?"
+        "where": "Where is the customer's phone?",
+        "guideReady": "You press READY",
+        "guidePhone": "Their phone rings",
+        "guideCollect": "You hand it over"
       },
       "compare": {
-        "title": "Buzzer pagers vs. their own phone",
+        "title": "Stop shouting numbers. Stop buying buzzers.",
         "colPagers": "Buzzer pagers",
         "colUs": "ORDORAGO",
         "rows": {
@@ -692,25 +827,55 @@
         "setup": {
           "title": "Nothing to install",
           "body": "Print the QR, open any tablet."
+        },
+        "pick": "Choose a feature to try",
+        "demo": {
+          "readyHint": "One big button, even with gloves on. Try it.",
+          "undoHint": "Tap READY, then Undo within 3 seconds.",
+          "recallHint": "Called the wrong one? Send it back.",
+          "offlineHint": "The Wi-Fi dropped. Keep working.",
+          "counterHint": "The TV above your counter. Call the next order.",
+          "setupHint": "Three steps, about ten minutes. Tick them off.",
+          "readyDone": "Ready. Their phone is ringing now.",
+          "again": "Try again",
+          "undoDone": "Undone. Nobody was alerted.",
+          "recallButton": "Back to preparing",
+          "recallAgain": "Mark ready again",
+          "recallDone": "Preparing again. Their screen changes too.",
+          "offline": "Offline",
+          "online": "Back online",
+          "queued": "Saved on the tablet. It goes out when the Wi-Fi is back.",
+          "wifiBack": "Wi-Fi is back",
+          "sent": "Sent. Nothing lost.",
+          "callNext": "Call the next order",
+          "setupPrint": "Print the QR stand",
+          "setupStick": "Put it on the counter",
+          "setupTablet": "Open ORDORAGO on a tablet",
+          "setupDone": "You're live. That's all."
         }
       },
       "privacy": {
         "title": "We don't want your customers' data.",
-        "names": {
-          "title": "No names",
-          "body": "No accounts, emails or phone numbers."
-        },
-        "deleted": {
-          "title": "Gone in 24 hours",
-          "body": "Alert addresses are deleted after the order closes."
-        },
-        "eu": {
-          "title": "Hosted in the EU",
-          "body": "Servers and database in EU regions."
+        "demo": {
+          "title": "What one order leaves behind",
+          "timeNow": "Now",
+          "timeLater": "24 hours later",
+          "name": "Name",
+          "email": "Email",
+          "phone": "Phone number",
+          "number": "Order number 034",
+          "alert": "Alert address",
+          "never": "Never asked",
+          "kept": "Kept, for your stats",
+          "encrypted": "Encrypted, only until the order closes",
+          "deleted": "Deleted",
+          "skip": "Jump 24 hours ahead",
+          "back": "Back to now",
+          "eu": "Servers and database in the EU."
         }
       },
       "faq": {
-        "title": "Before you book a demo",
+        "title": "Questions owners ask",
         "app": {
           "q": "Do my customers need to download an app?",
           "a": "No. The order page opens in the phone's browser. On iPhone it can also open as an App Clip, a small part of an app that needs no install."
@@ -730,6 +895,10 @@
         "languages": {
           "q": "Which languages does it speak?",
           "a": "English, French and Lithuanian today. Each customer sees their own phone's language. More languages are on the way."
+        },
+        "after": {
+          "q": "What happens after the 30 free days?",
+          "a": "You choose: keep Pro, or move to Starter and keep using it for free. We never charge you without your OK."
         }
       },
       "book": {
@@ -754,8 +923,8 @@
         "mailBody": "Restaurant: {restaurant}\nCity: {city}\nContact: {contact}\nOrders on a busy day: {volume}"
       },
       "sticky": {
-        "text": "See it at your counter: 15 minutes, no commitment.",
-        "cta": "Book a demo"
+        "text": "Founding offer: 30 days of Pro free. No card.",
+        "cta": "Start free"
       },
       "surfaces": {
         "title": "Wherever the phone is, it rings.",
@@ -770,7 +939,25 @@
         "counter": {
           "title": "Counter screen",
           "body": "Ready numbers on a TV, for a flat battery."
-        }
+        },
+        "browser": {
+          "title": "Any phone",
+          "body": "Android or iPhone, right in the browser."
+        },
+        "language": {
+          "title": "Their language",
+          "body": "Each phone in its own language."
+        },
+        "coming": {
+          "title": "\"I'm coming\"",
+          "body": "Your staff see who's on the way."
+        },
+        "samples": {
+          "en": "Your order is ready!",
+          "fr": "Votre commande est prête !",
+          "lt": "Jūsų užsakymas paruoštas!"
+        },
+        "sub": "Six screens, one order. Keep scrolling."
       },
       "how": {
         "title": "Three steps. No app, no buzzer.",
@@ -786,6 +973,59 @@
           "title": "It rings",
           "body": "Your staff tap READY. Their own phone rings."
         }
+      },
+      "offerBadge": "Founding offer: 30 days of Pro free",
+      "ctaStart": "Start free",
+      "pricing": {
+        "title": "Less than a coffee a day.",
+        "sub": "Start with 30 days of Pro, free. Then keep Pro, or stay on Starter for free.",
+        "offerTag": "Founding offer",
+        "offer": "Your first 30 days of Pro are free. No card needed.",
+        "offerFine": "For restaurants that join during our launch in Lithuania and France.",
+        "billingLabel": "Billing period",
+        "monthly": "Monthly",
+        "yearly": "Yearly",
+        "yearlySave": "2 months free",
+        "free": "Free",
+        "perMonth": "{price, number, ::currency/EUR precision-integer} / month",
+        "perYear": "{price, number, ::currency/EUR precision-integer} / year",
+        "recommended": "Recommended",
+        "soon": "Soon",
+        "anchor": "A buzzer pager kit often costs €350 to €700 up front, plus €15 to €20 for each lost pager. Pro costs less than €0.65 a day.",
+        "fine": "Prices exclude VAT. No card needed to start.",
+        "starter": {
+          "name": "Starter",
+          "for": "Food trucks, pop-ups and small cafés",
+          "cta": "Start free",
+          "orders": "Up to 300 orders a month",
+          "stand": "QR stand to print",
+          "tablet": "Staff tablet and counter screen",
+          "brand": "“Powered by ORDORAGO” on the order page"
+        },
+        "pro": {
+          "name": "Pro",
+          "for": "Busy cafés, kebab and burger spots, bakeries",
+          "cta": "Try Pro free for 30 days",
+          "everything": "Everything in Starter",
+          "unlimited": "Unlimited orders",
+          "reports": "Waiting-time reports"
+        },
+        "multi": {
+          "name": "Multi-site",
+          "for": "Chains, food hall stalls, several counters",
+          "cta": "Start free",
+          "everything": "Everything in Pro",
+          "sites": "Several counters or locations",
+          "account": "All locations in one account",
+          "support": "Priority support",
+          "logo": "Personalised screens with your logo and colours"
+        }
+      },
+      "marquee": {
+        "a": "No app to install",
+        "b": "No buzzer to lose",
+        "c": "No numbers to shout",
+        "d": "Just their own phone"
       }
     },
     "support": {
@@ -829,14 +1069,14 @@
         "customers": {
           "title": "If you follow an order",
           "p1": "You don't need an account. We never ask for your name, email address or phone number, and we don't use your location.",
-          "p2": "We store the order number you typed, the restaurant location, the order's status changes and their times, and the language of the page.",
+          "p2": "We store the order number you typed, the restaurant location, the order's status changes and their times, the language of the page and, if you give one, your star rating of the visit.",
           "p3": "If you turn on alerts, we store the address your phone or browser gives us for notifications (a web push address or an Apple push token). It is encrypted and deleted 24 hours after the order closes.",
           "p4": "Your phone keeps a link to the order for 24 hours so you can come back to it. The ORDORAGO app for iPhone keeps a list of your recent orders on the phone only.",
-          "p5": "Order records without any personal data (order number, times, status) are kept for up to 24 months to show restaurants how their service runs, then deleted."
+          "p5": "Order records without any personal data (order number, times, status, star rating) are kept for up to 24 months to show restaurants how their service runs, then deleted."
         },
         "staff": {
           "title": "If you work at a restaurant that uses ORDORAGO",
-          "p1": "Owners and managers sign in with their email address. We send a sign-in link and never ask for a password.",
+          "p1": "Owners and managers sign in with their email address. We send a sign-in code and never ask for a password.",
           "p2": "We store the email address, the business and location names you enter, team roles, and sign-in sessions, including the browser's IP address and type, to keep accounts secure. Tablets set up for orders keep a device key.",
           "p3": "We keep this while the account is open. You can ask us to close the account and delete this data at any time."
         },
@@ -888,7 +1128,7 @@
         },
         "restaurants": {
           "title": "Restaurants",
-          "p1": "Restaurant accounts are for businesses. Whoever creates an account must be allowed to act for the business, keep sign-in links and tablet access within the team, and make sure staff mark the right orders."
+          "p1": "Restaurant accounts are for businesses. Whoever creates an account must be allowed to act for the business, keep sign-in codes and tablet access within the team, and make sure staff mark the right orders."
         },
         "use": {
           "title": "Acceptable use",

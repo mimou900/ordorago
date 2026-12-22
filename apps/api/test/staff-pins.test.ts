@@ -4,7 +4,15 @@ import { eq, schema } from "@ordorago/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { addressGroup } from "../src/routes/public.ts";
 import { MAX_PIN_FAILURES } from "../src/staff-pins.ts";
-import { WEB_URL, buildTestApp, freshIp, signIn, type TestContext } from "./helpers.ts";
+import {
+  BUSINESS,
+  WEB_URL,
+  approveOrg,
+  buildTestApp,
+  freshIp,
+  signIn,
+  type TestContext,
+} from "./helpers.ts";
 
 let ctx: TestContext;
 beforeAll(async () => {
@@ -39,9 +47,10 @@ async function setup() {
   const org = (
     await call("POST", "/v1/organizations", {
       cookie: owner.cookie,
-      payload: { name: "Kepykla", country: "lt" },
+      payload: { ...BUSINESS, name: "Kepykla", country: "lt" },
     })
   ).json();
+  await approveOrg(ctx, org.id);
   const newBranch = async () =>
     (
       await call("POST", `/v1/organizations/${org.id}/branches`, {
@@ -183,7 +192,10 @@ describe("managing PINs", () => {
           headers: { origin: WEB_URL, cookie: owner.cookie },
           payload: payload as object,
         });
-      const org = (await post("/v1/organizations", { name: "K", country: "lt" })).json();
+      const org = (
+        await post("/v1/organizations", { ...BUSINESS, name: "K", country: "lt" })
+      ).json();
+      await approveOrg(ctx, org.id);
       const branch = (
         await post(`/v1/organizations/${org.id}/branches`, {
           name: "V",

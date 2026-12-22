@@ -28,9 +28,13 @@ export type ErrorCode =
   | "invitations_limit"
   | "invitation_unusable"
   | "wrong_account"
+  // A restaurant ORDORAGO has not approved yet (decision 49)
+  | "restaurant_pending"
   | "email_failed"
   // One account owns at most 3 organizations (Task 19g)
   | "organizations_limit"
+  // Only a collected order can be rated, for a day (review links task)
+  | "not_ratable"
   // Refusals from the order state machine (409), passed through as they are
   | TransitionErrorCode;
 

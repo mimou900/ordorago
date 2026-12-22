@@ -152,6 +152,30 @@ h1:focus-visible{outline:3px solid currentColor;outline-offset:3px}
 .dots{display:flex;gap:10px}
 .dots i{width:28px;height:28px;border-radius:50%;background:var(--pearl)}
 .dots .ready{background:var(--signal-lime);box-shadow:0 0 .4em rgb(200 240 49/.4)}
+/* After collecting: the review invitation or private stars, and the restaurant's pages.
+   Pearl on Ink only: lime means READY (rule 8). */
+.thanks{display:flex;flex-direction:column;gap:14px;padding-block-start:20px;border-block-start:1.5px solid var(--divider)}
+.thanks h2,.stars legend{margin:0;padding:0;font:700 22px/1.2 var(--display)}
+.thanks>p{margin:0;color:var(--text-2);font-size:15px}
+a.primary{display:flex;align-items:center;justify-content:center;gap:10px;padding:8px 20px;text-align:center;text-decoration:none}
+a.primary svg{flex:none}
+.follow{margin:6px 0 0;font-weight:600;font-size:15px}
+.social{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:8px}
+.tile{min-height:64px;border-radius:16px;background:var(--surface);color:var(--pearl);text-decoration:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 4px;font-weight:500;font-size:13px;line-height:1.2;text-align:center;overflow-wrap:anywhere}
+.tile svg{flex:none}
+.stars{border:0;margin:0;padding:0;min-width:0}
+.stars legend{margin-block-end:10px}
+.stars .row{display:flex;gap:4px}
+.stars label{position:relative;width:52px;height:52px;display:grid;place-items:center;color:var(--text-3);border-radius:12px;cursor:pointer}
+.stars label svg{width:38px;height:38px}
+.stars label.on{color:var(--pearl)}
+/* Unchosen stars are outlines (>= 3:1 on Ink, WCAG 1.4.11); chosen ones are filled */
+.stars label.on path,a.primary path{fill:currentColor}
+.stars input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.stars label:has(input:focus-visible){outline:3px solid var(--pearl);outline-offset:2px}
+.scale{display:flex;justify-content:space-between;max-width:276px;margin:6px 0 0;color:var(--text-3);font-size:13px}
+.saved{margin:10px 0 0;color:var(--text-2);font-size:15px}
+.stars .error{margin-block-start:10px}
 .powered{margin:0;display:flex;align-items:center;justify-content:center;gap:6px;color:var(--text-3);font-size:13px}
 .mark{display:inline-flex;align-items:baseline;font:700 15px/1 var(--display);letter-spacing:-.01em;color:var(--text-2)}
 .mark .o{display:inline-block;width:.72em;height:.72em;border-radius:50%;border:.115em solid var(--text-2);margin:0 .035em}
@@ -194,6 +218,7 @@ button:active:not(:disabled){transform:scale(.97)}
 [data-scene=pot] .st{opacity:0;animation-name:steam;animation-duration:${waitingLoopsMs.pot}ms;animation-timing-function:ease-out}
 [data-scene=pot] .s2{animation-delay:calc(var(--wait-phase,0ms) + ${waitingLoopsMs.pot / 3}ms)}
 [data-scene=pot] .s3{animation-delay:calc(var(--wait-phase,0ms) + ${(waitingLoopsMs.pot * 2) / 3}ms)}
+.thanks.rise{animation:rise ${motion.reveal.durationMs}ms ${motion.reveal.easing} 500ms both}
 .ready-number.land{animation:land ${motion.bounce.durationMs}ms ${motion.bounce.easing} 120ms both}
 }
 @keyframes pan{0%,28%,100%{transform:none}10%{transform:rotate(7deg)}18%{transform:rotate(-9deg)}}
@@ -203,5 +228,6 @@ button:active:not(:disabled){transform:scale(.97)}
 @keyframes ball-shadow{0%,100%{transform:scale(1.15);opacity:.25}48%{transform:scale(.45);opacity:.06}}
 @keyframes lid{0%,24%,100%{transform:none}6%{transform:translateY(-9px) rotate(-6deg)}12%{transform:none}18%{transform:translateY(-6px) rotate(5deg)}}
 @keyframes steam{0%{transform:translateY(10px) scale(.8);opacity:0}25%{opacity:.95}100%{transform:translateY(-46px) scale(1.15);opacity:0}}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes land{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
 `;

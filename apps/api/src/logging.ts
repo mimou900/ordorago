@@ -1,6 +1,6 @@
-// Logger settings. Sign-in tokens travel in URLs (the confirmation page) and stay valid
-// until the button is pressed, and a customer's order token is in the path of the public
-// order endpoints; neither may ever reach a log line.
+// Logger settings. No token may ever reach a log line: a customer's order token is in the
+// path of the public order endpoints, invitation tokens are in theirs, and any `token`
+// query parameter is redacted too.
 import type { FastifyServerOptions } from "fastify";
 
 /**

@@ -92,6 +92,34 @@
       "when": 1797188765996,
       "tag": "0012_bizarre_vindicator",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797331806471,
+      "tag": "0013_restaurant_review",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797331814228,
+      "tag": "0014_approve_existing_restaurants",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1797337881866,
+      "tag": "0015_setup_guide",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1797354138387,
+      "tag": "0016_review_links",
+      "breakpoints": true
     }
   ]
 }

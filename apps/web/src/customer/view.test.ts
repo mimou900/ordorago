@@ -14,6 +14,7 @@ import {
   renderNotFound,
   renderScreen,
   safeImageUrl,
+  safeLinkUrl,
   screenKey,
   type BranchInfo,
   type Messages,
@@ -43,7 +44,7 @@ describe("formatMessage: the ICU subset the page uses", () => {
       const reference = createTranslator({ locale, messages: ALL[locale], namespace: "customer" });
       for (const [key, template] of leaves(messages)) {
         for (const count of [0, 1, 2, 3, 5, 11, 12, 21, 22, 25, 101]) {
-          const values = { count, number: "034", time: "14:05", example: "A034" };
+          const values = { count, number: "034", time: "14:05", example: "A034", name: "Kepykla" };
           expect(formatMessage(locale, template, values), `${locale} ${key} ${count}`).toBe(
             reference(key as never, values as never),
           );
@@ -100,6 +101,13 @@ const branch: BranchInfo = {
   numberFormat: { kind: "range", min: 1, max: 999 },
 };
 const t = createTranslate("en", en.customer as unknown as Messages);
+const LINKS = {
+  review: "https://g.page/r/CU1abc/review",
+  instagram: "https://instagram.com/kepykla",
+  facebook: "https://facebook.com/kepykla",
+  tiktok: "https://www.tiktok.com/@kepykla",
+  website: "https://kepykla.lt/",
+};
 const ctx = (over: Partial<RenderContext> = {}): RenderContext => ({
   t,
   branch,
@@ -148,6 +156,21 @@ const STATES: [string, Screen, Partial<RenderContext>?][] = [
   ["ready", of(order({ status: "READY", queuePosition: null }))],
   ["on the way", of(order({ status: "READY", acknowledged: true, queuePosition: null }))],
   ["collected", of(order({ status: "COLLECTED", queuePosition: null }))],
+  [
+    "collected, with review and social links",
+    of(order({ status: "COLLECTED", queuePosition: null })),
+    { branch: { ...branch, links: LINKS } },
+  ],
+  [
+    "collected, rated",
+    of(order({ status: "COLLECTED", queuePosition: null, rating: 4 })),
+    { rating: "saved" },
+  ],
+  [
+    "collected, rating not sent",
+    of(order({ status: "COLLECTED", queuePosition: null })),
+    { rating: "error", branch: { ...branch, links: { instagram: LINKS.instagram } } },
+  ],
   [
     "cancelled",
     of(order({ status: "CANCELLED", queuePosition: null, cancelReason: "out_of_stock" })),
@@ -417,5 +440,93 @@ describe("the waiting scene (docs/design/waiting-animation.html)", () => {
     ["collected", order({ status: "COLLECTED" })],
   ])("%s has no waiting scene", (_name, o) => {
     expect(mount(renderScreen(of(o), ctx())).querySelector("[data-scene]")).toBeNull();
+  });
+});
+
+describe("collected: a Google review, the restaurant's pages, or private stars", () => {
+  const collected = of(order({ status: "COLLECTED", queuePosition: null }));
+
+  it("with a review link: one Pearl primary to Google, social tiles, and a quiet 'track another'", () => {
+    const c = mount(renderScreen(collected, ctx({ branch: { ...branch, links: LINKS } })));
+    const review = c.querySelector<HTMLAnchorElement>("a.primary");
+    expect(review?.href).toBe(LINKS.review);
+    expect(review?.textContent).toContain("Review on Google Maps");
+    expect(review?.textContent).toContain("(opens in a new tab)");
+    expect(c.querySelectorAll(".primary")).toHaveLength(1);
+    expect(c.querySelector('[data-action="again"]')?.className).toBe("link");
+    expect([...c.querySelectorAll(".tile")].map((a) => a.textContent?.split(" (")[0])).toEqual([
+      "Instagram",
+      "Facebook",
+      "TikTok",
+      "Website",
+    ]);
+    // No stars next to the Google link: that would be review gating
+    expect(c.querySelector('input[name="rating"]')).toBeNull();
+    for (const a of c.querySelectorAll("a[target]")) {
+      expect(a.getAttribute("target")).toBe("_blank");
+      expect(a.getAttribute("rel")).toBe("noopener noreferrer");
+      expect(a.getAttribute("referrerpolicy")).toBe("no-referrer");
+    }
+  });
+
+  it("never lime: nothing on the invitation uses the READY colour", () => {
+    const html = renderScreen(collected, ctx({ branch: { ...branch, links: LINKS } }));
+    const block = html.slice(html.indexOf('<section class="thanks"'), html.indexOf("</section>"));
+    expect(block).not.toMatch(/lime|ready/i);
+  });
+
+  it("without a review link: five stars with names, the scale, and 'track another' stays primary", () => {
+    const c = mount(renderScreen(collected, ctx()));
+    const stars = [...c.querySelectorAll<HTMLInputElement>('input[name="rating"]')];
+    expect(stars.map((s) => s.value)).toEqual(["1", "2", "3", "4", "5"]);
+    expect(c.querySelector("legend")?.textContent).toBe("How was your experience?");
+    expect(stars[0]?.labels?.[0]?.textContent).toBe("1 star out of 5");
+    expect(stars[4]?.labels?.[0]?.textContent).toBe("5 stars out of 5");
+    expect(c.querySelector(".scale")?.textContent).toBe("BadGreat");
+    expect(c.querySelector('[data-action="again"]')?.className).toBe("primary");
+    expect(c.querySelector(".social")).toBeNull();
+  });
+
+  it("a given rating fills the stars up to it and thanks the customer", () => {
+    const c = mount(
+      renderScreen(
+        of(order({ status: "COLLECTED", queuePosition: null, rating: 3 })),
+        ctx({ rating: "saved" }),
+      ),
+    );
+    expect(c.querySelectorAll(".stars label.on")).toHaveLength(3);
+    expect(c.querySelector<HTMLInputElement>('input[value="3"]')?.checked).toBe(true);
+    expect(c.querySelector(".saved")?.textContent).toBe("Thank you! Kepykla will see your rating.");
+  });
+
+  it("a rating that could not be sent says so", () => {
+    const c = mount(renderScreen(collected, ctx({ rating: "error" })));
+    expect(c.querySelector('[role="alert"]')?.textContent).toContain("could not be sent");
+  });
+
+  it("only https links are ever shown; a bad one is left out", () => {
+    const c = mount(
+      renderScreen(
+        collected,
+        ctx({
+          branch: {
+            ...branch,
+            links: { review: "javascript:alert(1)", instagram: "http://instagram.com/x" },
+          },
+        }),
+      ),
+    );
+    expect(c.querySelector("a.primary")).toBeNull();
+    expect(c.querySelector(".tile")).toBeNull();
+    expect(c.querySelector('input[name="rating"]')).not.toBeNull();
+    expect(safeLinkUrl("https://kepykla.lt")).toBe("https://kepykla.lt/");
+    expect(safeLinkUrl("not a url")).toBeNull();
+    expect(safeLinkUrl(null)).toBeNull();
+  });
+
+  it("lithuanian star names follow the plural rules", () => {
+    const tl = createTranslate("lt", lt.customer as unknown as Messages);
+    expect(tl("thanks.star", { count: 1 })).toBe("1 žvaigždutė iš 5");
+    expect(tl("thanks.star", { count: 3 })).toBe("3 žvaigždutės iš 5");
   });
 });

@@ -39,6 +39,8 @@ public protocol OrderService {
   func connect(code: String, number: String) async throws -> Connection
   func order(token: String) async throws -> OrderView
   func acknowledge(token: String) async throws -> OrderView
+  /// The customer's private 1-5 star rating of a collected order, for the owner only.
+  func rate(token: String, rating: Int) async throws
   func updates(token: String) -> AsyncThrowingStream<OrderUpdate, any Error>
 }
 
@@ -60,7 +62,7 @@ public struct PublicAPI: Sendable {
   public func connect(code: String, number: String) async throws -> Connection {
     guard let code = counterCode(code) else { throw APIError.notFound }
     let connection: Connection = try await send(
-      "v1/public/branches/\(code)/connect", method: "POST", body: ["number": number])
+      "v1/public/branches/\(code)/connect", method: "POST", body: json(["number": number]))
     guard isOrderToken(connection.token) else { throw APIError.invalidResponse }
     return connection
   }
@@ -75,6 +77,15 @@ public struct PublicAPI: Sendable {
     return try await send("v1/public/orders/\(token)/acknowledge", method: "POST")
   }
 
+  /// The private star rating (`POST /v1/public/orders/:token/rating`, answers 204). The
+  /// server takes it only for a collected order, within a day.
+  public func rate(token: String, rating: Int) async throws {
+    guard isOrderToken(token) else { throw APIError.notFound }
+    guard (1...5).contains(rating) else { throw APIError.invalidResponse }
+    let _: Ignored = try await send(
+      "v1/public/orders/\(token)/rating", method: "POST", body: json(["rating": rating]))
+  }
+
   /// Hands over the App Clip's APNs token so READY reaches the locked phone (Task 20a).
   public func subscribe(
     token: String, deviceToken: Data, locale: String, app: IosApp = .clip
@@ -83,7 +94,7 @@ public struct PublicAPI: Sendable {
     var body = ["channel": "appclip", "deviceToken": hexToken(deviceToken), "locale": locale]
     if app == .full { body["app"] = app.rawValue }
     let _: Ignored = try await send(
-      "v1/public/orders/\(token)/subscriptions", method: "POST", body: body)
+      "v1/public/orders/\(token)/subscriptions", method: "POST", body: json(body))
   }
 
   /// The order card's (Live Activity's) own push token, so the server can keep the card
@@ -95,7 +106,7 @@ public struct PublicAPI: Sendable {
     var body = ["channel": "liveactivity", "pushToken": hexToken(pushToken), "locale": locale]
     if app == .full { body["app"] = app.rawValue }
     let _: Ignored = try await send(
-      "v1/public/orders/\(token)/subscriptions", method: "POST", body: body)
+      "v1/public/orders/\(token)/subscriptions", method: "POST", body: json(body))
   }
 
   /// The API in the app's Info.plist (`OrdoragoAPIURL`), staging until launch.
@@ -155,15 +166,20 @@ public struct PublicAPI: Sendable {
   private struct Ignored: Decodable {}
   private struct Refusal: Decodable { var code: String? }
 
+  /// A JSON body, keys sorted so requests are the same every time.
+  private func json(_ object: [String: any Sendable]) -> Data? {
+    try? JSONSerialization.data(withJSONObject: object, options: [.sortedKeys])
+  }
+
   private func send<T: Decodable>(
-    _ path: String, method: String = "GET", body: [String: String]? = nil
+    _ path: String, method: String = "GET", body: Data? = nil
   ) async throws -> T {
     var request = URLRequest(url: base.appending(path: path))
     request.httpMethod = method
     request.timeoutInterval = 15
     if let body {
       request.setValue("application/json", forHTTPHeaderField: "content-type")
-      request.httpBody = try JSONSerialization.data(withJSONObject: body, options: [.sortedKeys])
+      request.httpBody = body
     }
     let (data, response) = try await session.data(for: request)
     let status = (response as? HTTPURLResponse)?.statusCode ?? 0
@@ -178,6 +194,8 @@ public struct PublicAPI: Sendable {
       default: throw APIError.http(status)
       }
     }
+    // An answer with nothing to read (204), when nothing is expected
+    if T.self == Ignored.self, let ignored = Ignored() as? T { return ignored }
     do {
       return try JSONDecoder().decode(T.self, from: data)
     } catch {

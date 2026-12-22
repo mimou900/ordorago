@@ -13,8 +13,27 @@ describe("worker environment", () => {
       ...base,
       NODE_ENV: "development",
       OUTBOX_POLL_MS: 500,
+      REVIEW_BRANCH_IDS: [],
       push: null,
       apns: null,
+    });
+  });
+
+  describe("the App Store review counter (decision 51)", () => {
+    const a = "0b9e6f3e-2c1d-4a4e-9f61-3d2a1b0c9e8f";
+    const b = "5f2c7d1a-8b3e-4c6d-a1f2-9e8d7c6b5a40";
+
+    it("reads branch IDs, comma-separated, with spaces", () => {
+      expect(parseEnv({ ...base, REVIEW_BRANCH_IDS: ` ${a}, ${b} ,` }).REVIEW_BRANCH_IDS).toEqual([
+        a,
+        b,
+      ]);
+    });
+
+    it("refuses anything that is not a branch ID", () => {
+      expect(() => parseEnv({ ...base, REVIEW_BRANCH_IDS: `${a},demo-branch` })).toThrow(
+        /REVIEW_BRANCH_IDS/,
+      );
     });
   });
 

@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { connect, type Database } from "@ordorago/db";
+import { connect, eq, schema, type Database } from "@ordorago/db";
 import { createOrdersQueue, type OrdersQueue } from "@ordorago/worker/queue";
 import { Redis } from "ioredis";
 import type { FastifyInstance, LightMyRequestResponse } from "fastify";
@@ -7,14 +7,20 @@ import { inject } from "vitest";
 import { buildApp } from "../src/app.ts";
 import type { LiveOptions } from "../src/live/index.ts";
 import { parseEnv } from "../src/env.ts";
-import type { EmailLocale, InvitationEmail } from "../src/mailer.ts";
+import type {
+  EmailLocale,
+  InvitationEmail,
+  Mailer,
+  ReviewDecisionEmail,
+  ReviewRequestEmail,
+} from "../src/mailer.ts";
 
 export const WEB_URL = "http://localhost:3000";
 export const API_URL = "http://localhost:4000";
 
 export interface SentEmail {
   to: string;
-  url: string;
+  code: string;
   locale: EmailLocale;
   validMinutes: number;
 }
@@ -29,6 +35,11 @@ export interface TestContext {
   sent: SentEmail[];
   /** Invitation emails the app sent (Task 18c). */
   invitationsSent: InvitationEmail[];
+  /** Review emails (decision 49): requests to ORDORAGO and decisions to owners. */
+  reviewRequests: ReviewRequestEmail[];
+  reviewDecisions: ReviewDecisionEmail[];
+  /** The recording mailer the app uses, for code that sends email outside a request. */
+  mailer: Mailer;
   queue: OrdersQueue;
   redis: Redis;
   prefix: string;
@@ -61,6 +72,22 @@ export async function buildTestApp(
   const queue = createOrdersQueue(redis, prefix);
   const sent: SentEmail[] = [];
   const invitationsSent: InvitationEmail[] = [];
+  const reviewRequests: ReviewRequestEmail[] = [];
+  const reviewDecisions: ReviewDecisionEmail[] = [];
+  const mailer: Mailer = {
+    async sendSignInCode(email) {
+      sent.push(email);
+    },
+    async sendInvitation(invitation) {
+      invitationsSent.push(invitation);
+    },
+    async sendReviewRequest(request) {
+      reviewRequests.push(request);
+    },
+    async sendReviewDecision(decision) {
+      reviewDecisions.push(decision);
+    },
+  };
   const app = await buildApp({
     env,
     db,
@@ -71,20 +98,16 @@ export async function buildTestApp(
     pinsPerWindow: options.pinsPerWindow ?? 10_000,
     // The same prefix for live channels: tests publish as the worker would
     live: { ...options.live, prefix },
-    mailer: {
-      async sendMagicLink(email) {
-        sent.push(email);
-      },
-      async sendInvitation(invitation) {
-        invitationsSent.push(invitation);
-      },
-    },
+    mailer,
   });
   return {
     app,
     db,
     sent,
     invitationsSent,
+    reviewRequests,
+    reviewDecisions,
+    mailer,
     queue,
     redis,
     prefix,
@@ -98,72 +121,37 @@ export async function buildTestApp(
   };
 }
 
-/** Requests a magic link, returns the inject() response and the emailed URL (if any). */
-export async function requestLink(
+/** Asks for a sign-in code; returns the inject() response and the emailed code (if any). */
+export async function requestCode(
   ctx: TestContext,
   email: string,
-  options: { ip?: string; callbackURL?: string; headers?: Record<string, string> } = {},
-): Promise<{ res: LightMyRequestResponse; link: string | undefined }> {
+  options: { ip?: string; headers?: Record<string, string> } = {},
+): Promise<{ res: LightMyRequestResponse; code: string | undefined }> {
   const before = ctx.sent.length;
   const res = await ctx.app.inject({
     method: "POST",
-    url: "/v1/auth/sign-in/magic-link",
+    url: "/v1/auth/sign-in/send-code",
     remoteAddress: options.ip ?? freshIp(),
     headers: { origin: WEB_URL, "content-type": "application/json", ...options.headers },
-    payload: { email, callbackURL: options.callbackURL ?? `${WEB_URL}/owner` },
+    payload: { email },
   });
-  return { res, link: ctx.sent.slice(before).at(-1)?.url };
+  return { res, code: ctx.sent.slice(before).at(-1)?.code };
 }
 
-/**
- * Opens a magic link the way a browser or an email scanner does (GET). This only shows
- * the confirmation page; it must never sign anyone in.
- */
-export function openLink(
+/** Sends a code back, as the web app's code screen does. */
+export function verifyCode(
   ctx: TestContext,
-  link: string,
-  options: { method?: "GET" | "HEAD"; headers?: Record<string, string> } = {},
-): Promise<LightMyRequestResponse> {
-  const url = new URL(link);
-  return ctx.app.inject({
-    method: options.method ?? "GET",
-    url: url.pathname + url.search,
-    remoteAddress: freshIp(),
-    ...(options.headers ? { headers: options.headers } : {}),
-  });
-}
-
-/** The hidden fields of the confirmation page's form. */
-export function formFields(html: string): Record<string, string> {
-  const fields: Record<string, string> = {};
-  for (const m of html.matchAll(/<input type="hidden" name="([^"]+)" value="([^"]*)"/g)) {
-    fields[m[1] as string] = (m[2] as string).replaceAll("&amp;", "&");
-  }
-  return fields;
-}
-
-/** Presses the confirmation page's button: the POST that actually uses the token. */
-export function pressSignIn(
-  ctx: TestContext,
-  fields: Record<string, string>,
-  origin: string | null = API_URL,
+  email: string,
+  code: string,
+  options: { ip?: string; headers?: Record<string, string> } = {},
 ): Promise<LightMyRequestResponse> {
   return ctx.app.inject({
     method: "POST",
-    url: "/v1/auth/magic-link/confirm",
-    remoteAddress: freshIp(),
-    headers: {
-      "content-type": "application/x-www-form-urlencoded",
-      ...(origin === null ? {} : { origin }),
-    },
-    payload: new URLSearchParams(fields).toString(),
+    url: "/v1/auth/sign-in/verify-code",
+    remoteAddress: options.ip ?? freshIp(),
+    headers: { origin: WEB_URL, "content-type": "application/json", ...options.headers },
+    payload: { email, code },
   });
-}
-
-/** GET the link, then press the button. Returns the POST response. */
-export async function confirmLink(ctx: TestContext, link: string) {
-  const page = await openLink(ctx, link);
-  return pressSignIn(ctx, formFields(page.body));
 }
 
 /** The session cookie from a successful sign-in, ready for a Cookie header. */
@@ -175,11 +163,11 @@ export function sessionCookie(res: { headers: Record<string, unknown> }): string
   return session.split(";")[0] as string;
 }
 
-/** Full sign-in: request a link, open it, press the button; return the cookie and user id. */
+/** Full sign-in: ask for a code and send it back; return the cookie and user id. */
 export async function signIn(ctx: TestContext, email: string) {
-  const { link } = await requestLink(ctx, email);
-  if (!link) throw new Error("no magic link was sent");
-  const cookie = sessionCookie(await confirmLink(ctx, link));
+  const { code } = await requestCode(ctx, email);
+  if (!code) throw new Error("no sign-in code was sent");
+  const cookie = sessionCookie(await verifyCode(ctx, email, code));
   const me = await ctx.app.inject({
     method: "GET",
     url: "/v1/auth/get-session",
@@ -188,6 +176,21 @@ export async function signIn(ctx: TestContext, email: string) {
   });
   const userId = (me.json() as { user: { id: string } }).user.id;
   return { cookie, userId };
+}
+
+/** The details a new restaurant sends with its name and country (decision 49). */
+export const BUSINESS = {
+  address: "Pilies g. 12, Vilnius",
+  websiteUrl: "https://maps.app.goo.gl/kepykla",
+  phone: "+370 612 34567",
+} as const;
+
+/** Approves a restaurant the way ORDORAGO's review does, without the emails. */
+export async function approveOrg(ctx: { db: Database }, orgId: string) {
+  await ctx.db
+    .update(schema.organizations)
+    .set({ reviewStatus: "approved", reviewedAt: new Date() })
+    .where(eq(schema.organizations.id, orgId));
 }
 
 export type { Database, FastifyInstance };

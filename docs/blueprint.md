@@ -62,8 +62,8 @@ alerts to the push services. (No SMS, ever: decision 34.)
 | iOS | Swift, SwiftUI, ActivityKit (App Clip phase) |
 | Push | VAPID web push; APNs with token authentication |
 | Billing | Stripe Billing + Stripe Tax |
-| Auth | Better Auth with the magic-link plugin and Drizzle adapter; sessions stored in our EU database |
-| Email | Resend for magic-link login and receipts |
+| Auth | Better Auth with the email code (OTP) plugin and Drizzle adapter; sessions stored in our EU database |
+| Email | Resend for sign-in codes and receipts |
 | Monitoring | Sentry, uptime checks, status page |
 
 ## 3. Data model
@@ -73,8 +73,8 @@ is minimal: no names, no accounts, no phone numbers (decision 34).
 
 | Table | Key fields | Notes |
 | --- | --- | --- |
-| organizations | id, name, country, plan, stripe_customer_id | One per restaurant business |
-| branches | id, org_id, name, slug, timezone, default_locale, pickup_text, logo_url, settings (jsonb) | Settings: reminder delay, max reminders, auto-close hours, order number format (range or prefix) |
+| organizations | id, name, country, plan, stripe_customer_id, address, website_url, phone, company_number, review_status (pending, approved, rejected), submitted_at, reviewed_at | One per restaurant business. Checked by ORDORAGO before it takes orders (decision 49) |
+| branches | id, org_id, name, slug, timezone, default_locale, pickup_text, logo_url, settings (jsonb), stand_printed_at, live_at | Settings: reminder delay, max reminders, auto-close hours, order number format (range or prefix). The two dates feed the setup guide (decision 50) |
 | user, session, account, verification | Better Auth tables; `user`: id, email, name, locale | Staff and owners only. Replace the original `users` table (decided 2026-11-02) |
 | memberships | user_id, org_id, role (owner, manager, staff), branch_ids | Role-based access |
 | orders | id, branch_id, number, service_date, source (customer, staff, pos), status, public_token, created_at, ready_pending_until, ready_at, acknowledged_at, closed_at, collected_at, cancelled_at, ready_cycle, recalled_at, pos_external_id | Unique active (branch_id, number, service_date); one order shared by every phone that connects with that number. `ready_cycle` counts READY commits; `recalled_at` is set by a recall and cleared by the next READY (added 2026-11-03) |
@@ -543,13 +543,14 @@ so no consent banner. Customer analytics are server-side and cookieless.
 
 **Application security:**
 
-- Staff login by email magic link (Better Auth, sessions in our database); optional
-  two-factor for owners; PIN switching on shared tablets.
-- **Magic links** (decided 2026-11-03): valid 15 minutes, single use, stored only as a
-  SHA-256 hash. The emailed link opens a confirmation page ("Sign in as <email>?") that
-  never uses the token, so email security scanners that prefetch links cannot sign anyone
-  in or burn the link; only the page's button (a same-origin POST) signs in. Limits: 3 links
-  per email address per 15 minutes and 5 per IP per minute.
+- Staff login by a 6-digit code sent by email (Better Auth, sessions in our database);
+  optional two-factor for owners; PIN switching on shared tablets.
+- **Sign-in codes** (decided 2026-12-14, decision 48; replaced the magic links of
+  2026-11-03): 6 digits, valid 10 minutes, single use, 5 wrong tries per code, stored only
+  as an HMAC under the server secret. Limits: 3 codes per email address per 15 minutes,
+  10 checks per address per hour, 5 sends and 5 checks per IP per minute. Only the web
+  app's origin may ask for or send a code, and the session token never appears in a
+  response body.
 - Role checks on every staff endpoint, enforced by branch.
 - Public tokens are random 128-bit values; rate limits block number guessing on the
   connect endpoint.

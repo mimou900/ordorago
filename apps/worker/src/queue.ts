@@ -22,6 +22,8 @@ export const JOB = {
   expireOrders: "expire-orders",
   /** Daily: deletes order history older than 24 months (Blueprint §11). */
   purgeEvents: "purge-events",
+  /** Every 5 seconds: READY on its own at the App Store review counter (decision 51). */
+  reviewCounter: "review-counter",
 } as const;
 
 /** Job data comes back from Redis, so it is checked before use. */
@@ -43,7 +45,8 @@ type RepeatingJob =
   | typeof JOB.sweepPending
   | typeof JOB.purgeEndpoints
   | typeof JOB.expireOrders
-  | typeof JOB.purgeEvents;
+  | typeof JOB.purgeEvents
+  | typeof JOB.reviewCounter;
 
 /** How often each repeating job runs, in milliseconds. */
 export const REPEAT_EVERY: Record<RepeatingJob, number> = {
@@ -54,6 +57,9 @@ export const REPEAT_EVERY: Record<RepeatingJob, number> = {
   [JOB.expireOrders]: 5 * 60_000,
   // Blueprint §11: order history is kept 24 months; cleaned once a day
   [JOB.purgeEvents]: 24 * 60 * 60_000,
+  // Decision 50: a review order goes READY about a minute after it was placed; with no
+  // review branches set the run ends at once, without touching the database
+  [JOB.reviewCounter]: 5_000,
 };
 
 /**

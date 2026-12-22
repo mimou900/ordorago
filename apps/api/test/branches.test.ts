@@ -1,7 +1,7 @@
 import { schema } from "@ordorago/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ORGANIZATIONS_PER_ACCOUNT } from "../src/routes/organizations.ts";
-import { WEB_URL, buildTestApp, freshIp, signIn, type TestContext } from "./helpers.ts";
+import { BUSINESS, WEB_URL, buildTestApp, freshIp, signIn, type TestContext } from "./helpers.ts";
 
 let ctx: TestContext;
 beforeAll(async () => {
@@ -37,7 +37,11 @@ const branchBody = (overrides: Record<string, unknown> = {}) => ({
 async function setup() {
   const owner = await signIn(ctx, `owner-${unique()}@example.com`);
   const org = (
-    await call("POST", "/v1/organizations", owner.cookie, { name: "Kepykla", country: "lt" })
+    await call("POST", "/v1/organizations", owner.cookie, {
+      ...BUSINESS,
+      name: "Kepykla",
+      country: "lt",
+    })
   ).json();
   const branchA = (
     await call("POST", `/v1/organizations/${org.id}/branches`, owner.cookie, branchBody())
@@ -78,6 +82,7 @@ describe("organizations", () => {
   it("creating one makes the caller its owner", async () => {
     const owner = await signIn(ctx, `owner-${unique()}@example.com`);
     const res = await call("POST", "/v1/organizations", owner.cookie, {
+      ...BUSINESS,
       name: " Kepykla ",
       country: "lt",
     });
@@ -98,7 +103,11 @@ describe("organizations", () => {
   it(`one account owns at most ${ORGANIZATIONS_PER_ACCOUNT}`, async () => {
     const owner = await signIn(ctx, `owner-${unique()}@example.com`);
     const create = () =>
-      call("POST", "/v1/organizations", owner.cookie, { name: "Kepykla", country: "lt" });
+      call("POST", "/v1/organizations", owner.cookie, {
+        ...BUSINESS,
+        name: "Kepykla",
+        country: "lt",
+      });
     for (let i = 0; i < ORGANIZATIONS_PER_ACCOUNT; i += 1) {
       expect((await create()).statusCode).toBe(201);
     }
@@ -113,7 +122,11 @@ describe("organizations", () => {
     const owner = await signIn(ctx, `owner-${unique()}@example.com`);
     const results = await Promise.all(
       Array.from({ length: ORGANIZATIONS_PER_ACCOUNT + 3 }, () =>
-        call("POST", "/v1/organizations", owner.cookie, { name: "Kepykla", country: "lt" }),
+        call("POST", "/v1/organizations", owner.cookie, {
+          ...BUSINESS,
+          name: "Kepykla",
+          country: "lt",
+        }),
       ),
     );
     const codes = results.map((r) => r.statusCode).sort();
@@ -126,6 +139,7 @@ describe("organizations", () => {
     for (const person of [manager, staff]) {
       for (let i = 0; i < ORGANIZATIONS_PER_ACCOUNT; i += 1) {
         const res = await call("POST", "/v1/organizations", person.cookie, {
+          ...BUSINESS,
           name: "Kepykla",
           country: "lt",
         });
@@ -251,6 +265,33 @@ describe("seeing branches", () => {
     const again = (await call("GET", `/v1/branches/${s.branchA.id}`, s.manager.cookie)).json();
     expect(again.counterCode).toBe(first.counterCode);
   });
+
+  it("one branch comes with its customers' ratings of the last 30 days: average and count only", async () => {
+    const s = await setup();
+    const none = (await call("GET", `/v1/branches/${s.branchA.id}`, s.owner.cookie)).json();
+    expect(none.ratings).toEqual({ days: 30, count: 0, average: null });
+    const day = 24 * 60 * 60 * 1000;
+    const rows = [
+      { rating: 5, ratedAt: new Date() },
+      { rating: 4, ratedAt: new Date(Date.now() - 2 * day) },
+      { rating: 4, ratedAt: new Date(Date.now() - 3 * day) },
+      { rating: 1, ratedAt: new Date(Date.now() - 31 * day) }, // too old
+      { rating: null, ratedAt: null }, // not rated
+    ];
+    await ctx.db.insert(schema.orders).values(
+      rows.map((r, i) => ({
+        branchId: s.branchA.id,
+        number: String(500 + i),
+        serviceDate: "2026-12-01",
+        source: "customer" as const,
+        status: "COLLECTED" as const,
+        publicToken: `rate${unique()}${i}`.padEnd(22, "x"),
+        ...r,
+      })),
+    );
+    const res = (await call("GET", `/v1/branches/${s.branchA.id}`, s.owner.cookie)).json();
+    expect(res.ratings).toEqual({ days: 30, count: 3, average: 4.3 });
+  });
 });
 
 describe("updating branches", () => {
@@ -310,6 +351,59 @@ describe("updating branches", () => {
       slug: s.branchB.slug,
     });
     expect(res.statusCode).toBe(409);
+  });
+
+  it("review and social links: saved checked and tidied, cleared with null or an empty string", async () => {
+    const s = await setup();
+    const res = await call("PATCH", `/v1/branches/${s.branchA.id}`, s.owner.cookie, {
+      links: {
+        review: "https://g.page/r/CU1abc/review",
+        instagram: "instagram.com/kepykla",
+        website: "https://kepykla.lt",
+      },
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().links).toEqual({
+      review: "https://g.page/r/CU1abc/review",
+      instagram: "https://instagram.com/kepykla",
+      facebook: null,
+      tiktok: null,
+      website: "https://kepykla.lt/",
+    });
+    // Only what is sent changes
+    const cleared = await call("PATCH", `/v1/branches/${s.branchA.id}`, s.owner.cookie, {
+      links: { instagram: "", website: null },
+    });
+    expect(cleared.json().links).toEqual({
+      review: "https://g.page/r/CU1abc/review",
+      instagram: null,
+      facebook: null,
+      tiktok: null,
+      website: null,
+    });
+  });
+
+  it.each([
+    ["http, not https", { website: "http://kepykla.lt" }],
+    ["a script", { website: "javascript:alert(1)" }],
+    ["a social link on another site", { facebook: "https://evil.example/kepykla" }],
+    ["a review link that is not Google's", { review: "https://tripadvisor.com/kepykla" }],
+    ["a local address", { website: "https://127.0.0.1/" }],
+    ["a link that is far too long", { website: `https://kepykla.lt/${"a".repeat(1200)}` }],
+  ])("refuses %s, and stores nothing", async (_name, links) => {
+    const s = await setup();
+    const res = await call("PATCH", `/v1/branches/${s.branchA.id}`, s.owner.cookie, { links });
+    expect(res.statusCode).toBe(400);
+    const after = (await call("GET", `/v1/branches/${s.branchA.id}`, s.owner.cookie)).json();
+    expect(Object.values(after.links).every((v) => v === null)).toBe(true);
+  });
+
+  it("staff can't change the links", async () => {
+    const s = await setup();
+    const res = await call("PATCH", `/v1/branches/${s.branchA.id}`, s.staff.cookie, {
+      links: { website: "https://kepykla.lt" },
+    });
+    expect(res.statusCode).toBe(403);
   });
 
   it("ignores fields that are not part of a branch update", async () => {

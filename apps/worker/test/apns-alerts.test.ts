@@ -205,7 +205,7 @@ describe("READY on an App Clip", () => {
     expect((await notes(order.id)).map((n) => n.channel).sort()).toEqual(["appclip", "webpush"]);
   });
 
-  it("re-alerts every 30 s until I'm coming, then nothing", async () => {
+  it("re-alerts every 5 s until I'm coming, then nothing", async () => {
     const { order } = await readyOrder();
     await jobs.onOutbox({ orderId: order.id, kind: "order.ready" });
     await drain();

@@ -14,7 +14,12 @@ export default async function StaffSetupPage() {
   const session = await serverGet<{ user: { id: string; email: string } }>("/v1/auth/get-session");
   if (!session) redirect("/sign-in");
   const orgs = (await serverGet<Organization[]>("/v1/organizations")) ?? [];
-  const managed = new Set(orgs.filter((o) => o.role !== "staff").map((o) => o.id));
+  const managing = orgs.filter((o) => o.role !== "staff");
+  // Decision 49: no tablets before ORDORAGO has approved the restaurant; /owner says why
+  if (managing.length > 0 && managing.every((o) => o.reviewStatus !== "approved")) {
+    redirect("/owner");
+  }
+  const managed = new Set(managing.filter((o) => o.reviewStatus === "approved").map((o) => o.id));
   const branches = ((await serverGet<Branch[]>("/v1/branches")) ?? []).filter((b) =>
     managed.has(b.orgId),
   );

@@ -67,16 +67,91 @@ describe("branchSettingsSchema", () => {
 });
 
 describe("organizationCreateSchema", () => {
+  const details = {
+    address: "Pilies g. 12, Vilnius",
+    websiteUrl: "https://maps.app.goo.gl/abc123",
+    phone: "+370 612 34567",
+  };
+
   it("trims the name and upper-cases the country", () => {
-    expect(organizationCreateSchema.parse({ name: "  Kepykla  ", country: "lt" })).toEqual({
-      name: "Kepykla",
-      country: "LT",
-    });
+    expect(
+      organizationCreateSchema.parse({ ...details, name: "  Kepykla  ", country: "lt" }),
+    ).toEqual({ ...details, name: "Kepykla", country: "LT", companyNumber: undefined });
   });
 
   it("rejects an empty name and a bad country code", () => {
-    expect(organizationCreateSchema.safeParse({ name: " ", country: "LT" }).success).toBe(false);
-    expect(organizationCreateSchema.safeParse({ name: "A", country: "LTU" }).success).toBe(false);
+    expect(
+      organizationCreateSchema.safeParse({ ...details, name: " ", country: "LT" }).success,
+    ).toBe(false);
+    expect(
+      organizationCreateSchema.safeParse({ ...details, name: "A", country: "LTU" }).success,
+    ).toBe(false);
+  });
+
+  it("needs the address, a link and a phone; the company number is optional", () => {
+    const base = { name: "Kepykla", country: "LT" };
+    for (const missing of ["address", "websiteUrl", "phone"] as const) {
+      const body = Object.fromEntries(
+        Object.entries({ ...base, ...details }).filter(([key]) => key !== missing),
+      );
+      expect(organizationCreateSchema.safeParse(body).success).toBe(false);
+    }
+    expect(
+      organizationCreateSchema.parse({ ...base, ...details, companyNumber: " LT100001234567 " })
+        .companyNumber,
+    ).toBe("LT100001234567");
+    expect(
+      organizationCreateSchema.parse({ ...base, ...details, companyNumber: "  " }).companyNumber,
+    ).toBeUndefined();
+  });
+
+  it("refuses line breaks and control characters in typed text", () => {
+    for (const field of ["name", "address", "companyNumber"]) {
+      expect(
+        organizationCreateSchema.safeParse({
+          name: "K",
+          country: "LT",
+          ...details,
+          [field]: "Kepykla\u001b[2J fake",
+        }).success,
+      ).toBe(false);
+    }
+    expect(
+      organizationCreateSchema.safeParse({ name: "K\nBcc: x", country: "LT", ...details }).success,
+    ).toBe(false);
+  });
+
+  it("trims the link before checking it", () => {
+    expect(
+      organizationCreateSchema.parse({
+        name: "K",
+        country: "LT",
+        ...details,
+        websiteUrl: "  https://kepykla.lt  ",
+      }).websiteUrl,
+    ).toBe("https://kepykla.lt");
+  });
+
+  it.each(["http://kepykla.lt", "javascript:alert(1)", "kepykla.lt", "https://localhost"])(
+    "refuses %s as the link",
+    (websiteUrl) => {
+      expect(
+        organizationCreateSchema.safeParse({ name: "K", country: "LT", ...details, websiteUrl })
+          .success,
+      ).toBe(false);
+    },
+  );
+
+  it.each([
+    ["+370 612 34567", true],
+    ["(01) 42 68 53 00", true],
+    ["06.12.34.56.78", true],
+    ["12345", false],
+    ["call me", false],
+  ])("phone %s → %s", (phone, ok) => {
+    expect(
+      organizationCreateSchema.safeParse({ name: "K", country: "LT", ...details, phone }).success,
+    ).toBe(ok);
   });
 });
 

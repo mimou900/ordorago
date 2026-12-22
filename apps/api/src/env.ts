@@ -14,7 +14,7 @@ const schema = z
       .refine((u) => /^rediss?:\/\//.test(u), "REDIS_URL must be redis:// or rediss://"),
     /** Signs sessions. At least 32 characters of randomness. */
     BETTER_AUTH_SECRET: z.string().min(32, "BETTER_AUTH_SECRET must be at least 32 characters"),
-    /** Public URL of this API, used in magic links. */
+    /** Public URL of this API, where Better Auth serves sign-in and sessions. */
     BETTER_AUTH_URL: z.url(),
     /** The web app's origin: the only origin allowed to call the API with cookies. */
     WEB_URL: z.url(),
@@ -43,6 +43,8 @@ const schema = z
       .optional(),
     RESEND_API_KEY: z.string().min(1).optional(),
     EMAIL_FROM: z.string().min(3).optional(),
+    /** Where ORDORAGO hears about new restaurants to check (decision 49). Optional. */
+    REVIEW_NOTIFY_EMAIL: z.email().optional(),
     /**
      * How many proxy hops to trust for the client IP (rate limits). Off unless the API runs
      * behind a known proxy; otherwise a client could fake its IP with X-Forwarded-For.

@@ -1,6 +1,7 @@
 // Input schemas shared by the API (validation) and the web app (forms). Field names follow
 // docs/blueprint.md §3; settings live in branches.settings (jsonb).
 import { z } from "zod";
+import { branchLinksUpdateSchema } from "./links.ts";
 import { LAUNCH_LOCALES } from "./locales.ts";
 
 const name = z.string().trim().min(1).max(120);
@@ -66,14 +67,48 @@ const timeZone = z.string().refine(
   { message: "unknown time zone" },
 );
 
+/** One line of text typed by an owner: no line breaks or control characters (decision 49). */
+const plainLine = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .regex(/^[^\p{Cc}\p{Zl}\p{Zp}]*$/u);
+
+/** A business phone as people type it: digits with spaces, dashes, dots or brackets. */
+export const businessPhoneSchema = z
+  .string()
+  .trim()
+  .max(30)
+  .regex(/^\+?[0-9 ()./-]+$/)
+  .refine((v) => v.replace(/\D/g, "").length >= 6, { message: "too few digits" });
+
+/** The restaurant's website or Google Maps link: a public https page. */
+export const businessLinkSchema = z
+  .string()
+  .trim()
+  .max(500)
+  .pipe(z.url({ protocol: /^https$/, hostname: z.regexes.domain }));
+
+/**
+ * A new restaurant (decision 49): its name and country, plus the details ORDORAGO uses to
+ * check it is real. Customers never see the phone or the company number.
+ */
 export const organizationCreateSchema = z.object({
-  name,
   /** ISO 3166-1 alpha-2, e.g. "LT", "FR". */
   country: z
     .string()
     .trim()
     .regex(/^[A-Za-z]{2}$/)
     .transform((c) => c.toUpperCase()),
+  name: plainLine(120).min(1),
+  address: plainLine(300).min(5),
+  websiteUrl: businessLinkSchema,
+  phone: businessPhoneSchema,
+  /** VAT or company number, optional: an empty field means none. */
+  companyNumber: plainLine(40)
+    .optional()
+    .transform((v) => (v ? v : undefined)),
 });
 
 const branchFields = z.object({
@@ -101,7 +136,7 @@ export const branchCreateSchema = branchFields
  * branch, so the API checks that rule after merging the update.
  */
 export const branchUpdateSchema = branchFields
-  .extend({ settings: branchSettingsUpdateSchema })
+  .extend({ settings: branchSettingsUpdateSchema, links: branchLinksUpdateSchema })
   .partial();
 
 export type NumberFormatInput = z.input<typeof numberFormatSchema>;

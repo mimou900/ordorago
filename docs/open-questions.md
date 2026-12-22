@@ -192,7 +192,8 @@ Decisions needed before or during the build. When one is answered, move it to
     all, so no web page can be relied on to buzz a phone. The founder chose:
     - **Android: web push now (Task 15).** One "Allow" tap at Connect; notifications
       vibrate through the phone's notification settings, on by default; they repeat
-      every 30 s until "I'm coming", at most 10 (`notifications.seq`, migration 0006).
+      every 5 s until "I'm coming", at most 60 (`notifications.seq`, migration 0006; every
+      30 s at first, see decision 47).
     - **iPhone: the App Clip, brought forward** from Phase 3: the only zero-effort way to
       vibrate and alert a locked iPhone. Needs the domain, an Apple Developer account and
       a Mac; it starts once the founder has them.
@@ -292,21 +293,67 @@ Decisions needed before or during the build. When one is answered, move it to
     Cancelled stays a normal alert. The App Clip's alerts are unchanged (decision 45).
 47. **READY rings until "I'm coming"** (2026-12-14, after the founder's iPhone test: the open
     app rang once, the locked phone not at all, although READY and two reminders reached
-    Apple): iOS plays one sound per notification and cannot loop it, so both apps ship a
-    25-second ring (`Customer/Sounds/ready.caf`; iOS allows up to 30 s) that READY and every
-    reminder play. With a reminder every 30 s the locked phone rings almost without a break
-    until "I'm coming" or the reminders end (about 5 minutes). With the app open, READY
-    vibrates and chimes every 2.4 s until then (mute stops the chime, never the buzz), and
+    Apple): iOS plays one sound per notification and cannot loop it, and buzzes only when
+    an alert arrives, never during its sound. So both apps ship a 5-second ring
+    (`Customer/Sounds/ready.caf`) that READY and every reminder play, and reminders come
+    every 5 s (they came every 30 s, then 10 s; the founder still felt a buzz then 8 s of
+    nothing and asked for one every 2 s, which push alerts cannot do: Apple would throttle
+    them, and AlarmKit cannot be started by a push): the locked phone rings and buzzes every
+    5 s until "I'm coming" or the
+    reminders end (5 minutes). With the app open, READY plays the pager sound on repeat and
+    buzzes every 2.5 s until then (mute stops the sound, never the buzz), and
     the notification stays quiet. An App Clip's 8-hour permission rang silently on the
     founder's locked iPhone (second test, same day: no sound, no vibration, while Apple
     accepted every alert), so both apps ask iOS's own question once when the customer joins
     an order, and keep "Turn on alerts" on screen while the App Clip has only the 8 hours.
-    A no leaves pager mode on offer; alerts are never required. The ring is generated (`pnpm --filter @ordorago/ios sound`) and
-    stands in until the commissioned chime. Silent mode still mutes the ring (only Critical
+    A no leaves pager mode on offer; alerts are never required. The ring is a restaurant
+    pager going off (rattling on a table, with beeps): two ElevenLabs drafts the founder chose,
+    taking turns (`apps/ios/scripts/sounds`, built by `pnpm --filter @ordorago/ios sound`).
+    It stands in until the commissioned chime. Silent mode still mutes the ring (only Critical
     Alerts override it); vibration remains.
     Both apps open on the same home when started with no link (scan the QR in the app, type
     the code under it, or reopen an order of the last 24 hours), never an empty screen: the
     one App Clip rejection reviewers report is a clip that shows nothing (Task 21b).
+
+48. **Sign in with a 6-digit code, not a link** (2026-12-14, founder's request): the email
+    carries a code (first in the subject, so it shows in the phone's notification) that is
+    typed or pasted on the page that asked for it, on the same device. Better Auth's email
+    OTP plugin, already in the package. It replaces decisions 24 and 27: no link means no
+    scanner prefetch problem and no confirmation page. Details in Blueprint §10.
+
+49. **Restaurants are checked before they take orders** (2026-12-15, founder's request and
+    approved schema): a new restaurant gives its address, a website or Google Maps link
+    (https), a business phone and, if it has one, a VAT or company number. It starts
+    "pending": it can set up locations and print its QR stand, but cannot set up tablets, and
+    its QR has no customer page, until ORDORAGO approves it ("usually within one working
+    day"). Approval for now is a CLI run by ORDORAGO staff with database access
+    (`pnpm --filter @ordorago/api review list|approve|reject`), which emails the owners;
+    `REVIEW_NOTIFY_EMAIL` tells ORDORAGO about each new request. Restaurants that existed
+    before were marked approved by the migration. Rejecting later also stops orders from
+    tablets already set up. Screens: `docs/design/owner-setup-guide.html` frames 1, 2 and 7.
+
+50. **A setup guide on /owner, from real data** (2026-12-15, founder's request): until a
+    location says "We're live", `/owner` shows six steps: business details, location,
+    print the QR stand, set up the staff tablet, test order with your own phone, go live.
+    Each is done from data only: the stand by the owner's "I've printed it"
+    (`branches.stand_printed_at`), the tablet by a working (not revoked) device, the test
+    order by any order at the location that reached READY, going live by "We're live"
+    (`branches.live_at`, approved restaurants only). Tablet, test order and going live stay
+    locked, with the reason in words, until ORDORAGO has approved the restaurant (decision
+    49). While the test step is open the page asks again every 10 s and when it comes back
+    to the front. No invented progress (rule 10). `GET /v1/branches/{id}/setup`, owners and
+    the location's managers only. Screens: `docs/design/owner-setup-guide.html` frames 3–6.
+51. **An App Store review counter that goes READY on its own** (2026-12-21, after the App
+    Store research in `reports/`: a reviewer stuck on "preparing" is the second rejection
+    risk, and nobody stands behind the counter during review). The worker's
+    `REVIEW_BRANCH_IDS` names one or more branches (empty everywhere else); every 5 s it
+    taps READY, as the system, on their orders that have waited a minute, then commits it
+    after the usual 3-second window. Both steps go through the state machine with their
+    events and outbox rows (rules 2 and 12), so the alert, the reminders and the order card
+    are exactly a real counter's. Real customers never see it: it acts only on the named
+    branches, which belong to ORDORAGO's own review restaurant (rule 10 is about invented
+    progress shown to diners; these are real state changes at a demo counter). No database
+    change: the list lives in the worker's settings. Review notes and the QR: `docs/app-review.md`.
 
 ### Skills
 

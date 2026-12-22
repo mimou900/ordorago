@@ -23,6 +23,10 @@ export interface Organization {
   name: string;
   country: string;
   role: "owner" | "manager" | "staff";
+  /** Decision 49: tablets and orders open once ORDORAGO has approved the restaurant. */
+  reviewStatus: "pending" | "approved" | "rejected";
+  submittedAt: string | null;
+  reviewedAt: string | null;
 }
 
 export interface Branch {
@@ -32,6 +36,15 @@ export interface Branch {
   slug: string;
   pickupText: string;
   defaultLocale: string;
+  /** Setup guide (decision 50): set by the owner's "I've printed it" and "We're live". */
+  standPrintedAt: string | null;
+  liveAt: string | null;
+  /** Review and social links shown after collecting; absent on older answers. */
+  links?: Partial<
+    Record<"review" | "instagram" | "facebook" | "tiktok" | "website", string | null>
+  >;
+  /** Customers' private star ratings: only on a single branch's answer. */
+  ratings?: { days: number; count: number; average: number | null };
   settings: {
     numberFormat:
       | { kind: "range"; min: number; max: number }

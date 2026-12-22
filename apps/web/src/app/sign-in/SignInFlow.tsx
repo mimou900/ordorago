@@ -1,58 +1,38 @@
 "use client";
 
-// Sign in, then "check your email" in the same page: the address never goes into a URL
+// Sign in, then "enter the code" in the same page: the address never goes into a URL
 // (no personal data in links, history or logs).
-import { MAGIC_LINK_TTL_MINUTES } from "@ordorago/shared/auth";
+import { SIGN_IN_LIMIT_WINDOW_MINUTES } from "@ordorago/shared/auth";
 import type { Locale } from "@ordorago/shared/locales";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { LanguagePicker } from "@/components/LanguagePicker";
-import {
-  ErrorText,
-  Heading,
-  PrimaryButton,
-  Screen,
-  SecondaryButton,
-  inputClass,
-  labelClass,
-} from "@/components/ui";
+import { CodeForm, sendSignInCode, type SendProblem } from "@/components/SignInCode";
+import { ErrorText, Heading, PrimaryButton, Screen, inputClass, labelClass } from "@/components/ui";
 import { Wordmark } from "@/components/Wordmark";
-import { ApiError, api } from "@/lib/api";
-
-type Problem = "invalidEmail" | "rateLimited" | "generic" | null;
 
 const looksLikeEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value.trim());
 
-export function SignInFlow({ locales }: { locales: readonly Locale[] }) {
+/** Where a signed-in owner lands. */
+const AFTER_SIGN_IN = "/owner";
+
+export function SignInFlow({
+  locales,
+  start = false,
+}: {
+  locales: readonly Locale[];
+  /** Came from the website's "Start free": the same code, told as creating an account. */
+  start?: boolean;
+}) {
   const t = useTranslations("signIn");
   const tc = useTranslations("common");
   const locale = useLocale();
   const [email, setEmail] = useState("");
   const [sentTo, setSentTo] = useState<string | null>(null);
-  const [problem, setProblem] = useState<Problem>(null);
+  const [problem, setProblem] = useState<SendProblem | null>(null);
   const [pending, setPending] = useState(false);
-  const [resent, setResent] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const errorId = useId();
-
-  async function send(address: string): Promise<boolean> {
-    setPending(true);
-    setProblem(null);
-    try {
-      await api("/v1/auth/sign-in/magic-link", {
-        method: "POST",
-        locale,
-        body: { email: address.trim(), callbackURL: `${window.location.origin}/owner` },
-      });
-      return true;
-    } catch (error) {
-      const status = error instanceof ApiError ? error.status : 0;
-      setProblem(status === 429 ? "rateLimited" : status === 400 ? "invalidEmail" : "generic");
-      return false;
-    } finally {
-      setPending(false);
-    }
-  }
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -61,24 +41,24 @@ export function SignInFlow({ locales }: { locales: readonly Locale[] }) {
       inputRef.current?.focus();
       return;
     }
-    if (await send(email)) setSentTo(email.trim());
+    setPending(true);
+    setProblem(null);
+    const sendProblem = await sendSignInCode(email, locale);
+    setPending(false);
+    if (sendProblem) setProblem(sendProblem);
+    else setSentTo(email.trim());
   }
 
-  const problemText = problem && t(`errors.${problem}`, { minutes: MAGIC_LINK_TTL_MINUTES });
+  const problemText = problem && t(`errors.${problem}`, { minutes: SIGN_IN_LIMIT_WINDOW_MINUTES });
 
   if (sentTo) {
     return (
-      <CheckEmail
+      <EnterCode
         email={sentTo}
-        pending={pending}
-        resent={resent}
-        problem={problemText}
         onChange={() => {
           setSentTo(null);
-          setResent(false);
           setProblem(null);
         }}
-        onResend={async () => setResent(await send(sentTo))}
       />
     );
   }
@@ -93,7 +73,10 @@ export function SignInFlow({ locales }: { locales: readonly Locale[] }) {
       }
       foot={<p className="m-0 text-[13.5px] text-text-tertiary">{t("newHere")}</p>}
     >
-      <Heading title={t("title")} lede={t("lede")} />
+      <Heading
+        title={start ? t("startTitle") : t("title")}
+        lede={start ? t("startLede") : t("lede")}
+      />
       <form noValidate onSubmit={onSubmit} className="flex flex-col gap-5">
         <div className="flex flex-col gap-2">
           <label htmlFor="email" className={labelClass}>
@@ -131,14 +114,7 @@ export function SignInFlow({ locales }: { locales: readonly Locale[] }) {
   );
 }
 
-function CheckEmail(props: {
-  email: string;
-  pending: boolean;
-  resent: boolean;
-  problem: string | null;
-  onChange: () => void;
-  onResend: () => void;
-}) {
+function EnterCode(props: { email: string; onChange: () => void }) {
   const t = useTranslations("checkEmail");
   const titles = useTranslations("titles");
   // A different step deserves its own tab title (WCAG 2.4.2), even within one page
@@ -163,47 +139,21 @@ function CheckEmail(props: {
           {t("change")}
         </button>
       }
-      foot={
-        <>
-          <p role="status" className="m-0 min-h-5 text-center text-sm text-text-secondary">
-            {props.resent ? t("resent") : ""}
-          </p>
-          {props.problem ? <ErrorText alert>{props.problem}</ErrorText> : null}
-          <SecondaryButton type="button" onClick={props.onResend} disabled={props.pending}>
-            {t("resend")}
-          </SecondaryButton>
-        </>
-      }
     >
-      <div
-        aria-hidden="true"
-        className="grid size-[72px] place-items-center rounded-full bg-surface"
-      >
-        <svg
-          width="34"
-          height="34"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <rect x="3" y="5" width="18" height="14" rx="3" />
-          <path d="m4 7 8 6 8-6" />
-        </svg>
-      </div>
       <Heading
         title={<span aria-live="polite">{t("title")}</span>}
         lede={t.rich("lede", {
           email: props.email,
-          minutes: MAGIC_LINK_TTL_MINUTES,
           strong: (chunks) => (
             <strong className="font-semibold text-pearl [overflow-wrap:anywhere]">{chunks}</strong>
           ),
         })}
       />
-      <p className="m-0 text-[13.5px] text-text-tertiary">{t("deviceHint")}</p>
+      <CodeForm
+        email={props.email}
+        onSignedIn={() => window.location.assign(AFTER_SIGN_IN)}
+        hint={<p className="m-0 text-[13.5px] text-text-tertiary">{t("deviceHint")}</p>}
+      />
     </Screen>
   );
 }

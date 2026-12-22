@@ -5,7 +5,15 @@ import { commitReady, READY_UNDO_WINDOW_MS } from "@ordorago/shared/orders";
 import { createOrdersWorker } from "@ordorago/worker/jobs";
 import { silentLogger } from "@ordorago/worker/log";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { WEB_URL, buildTestApp, freshIp, signIn, type TestContext } from "./helpers.ts";
+import {
+  BUSINESS,
+  WEB_URL,
+  approveOrg,
+  buildTestApp,
+  freshIp,
+  signIn,
+  type TestContext,
+} from "./helpers.ts";
 
 let ctx: TestContext;
 beforeAll(async () => {
@@ -32,8 +40,13 @@ function call(method: "GET" | "POST", url: string, cookie?: string, payload?: un
 async function setup() {
   const owner = await signIn(ctx, `owner-${unique()}@example.com`);
   const org = (
-    await call("POST", "/v1/organizations", owner.cookie, { name: "Kepykla", country: "lt" })
+    await call("POST", "/v1/organizations", owner.cookie, {
+      ...BUSINESS,
+      name: "Kepykla",
+      country: "lt",
+    })
   ).json();
+  await approveOrg(ctx, org.id);
   const branchBody = () => ({
     name: "Vilnius",
     slug: `vilnius-${unique()}`,

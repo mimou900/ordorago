@@ -4,10 +4,14 @@
 import { z } from "zod";
 import { isLocale, type Locale } from "./locales.ts";
 
-/** Decision 35: after READY, the alert repeats until "I'm coming", like the page's alarm. */
-export const REALERT_EVERY_MS = 30_000;
+/**
+ * Decision 35: after READY, the alert repeats until "I'm coming", like the page's alarm.
+ * Every 5 s (decision 47): a locked phone buzzes once per alert and never during its sound,
+ * so this is how often it buzzes, like a pager.
+ */
+export const REALERT_EVERY_MS = 5_000;
 /** At most this many re-alerts per READY cycle (5 minutes), then the screen and staff take over. */
-export const MAX_REALERTS = 10;
+export const MAX_REALERTS = 60;
 
 /**
  * The push services browsers use. The server sends to the endpoint a browser hands it, so

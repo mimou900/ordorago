@@ -108,6 +108,18 @@ describe("GET /r/{code}", () => {
     expect(JSON.parse(config?.[1] ?? "{}").branch.name).toBe("</script><script>alert(1)</script>");
   });
 
+  it("passes the location's review and social links to the page", async () => {
+    const links = { review: "https://g.page/r/CU1abc/review", instagram: null };
+    apiAnswers(200, { ...BRANCH, links });
+    const html = await (await get("/r/demqr234")).text();
+    const config = JSON.parse(
+      /<script type="application\/json" id="ordorago-config">([\s\S]*?)<\/script>/.exec(
+        html,
+      )?.[1] ?? "{}",
+    );
+    expect(config.branch.links).toEqual(links);
+  });
+
   it("hands the page only what it needs: no internal ids", async () => {
     const html = await (await get("/r/demqr234")).text();
     const config = JSON.parse(
@@ -125,6 +137,7 @@ describe("GET /r/{code}", () => {
     ]);
     expect(Object.keys(config.branch).sort()).toEqual([
       "code",
+      "links",
       "logoUrl",
       "name",
       "numberFormat",

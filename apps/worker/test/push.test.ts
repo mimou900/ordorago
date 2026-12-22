@@ -1,4 +1,4 @@
-// Web push alerts (Task 15): READY, re-alerts every 30 s until "I'm coming", the recall
+// Web push alerts (Task 15): READY, re-alerts every 5 s until "I'm coming", the recall
 // correction and cancelled; idempotent per subscription, cycle and re-alert (rule 3);
 // stale alerts dropped; dead subscriptions revoked. A fake push service stands in.
 import { randomBytes } from "node:crypto";
@@ -113,7 +113,7 @@ describe("READY", () => {
     ).toBe(true);
   });
 
-  it("books the first re-alert 30 seconds later", async () => {
+  it("books the first re-alert 5 seconds later", async () => {
     const { order } = await readyOrder();
     await jobs.onOutbox({ orderId: order.id, kind: "order.ready" });
     await drain();

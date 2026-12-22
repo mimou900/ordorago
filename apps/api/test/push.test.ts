@@ -4,7 +4,15 @@
 import { randomBytes } from "node:crypto";
 import { eq, openSecret, schema, sealSecret, secretKey } from "@ordorago/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { WEB_URL, buildTestApp, freshIp, signIn, type TestContext } from "./helpers.ts";
+import {
+  BUSINESS,
+  WEB_URL,
+  approveOrg,
+  buildTestApp,
+  freshIp,
+  signIn,
+  type TestContext,
+} from "./helpers.ts";
 
 const KEY = randomBytes(32).toString("base64url");
 let ctx: TestContext;
@@ -51,8 +59,15 @@ beforeAll(async () => {
   const owner = await signIn(ctx, `owner-${unique()}@example.com`);
   staffCookie = owner.cookie;
   const org = (
-    await call(ctx, "POST", "/v1/organizations", { name: "Kepykla", country: "lt" }, owner.cookie)
+    await call(
+      ctx,
+      "POST",
+      "/v1/organizations",
+      { ...BUSINESS, name: "Kepykla", country: "lt" },
+      owner.cookie,
+    )
   ).json();
+  await approveOrg(ctx, org.id);
   const branch = (
     await call(
       ctx,

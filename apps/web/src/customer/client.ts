@@ -20,6 +20,7 @@ import {
   type LanguageLink,
   type Messages,
   type OrderView,
+  type RatingState,
   type Screen,
   type ScreenKey,
 } from "./view.ts";
@@ -105,6 +106,8 @@ const CHECK_AFTER_FAILURE_MS = 15_000;
 
 const storageKey = (code: string) => `ordorago:order:${code}`;
 const MUTE_KEY = "ordorago:muted";
+/** A chosen star is sent after this pause, so moving through stars with arrow keys sends one. */
+const RATING_DEBOUNCE_MS = 400;
 
 export function readSavedToken(env: Pick<Env, "storage" | "now">, code: string): string | null {
   try {
@@ -148,6 +151,12 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
   let checking = false;
   let checkGeneration = 0;
   let alarmTimer: number | null = null;
+  // The private star rating on the collected screen (no Google review link set)
+  let rating: RatingState = "idle";
+  /** The star the customer chose here, kept if the server's view does not have it yet. */
+  let chosenRating: number | null = null;
+  let ratingTimer: number | null = null;
+  let ratingGeneration = 0;
 
   function clear(timer: number | null) {
     if (timer !== null) env.clearTimeout(timer);
@@ -207,6 +216,7 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
       reconnectingSince: reconnecting && lastUpdate !== null ? timeLabel(lastUpdate) : null,
       alerts: alertState(),
       soundAsleep: soundAsleep(),
+      rating,
     });
     // innerHTML draws the waiting scene anew: start it where the old one was (WAIT_CYCLE_MS)
     root.style.setProperty("--wait-phase", `${-(env.now() % WAIT_CYCLE_MS)}ms`);
@@ -264,6 +274,10 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
       announce(t("cancelled.title", { number: order.number }), "assertive");
     } else if (after === "collected" && order) {
       announce(`${t("collected.title")} ${t("collected.subtitle")}`, "polite");
+      render();
+      // The invitation rises in once, at this moment only (CSS skips it with reduced motion)
+      root.querySelector(".thanks")?.classList.add("rise");
+      return;
     }
     render();
   }
@@ -317,7 +331,11 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
     root.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250, easing: "ease-in-out" });
   }
 
-  function apply(order: OrderView) {
+  function apply(incoming: OrderView) {
+    const order =
+      incoming.rating == null && chosenRating !== null
+        ? { ...incoming, rating: chosenRating }
+        : incoming;
     lastUpdate = env.now();
     setReconnecting(false);
     const sameOrder = screen.kind === "order" ? screen : null;
@@ -684,7 +702,60 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
     }
   }
 
+  /** A star was chosen: shown at once, sent shortly after (arrow keys move through stars). */
+  function rate(value: number) {
+    if (!token || screen.kind !== "order" || screen.order.status !== "COLLECTED") return;
+    chosenRating = value;
+    rating = "saving";
+    screen = { ...screen, order: { ...screen.order, rating: value } };
+    renderKeepingStar(value);
+    ratingTimer = clear(ratingTimer);
+    const generation = ++ratingGeneration;
+    const sentFor = token;
+    ratingTimer = env.setTimeout(() => {
+      ratingTimer = null;
+      void sendRating(value, generation, sentFor);
+    }, RATING_DEBOUNCE_MS);
+  }
+
+  async function sendRating(value: number, generation: number, sentFor: string) {
+    let saved: boolean;
+    try {
+      const res = await request(`/v1/public/orders/${sentFor}/rating`, {
+        method: "POST",
+        body: JSON.stringify({ rating: value }),
+      });
+      saved = res.ok;
+    } catch {
+      saved = false;
+    }
+    // A newer star, or another order, took over while this one was on its way
+    if (generation !== ratingGeneration || token !== sentFor) return;
+    rating = saved ? "saved" : "error";
+    if (!saved) {
+      chosenRating = null;
+      if (screen.kind === "order") screen = { ...screen, order: { ...screen.order, rating: null } };
+    }
+    renderKeepingStar(saved ? value : null);
+    if (saved) announce(t("thanks.rated", { name: branch.name }), "polite");
+  }
+
+  /** Re-renders without moving focus off the stars (render() would put it on the heading). */
+  function renderKeepingStar(value: number | null) {
+    const active = doc.activeElement as HTMLInputElement | null;
+    const onStars = active?.name === "rating";
+    render();
+    if (!onStars) return;
+    const selector =
+      value === null ? 'input[name="rating"]' : `input[name="rating"][value="${value}"]`;
+    (root.querySelector(selector) as HTMLInputElement | null)?.focus();
+  }
+
   function startOver() {
+    ratingTimer = clear(ratingTimer);
+    ratingGeneration += 1;
+    rating = "idle";
+    chosenRating = null;
     forget();
     show({ kind: "connect", number: "", error: null, sending: false });
     focusInput();
@@ -699,6 +770,13 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
     // Inside the tap, before anything is awaited: browsers show the prompt only here
     const permission = askForAlerts();
     void connect(input?.value ?? "").then(() => enableAlerts(permission));
+  });
+
+  root.addEventListener("change", (event) => {
+    const input = event.target as HTMLInputElement | null;
+    if (input?.name !== "rating") return;
+    const value = Number(input.value);
+    if (Number.isInteger(value) && value >= 1 && value <= 5) rate(value);
   });
 
   root.addEventListener("click", (event) => {
@@ -781,6 +859,7 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
       for (const type of UNLOCK_EVENTS) doc.removeEventListener(type, unlockSound, true);
       closeStream();
       stopAlarm();
+      ratingTimer = clear(ratingTimer);
       setReconnecting(false);
     },
   };

@@ -29,7 +29,7 @@ struct OrderScreens: View {
     case .collected:
       EndScreen(model: model, t: t, icon: "checkmark", title: t("customer.collected.title"),
                 subtitle: t("customer.collected.subtitle"),
-                lede: t("customer.collected.note", model.number ?? ""))
+                lede: t("customer.collected.note", model.number ?? ""), thanks: true)
     case .cancelled(let reason):
       EndScreen(model: model, t: t, icon: "xmark", title: t("customer.cancelled.title", model.number ?? ""),
                 subtitle: nil, lede: t("customer.cancelled.lede"), reason: reasonText(reason))
@@ -315,7 +315,8 @@ struct ReadyScreen: View {
   }
 }
 
-/// Collected, cancelled and expired: what happened, then "Track another order".
+/// Collected, cancelled and expired: what happened, then "Track another order". Collected
+/// also invites a Google review or private stars (`ThanksSection`), in a scroll view.
 struct EndScreen: View {
   @Bindable var model: OrderModel
   let t: Strings
@@ -324,32 +325,61 @@ struct EndScreen: View {
   let subtitle: String?
   let lede: String
   var reason: String? = nil
+  var thanks = false
 
   var body: some View {
     Page(name: model.branch?.name ?? "", t: t) {
-      VStack(alignment: .leading, spacing: 20) {
-        Spacer()
-        Image(systemName: icon).font(.system(size: 28, weight: .bold))
-          .frame(width: 72, height: 72).background(Circle().fill(Brand.surface)).accessibilityHidden(true)
-        VStack(alignment: .leading, spacing: 6) {
-          Text(title).font(.display(34, relativeTo: .largeTitle)).accessibilityAddTraits(.isHeader)
-          if let subtitle { Text(subtitle).font(.display(22)).foregroundStyle(Brand.textSecondary) }
-        }
-        Text(lede).font(.ui(17)).foregroundStyle(Brand.textSecondary)
-        if let reason {
-          VStack(alignment: .leading, spacing: 4) {
-            Text(t("customer.cancelled.reasonLabel")).font(.ui(13)).foregroundStyle(Brand.textTertiary)
-            Text(reason).font(.ui(18, weight: .semibold))
+      if thanks {
+        VStack(spacing: 16) {
+          ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+              summary
+              ThanksSection(model: model, t: t)
+            }
+            .padding(.top, 8)
+            .frame(maxWidth: .infinity, alignment: .leading)
           }
-          .padding(.vertical, 16).padding(.horizontal, 20)
-          .frame(maxWidth: .infinity, alignment: .leading)
-          .background(RoundedRectangle(cornerRadius: 22).fill(Brand.surface))
-          .accessibilityElement(children: .combine)
+          .scrollBounceBehavior(.basedOnSize)
+          // One primary per screen: with the review button, this one is a text link
+          if case .review = model.invitation {
+            Button(t("customer.trackAnother")) { model.changeNumber() }
+              .font(.ui(16, weight: .semibold)).underline()
+              .frame(maxWidth: .infinity, minHeight: 44)
+          } else {
+            PrimaryButton(title: t("customer.trackAnother")) { model.changeNumber() }
+          }
+          PoweredBy(t: t)
         }
-        Spacer()
-        PrimaryButton(title: t("customer.trackAnother")) { model.changeNumber() }
-        PoweredBy(t: t)
+      } else {
+        VStack(alignment: .leading, spacing: 20) {
+          Spacer()
+          summary
+          Spacer()
+          PrimaryButton(title: t("customer.trackAnother")) { model.changeNumber() }
+          PoweredBy(t: t)
+        }
       }
+    }
+  }
+
+  /// The icon, what happened and why.
+  @ViewBuilder private var summary: some View {
+    Image(systemName: icon).font(.system(size: 28, weight: .bold))
+      .frame(width: 72, height: 72).background(Circle().fill(Brand.surface)).accessibilityHidden(true)
+    VStack(alignment: .leading, spacing: 6) {
+      Text(title).font(.display(34, relativeTo: .largeTitle)).accessibilityAddTraits(.isHeader)
+      if let subtitle { Text(subtitle).font(.display(22)).foregroundStyle(Brand.textSecondary) }
+    }
+    Text(lede).font(.ui(17)).foregroundStyle(Brand.textSecondary)
+    if let reason {
+      VStack(alignment: .leading, spacing: 4) {
+        Text(t("customer.cancelled.reasonLabel")).font(.ui(13)).foregroundStyle(Brand.textTertiary)
+        Text(reason).font(.ui(18, weight: .semibold))
+      }
+      .padding(.vertical, 16).padding(.horizontal, 20)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .background(RoundedRectangle(cornerRadius: 22).fill(Brand.surface))
+      .accessibilityElement(children: .combine)
     }
   }
 }

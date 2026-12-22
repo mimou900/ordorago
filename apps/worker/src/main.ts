@@ -51,7 +51,13 @@ const push = env.push
     )
   : null;
 if (!push) log.warn("web push is off: PUSH_ENCRYPTION_KEY and VAPID keys are not set");
-const worker = createOrdersWorker(db, redis, { log, push });
+const worker = createOrdersWorker(db, redis, {
+  log,
+  push,
+  reviewBranchIds: env.REVIEW_BRANCH_IDS,
+});
+if (env.REVIEW_BRANCH_IDS.length > 0)
+  log.info("review counter on", { branches: env.REVIEW_BRANCH_IDS.length });
 
 // Every outbox row updates open pages and staff screens (live updates), then queues its web
 // push alert as a job: the sending happens outside this transaction, so a slow push service

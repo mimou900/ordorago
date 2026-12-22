@@ -56,17 +56,22 @@ final class AlertsHub {
     await refreshStatus()
   }
 
-  /// READY on screen: vibrate, and chime unless muted, every few seconds until "I'm coming"
-  /// (or the reminders' end, as on a locked phone). Mute silences the chime, not the buzz.
+  /// READY on screen: the pager sound on repeat unless muted, and a buzz every 2.5 s, until
+  /// "I'm coming" (or the reminders' end, as on a locked phone). Mute silences the sound, not
+  /// the buzz.
   func startRinging() {
     guard !ringing else { return }
     ringing = true
     ringTask = Task { [weak self] in
       let started = ContinuousClock.now
       while !Task.isCancelled, let self, ContinuousClock.now - started < Self.ringFor {
-        AudioServicesPlaySystemSound(kSystemSoundID_Vibrate)
+        // One pager sound (5 s), buzzing at its start and halfway through
         if !self.muted, let chime = Self.chime { AudioServicesPlaySystemSound(chime) }
-        try? await Task.sleep(for: .seconds(2.4))
+        AudioServicesPlaySystemSound(kSystemSoundID_Vibrate)
+        try? await Task.sleep(for: .seconds(2.5))
+        guard !Task.isCancelled else { break }
+        AudioServicesPlaySystemSound(kSystemSoundID_Vibrate)
+        try? await Task.sleep(for: .seconds(2.5))
       }
       // Ran its time out (a stopped ring was cancelled, and a new one may have started)
       if !Task.isCancelled { self?.ringing = false }
@@ -79,8 +84,8 @@ final class AlertsHub {
     ringTask = nil
   }
 
-  /// As long as the server's reminders: the first alert and ten more, 30 s apart.
-  private static let ringFor = Duration.seconds(330)
+  /// As long as the server's reminders: the first alert and sixty more, 5 s apart.
+  private static let ringFor = Duration.seconds(305)
   private static let chime: SystemSoundID? = {
     guard let url = Bundle.main.url(forResource: "chime", withExtension: "caf") else { return nil }
     var id: SystemSoundID = 0
@@ -117,21 +122,30 @@ final class OrderDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCe
     // No APNs (the simulator, or no network yet): the App Clip still follows the order live
   }
 
+  // Both answers go back on the main thread. The async forms of these two methods hand iOS
+  // its reply from a background thread, and UIKit stops the app for that ("Call must be made
+  // on main thread"): the App Clip closed each time a notification was tapped (device test,
+  // 15 Dec 2026).
+
   /// Open: the READY screen already rings on its own, so the notification stays quiet.
   nonisolated func userNotificationCenter(
-    _ center: UNUserNotificationCenter, willPresent notification: UNNotification
-  ) async -> UNNotificationPresentationOptions {
-    let quiet = await MainActor.run { alerts.muted || alerts.ringing }
-    return quiet ? [] : [.sound]
+    _ center: UNUserNotificationCenter, willPresent notification: UNNotification,
+    withCompletionHandler completionHandler: @escaping @Sendable (UNNotificationPresentationOptions) -> Void
+  ) {
+    Task { @MainActor in
+      completionHandler(self.alerts.muted || self.alerts.ringing ? [] : [.sound])
+    }
   }
 
   /// Tapped: open the order of the counter the notification was for.
   nonisolated func userNotificationCenter(
-    _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse
-  ) async {
+    _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+    withCompletionHandler completionHandler: @escaping @Sendable () -> Void
+  ) {
     let code = (response.notification.request.content.userInfo["code"] as? String).flatMap { counterCode($0) }
-    await MainActor.run {
-      if let code { alerts.openedCode = code }
+    Task { @MainActor in
+      if let code { self.alerts.openedCode = code }
+      completionHandler()
     }
   }
 }

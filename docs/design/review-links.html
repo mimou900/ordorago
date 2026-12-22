@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ORDORAGO: Collected screen with review and social links (mockup)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Tokens: packages/shared/src/tokens.ts */
+:root{
+  --ink:#14161F; --pearl:#F6F4EE; --lime:#C8F031; --surface:#1E2130; --control:#3A3E50;
+  --muted:#4A4E60; --text-2:#A3A6B4; --text-3:#8C90A0;
+  --display:"Outfit",Inter,system-ui,sans-serif; --ui:Inter,system-ui,sans-serif;
+  --r-card:22px; --r-pill:999px;
+}
+*{box-sizing:border-box}
+/* Board (not part of the product) */
+html{background:#EDEBE5;color:#1f1e1d;font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+body{margin:0;padding:40px 32px 64px}
+.board-head{max-width:1100px;margin:0 0 32px}
+.board-head h1{font:600 22px/1.2 system-ui;margin:0 0 6px}
+.board-head p{margin:0 0 6px;color:#55534e;max-width:90ch}
+.frames{display:flex;flex-wrap:wrap;gap:40px 32px;align-items:flex-start}
+figure{margin:0}
+figcaption{font-size:13px;font-weight:600;color:#55534e;margin:0 0 10px}
+figcaption span{font-weight:400}
+.notes{max-width:390px;margin:12px 0 0;padding:0 0 0 16px;color:#55534e;font-size:12.5px}
+.notes li{margin:0 0 4px}
+
+/* ---------------------------------------------------------------- product */
+.screen{width:390px;min-height:844px;background:var(--ink);color:var(--pearl);border-radius:40px;
+  padding:32px 24px 28px;display:flex;flex-direction:column;gap:20px;font:16px/1.45 var(--ui)}
+.top{display:flex;align-items:center;gap:12px;min-height:44px}
+.logo{flex:none;width:44px;height:44px;border-radius:50%;background:#2b2f40;display:grid;place-items:center;font:700 17px var(--display)}
+.top b{font:700 18px/1.2 var(--display)}
+.body{flex:1;display:flex;flex-direction:column;gap:20px;justify-content:center}
+.dots{display:flex;gap:10px}
+.dots i{width:28px;height:28px;border-radius:50%;background:var(--pearl)}
+.dots .ready{background:var(--lime);box-shadow:0 0 .4em rgb(200 240 49/.4)}
+.end-title{margin:0;font:700 34px/1.1 var(--display)}
+.end-sub{margin:4px 0 0;font:700 34px/1.1 var(--display);color:var(--text-2)}
+.lede{margin:10px 0 0;color:var(--text-2);font-size:17px}
+.foot{display:flex;flex-direction:column;gap:12px}
+.primary{width:100%;min-height:58px;border:0;border-radius:var(--r-pill);background:var(--pearl);color:var(--ink);
+  font:600 18px var(--ui);display:flex;align-items:center;justify-content:center;gap:10px;text-decoration:none}
+.link{align-self:center;min-height:44px;border:0;background:none;padding:0 8px;color:var(--pearl);font:600 16px var(--ui);
+  text-decoration:underline;text-underline-offset:3px}
+.powered{margin:0;text-align:center;color:var(--text-3);font-size:13px}
+
+/* New: the invitation, under the "Collected" message */
+.thanks{display:flex;flex-direction:column;gap:14px;padding-block-start:20px;border-block-start:1.5px solid #2A2D3A}
+.thanks h2{margin:0;font:700 22px/1.2 var(--display)}
+.thanks p{margin:0;color:var(--text-2);font-size:15px}
+.social-title{margin:6px 0 0;font:600 15px/1.3 var(--ui);color:var(--pearl)}
+.social{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:8px}
+.social a{min-height:64px;border-radius:16px;background:var(--surface);color:var(--pearl);text-decoration:none;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:500 13px/1.2 var(--ui);padding:8px 4px;text-align:center}
+.social svg{flex:none}
+.stars{border:0;margin:0;padding:0;min-width:0}
+.stars legend{padding:0;margin:0 0 10px;font:700 22px/1.2 var(--display)}
+.stars .row{display:flex;gap:4px}
+.stars label{position:relative;width:52px;height:52px;display:grid;place-items:center;font-size:38px;line-height:1;color:var(--muted);cursor:pointer;border-radius:12px}
+.stars label.on{color:var(--pearl)}
+.stars input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.stars label:focus-within{outline:3px solid var(--pearl);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.scale{display:flex;justify-content:space-between;width:276px;margin:6px 0 0;color:var(--text-3);font-size:13px}
+.saved{margin:10px 0 0;color:var(--text-2);font-size:15px}
+@media (prefers-reduced-motion:no-preference){
+  .thanks{animation:rise 360ms cubic-bezier(.2,.8,.2,1) 500ms both}
+}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* Owner settings frame (Tailwind look of /owner, approximated) */
+.owner{width:560px;background:var(--ink);color:var(--pearl);border-radius:24px;padding:28px;font:15px/1.45 var(--ui)}
+.owner h2{margin:0 0 4px;font:700 22px/1.15 var(--display)}
+.owner .hint{margin:0 0 18px;color:var(--text-2);font-size:14px}
+.field{display:flex;flex-direction:column;gap:6px;margin:0 0 14px}
+.field label{font-weight:600;font-size:14px}
+.field input{height:48px;border-radius:14px;border:1.5px solid var(--control);background:var(--surface);color:var(--pearl);padding:0 14px;font:15px var(--ui)}
+.field small{color:var(--text-3);font-size:13px}
+.field .err{color:#FF5A4E;font-size:13px;font-weight:500}
+.field input.bad{border-color:#FF5A4E}
+.save{min-height:48px;padding:0 22px;border:0;border-radius:var(--r-pill);background:var(--pearl);color:var(--ink);font:600 15px var(--ui)}
+</style>
+</head>
+<body>
+<header class="board-head">
+  <h1>Collected screen: invite a Google review and social follows</h1>
+  <p>Shown under "Collected. Enjoy your meal!" only when the owner set at least one link for the location. With no link set, the customer gets a private 1–5 star rating instead (frames C and C2), which only the owner sees. Stars and the Google link never appear together: asking for stars first and sending only the happy ones to Google is "review gating", which Google forbids.</p>
+  <p>Why here: the end of a visit weighs most in how people remember it (peak-end rule), and the customer is holding the phone with the order just handed over. One tap to the Google Maps review form; no stars or "did you like it?" filter before it, because Google's policy forbids asking only happy customers ("review gating").</p>
+  <p>Pearl on Ink only (no lime: lime means READY). One calm animation: the block fades in and rises 8 px, 0.5 s after the screen appears, off with reduced motion.</p>
+</header>
+
+<div class="frames">
+
+<figure>
+  <figcaption>A · All links set <span>(en)</span></figcaption>
+  <div class="screen">
+    <div class="top"><span class="logo">C</span><b>Café Vilnius</b></div>
+    <div class="body">
+      <span class="dots" aria-hidden="true"><i></i><i></i><i class="ready"></i></span>
+      <div><h1 class="end-title">Collected.</h1><p class="end-sub">Enjoy your meal!</p></div>
+      <p class="lede" style="margin:0">Order #42 · You can close this page.</p>
+      <section class="thanks" aria-labelledby="t-a">
+        <h2 id="t-a">How was it?</h2>
+        <p>A review on Google Maps helps Café Vilnius a lot. It takes a minute.</p>
+        <a class="primary" href="#">
+          <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m12 2.8 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.6l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"/></svg>
+          Review on Google Maps</a>
+        <p class="social-title">Follow Café Vilnius</p>
+        <ul class="social">
+          <li><a href="#"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r=".6" fill="currentColor"/></svg>Instagram</a></li>
+          <li><a href="#"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.5 22v-8h2.7l.4-3.2h-3.1V8.8c0-.9.3-1.6 1.6-1.6h1.7V4.4c-.3 0-1.3-.1-2.5-.1-2.5 0-4.1 1.5-4.1 4.2v2.3H7.4V14h2.8v8z"/></svg>Facebook</a></li>
+          <li><a href="#"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.6 3c.4 2.2 1.8 3.7 4.2 3.9v3.3c-1.5 0-2.9-.4-4.2-1.2v6.1c0 3.4-2.7 6-6 6s-6-2.6-6-5.9c0-3.5 3-6.2 6.7-5.8v3.4c-1.8-.4-3.3.8-3.3 2.4 0 1.4 1.1 2.5 2.6 2.5s2.6-1.1 2.6-2.7V3z"/></svg>TikTok</a></li>
+          <li><a href="#"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3z"/></svg>Website</a></li>
+        </ul>
+      </section>
+    </div>
+    <div class="foot"><a class="link" href="#">Track another order</a><p class="powered">Powered by ORDORAGO</p></div>
+  </div>
+  <ul class="notes">
+    <li>The review button is the one primary action; "Track another order" becomes a text link while the invitation shows (one primary per screen).</li>
+    <li>Every link opens in a new tab with <code>rel="noopener noreferrer"</code>, so the restaurant's page never learns the order address. Screen readers hear "opens in a new tab".</li>
+    <li>Social tiles: 64 px tall, icon plus visible name (no icon-only buttons). Brand marks in Pearl, never in their brand colours.</li>
+  </ul>
+</figure>
+
+<figure>
+  <figcaption>B · Only the Google Maps link <span>(fr)</span></figcaption>
+  <div class="screen">
+    <div class="top"><span class="logo">L</span><b>Le Comptoir</b></div>
+    <div class="body">
+      <span class="dots" aria-hidden="true"><i></i><i></i><i class="ready"></i></span>
+      <div><h1 class="end-title">Récupérée.</h1><p class="end-sub">Bon appétit !</p></div>
+      <p class="lede" style="margin:0">Commande n° 42 · Vous pouvez fermer cette page.</p>
+      <section class="thanks" aria-labelledby="t-b">
+        <h2 id="t-b">C'était comment ?</h2>
+        <p>Un avis sur Google Maps aide beaucoup Le Comptoir. Ça prend une minute.</p>
+        <a class="primary" href="#">
+          <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m12 2.8 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.6l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"/></svg>
+          Laisser un avis sur Google Maps</a>
+      </section>
+    </div>
+    <div class="foot"><a class="link" href="#">Suivre une autre commande</a><p class="powered">Propulsé par ORDORAGO</p></div>
+  </div>
+  <ul class="notes">
+    <li>No social link set: the "Follow" row is left out, not shown empty.</li>
+    <li>Only social links set (no Maps link): the private stars show (frame C), with the "Follow" tiles under them, and "Track another order" stays the Pearl button.</li>
+  </ul>
+</figure>
+
+<figure>
+  <figcaption>C · No link set: private star rating <span>(en)</span></figcaption>
+  <div class="screen">
+    <div class="top"><span class="logo">B</span><b>Burger Bar</b></div>
+    <div class="body">
+      <span class="dots" aria-hidden="true"><i></i><i></i><i class="ready"></i></span>
+      <div><h1 class="end-title">Collected.</h1><p class="end-sub">Enjoy your meal!</p></div>
+      <p class="lede" style="margin:0">Order #42 · You can close this page.</p>
+      <section class="thanks">
+        <fieldset class="stars">
+          <legend>How was your experience?</legend>
+          <div class="row">
+            <label><input type="radio" name="r" value="1"><span class="sr">1 star out of 5</span>★</label>
+            <label><input type="radio" name="r" value="2"><span class="sr">2 stars out of 5</span>★</label>
+            <label><input type="radio" name="r" value="3"><span class="sr">3 stars out of 5</span>★</label>
+            <label><input type="radio" name="r" value="4"><span class="sr">4 stars out of 5</span>★</label>
+            <label><input type="radio" name="r" value="5"><span class="sr">5 stars out of 5</span>★</label>
+          </div>
+          <p class="scale"><span>Bad</span><span>Great</span></p>
+        </fieldset>
+      </section>
+    </div>
+    <div class="foot"><a class="primary" href="#">Track another order</a><p class="powered">Powered by ORDORAGO</p></div>
+  </div>
+  <ul class="notes">
+    <li>Only for the restaurant: the rating goes to the owner (average and count per location in /owner), never to Google.</li>
+    <li>One tap saves it, no Submit button. Tapping another star changes it. The stars are native radio buttons, so keyboard and screen reader work out of the box. Each star is 52 px wide.</li>
+    <li>Stars in Pearl (filled up to the chosen one), not amber or lime: those colours already mean "preparing" and "ready".</li>
+  </ul>
+</figure>
+
+<figure>
+  <figcaption>C2 · After a tap <span>(en)</span></figcaption>
+  <div class="screen">
+    <div class="top"><span class="logo">B</span><b>Burger Bar</b></div>
+    <div class="body">
+      <span class="dots" aria-hidden="true"><i></i><i></i><i class="ready"></i></span>
+      <div><h1 class="end-title">Collected.</h1><p class="end-sub">Enjoy your meal!</p></div>
+      <p class="lede" style="margin:0">Order #42 · You can close this page.</p>
+      <section class="thanks" style="animation:none">
+        <fieldset class="stars">
+          <legend>How was your experience?</legend>
+          <div class="row">
+            <label class="on"><input type="radio" name="r2" value="1"><span class="sr">1 star out of 5</span>★</label>
+            <label class="on"><input type="radio" name="r2" value="2"><span class="sr">2 stars out of 5</span>★</label>
+            <label class="on"><input type="radio" name="r2" value="3"><span class="sr">3 stars out of 5</span>★</label>
+            <label class="on"><input type="radio" name="r2" value="4" checked><span class="sr">4 stars out of 5</span>★</label>
+            <label><input type="radio" name="r2" value="5"><span class="sr">5 stars out of 5</span>★</label>
+          </div>
+          <p class="saved" role="status">Thank you! Burger Bar will see your rating.</p>
+        </fieldset>
+      </section>
+    </div>
+    <div class="foot"><a class="primary" href="#">Track another order</a><p class="powered">Powered by ORDORAGO</p></div>
+  </div>
+  <ul class="notes">
+    <li>The thank-you line is announced politely (aria-live). No second animation: the stars just fill.</li>
+  </ul>
+</figure>
+
+<figure>
+  <figcaption>D · Owner settings, per location <span>(/owner/locations/…)</span></figcaption>
+  <div class="owner">
+    <h2>Reviews and social</h2>
+    <p class="hint">After customers collect their order, their phone invites them to review you on Google Maps and follow you. Leave a field empty to hide it.</p>
+    <div class="field"><label>Google Maps review link</label><input value="https://g.page/r/CU1abcDEF/review"><small>In your Google Business Profile: "Ask for reviews", then copy the link.</small></div>
+    <div class="field"><label>Instagram</label><input value="https://instagram.com/cafevilnius"></div>
+    <div class="field"><label>Facebook</label><input class="bad" value="https://example.com/cafe" aria-invalid="true"><span class="err">Use a facebook.com address.</span></div>
+    <div class="field"><label>TikTok</label><input value=""></div>
+    <div class="field"><label>Website</label><input value="https://cafevilnius.lt"></div>
+    <button class="save">Save</button>
+  </div>
+  <ul class="notes">
+    <li>Checked on the server: https only (an address typed without https:// gets it added), Google Maps review links from g.page, maps.app.goo.gl, google.com/maps or search.google.com; social links only on their own sites.</li>
+  </ul>
+</figure>
+
+</div>
+</body>
+</html>
