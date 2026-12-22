@@ -2,11 +2,11 @@
 
 // The offers: Starter (free), Pro and Multi-site, monthly or yearly, with the founding offer
 // (30 days of Pro free, no card) on top. Every "Start" button leads to the account sign-up.
-// Three clear colours (decision 52): Starter white, Pro lime, Multi-site Ink.
+// Three clear colours (decision 54): Starter white, Pro lime, Multi-site Ink.
 // Features not built yet carry a "Soon" tag: nothing is promised that the product can't do.
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { START_HREF } from "../links";
+import { useSiteLinks } from "../links";
 
 const CARD: Record<Plan, string> = {
   starter: "site-white shadow-[0_30px_60px_-40px_rgb(20_22_31/0.35)]",
@@ -35,6 +35,7 @@ const PLANS: { id: Plan; month: number; year: number; features: string[]; soon: 
 
 export function Pricing() {
   const t = useTranslations("site.home.pricing");
+  const links = useSiteLinks();
   const [yearly, setYearly] = useState(false);
 
   return (
@@ -106,7 +107,7 @@ export function Pricing() {
                 ))}
               </ul>
               <a
-                href={START_HREF}
+                href={links.start}
                 className="mt-auto inline-flex min-h-[54px] items-center justify-center rounded-pill px-4 text-center text-[16px] font-semibold transition-transform duration-150 ease-out active:scale-[0.97] bg-pearl text-ink"
               >
                 {t(`${plan.id}.cta`)}

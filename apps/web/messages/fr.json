@@ -1054,7 +1054,8 @@
         "cookies": {
           "title": "Cookies",
           "p1": "Nous n’utilisons que les cookies nécessaires au fonctionnement du site : l’un retient votre langue, et l’équipe des restaurants reçoit des cookies de connexion qui la gardent connectée. Les pages de commande et les tablettes enregistrent aussi de petits éléments sur l’appareil lui-même, comme le lien de la commande ou la clé de la tablette.",
-          "p2": "Nous n’utilisons aucun cookie de suivi, de publicité ou de mesure d’audience : il n’y a donc rien à accepter."
+          "p2": "Nous n’utilisons aucun cookie de suivi, de publicité ou de mesure d’audience : il n’y a donc rien à accepter.",
+          "p3": "Le site s’ouvre dans la langue de votre téléphone. Si nous ne la parlons pas, nous choisissons selon le pays d’où vient votre connexion. Nous n’enregistrons pas ce pays."
         },
         "rights": {
           "title": "Vos droits",

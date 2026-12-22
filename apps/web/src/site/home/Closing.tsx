@@ -4,11 +4,12 @@
 // rings as the panel scrolls into view, once, and the alert drops in above it.
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
-import { START_HREF } from "../links";
+import { useSiteLinks } from "../links";
 import { Banner } from "./Devices";
 
 export function Closing() {
   const t = useTranslations("site.nav");
+  const links = useSiteLinks();
   const th = useTranslations("site.home");
   const photo = useRef<HTMLDivElement>(null);
   const [rings, setRings] = useState(false);
@@ -42,13 +43,13 @@ export function Closing() {
           {t("closingLine")}
         </p>
         <a
-          href={START_HREF}
+          href={links.start}
           className="mt-8 inline-flex min-h-[64px] w-full items-center justify-center rounded-pill bg-pearl px-5 text-center text-[19px] font-semibold text-ink transition-transform duration-150 ease-out active:scale-[0.97] sm:w-auto sm:px-10"
         >
           {t("footerStart")}
         </a>
         <a
-          href="/#book"
+          href={links.section("book")}
           className="mt-3 inline-flex min-h-11 items-center self-center text-[17px] font-semibold text-pearl underline-offset-4 hover:underline sm:self-start"
         >
           {t("footerDemo")}

@@ -1054,7 +1054,8 @@
         "cookies": {
           "title": "Slapukai",
           "p1": "Naudojame tik svetainės veikimui būtinus slapukus: vienas įsimena jūsų kalbą, o restoranų darbuotojai gauna prisijungimo slapukus, kad liktų prisijungę. Užsakymų puslapiai ir darbuotojų planšetės taip pat saugo nedidelius duomenis pačiame įrenginyje, pavyzdžiui, užsakymo nuorodą ar planšetės raktą.",
-          "p2": "Nenaudojame jokių sekimo, reklamos ar analitikos slapukų, todėl nieko nereikia patvirtinti."
+          "p2": "Nenaudojame jokių sekimo, reklamos ar analitikos slapukų, todėl nieko nereikia patvirtinti.",
+          "p3": "Svetainė atsidaro jūsų telefono kalba. Jei ta kalba nekalbame, ją parenkame pagal šalį, iš kurios jungiatės. Šalies neišsaugome."
         },
         "rights": {
           "title": "Jūsų teisės",

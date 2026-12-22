@@ -234,7 +234,7 @@
   .site-ready-text {
     color: var(--color-signal-lime);
   }
-  /* The website's offers and prices (decision 52): lime as the accent, always as a fill under
+  /* The website's offers and prices (decision 54): lime as the accent, always as a fill under
      Ink words, or as words on the Ink plan card (never on Pearl: too pale to read) */
   .site-offer-fill {
     background: var(--color-signal-lime);

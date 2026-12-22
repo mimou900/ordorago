@@ -1,0 +1,24 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import robots from "./robots";
+import sitemap from "./sitemap";
+
+afterEach(() => vi.unstubAllEnvs());
+
+describe("what search engines are told", () => {
+  it("lists every page in every live language, each naming its translations", () => {
+    vi.stubEnv("SITE_ORIGIN", "https://ordorago.com");
+    vi.stubEnv("APP_ORIGIN", "https://app.ordorago.com");
+    const pages = sitemap();
+    expect(pages).toHaveLength(15);
+    expect(pages.map((p) => p.url)).toContain("https://ordorago.com/lt");
+    expect(pages.find((p) => p.url === "https://ordorago.com/fr/support")?.alternates).toEqual({
+      languages: {
+        lt: "https://ordorago.com/lt/support",
+        fr: "https://ordorago.com/fr/support",
+        en: "https://ordorago.com/en/support",
+        "x-default": "https://ordorago.com/support",
+      },
+    });
+    expect(robots().sitemap).toBe("https://ordorago.com/sitemap.xml");
+  });
+});

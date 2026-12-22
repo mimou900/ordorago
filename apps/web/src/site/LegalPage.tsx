@@ -20,7 +20,7 @@ export function LegalPage({ page }: { page: LegalPageName }) {
   };
 
   return (
-    <SiteFrame>
+    <SiteFrame page={page}>
       <PageHeading
         title={t("title")}
         lede={t("lede")}

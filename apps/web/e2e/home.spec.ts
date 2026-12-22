@@ -78,6 +78,40 @@ test("changing the language changes the words and the screens", async ({ page })
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Be šaukimo. Be pultelių.");
   await expect(page.locator('#how img[src^="/site/screens/lt/"]')).toHaveCount(4);
   await expect(page.locator('#how img:not([src^="/site/screens/lt/"])')).toHaveCount(0);
+  // The address says so too, and the choice holds on the way to the app
+  await expect(page).toHaveURL(/\/lt$/);
+  await page.goto("/support");
+  await expect(page).toHaveURL(/\/lt\/support$/);
+});
+
+test.describe("a phone in French", () => {
+  test.use({ locale: "fr-FR" });
+
+  test("opens the site in French, and the sign-up after it", async ({ page }) => {
+    await page.goto("/");
+    await expect(page).toHaveURL(/\/fr$/);
+    await expect(page.locator("html")).toHaveAttribute("lang", "fr");
+    await expect(page.locator("video")).toHaveAttribute("src", "/site/film/fr.mp4");
+    await page.locator("#hero-cta a").first().click();
+    await expect(page).toHaveURL(/\/sign-in\?start/);
+    await expect(page.locator("html")).toHaveAttribute("lang", "fr");
+  });
+});
+
+test("a page tells search engines its own language and its translations", async ({ request }) => {
+  const html = await (await request.get("/lt", { headers: { "accept-language": "fr" } })).text();
+  expect(html).toContain('<html lang="lt"');
+  expect(html).toMatch(/<link rel="canonical" href="[^"]+\/lt"/);
+  for (const [lang, path] of [
+    ["lt", "/lt"],
+    ["fr", "/fr"],
+    ["en", "/en"],
+  ])
+    expect(html).toMatch(new RegExp(`hrefLang="${lang}" href="[^"]+${path}"`, "i"));
+  expect(html).toMatch(/hrefLang="x-default"/i);
+  expect((await request.get("/sitemap.xml")).status()).toBe(200);
+  expect((await request.get("/robots.txt")).status()).toBe(200);
+  expect((await request.get("/de")).status()).toBe(404);
 });
 
 test("the menu leads to a section", async ({ page }) => {

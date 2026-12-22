@@ -37,7 +37,7 @@ describe("rule 8: lime only ever means READY", () => {
     expect(offenders).toEqual([]);
   });
 
-  it("the website's lime offer accent stays on the offers (decision 52)", () => {
+  it("the website's lime offer accent stays on the offers (decision 54)", () => {
     const users = source
       .filter((f) => f.endsWith(".tsx") && /site-offer-/.test(read(f)))
       .map((f) => relative(root, join(root, f)).replaceAll("\\", "/"))

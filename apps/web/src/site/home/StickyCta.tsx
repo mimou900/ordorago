@@ -3,9 +3,10 @@
 // A bar along the bottom once the first sheet covers the hero's buttons (the Kyo pattern), and
 // (phones and tablets; a wide header keeps its own button), gone again during the live demo, the pinned screens and once the demo request form is on screen. Slides with transform only.
 import { useEffect, useState } from "react";
-import { START_HREF } from "../links";
+import { useSiteLinks } from "../links";
 
 export function StickyCta({ text, cta }: { text: string; cta: string }) {
+  const links = useSiteLinks();
   const [show, setShow] = useState(false);
 
   useEffect(() => {
@@ -35,7 +36,7 @@ export function StickyCta({ text, cta }: { text: string; cta: string }) {
       <div className="mx-auto flex min-h-[72px] w-full max-w-[1180px] items-center gap-5 px-6">
         <p className="m-0 hidden text-[15px] text-text-secondary sm:block">{text}</p>
         <a
-          href={START_HREF}
+          href={links.start}
           className="inline-flex min-h-12 w-full items-center justify-center rounded-pill bg-pearl px-6 font-semibold text-ink sm:ms-auto sm:w-auto"
         >
           {cta}

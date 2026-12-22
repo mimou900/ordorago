@@ -32,7 +32,7 @@ describe("public website", () => {
       expect(screen.getByText(/^© 20\d\d ORDORAGO\. All rights reserved\.$/)).toBeTruthy();
       // In the header, and in the footer for phones
       for (const link of screen.getAllByRole("link", { name: "Restaurant sign-in" })) {
-        expect(link.getAttribute("href")).toBe("/owner");
+        expect(link.getAttribute("href")).toBe("/owner?lang=en");
       }
       expect((await axe(container)).violations).toEqual([]);
     },
@@ -45,7 +45,7 @@ describe("public website", () => {
     // "Start free" in the header and the hero, both to the account sign-up
     const starts = screen.getAllByRole("link", { name: "Start free" });
     expect(starts.length).toBeGreaterThanOrEqual(2);
-    for (const link of starts) expect(link.getAttribute("href")).toBe("/sign-in?start");
+    for (const link of starts) expect(link.getAttribute("href")).toBe("/sign-in?start&lang=en");
     // The founding offer leads to the plans
     expect(
       screen
@@ -105,7 +105,7 @@ describe("public website", () => {
     expect(within(multi).getByText("Personalised screens with your logo and colours")).toBeTruthy();
     expect(
       within(pro).getByRole("link", { name: "Try Pro free for 30 days" }).getAttribute("href"),
-    ).toBe("/sign-in?start");
+    ).toBe("/sign-in?start&lang=en");
     fireEvent.click(within(pricing).getByRole("button", { name: /Yearly/ }));
     expect(within(pro).getByText("€190 / year")).toBeTruthy();
     expect(within(pricing).getByRole("listitem", { name: "Starter" }).textContent).toContain(
@@ -158,7 +158,7 @@ describe("public website", () => {
     expect(text).toContain("deleted 24 hours after the order closes");
     expect(text).toContain("vdai.lrv.lt");
     expect(text).toContain("cnil.fr");
-    expect(text).toMatch(/Last updated: December 14, 2026|Last updated: 14 December 2026/);
+    expect(text).toMatch(/Last updated: December 22, 2026|Last updated: 22 December 2026/);
   });
 
   it("the legal notice shows the operator, and the address or how to get it", () => {

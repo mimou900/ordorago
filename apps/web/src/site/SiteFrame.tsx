@@ -1,15 +1,16 @@
 // The public website's frame (ordorago.com): home, help and the legal pages share one
 // header and footer. Pearl on Ink like the rest of the product; lime appears only in the
 // READY example on the home page (CLAUDE.md rule 8).
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import { Wordmark } from "@/components/Wordmark";
-import { enabledLocales } from "@/i18n/locales";
+import { enabledLocales, NATIVE_NAMES } from "@/i18n/locales";
 import { HeaderMenu } from "./HeaderMenu";
 import { Closing } from "./home/Closing";
-import { START_HREF } from "./links";
+import { useSiteLinks } from "./links";
+import { localePath, SITE_PAGES, type SitePage } from "./paths";
 import { OPERATOR } from "./operator";
 import { ThemeToggle } from "./ThemeToggle";
 
@@ -21,22 +22,25 @@ export const linkClass =
 
 export function SiteFrame({
   children,
-  home,
+  page,
   cta,
 }: {
   children: ReactNode;
-  /** The home page: full-width sheets under a header that stays, in a fixed palette. */
-  home?: boolean;
+  /** Which page this is. Home has full-width sheets under a header that stays, in a fixed palette. */
+  page: SitePage;
   /** The page's main ask, repeated in the header (the home page's "Book a demo"). */
   cta?: { href: string; label: string };
 }) {
   const t = useTranslations("site.nav");
   const tc = useTranslations("common");
+  const links = useSiteLinks();
+  const locale = useLocale();
+  const home = page === "home";
   const sections = [
-    ["/#how", t("footerHow")],
-    ["/#staff", t("footerStaff")],
-    ["/#pricing", t("footerPricing")],
-    ["/#faq", t("footerFaq")],
+    [links.section("how"), t("footerHow")],
+    [links.section("staff"), t("footerStaff")],
+    [links.section("pricing"), t("footerPricing")],
+    [links.section("faq"), t("footerFaq")],
   ] as const;
   const width = home ? "max-w-[1180px]" : "max-w-[720px]";
   return (
@@ -48,7 +52,7 @@ export function SiteFrame({
         <div
           className={`mx-auto flex w-full ${width} items-center justify-between gap-x-4 gap-y-3 px-5 sm:px-6 ${home ? "h-16" : "py-3 sm:flex-wrap sm:py-4"}`}
         >
-          <Link href="/" className="inline-flex min-h-11 items-center rounded-sm">
+          <Link href={links.page("home")} className="inline-flex min-h-11 items-center rounded-sm">
             <Wordmark label={tc("logo")} />
           </Link>
           <nav
@@ -67,13 +71,13 @@ export function SiteFrame({
                 ))
               : null}
             <Link
-              href="/support"
+              href={links.page("support")}
               className={`hidden min-h-11 items-center px-2 text-[15px] font-semibold text-pearl hover:underline ${home ? "" : "sm:inline-flex"}`}
             >
               {t("support")}
             </Link>
             <Link
-              href="/owner"
+              href={links.owner}
               className="hidden min-h-11 items-center px-2 text-[15px] font-semibold whitespace-nowrap text-pearl hover:underline sm:inline-flex"
             >
               {t("signIn")}
@@ -91,7 +95,11 @@ export function SiteFrame({
             {home ? (
               <HeaderMenu
                 label={t("menu")}
-                links={[...sections, ["/support", t("support")], ["/owner", t("signIn")]]}
+                links={[
+                  ...sections,
+                  [links.page("support"), t("support")],
+                  [links.owner, t("signIn")],
+                ]}
               />
             ) : null}
           </nav>
@@ -122,13 +130,13 @@ export function SiteFrame({
               </div>
               <div className="flex flex-wrap items-center gap-x-7 gap-y-4">
                 <a
-                  href={START_HREF}
+                  href={links.start}
                   className="inline-flex min-h-[56px] items-center justify-center rounded-pill bg-pearl px-8 text-[17px] font-semibold text-ink transition-transform duration-150 ease-out active:scale-[0.97]"
                 >
                   {t("footerStart")}
                 </a>
                 <a
-                  href="/#book"
+                  href={links.section("book")}
                   className={`${linkClass} inline-flex min-h-11 items-center text-[17px]`}
                 >
                   {t("footerDemo")}
@@ -145,10 +153,10 @@ export function SiteFrame({
               id="footer-product"
               title={t("footerProduct")}
               links={[
-                ["/#how", t("footerHow")],
-                ["/#demo", t("footerLive")],
-                ["/#pricing", t("footerPricing")],
-                ["/#faq", t("footerFaq")],
+                [links.section("how"), t("footerHow")],
+                [links.section("demo"), t("footerLive")],
+                [links.section("pricing"), t("footerPricing")],
+                [links.section("faq"), t("footerFaq")],
               ]}
             />
             <FooterList
@@ -156,9 +164,9 @@ export function SiteFrame({
               title={t("footerCompany")}
               links={[
                 // On a phone the header has no room for it, so owners find it here
-                ["/owner", t("signIn")],
+                [links.owner, t("signIn")],
                 ...(["support", "privacy", "terms", "legal"] as const).map(
-                  (page): [string, string] => [`/${page}`, t(page)],
+                  (name): [string, string] => [links.page(name), t(name)],
                 ),
               ]}
             />
@@ -171,6 +179,22 @@ export function SiteFrame({
                 {OPERATOR.email}
               </a>
               <p className="m-0 text-text-secondary">{t("footerHosted")}</p>
+              {/* Plain links, so a search engine finds this page in every language */}
+              <ul className="m-0 flex list-none flex-wrap gap-x-5 p-0">
+                {enabledLocales().map((l) => (
+                  <li key={l}>
+                    <a
+                      href={localePath(l, SITE_PAGES[page])}
+                      hrefLang={l}
+                      lang={l}
+                      aria-current={l === locale ? "true" : undefined}
+                      className="inline-flex min-h-11 items-center text-text-secondary hover:text-pearl hover:underline aria-[current]:font-semibold aria-[current]:text-pearl"
+                    >
+                      {NATIVE_NAMES[l]}
+                    </a>
+                  </li>
+                ))}
+              </ul>
             </div>
           </nav>
         </div>

@@ -20,7 +20,7 @@ import { Parallax, Reveal, ScrollMarquee } from "./home/Scroll";
 import { SetupSteps } from "./home/SetupSteps";
 import { Statement } from "./home/Statement";
 import { StickyCta } from "./home/StickyCta";
-import { START_HREF } from "./links";
+import { useSiteLinks } from "./links";
 import { SiteFrame } from "./SiteFrame";
 
 const FAQ = ["after", "app", "noPhone", "locked", "pos", "languages"] as const;
@@ -31,8 +31,9 @@ const inner = "mx-auto w-full max-w-[1180px] px-5 md:px-6";
 
 export function HomePage() {
   const t = useTranslations("site.home");
+  const links = useSiteLinks();
   return (
-    <SiteFrame home cta={{ href: START_HREF, label: t("ctaStart") }}>
+    <SiteFrame page="home" cta={{ href: links.start, label: t("ctaStart") }}>
       {/* The first screen stays behind while the first sheet slides over it */}
       <section
         aria-labelledby="hero-title"
@@ -74,7 +75,7 @@ export function HomePage() {
             className="relative flex flex-none flex-wrap items-center justify-center gap-x-6 gap-y-2 pb-[52px] lg:justify-start lg:self-start lg:pb-0"
           >
             <a
-              href={START_HREF}
+              href={links.start}
               className="inline-flex min-h-[54px] items-center justify-center rounded-pill bg-pearl px-8 text-[17px] font-semibold text-ink transition-transform duration-150 ease-out active:scale-[0.97]"
             >
               {t("ctaStart")}

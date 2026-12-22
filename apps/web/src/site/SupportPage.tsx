@@ -9,7 +9,7 @@ const QUESTIONS = ["noApp", "noAlert", "stop", "data", "restaurant"] as const;
 export function SupportPage() {
   const t = useTranslations("site.support");
   return (
-    <SiteFrame>
+    <SiteFrame page="support">
       <PageHeading title={t("title")} lede={t("lede")} />
       <div className="rounded-card bg-surface px-6 py-6">
         <p className="m-0 text-[15px] text-text-secondary">{t("emailLabel")}</p>

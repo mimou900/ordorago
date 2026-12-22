@@ -386,6 +386,14 @@ Decisions needed before or during the build. When one is answered, move it to
     **Not built yet**: today every QR leads to the page where the number is typed. The
     website must not go live with this promise before the product does it. Still to decide:
     which screen shows the code, and how the order gets there without a till connection.
+57. **One address per language on the website** (2026-12-22, founder's request): `/lt`, `/fr`,
+    `/en` and the same for help and the legal pages, so search engines can index each
+    language. This narrows decision 26 to the product: the customer, staff and owner pages
+    still have no language in their address. An address without a language sends the visitor
+    on: their own choice first, then the phone's language, then the country (Vercel's
+    `x-vercel-ip-country`, read and never stored), then English. Only the live address may be
+    indexed, never staging. After the release: add `ordorago.com` to Google Search Console
+    and submit `/sitemap.xml`.
 
 ### Skills
 

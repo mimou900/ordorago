@@ -5,6 +5,7 @@
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useState } from "react";
+import { useSiteLinks } from "../links";
 import { OPERATOR } from "../operator";
 
 const field =
@@ -18,6 +19,7 @@ const VOLUMES = [
 
 export function BookForm() {
   const t = useTranslations("site.home.book");
+  const links = useSiteLinks();
   const [sent, setSent] = useState(false);
 
   return (
@@ -105,7 +107,7 @@ export function BookForm() {
         </p>
         <p className="m-0 text-center text-sm text-text-secondary">
           {t("fine")}{" "}
-          <Link href="/privacy" className="underline underline-offset-4">
+          <Link href={links.page("privacy")} className="underline underline-offset-4">
             {t("privacyLink")}
           </Link>
         </p>

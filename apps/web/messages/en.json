@@ -1054,7 +1054,8 @@
         "cookies": {
           "title": "Cookies",
           "p1": "We only use cookies the site needs to work: one remembers your language, and restaurant staff get sign-in cookies that keep them signed in. Order pages and staff tablets also store small items on the device itself, such as the order link or the tablet's key.",
-          "p2": "We use no tracking, advertising or analytics cookies, so there is nothing to accept."
+          "p2": "We use no tracking, advertising or analytics cookies, so there is nothing to accept.",
+          "p3": "The website opens in your phone's language. If we don't speak it, we use the country your connection comes from to choose one. We don't store that country."
         },
         "rights": {
           "title": "Your rights",

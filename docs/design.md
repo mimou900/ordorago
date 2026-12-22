@@ -12,7 +12,7 @@ unpacking the board. Where a frame conflicts with `docs/ux.md` or the rules in
 | --- | --- | --- |
 | Ink | `#14161F` | Main background (customer screens are dark) |
 | Pearl | `#F6F4EE` | Text on Ink, light background |
-| Signal Lime | `#C8F031` | READY only: READY screen, "I'm coming", counter-screen numbers, last O of the logo. Website only: accent of the offers and prices (decision 52) |
+| Signal Lime | `#C8F031` | READY only: READY screen, "I'm coming", counter-screen numbers, last O of the logo. Website only: accent of the offers and prices (decision 54) |
 | Amber | `#F2B64D` | Preparing |
 | Coral | `#FF5A4E` | Errors (not used in any frame) |
 | Surface | `#1E2130` | Cards and input fields on Ink |
