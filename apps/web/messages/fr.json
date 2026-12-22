@@ -891,9 +891,8 @@
       "pricing": {
         "title": "Moins cher qu'un café par jour.",
         "sub": "Commencez par 30 jours de Pro offerts. Ensuite, gardez Pro ou restez sur Starter, gratuitement.",
-        "offerTag": "Offre de lancement",
-        "offer": "Vos 30 premiers jours de Pro sont offerts. Sans carte bancaire.",
-        "offerFine": "Pour les restaurants qui nous rejoignent pendant notre lancement en Lituanie et en France.",
+        "offer": "30 jours de Pro offerts. Sans carte.",
+        "offerFine": "Les jours offerts valent pour les restaurants qui nous rejoignent pendant notre lancement en Lituanie et en France.",
         "billingLabel": "Période de facturation",
         "monthly": "Mensuel",
         "yearly": "Annuel",
@@ -903,7 +902,6 @@
         "perYear": "{price, number, ::currency/EUR precision-integer} / an",
         "recommended": "Recommandé",
         "soon": "Bientôt",
-        "anchor": "Un kit de bipeurs coûte souvent 350 à 700 € à l'achat, plus 15 à 20 € par bipeur perdu. Pro coûte moins de 0,65 € par jour.",
         "fine": "Prix hors TVA. Aucune carte pour commencer.",
         "starter": {
           "name": "Starter",

@@ -2,11 +2,17 @@
 
 // The offers: Starter (free), Pro and Multi-site, monthly or yearly, with the founding offer
 // (30 days of Pro free, no card) on top. Every "Start" button leads to the account sign-up.
-// Lime is the accent here (decision 52): the offer, the yearly saving, the ticks and Pro.
+// Three clear colours (decision 52): Starter white, Pro lime, Multi-site Ink.
 // Features not built yet carry a "Soon" tag: nothing is promised that the product can't do.
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { START_HREF } from "../links";
+
+const CARD: Record<Plan, string> = {
+  starter: "site-white shadow-[0_30px_60px_-40px_rgb(20_22_31/0.35)]",
+  pro: "site-offer-card shadow-[0_40px_70px_-40px_rgb(20_22_31/0.55)] lg:-my-5 lg:py-14",
+  multi: "site-invert bg-ink text-pearl",
+};
 
 type Plan = "starter" | "pro" | "multi";
 const PLANS: { id: Plan; month: number; year: number; features: string[]; soon: string[] }[] = [
@@ -32,22 +38,15 @@ export function Pricing() {
   const [yearly, setYearly] = useState(false);
 
   return (
-    <div className="mt-8">
-      {/* What pagers cost, before our price (the reference the owner already knows) */}
-      <p className="mx-auto mt-0 mb-8 max-w-[34em] text-[18px] leading-relaxed text-text-secondary sm:text-[20px]">
-        {t("anchor")}
+    <div className="mt-6">
+      <p className="site-invert site-offer-text m-0 inline-block bg-ink rounded-pill px-5 py-3 font-display text-[16px] font-bold sm:text-[20px]">
+        {t("offer")}
       </p>
-      {/* The founding offer */}
-      <p className="m-0 inline-flex flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-[28px] site-offer-fill px-6 py-3 text-[16px] sm:text-[18px]">
-        <b className="font-display">{t("offerTag")}</b>
-        <span>{t("offer")}</span>
-      </p>
-      <p className="mt-3 mb-0 text-sm text-text-tertiary">{t("offerFine")}</p>
 
       <div
         role="group"
         aria-label={t("billingLabel")}
-        className="mx-auto mt-10 inline-grid grid-cols-2 gap-1 rounded-pill bg-surface p-1.5"
+        className="mx-auto mt-6 flex w-fit max-w-full gap-1 rounded-pill bg-surface p-1.5"
       >
         {[false, true].map((y) => (
           <button
@@ -55,11 +54,11 @@ export function Pricing() {
             type="button"
             aria-pressed={yearly === y}
             onClick={() => setYearly(y)}
-            className={`flex min-h-11 items-center justify-center gap-2 rounded-pill px-5 text-[15px] font-semibold ${yearly === y ? "bg-pearl text-ink" : "text-text-secondary hover:text-pearl"}`}
+            className={`flex min-h-11 items-center justify-center gap-1.5 rounded-pill px-3 text-[14px] whitespace-nowrap sm:gap-2 sm:px-5 sm:text-[15px] font-semibold ${yearly === y ? "bg-pearl text-ink" : "text-text-secondary hover:text-pearl"}`}
           >
             {y ? t("yearly") : t("monthly")}
             {y ? (
-              <span className="site-offer-fill rounded-pill px-2.5 py-1 text-[13px] leading-tight font-semibold">
+              <span className="site-offer-fill rounded-pill px-1.5 py-1 text-[11px] leading-tight sm:px-2.5 sm:text-[13px] font-semibold">
                 {t("yearlySave")}
               </span>
             ) : null}
@@ -67,7 +66,7 @@ export function Pricing() {
         ))}
       </div>
 
-      <ul className="m-0 mt-10 grid list-none items-stretch gap-5 p-0 text-start lg:grid-cols-3">
+      <ul className="m-0 mt-8 grid list-none items-stretch gap-5 p-0 text-start lg:grid-cols-3">
         {PLANS.map((plan) => {
           const pro = plan.id === "pro";
           const price = yearly ? plan.year : plan.month;
@@ -75,22 +74,20 @@ export function Pricing() {
             <li
               key={plan.id}
               aria-labelledby={`plan-${plan.id}`}
-              className={`relative flex flex-col rounded-[32px] p-7 sm:p-8 ${pro ? "site-invert bg-ink text-pearl shadow-[0_40px_80px_-40px_rgb(0_0_0/0.6)] lg:-my-4 lg:py-12" : "bg-surface"}`}
+              className={`relative flex flex-col rounded-[32px] p-7 sm:p-8 ${CARD[plan.id]}`}
             >
               <div className="flex items-center justify-between gap-3">
-                <h3 id={`plan-${plan.id}`} className="m-0 font-display text-[24px] font-bold">
+                <h3 id={`plan-${plan.id}`} className="m-0 font-display text-[26px] font-bold">
                   {t(`${plan.id}.name`)}
                 </h3>
                 {pro ? (
-                  <span className="site-offer-fill rounded-pill px-3 py-1 text-[13px] font-semibold">
+                  <span className="rounded-pill bg-pearl px-3 py-1 text-ink text-[13px] font-semibold">
                     {t("recommended")}
                   </span>
                 ) : null}
               </div>
               <p className="mt-1 mb-0 text-[15px] text-text-secondary">{t(`${plan.id}.for`)}</p>
-              <p
-                className={`mt-6 mb-0 font-display text-[44px] leading-none font-bold tracking-[-0.03em] ${pro ? "site-offer-text" : ""}`}
-              >
+              <p className="mt-6 mb-0 font-display text-[52px] leading-none font-bold tracking-[-0.035em]">
                 {price === 0 ? t("free") : t(yearly ? "perYear" : "perMonth", { price })}
               </p>
               <ul className="mt-7 mb-8 flex list-none flex-col gap-3 p-0 text-[16px]">
@@ -110,7 +107,7 @@ export function Pricing() {
               </ul>
               <a
                 href={START_HREF}
-                className={`mt-auto inline-flex min-h-[54px] items-center justify-center rounded-pill px-6 text-center text-[17px] font-semibold transition-transform duration-150 ease-out active:scale-[0.97] ${pro ? "site-offer-fill" : "bg-pearl text-ink"}`}
+                className="mt-auto inline-flex min-h-[54px] items-center justify-center rounded-pill px-4 text-center text-[16px] font-semibold transition-transform duration-150 ease-out active:scale-[0.97] bg-pearl text-ink"
               >
                 {t(`${plan.id}.cta`)}
               </a>
@@ -120,7 +117,9 @@ export function Pricing() {
       </ul>
 
       <p className="mx-auto mt-10 mb-0 max-w-[36em] text-[17px] text-text-secondary">{t("sub")}</p>
-      <p className="mt-2 mb-0 text-sm text-text-tertiary">{t("fine")}</p>
+      <p className="mt-2 mb-0 text-sm text-text-tertiary">
+        {t("fine")} {t("offerFine")}
+      </p>
     </div>
   );
 }
@@ -129,7 +128,7 @@ function Check() {
   return (
     <span
       aria-hidden="true"
-      className="site-offer-fill mt-[1px] grid size-[22px] flex-none place-items-center rounded-full"
+      className="mt-[1px] grid size-[22px] flex-none place-items-center rounded-full bg-pearl text-ink"
     >
       <svg
         width="14"

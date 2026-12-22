@@ -891,9 +891,8 @@
       "pricing": {
         "title": "Less than a coffee a day.",
         "sub": "Start with 30 days of Pro, free. Then keep Pro, or stay on Starter for free.",
-        "offerTag": "Founding offer",
-        "offer": "Your first 30 days of Pro are free. No card needed.",
-        "offerFine": "For restaurants that join during our launch in Lithuania and France.",
+        "offer": "30 days of Pro free. No card.",
+        "offerFine": "The free days are for restaurants that join during our launch in Lithuania and France.",
         "billingLabel": "Billing period",
         "monthly": "Monthly",
         "yearly": "Yearly",
@@ -903,7 +902,6 @@
         "perYear": "{price, number, ::currency/EUR precision-integer} / year",
         "recommended": "Recommended",
         "soon": "Soon",
-        "anchor": "A buzzer pager kit often costs €350 to €700 up front, plus €15 to €20 for each lost pager. Pro costs less than €0.65 a day.",
         "fine": "Prices exclude VAT. No card needed to start.",
         "starter": {
           "name": "Starter",

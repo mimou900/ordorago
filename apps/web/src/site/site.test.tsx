@@ -80,7 +80,14 @@ describe("public website", () => {
     const compare = screen.getByRole("region", {
       name: "Stop shouting numbers. Stop buying buzzers.",
     });
-    expect(within(compare).getAllByRole("term")).toHaveLength(4);
+    expect(within(compare).getAllByRole("term")).toHaveLength(8);
+  });
+
+  it("shows how it works right after the first screen, and the buzzers near the end", () => {
+    const { container } = renderWithIntl(<HomePage />);
+    const ids = [...container.querySelectorAll("main > section")].map((s) => s.id);
+    expect(ids.slice(0, 2)).toEqual(["", "how"]);
+    expect(ids.slice(-5)).toEqual(["compare", "privacy", "pricing", "faq", "book"]);
   });
 
   it("the offers: three plans, monthly or yearly, features not built yet marked Soon", () => {

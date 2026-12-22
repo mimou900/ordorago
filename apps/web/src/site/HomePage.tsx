@@ -1,13 +1,14 @@
 // ordorago.com home page, for restaurant owners. A stack of full-width sheets, Ink and Pearl by
 // turns: the first screen stays put and each rounded sheet slides over what came before.
 // Told with photographs of the real product (home/screens.tsx), one idea per sheet: the READY
-// moment, the problem, one order pinned while the page scrolls, the staff tablet, setting up,
-// a demo to press, languages, the offers, privacy, questions and the demo request.
+// moment, one order pinned while the page scrolls, the staff tablet, setting up, a demo to press,
+// languages, buzzers compared, privacy, the offers, questions and the demo request.
 // No invented numbers or customer logos (CLAUDE.md rule 10). Lime only on READY and on the
 // offers (rule 8).
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { BookForm } from "./home/BookForm";
+import { Compare } from "./home/Compare";
 import { Dashboard } from "./home/Dashboard";
 import { DemoSimulator } from "./home/DemoSimulator";
 import { HeroMoment } from "./home/HeroMoment";
@@ -22,7 +23,6 @@ import { StickyCta } from "./home/StickyCta";
 import { START_HREF } from "./links";
 import { SiteFrame } from "./SiteFrame";
 
-const ROWS = ["buy", "range", "lost", "coming"] as const;
 const FAQ = ["after", "app", "noPhone", "locked", "pos", "languages"] as const;
 
 const h2Class =
@@ -85,26 +85,11 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* The problem, then buzzers against the customer's own phone */}
-      <Sheet light id="compare">
-        <div className={`${inner} pt-20 pb-16 md:pt-36 md:pb-24`}>
-          <Statement text={t("statement")} />
-          <h2 id="compare-title" className={`${h2Class} mt-20 max-w-[13em] md:mt-32`}>
-            {t("compare.title")}
-          </h2>
-          <Compare />
-        </div>
-      </Sheet>
-
       {/* One order: the phone stays, its screens change */}
-      <section
-        id="how"
-        aria-labelledby="how-title"
-        className="site-light relative bg-ink text-pearl"
-      >
+      <Sheet light id="how">
         <Journey title={t("journey.title")} />
         <p className="m-0 pb-20 text-center text-sm text-text-tertiary">{t("shotsNote")}</p>
-      </section>
+      </Sheet>
 
       {/* The staff tablet */}
       <Sheet id="staff">
@@ -156,12 +141,14 @@ export function HomePage() {
         </div>
       </section>
 
-      <Sheet light id="pricing">
-        <div className={`${inner} py-20 text-center md:py-36`}>
-          <h2 id="pricing-title" className={h2Class}>
-            {t("pricing.title")}
+      {/* The problem, then buzzers against the customer's own phone */}
+      <Sheet light id="compare">
+        <div className={`${inner} pt-20 pb-16 md:pt-36 md:pb-24`}>
+          <Statement text={t("statement")} />
+          <h2 id="compare-title" className={`${h2Class} mt-20 max-w-[13em] md:mt-32`}>
+            {t("compare.title")}
           </h2>
-          <Pricing />
+          <Compare />
         </div>
       </Sheet>
 
@@ -173,6 +160,15 @@ export function HomePage() {
             </h2>
           </Reveal>
           <PrivacyShowcase />
+        </div>
+      </Sheet>
+
+      <Sheet light id="pricing">
+        <div className={`${inner} py-20 text-center md:py-36`}>
+          <h2 id="pricing-title" className={h2Class}>
+            {t("pricing.title")}
+          </h2>
+          <Pricing />
         </div>
       </Sheet>
 
@@ -188,7 +184,7 @@ export function HomePage() {
       </Sheet>
 
       <Sheet id="book">
-        <div className={`${inner} grid items-start gap-10 pt-20 md:grid-cols-2 md:gap-20 md:pt-36`}>
+        <div className={`${inner} grid items-start gap-10 pt-20 md:pt-36 lg:grid-cols-2 lg:gap-20`}>
           <div>
             <h2 id="book-title" className={h2Class}>
               {t("book.title")}
@@ -199,15 +195,13 @@ export function HomePage() {
             <ul className="mt-7 mb-0 flex list-none flex-col gap-3 p-0 text-text-secondary">
               {(["pointReply", "pointCommit", "pointPilot"] as const).map((p) => (
                 <li key={p} className="flex items-start gap-2.5">
-                  <Mark ok />
+                  <Tick />
                   {t(`book.${p}`)}
                 </li>
               ))}
             </ul>
           </div>
-          <div className="rounded-[32px] bg-surface p-5 sm:p-10">
-            <BookForm />
-          </div>
+          <BookForm />
         </div>
       </Sheet>
 
@@ -226,42 +220,6 @@ function Sheet({ id, light, children }: { id: string; light?: boolean; children:
     >
       {children}
     </section>
-  );
-}
-
-function Compare() {
-  const t = useTranslations("site.home.compare");
-  return (
-    <div className="mt-10 md:mt-16">
-      <div
-        aria-hidden="true"
-        className="grid grid-cols-2 gap-x-5 pb-4 font-display text-[17px] font-bold md:grid-cols-3 md:text-[22px]"
-      >
-        <span className="hidden md:block" />
-        <span className="text-text-tertiary">{t("colPagers")}</span>
-        <span>{t("colUs")}</span>
-      </div>
-      <dl className="m-0">
-        {ROWS.map((row) => (
-          <div
-            key={row}
-            className="grid grid-cols-2 gap-x-5 gap-y-2 border-t border-solid border-border py-5 md:grid-cols-3 md:py-7"
-          >
-            <dt className="col-span-2 text-[15px] font-semibold text-text-secondary md:col-span-1 md:text-[19px]">
-              {t(`rows.${row}.label`)}
-            </dt>
-            <dd className="m-0 flex items-start gap-2 text-[17px] text-text-secondary md:text-[21px]">
-              <Mark ok={false} />
-              {t(`rows.${row}.pagers`)}
-            </dd>
-            <dd className="m-0 flex items-start gap-2 text-[17px] font-semibold md:text-[21px]">
-              <Mark ok />
-              {t(`rows.${row}.us`)}
-            </dd>
-          </div>
-        ))}
-      </dl>
-    </div>
   );
 }
 
@@ -289,7 +247,7 @@ function Questions() {
   );
 }
 
-function Mark({ ok }: { ok: boolean }) {
+function Tick() {
   return (
     <svg
       width="20"
@@ -301,9 +259,9 @@ function Mark({ ok }: { ok: boolean }) {
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
-      className={`mt-[4px] flex-none ${ok ? "" : "text-coral"}`}
+      className="mt-[4px] flex-none"
     >
-      {ok ? <path d="M5 12.5l4.5 4.5L19 7.5" /> : <path d="M7 7l10 10M17 7L7 17" />}
+      <path d="M5 12.5l4.5 4.5L19 7.5" />
     </svg>
   );
 }

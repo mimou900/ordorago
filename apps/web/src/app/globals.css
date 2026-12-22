@@ -180,6 +180,19 @@
     background: var(--color-signal-lime);
     color: #14161f;
   }
+  /* Cards that lift off a Pearl or Ink sheet */
+  .site-white {
+    background: #fff;
+  }
+  /* The recommended plan: a lime card, everything on it Ink */
+  .site-offer-card {
+    --color-ink: #c8f031;
+    --color-pearl: #14161f;
+    --color-text-secondary: #2c3120;
+    --color-control-border: #4d5630;
+    background: var(--color-signal-lime);
+    color: #14161f;
+  }
   .site-offer-text {
     color: var(--color-signal-lime);
   }

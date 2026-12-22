@@ -891,9 +891,8 @@
       "pricing": {
         "title": "Pigiau nei kava per dieną.",
         "sub": "Pradėkite nuo 30 nemokamų Pro dienų. Tada likite su Pro arba nemokamai su Starter.",
-        "offerTag": "Steigėjų pasiūlymas",
-        "offer": "Pirmos 30 Pro dienų nemokamai. Kortelės nereikia.",
-        "offerFine": "Restoranams, prisijungusiems per mūsų startą Lietuvoje ir Prancūzijoje.",
+        "offer": "30 Pro dienų nemokamai. Be kortelės.",
+        "offerFine": "Nemokamos dienos skirtos restoranams, prisijungusiems per mūsų startą Lietuvoje ir Prancūzijoje.",
         "billingLabel": "Atsiskaitymo laikotarpis",
         "monthly": "Kas mėnesį",
         "yearly": "Kasmet",
@@ -903,7 +902,6 @@
         "perYear": "{price, number, ::currency/EUR precision-integer} / metus",
         "recommended": "Rekomenduojama",
         "soon": "Netrukus",
-        "anchor": "Pultelių rinkinys dažnai kainuoja 350–700 € iš karto, plius 15–20 € už kiekvieną pamestą pultelį. Pro kainuoja mažiau nei 0,65 € per dieną.",
         "fine": "Kainos be PVM. Pradėti galima be kortelės.",
         "starter": {
           "name": "Starter",
