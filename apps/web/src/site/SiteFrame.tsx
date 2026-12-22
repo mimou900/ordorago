@@ -8,6 +8,7 @@ import { LanguagePicker } from "@/components/LanguagePicker";
 import { Wordmark } from "@/components/Wordmark";
 import { enabledLocales } from "@/i18n/locales";
 import { HeaderMenu } from "./HeaderMenu";
+import { Closing } from "./home/Closing";
 import { START_HREF } from "./links";
 import { OPERATOR } from "./operator";
 import { ThemeToggle } from "./ThemeToggle";
@@ -106,31 +107,35 @@ export function SiteFrame({
       </main>
       <footer className="relative overflow-hidden bg-ink pt-32 sm:pt-44">
         <div className="mx-auto w-full max-w-[1180px] px-6">
-          {/* The last ask, as big as the first one */}
-          <div className="flex flex-col items-start gap-8 lg:flex-row lg:items-end lg:justify-between">
-            <div>
-              <p className="m-0 max-w-[11em] font-display text-[40px] leading-[0.98] font-bold tracking-[-0.035em] sm:text-[68px]">
-                {t("footerTitle")}
-              </p>
-              <p className="mt-5 mb-0 max-w-[30em] text-[17px] text-text-secondary sm:text-[19px]">
-                {t("footerLede")}
-              </p>
+          {/* The last ask: a scene of its own at the end of the home page, two lines elsewhere */}
+          {home ? (
+            <Closing />
+          ) : (
+            <div className="flex flex-col items-start gap-8 lg:flex-row lg:items-end lg:justify-between">
+              <div>
+                <p className="m-0 max-w-[11em] font-display text-[40px] leading-[0.98] font-bold tracking-[-0.035em] sm:text-[68px]">
+                  {t("footerTitle")}
+                </p>
+                <p className="mt-5 mb-0 max-w-[30em] text-[17px] text-text-secondary sm:text-[19px]">
+                  {t("footerLede")}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-x-7 gap-y-4">
+                <a
+                  href={START_HREF}
+                  className="inline-flex min-h-[56px] items-center justify-center rounded-pill bg-pearl px-8 text-[17px] font-semibold text-ink transition-transform duration-150 ease-out active:scale-[0.97]"
+                >
+                  {t("footerStart")}
+                </a>
+                <a
+                  href="/#book"
+                  className={`${linkClass} inline-flex min-h-11 items-center text-[17px]`}
+                >
+                  {t("footerDemo")}
+                </a>
+              </div>
             </div>
-            <div className="flex flex-wrap items-center gap-x-7 gap-y-4">
-              <a
-                href={START_HREF}
-                className="inline-flex min-h-[56px] items-center justify-center rounded-pill bg-pearl px-8 text-[17px] font-semibold text-ink transition-transform duration-150 ease-out active:scale-[0.97]"
-              >
-                {t("footerStart")}
-              </a>
-              <a
-                href="/#book"
-                className={`${linkClass} inline-flex min-h-11 items-center text-[17px]`}
-              >
-                {t("footerDemo")}
-              </a>
-            </div>
-          </div>
+          )}
 
           <nav
             aria-label={t("footerLabel")}

@@ -1,7 +1,7 @@
 // ordorago.com home page, for restaurant owners. A stack of full-width sheets, Ink and Pearl by
 // turns: the first screen stays put and each rounded sheet slides over what came before.
-// Told with photographs of the real product (home/screens.tsx), one idea per sheet: the READY
-// moment, one order pinned while the page scrolls, the staff tablet, setting up, a demo to press,
+// Told with photographs of the real product (home/screens.tsx), one idea per sheet: a short
+// film, one order pinned while the page scrolls, the staff tablet, setting up, a demo to press,
 // languages, buzzers compared, privacy, the offers, questions and the demo request.
 // No invented numbers or customer logos (CLAUDE.md rule 10). Lime only on READY and on the
 // offers (rule 8).
@@ -11,7 +11,7 @@ import { BookForm } from "./home/BookForm";
 import { Compare } from "./home/Compare";
 import { Dashboard } from "./home/Dashboard";
 import { DemoSimulator } from "./home/DemoSimulator";
-import { HeroMoment } from "./home/HeroMoment";
+import { HeroFilm } from "./home/HeroFilm";
 import { Journey } from "./home/Journey";
 import { LanguageDemo } from "./home/LanguageDemo";
 import { Pricing } from "./home/Pricing";
@@ -39,12 +39,12 @@ export function HomePage() {
         className="top-0 h-[max(100svh,640px)] overflow-hidden [@media(min-height:640px)]:sticky"
       >
         <div
-          className={`${inner} flex h-full flex-col items-center gap-7 pt-[88px] text-center lg:grid lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:gap-10 lg:pt-16 lg:text-start`}
+          className={`${inner} flex h-full flex-col items-center gap-4 pt-[76px] text-center lg:grid lg:grid-cols-[1.1fr_0.9fr] lg:content-center lg:gap-x-10 lg:gap-y-9 lg:pt-16 lg:text-start`}
         >
-          <div className="flex flex-col items-center lg:items-start">
+          <div className="flex flex-none flex-col items-center lg:items-start lg:self-end">
             <a
               href="#pricing"
-              className="inline-flex min-h-11 items-center gap-2.5 rounded-pill bg-surface px-4 text-[14px] font-semibold text-pearl sm:text-[15px]"
+              className="inline-flex min-h-11 items-center gap-2.5 rounded-pill bg-surface px-4 text-[13px] font-semibold whitespace-nowrap text-pearl sm:text-[15px]"
             >
               <span
                 aria-hidden="true"
@@ -54,34 +54,38 @@ export function HomePage() {
             </a>
             <h1
               id="hero-title"
-              className="mt-4 mb-0 max-w-[9em] font-display text-[clamp(42px,13vw,58px)] leading-[0.98] font-bold tracking-[-0.035em] text-balance lg:text-[clamp(64px,7vw,96px)]"
+              className="mt-3 mb-0 max-w-[9em] font-display text-[clamp(38px,11vw,54px)] leading-[0.98] font-bold tracking-[-0.035em] text-balance lg:mt-4 lg:text-[clamp(64px,7vw,96px)]"
             >
               {t("title")}
             </h1>
-            <p className="mt-4 mb-0 max-w-[25em] text-[17px] leading-snug text-text-secondary lg:mt-7 lg:text-[21px]">
+            <p className="mt-4 mb-0 hidden max-w-[25em] text-[17px] leading-snug text-text-secondary lg:mt-7 lg:block lg:text-[21px]">
               {t("lede")}
             </p>
-            <div
-              id="hero-cta"
-              className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 lg:mt-9"
-            >
-              <a
-                href={START_HREF}
-                className="inline-flex min-h-[54px] items-center justify-center rounded-pill bg-pearl px-8 text-[17px] font-semibold text-ink transition-transform duration-150 ease-out active:scale-[0.97]"
-              >
-                {t("ctaStart")}
-              </a>
-              <a
-                href="#demo"
-                className="hidden min-h-11 items-center text-[17px] font-semibold text-pearl underline-offset-4 hover:underline sm:inline-flex"
-              >
-                {t("ctaDemo")}
-              </a>
-            </div>
           </div>
-          <Parallax speed={0.22} className="w-full">
-            <HeroMoment alt={t("demo.readyTitle")} />
+          {/* On a phone the film takes all the height the words and the button leave */}
+          <Parallax
+            speed={0.12}
+            className="flex min-h-0 w-full flex-1 justify-center lg:row-span-2 lg:block"
+          >
+            <HeroFilm className="h-full max-w-full lg:ms-auto lg:h-[min(76svh,640px)]" />
           </Parallax>
+          <div
+            id="hero-cta"
+            className="relative flex flex-none flex-wrap items-center justify-center gap-x-6 gap-y-2 pb-[52px] lg:justify-start lg:self-start lg:pb-0"
+          >
+            <a
+              href={START_HREF}
+              className="inline-flex min-h-[54px] items-center justify-center rounded-pill bg-pearl px-8 text-[17px] font-semibold text-ink transition-transform duration-150 ease-out active:scale-[0.97]"
+            >
+              {t("ctaStart")}
+            </a>
+            <a
+              href="#demo"
+              className="hidden min-h-11 items-center text-[17px] font-semibold text-pearl underline-offset-4 hover:underline sm:inline-flex"
+            >
+              {t("ctaDemo")}
+            </a>
+          </div>
         </div>
       </section>
 

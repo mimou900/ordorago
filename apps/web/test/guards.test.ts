@@ -42,7 +42,11 @@ describe("rule 8: lime only ever means READY", () => {
       .filter((f) => f.endsWith(".tsx") && /site-offer-/.test(read(f)))
       .map((f) => relative(root, join(root, f)).replaceAll("\\", "/"))
       .sort();
-    expect(users).toEqual(["src/site/HomePage.tsx", "src/site/home/Pricing.tsx"]);
+    expect(users).toEqual([
+      "src/site/HomePage.tsx",
+      "src/site/home/Closing.tsx",
+      "src/site/home/Pricing.tsx",
+    ]);
   });
 });
 

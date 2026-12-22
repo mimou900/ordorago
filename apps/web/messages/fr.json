@@ -688,7 +688,9 @@
       "footerContact": "Nous écrire",
       "footerHosted": "Hébergé dans l'UE. Jamais le nom de vos clients.",
       "menu": "Menu",
-      "footerStaff": "Pour votre équipe"
+      "footerStaff": "Pour votre équipe",
+      "closingOffer": "30 jours de Pro offerts",
+      "closingLine": "Dix minutes pour tout installer. Sans carte."
     },
     "updated": "Dernière mise à jour : {date}",
     "addressPending": "communiquée sur demande à {email}",
@@ -977,6 +979,11 @@
       "language": {
         "title": "Leur téléphone, leur langue.",
         "body": "Touchez une langue pour voir ce que voit votre client."
+      },
+      "film": {
+        "label": "Film : un client scanne un code au comptoir, s’assoit, et son propre téléphone sonne quand la cuisine touche PRÊTE.",
+        "play": "Lire le film",
+        "pause": "Mettre le film en pause"
       }
     },
     "support": {

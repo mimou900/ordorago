@@ -688,7 +688,9 @@
       "footerContact": "Write to us",
       "footerHosted": "Hosted in the EU. No customer names, ever.",
       "menu": "Menu",
-      "footerStaff": "For your staff"
+      "footerStaff": "For your staff",
+      "closingOffer": "30 days of Pro free",
+      "closingLine": "Ten minutes to set up. No card."
     },
     "updated": "Last updated: {date}",
     "addressPending": "available on request at {email}",
@@ -977,6 +979,11 @@
       "language": {
         "title": "Their phone, their language.",
         "body": "Tap a language to see what your customer sees."
+      },
+      "film": {
+        "label": "Film: a customer scans a code at the counter, sits down, and their own phone rings when the kitchen taps READY.",
+        "play": "Play the film",
+        "pause": "Pause the film"
       }
     },
     "support": {

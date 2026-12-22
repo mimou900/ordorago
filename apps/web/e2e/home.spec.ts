@@ -12,13 +12,14 @@ test("the home page fits a phone and its demo runs by touch", async ({ page }, i
   );
   expect(overflow).toBeLessThanOrEqual(0);
 
-  // The hero phone turns READY by itself
-  const hero = page.getByRole("region", { name: "Their phone is the pager." });
-  await expect(hero.getByRole("img", { name: "Your order is ready!" })).toHaveAttribute(
-    "src",
-    "/site/screens/en/phone-ready.webp",
-    { timeout: 6000 },
-  );
+  // The film loads, plays by itself in the page's language, and can be paused
+  const film = page.locator("video");
+  await expect(film).toHaveAttribute("src", "/site/film/en.mp4");
+  await expect
+    .poll(() => film.evaluate((el: HTMLVideoElement) => el.currentTime), { timeout: 15_000 })
+    .toBeGreaterThan(0.5);
+  await page.getByRole("button", { name: "Pause the film" }).click();
+  expect(await film.evaluate((el: HTMLVideoElement) => el.paused)).toBe(true);
 
   // Scrolling plays one order: the pinned phone ends on the customer's way to the counter
   const journey = page.locator("#how [data-pinned]");

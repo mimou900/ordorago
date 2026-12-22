@@ -1,0 +1,584 @@
+<!doctype html>
+<html
+  data-composition-variables='[{"id":"lang","type":"enum","label":"Language","default":"en","options":[{"value":"en","label":"English"},{"value":"fr","label":"Français"},{"value":"lt","label":"Lietuvių"}]}]'
+>
+  <head>
+    <meta charset="utf-8" />
+    <title>ORDORAGO hero film</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <style>
+      @font-face {
+        font-family: "OutfitSite";
+        src: url("assets/outfit-latin-ext.woff2") format("woff2");
+        font-weight: 100 900;
+        unicode-range: U+0100-02BA, U+1E00-1E9F, U+2020, U+20A0-20C0;
+      }
+      @font-face {
+        font-family: "OutfitSite";
+        src: url("assets/outfit-latin.woff2") format("woff2");
+        font-weight: 100 900;
+        unicode-range: U+0000-00FF, U+2000-206F, U+20AC;
+      }
+      :root {
+        --ink: #14161f;
+        --pearl: #f6f4ee;
+        --lime: #c8f031;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        background: var(--ink);
+      }
+      #root {
+        position: relative;
+        width: 1080px;
+        height: 1350px;
+        overflow: hidden;
+        background: var(--ink);
+        color: var(--pearl);
+        font-family: "OutfitSite", Outfit, sans-serif;
+      }
+      .fill {
+        position: absolute;
+        inset: 0;
+      }
+      .photo img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .shade {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          180deg,
+          rgb(20 22 31 / 0.88) 0%,
+          rgb(20 22 31 / 0.55) 30%,
+          rgb(20 22 31 / 0) 52%
+        );
+      }
+      .dim {
+        position: absolute;
+        inset: 0;
+        background: var(--ink);
+        opacity: 0;
+      }
+      h2 {
+        position: absolute;
+        left: 72px;
+        top: 76px;
+        width: 940px;
+        margin: 0;
+        font-size: 124px;
+        line-height: 0.98;
+        font-weight: 700;
+        letter-spacing: -0.035em;
+        text-wrap: balance;
+      }
+      h2 span {
+        display: inline-block;
+      }
+      .lines {
+        position: absolute;
+        left: 72px;
+        top: 76px;
+        width: 940px;
+      }
+      .lines h2 {
+        position: static;
+      }
+      .sub {
+        margin: 26px 0 0 4px;
+        font-size: 64px;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+      }
+      .cry {
+        position: absolute;
+        font-weight: 800;
+        letter-spacing: -0.04em;
+        line-height: 1;
+        text-shadow: 0 6px 40px rgb(20 22 31 / 0.7);
+      }
+      .phone {
+        position: absolute;
+        left: 285px;
+        top: 500px;
+        width: 510px;
+        height: 807px;
+        padding: 9px;
+        border-radius: 66px;
+        background: #07080b;
+        box-shadow:
+          0 0 0 3px #3a3e50,
+          0 50px 110px rgb(0 0 0 / 0.65);
+        z-index: 6;
+      }
+      .screen {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        border-radius: 57px;
+      }
+      .screen img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .tablet {
+        position: absolute;
+        left: 80px;
+        top: 500px;
+        width: 920px;
+        height: 902px;
+        padding: 14px;
+        border-radius: 56px;
+        background: #07080b;
+        box-shadow:
+          0 0 0 3px #3a3e50,
+          0 50px 110px rgb(0 0 0 / 0.65);
+      }
+      .tablet .screen {
+        border-radius: 42px;
+      }
+      .finger {
+        position: absolute;
+        left: 760px;
+        top: 1024px;
+        width: 120px;
+        height: 120px;
+        border-radius: 50%;
+        background: rgb(20 22 31 / 0.38);
+        border: 5px solid rgb(20 22 31 / 0.75);
+      }
+      #flood {
+        position: absolute;
+        left: 820px;
+        top: 1084px;
+        width: 3000px;
+        height: 3000px;
+        margin: -1500px 0 0 -1500px;
+        border-radius: 50%;
+        background: var(--lime);
+        z-index: 4;
+      }
+      .ring {
+        position: absolute;
+        left: 540px;
+        top: 903px;
+        width: 900px;
+        height: 900px;
+        margin: -450px 0 0 -450px;
+        border-radius: 50%;
+        border: 16px solid var(--ink);
+      }
+      .mark {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 520px;
+        display: flex;
+        justify-content: center;
+        align-items: baseline;
+        font-size: 158px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        line-height: 1;
+      }
+      .o {
+        position: relative;
+        display: inline-block;
+        width: 0.72em;
+        height: 0.72em;
+        margin: 0 0.035em;
+        border: 0.115em solid var(--pearl);
+        border-radius: 50%;
+      }
+      .o i {
+        position: absolute;
+        inset: -0.12em;
+        border-radius: 50%;
+        background: var(--lime);
+        box-shadow: 0 0 0.3em rgb(200 240 49 / 0.45);
+      }
+      #s7 p {
+        position: absolute;
+        left: 90px;
+        right: 90px;
+        top: 740px;
+        margin: 0;
+        text-align: center;
+        font-size: 74px;
+        line-height: 1.05;
+        font-weight: 600;
+        letter-spacing: -0.025em;
+        text-wrap: balance;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="22"
+      data-width="1080"
+      data-height="1350"
+    >
+      <!-- 1. The old way -->
+      <div
+        id="s1"
+        class="clip fill"
+        data-start="0"
+        data-duration="3.4"
+        data-track-index="1"
+        style="z-index: 1"
+      >
+        <div id="s1-photo" class="fill photo"><img src="assets/shout.jpg" alt="" /></div>
+        <div class="shade"></div>
+        <div id="cry1" class="cry" style="left: 640px; top: 560px; font-size: 130px">31!</div>
+        <div id="cry2" class="cry" style="left: 330px; top: 600px; font-size: 170px">34!</div>
+        <div id="cry3" class="cry" style="left: 120px; top: 760px; font-size: 280px">34!</div>
+        <h2 id="t1"></h2>
+      </div>
+      <!-- 2. They scan -->
+      <div
+        id="s2"
+        class="clip fill"
+        data-start="3.2"
+        data-duration="4"
+        data-track-index="2"
+        style="z-index: 2"
+      >
+        <div id="s2-in" class="fill">
+          <div id="s2-photo" class="fill photo"><img src="assets/scan.jpg" alt="" /></div>
+          <div class="shade"></div>
+          <div id="s2-dim" class="dim"></div>
+          <div class="lines">
+            <h2 id="t2"></h2>
+            <div id="t2b" class="sub"></div>
+          </div>
+        </div>
+      </div>
+      <!-- 3. They sit down -->
+      <div
+        id="s3"
+        class="clip fill"
+        data-start="7"
+        data-duration="3.6"
+        data-track-index="3"
+        style="z-index: 3"
+      >
+        <div id="s3-in" class="fill">
+          <div id="s3-photo" class="fill photo"><img src="assets/table.jpg" alt="" /></div>
+          <div class="shade"></div>
+          <div id="s3-dim" class="dim"></div>
+          <h2 id="t3"></h2>
+        </div>
+      </div>
+      <!-- 4. Staff tap READY -->
+      <div
+        id="s4"
+        class="clip fill"
+        data-start="10.3"
+        data-duration="3.8"
+        data-track-index="4"
+        style="z-index: 3"
+      >
+        <div id="s4-in" class="fill">
+          <div id="s4-photo" class="fill photo"><img src="assets/kitchen.jpg" alt="" /></div>
+          <div class="shade"></div>
+          <div id="s4-dim" class="dim"></div>
+          <h2 id="t4"></h2>
+          <div id="tablet" class="tablet">
+            <div class="screen">
+              <img data-shot="staff-queue-narrow" src="assets/en/staff-queue-narrow.webp" alt="" />
+              <img
+                id="undo"
+                data-shot="staff-undo-narrow"
+                src="assets/en/staff-undo-narrow.webp"
+                alt=""
+              />
+            </div>
+          </div>
+          <div id="finger" class="finger"></div>
+        </div>
+      </div>
+      <!-- 6. They collect (below the lime, which closes onto it) -->
+      <div
+        id="s6"
+        class="clip fill"
+        data-start="14"
+        data-duration="5.7"
+        data-track-index="5"
+        style="z-index: 3"
+      >
+        <div id="s6-photo" class="fill photo"><img src="assets/pickup.jpg" alt="" /></div>
+        <div class="shade"></div>
+        <h2 id="t6"></h2>
+      </div>
+      <!-- 5. READY: the only lime of the film before the logo -->
+      <div
+        id="s5"
+        class="clip fill"
+        data-start="13.3"
+        data-duration="4"
+        data-track-index="6"
+        style="z-index: 4"
+      >
+        <div id="flood"></div>
+        <div id="ring1" class="ring" style="z-index: 5"></div>
+        <div id="ring2" class="ring" style="z-index: 5"></div>
+        <h2 id="t5" style="color: var(--ink); z-index: 7"></h2>
+      </div>
+      <!-- The customer's phone, carried from scene to scene -->
+      <div
+        id="carry"
+        class="clip fill"
+        data-start="4.6"
+        data-duration="12.6"
+        data-track-index="7"
+        style="z-index: 6"
+      >
+        <div id="phone" class="phone">
+          <div class="screen">
+            <img data-shot="phone-number" src="assets/en/phone-number.webp" alt="" />
+            <img
+              id="p-prep"
+              data-shot="phone-preparing"
+              src="assets/en/phone-preparing.webp"
+              alt=""
+            />
+            <img id="p-ready" data-shot="phone-ready" src="assets/en/phone-ready.webp" alt="" />
+          </div>
+        </div>
+      </div>
+      <!-- 7. The mark: its last O fills -->
+      <div
+        id="s7"
+        class="clip fill"
+        data-start="19.4"
+        data-duration="2.6"
+        data-track-index="8"
+        style="z-index: 8"
+      >
+        <div id="s7-bg" class="fill" style="background: var(--ink)"></div>
+        <div id="mark" class="mark">
+          <span class="o"></span><span>RD</span><span class="o"></span><span>RAG</span
+          ><span class="o"><i id="fill"></i></span>
+        </div>
+        <p id="t7"></p>
+      </div>
+    </div>
+    <script>
+      const COPY = {
+        en: [
+          "Still shouting numbers?",
+          "They scan a code.",
+          "They sit down.",
+          "Food’s done? Tap READY.",
+          "Their phone rings.",
+          "They come and get it.",
+          "Their phone is the pager.",
+          "No app.",
+        ],
+        fr: [
+          "Vous criez encore les numéros ?",
+          "Ils scannent un code.",
+          "Ils s’assoient.",
+          "C’est prêt ? Touchez PRÊTE.",
+          "Leur téléphone sonne.",
+          "Ils viennent la chercher.",
+          "Leur téléphone est le bipeur.",
+          "Sans appli.",
+        ],
+        lt: [
+          "Vis dar šaukiate numerius?",
+          "Jie nuskenuoja kodą.",
+          "Jie atsisėda.",
+          "Paruošta? Spauskite PARUOŠTA.",
+          "Suskamba jų telefonas.",
+          "Jie ateina pasiimti.",
+          "Jų telefonas yra pultelis.",
+          "Be programėlės.",
+        ],
+      };
+      const vars = window.__hyperframes?.getVariables?.() ?? {};
+      const lang = COPY[vars.lang] ? vars.lang : "en";
+      const words = (el, text) => {
+        el.innerHTML = "";
+        text.split(" ").forEach((w, i) => {
+          if (i) el.append(" ");
+          const s = document.createElement("span");
+          s.textContent = w;
+          el.append(s);
+        });
+      };
+      [1, 2, 3, 4, 5, 6].forEach((n) => words(document.getElementById("t" + n), COPY[lang][n - 1]));
+      document.getElementById("t7").textContent = COPY[lang][6];
+      document.getElementById("t2b").textContent = COPY[lang][7];
+      document
+        .querySelectorAll("[data-shot]")
+        .forEach((i) => (i.src = `assets/${lang}/${i.dataset.shot}.webp`));
+
+      const tl = gsap.timeline({ paused: true });
+      const title = (id, at) =>
+        tl.fromTo(
+          `#${id} span`,
+          { opacity: 0, filter: "blur(12px)" },
+          { opacity: 1, filter: "blur(0px)", duration: 0.2, stagger: 0.08, ease: "power2.out" },
+          at,
+        );
+      const push = (id, from, to, at, d, origin) =>
+        tl.fromTo(
+          `#${id}`,
+          { scale: from, transformOrigin: origin },
+          { scale: to, duration: d, ease: "none" },
+          at,
+        );
+
+      // 1. The question is there on the first frame; the numbers fly over a crowd that ignores them
+      push("s1-photo", 1.05, 1.2, 0, 3.4, "72% 50%");
+      [
+        ["cry1", 0.35, 150],
+        ["cry2", 1.05, 200],
+        ["cry3", 1.8, 260],
+      ].forEach(([id, at, dx]) => {
+        tl.fromTo(
+          `#${id}`,
+          { opacity: 0, scale: 0.2, x: dx, rotation: 6, transformOrigin: "100% 50%" },
+          { opacity: 1, scale: 1, x: 0, rotation: -5, duration: 0.32, ease: "back.out(1.5)" },
+          at,
+        );
+        if (id !== "cry3")
+          tl.to(`#${id}`, { opacity: 0, duration: 0.25, ease: "power2.in" }, at + 0.62);
+      });
+      // 2. Silence: the scan, then her phone comes to us
+      tl.fromTo("#s2-in", { opacity: 0 }, { opacity: 1, duration: 0.2, ease: "power2.inOut" }, 3.2);
+      push("s2-photo", 1.02, 1.1, 3.2, 4, "60% 55%");
+      title("t2", 3.45);
+      tl.fromTo(
+        "#s2-dim",
+        { opacity: 0 },
+        { opacity: 0.55, duration: 0.5, ease: "power2.inOut" },
+        4.65,
+      );
+      tl.fromTo(
+        "#phone",
+        { y: 900, scale: 1, rotation: 5 },
+        { y: 0, rotation: 0, duration: 0.75, ease: "expo.out" },
+        4.65,
+      );
+      tl.fromTo(
+        "#t2b",
+        { opacity: 0, filter: "blur(10px)" },
+        { opacity: 1, filter: "blur(0px)", duration: 0.2 },
+        5.2,
+      );
+      // 3. They sit, phone away; then it shows the real status, amber while the order is prepared
+      tl.to("#phone", { y: 950, duration: 0.4, ease: "power3.in" }, 6.65);
+      tl.fromTo("#s3-in", { opacity: 0 }, { opacity: 1, duration: 0.25, ease: "power2.inOut" }, 7);
+      tl.fromTo("#p-prep", { opacity: 0 }, { opacity: 1, duration: 0.25 }, 7);
+      tl.fromTo(
+        "#s3-dim",
+        { opacity: 0 },
+        { opacity: 0.55, duration: 0.5, ease: "power2.inOut" },
+        8.75,
+      );
+      tl.to("#phone", { y: 0, duration: 0.7, ease: "expo.out" }, 8.75);
+      push("s3-photo", 1.12, 1.03, 7, 3.6, "50% 55%");
+      title("t3", 7.3);
+      // 4. The counter: one tap
+      tl.to("#phone", { y: 1000, duration: 0.4, ease: "power3.in" }, 10.1);
+      tl.fromTo(
+        "#s4-in",
+        { opacity: 0 },
+        { opacity: 1, duration: 0.22, ease: "power2.inOut" },
+        10.35,
+      );
+      push("s4-photo", 1.02, 1.1, 10.3, 3.8, "35% 60%");
+      title("t4", 10.55);
+      tl.fromTo("#s4-dim", { opacity: 0 }, { opacity: 0.5, duration: 0.4 }, 11.2);
+      tl.fromTo("#tablet", { y: 950 }, { y: 0, duration: 0.7, ease: "expo.out" }, 11.2);
+      tl.fromTo(
+        "#finger",
+        { opacity: 0, scale: 1.7, x: 150, y: 170 },
+        { opacity: 1, scale: 1.15, x: 0, y: 0, duration: 0.45, ease: "power3.out" },
+        12.1,
+      );
+      tl.to("#finger", { scale: 0.8, duration: 0.12, ease: "power2.in" }, 12.62);
+      tl.fromTo("#undo", { opacity: 0 }, { opacity: 1, duration: 0.08 }, 12.76);
+      tl.to("#finger", { scale: 1.3, opacity: 0, duration: 0.25, ease: "power2.out" }, 12.78);
+      // 5. Lime floods out of the button; the phone rings
+      tl.fromTo("#flood", { scale: 0 }, { scale: 1, duration: 0.6, ease: "power3.in" }, 13.35);
+      tl.set("#p-ready", { opacity: 1 }, 13.3);
+      tl.fromTo("#p-ready", { opacity: 0 }, { opacity: 1, duration: 0.01 }, 13.3);
+      tl.fromTo(
+        "#phone",
+        { y: 950, scale: 1.02 },
+        { y: 0, scale: 1.02, duration: 0.55, ease: "expo.out", immediateRender: false },
+        13.85,
+      );
+      title("t5", 14.05);
+      [14.5, 15.55].forEach((at, n) => {
+        tl.fromTo(
+          "#phone",
+          { rotation: 0 },
+          {
+            keyframes: { rotation: [0, -3.5, 3.5, -3, 3, -2, 2, 0] },
+            duration: 0.55,
+            ease: "none",
+            immediateRender: false,
+          },
+          at,
+        );
+        tl.fromTo(
+          `#ring${n + 1}`,
+          { scale: 0.55, opacity: 0 },
+          {
+            keyframes: { scale: [0.55, 1.45], opacity: [0.9, 0] },
+            duration: 0.95,
+            ease: "power2.out",
+          },
+          at,
+        );
+      });
+      // 6. The lime closes on the plate being handed over
+      tl.to("#phone", { y: 1000, duration: 0.4, ease: "power3.in" }, 16.55);
+      tl.to("#t5 span", { opacity: 0, duration: 0.15 }, 16.6);
+      tl.to("#flood", { scale: 0, x: -190, y: -130, duration: 0.55, ease: "power3.inOut" }, 16.7);
+      push("s6-photo", 1.14, 1.04, 16.7, 3, "55% 65%");
+      title("t6", 17.2);
+      // 7. The mark
+      tl.fromTo(
+        "#s7-bg",
+        { opacity: 0 },
+        { opacity: 1, duration: 0.3, ease: "power2.inOut" },
+        19.4,
+      );
+      tl.fromTo(
+        "#mark",
+        { opacity: 0, filter: "blur(12px)" },
+        { opacity: 1, filter: "blur(0px)", duration: 0.3 },
+        19.6,
+      );
+      tl.fromTo("#fill", { scale: 0 }, { scale: 1, duration: 0.45, ease: "back.out(1.6)" }, 20.05);
+      tl.fromTo(
+        "#t7",
+        { opacity: 0, filter: "blur(10px)" },
+        { opacity: 1, filter: "blur(0px)", duration: 0.25 },
+        20.3,
+      );
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>

@@ -688,7 +688,9 @@
       "footerContact": "Parašykite mums",
       "footerHosted": "Talpinama ES. Jokių klientų vardų.",
       "menu": "Meniu",
-      "footerStaff": "Jūsų komandai"
+      "footerStaff": "Jūsų komandai",
+      "closingOffer": "30 Pro dienų nemokamai",
+      "closingLine": "Paruošta per dešimt minučių. Be kortelės."
     },
     "updated": "Atnaujinta: {date}",
     "addressPending": "pateikiamas paprašius adresu {email}",
@@ -977,6 +979,11 @@
       "language": {
         "title": "Jų telefonas, jų kalba.",
         "body": "Palieskite kalbą ir pamatysite, ką mato klientas."
+      },
+      "film": {
+        "label": "Filmas: klientas nuskenuoja kodą prie prekystalio, atsisėda, o kai virtuvė paspaudžia PARUOŠTA, suskamba jo paties telefonas.",
+        "play": "Paleisti filmą",
+        "pause": "Pristabdyti filmą"
       }
     },
     "support": {

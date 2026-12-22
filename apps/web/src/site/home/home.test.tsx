@@ -1,10 +1,12 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { existsSync } from "node:fs";
 import { NextIntlClientProvider } from "next-intl";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import en from "../../../messages/en.json";
+import fr from "../../../messages/fr.json";
 import lt from "../../../messages/lt.json";
 import { renderWithIntl } from "../../../test/render";
-import { HeroMoment, READY_AFTER_MS } from "./HeroMoment";
+import { HeroFilm } from "./HeroFilm";
 import { LanguageDemo } from "./LanguageDemo";
 import { HomePage } from "../HomePage";
 
@@ -13,16 +15,51 @@ const sources = (root: ParentNode) =>
     (el) => el.getAttribute("src") ?? el.getAttribute("srcset") ?? "",
   );
 
-describe("the first screen", () => {
-  afterEach(() => vi.useRealTimers());
+describe("the film on the first screen", () => {
+  const play = vi.fn(async function (this: HTMLVideoElement) {
+    this.dispatchEvent(new Event("play"));
+  });
+  beforeEach(() => {
+    vi.spyOn(HTMLMediaElement.prototype, "play").mockImplementation(play);
+    vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(function (
+      this: HTMLMediaElement,
+    ) {
+      this.dispatchEvent(new Event("pause"));
+    });
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    play.mockClear();
+  });
 
-  it("turns READY once, by itself", () => {
-    vi.useFakeTimers();
-    renderWithIntl(<HeroMoment alt="Your order is ready!" />);
-    const image = () => screen.getByRole("img", { name: "Your order is ready!" });
-    expect(image().getAttribute("src")).toBe("/site/screens/en/phone-preparing.webp");
-    act(() => vi.advanceTimersByTime(READY_AFTER_MS));
-    expect(image().getAttribute("src")).toBe("/site/screens/en/phone-ready.webp");
+  it.each([
+    ["en", en],
+    ["fr", fr],
+    ["lt", lt],
+  ])("plays in the page's language (%s), silently, and its files exist", (locale, messages) => {
+    const { container } = render(
+      <NextIntlClientProvider locale={locale} messages={messages} timeZone="Europe/Vilnius">
+        <HeroFilm />
+      </NextIntlClientProvider>,
+    );
+    const film = container.querySelector("video");
+    if (!film) throw new Error("no film");
+    expect(film.getAttribute("src")).toBe(`/site/film/${locale}.mp4`);
+    expect(film.getAttribute("poster")).toBe(`/site/film/${locale}.webp`);
+    expect(existsSync(`public/site/film/${locale}.mp4`)).toBe(true);
+    expect(existsSync(`public/site/film/${locale}.webp`)).toBe(true);
+    expect(film.muted).toBe(true);
+    expect(play).toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: messages.site.home.film.pause })).toBeTruthy();
+  });
+
+  it("waits for the button with reduced motion", () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    renderWithIntl(<HeroFilm />);
+    expect(play).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Play the film" }));
+    expect(play).toHaveBeenCalledOnce();
   });
 });
 
@@ -33,7 +70,9 @@ describe("the product screens", () => {
         <HomePage />
       </NextIntlClientProvider>,
     );
-    const shots = sources(container);
+    // The closing photograph has no words, so it is the same in every language
+    const shots = sources(container).filter((src) => src !== "/site/closing.webp");
+    expect(existsSync("public/site/closing.webp")).toBe(true);
     expect(shots.length).toBeGreaterThan(10);
     for (const src of shots) {
       expect(src).toMatch(/^\/site\/screens\/lt\//);
