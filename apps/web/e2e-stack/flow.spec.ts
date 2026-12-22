@@ -172,17 +172,20 @@ async function orderQrState() {
     headers: { authorization: `Device ${SEED.orderQrKey}` },
     signal: abort.signal,
   });
-  const reader = res.body!.getReader();
+  if (!res.body) throw new Error("the order QR stream has no body");
+  const reader = res.body.getReader();
   const decoder = new TextDecoder();
+  const state = /event: state\ndata: (.+)\n\n/;
   let text = "";
-  let found: RegExpExecArray | null = null;
-  while (!(found = /event: state\ndata: (.+)\n\n/.exec(text))) {
+  while (!state.test(text)) {
     const { value, done } = await reader.read();
     if (done) throw new Error("the order QR stream ended");
     text += decoder.decode(value, { stream: true });
   }
   abort.abort();
-  return JSON.parse(found[1] as string) as { offer: { number: string; ticket: string } | null };
+  return JSON.parse(state.exec(text)?.[1] ?? "") as {
+    offer: { number: string; ticket: string } | null;
+  };
 }
 
 test("the order QR screen: staff type the number, one scan opens the order, then READY", async ({
