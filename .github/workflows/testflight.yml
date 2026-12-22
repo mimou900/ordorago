@@ -33,6 +33,10 @@ jobs:
         with:
           persist-credentials: false
 
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
       - name: Install XcodeGen (pinned, checksum checked)
         run: |
           curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" \
@@ -52,6 +56,17 @@ jobs:
           test -n "$ASC_KEY_P8" || { echo "ASC_KEY_P8 is not set"; exit 1; }
           umask 077
           echo "$ASC_KEY_P8" | base64 --decode > "$RUNNER_TEMP/AuthKey.p8"
+
+      # Xcode makes a new development certificate on every new Mac and Apple allows only a few:
+      # note what exists now, and revoke this run's own one at the end
+      - name: Note the signing certificates
+        id: certificates
+        working-directory: apps/ios
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_PATH: ${{ runner.temp }}/AuthKey.p8
+        run: node scripts/signing-certificates.ts before "$RUNNER_TEMP/certificates.json"
 
       # The build number is this workflow's run number, so every upload is new to Apple
       - name: Archive (signed by Apple's automatic signing)
@@ -81,6 +96,15 @@ jobs:
             -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" \
             -authenticationKeyID "$ASC_KEY_ID" \
             -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+
+      - name: Revoke this run's development certificate
+        if: always() && steps.certificates.outcome == 'success'
+        working-directory: apps/ios
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_PATH: ${{ runner.temp }}/AuthKey.p8
+        run: node scripts/signing-certificates.ts after "$RUNNER_TEMP/certificates.json"
 
       - name: Remove the key
         if: always()
