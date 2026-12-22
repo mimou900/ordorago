@@ -103,6 +103,9 @@ public final class OrderModel {
     }
   }
 
+  /// A scan couldn't be opened, and the number screen says so.
+  private var ticketFailed = false
+
   /// The scanned order replaces the one this phone followed here before. False when it can't
   /// be opened: an old code goes back to the saved order, if any; else the number screen
   /// says why.
@@ -121,11 +124,13 @@ public final class OrderModel {
     }
     if problem == .expired, tokens.load(code: code) != nil { return false }
     connectProblem = problem
+    ticketFailed = true
     screen = .connect
     return true
   }
 
   private func follow(_ connection: Connection) {
+    ticketFailed = false
     token = connection.token
     tokens.save(connection.token, code: code)
     forgetRating()
@@ -145,6 +150,12 @@ public final class OrderModel {
 
   /// Rule 9: after the phone wakes up, the status first, then the stream.
   public func resume() async {
+    if token == nil, ticketFailed, let saved = tokens.load(code: code) {
+      // The scan didn't work out: the order this phone already followed comes back
+      ticketFailed = false
+      connectProblem = nil
+      token = saved
+    }
     guard token != nil else { return }
     _ = await refresh()
     if following { openStream() }

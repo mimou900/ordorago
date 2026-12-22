@@ -68,4 +68,42 @@ public struct Invocation: Hashable, Sendable {
     guard let code = branchCode(from: url) else { return nil }
     self.init(code: code, ticket: orderTicket(from: url))
   }
+  /// What was scanned, typed or pasted inside the app: a whole link keeps its ticket.
+  public init?(input: String) {
+    let trimmed = input.trimmingCharacters(in: .whitespacesAndNewlines)
+    if trimmed.lowercased().hasPrefix("https://"), let url = URL(string: trimmed) {
+      self.init(url: url)
+    } else if let code = counterCode(fromInput: trimmed) {
+      self.init(code: code)
+    } else {
+      return nil
+    }
+  }
+}
+
+/// One opening of a link. Its `id` is the screen's identity: scanning an order QR code again
+/// (after a weak signal, say) is a new opening, so it is tried again; opening the counter
+/// already on screen changes nothing.
+public struct Opening: Identifiable, Sendable {
+  public let id: Int
+  public let invocation: Invocation
+  let at: Date
+
+  public init(_ invocation: Invocation) {
+    self.init(id: 0, invocation: invocation, at: .distantPast)
+  }
+
+  private init(id: Int, invocation: Invocation, at: Date) {
+    self.id = id
+    self.invocation = invocation
+    self.at = at
+  }
+
+  public static func next(_ invocation: Invocation, after previous: Opening?, now: Date = .now) -> Opening {
+    if let previous, previous.invocation == invocation {
+      // iOS may deliver one link twice (as an activity and as a URL)
+      if invocation.ticket == nil || now.timeIntervalSince(previous.at) < 2 { return previous }
+    }
+    return Opening(id: (previous?.id ?? 0) + 1, invocation: invocation, at: now)
+  }
 }

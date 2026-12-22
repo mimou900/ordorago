@@ -151,6 +151,18 @@ struct OrderModelTests {
     #expect(service.calls == ["branch", "ticket abcdefgh2345"])
   }
 
+  @Test func `after a failed scan, waking the phone brings its saved order back`() async {
+    tokens.saved["gbd7byn4"] = PublicAPITests.token
+    service.ticketResults = [.failure(.busy)]
+    let model = model()
+    await model.start(ticket: "abcdefgh2345")
+    #expect(model.screen == .connect)
+    #expect(model.connectProblem == .busy)
+    await model.resume()
+    #expect(model.screen == .preparing(queuePosition: 1))
+    #expect(model.connectProblem == nil)
+  }
+
   @Test func `an old code keeps the order this phone still follows`() async {
     tokens.saved["gbd7byn4"] = PublicAPITests.token
     service.ticketResults = [.failure(.ticketExpired)]

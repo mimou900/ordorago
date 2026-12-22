@@ -8,7 +8,7 @@ import VisionKit
 /// spinner or an empty screen (docs/design/app-home.html).
 struct HomeScreen: View {
   @Bindable var orders: RecentOrders
-  let open: (String) -> Void
+  let open: (Invocation) -> Void
   @State private var input = ""
   @State private var invalid = false
   @State private var scanning = false
@@ -33,7 +33,7 @@ struct HomeScreen: View {
           Text(t("customer.app.orders")).font(.ui(15, weight: .semibold))
             .foregroundStyle(Brand.textSecondary).accessibilityAddTraits(.isHeader)
           VStack(spacing: 10) {
-            ForEach(orders.rows) { row in OrderRow(row: row, t: t) { open(row.code) } }
+            ForEach(orders.rows) { row in OrderRow(row: row, t: t) { open(Invocation(code: row.code)) } }
           }
         }
         PrimaryButton(title: t(orders.rows.isEmpty ? "customer.app.scan" : "customer.app.scanNew"),
@@ -71,9 +71,9 @@ struct HomeScreen: View {
       if now == .active { Task { await orders.refresh() } }
     }
     .sheet(isPresented: $scanning) {
-      ScannerSheet(t: t) { code in
+      ScannerSheet(t: t) { invocation in
         scanning = false
-        open(code)
+        open(invocation)
       }
     }
   }
@@ -114,13 +114,13 @@ struct HomeScreen: View {
   }
 
   private func submit() {
-    guard let code = counterCode(fromInput: input) else {
+    guard let invocation = Invocation(input: input) else {
       invalid = true
       return
     }
     typing = false
     input = ""
-    open(code)
+    open(invocation)
   }
 
   /// The camera only after a tap, and iOS asks for it then. No camera: the code field.
@@ -184,7 +184,7 @@ private struct OrderRow: View {
 /// The QR scanner (VisionKit): only our counter links are taken, anything else is ignored.
 private struct ScannerSheet: View {
   let t: Strings
-  let found: (String) -> Void
+  let found: (Invocation) -> Void
   @Environment(\.dismiss) private var dismiss
 
   var body: some View {
@@ -207,7 +207,7 @@ private struct ScannerSheet: View {
 }
 
 private struct QRScanner: UIViewControllerRepresentable {
-  let found: (String) -> Void
+  let found: (Invocation) -> Void
 
   func makeUIViewController(context: Context) -> DataScannerViewController {
     let scanner = DataScannerViewController(
@@ -231,18 +231,18 @@ private struct QRScanner: UIViewControllerRepresentable {
   func makeCoordinator() -> Coordinator { Coordinator(found: found) }
 
   final class Coordinator: NSObject {
-    let found: (String) -> Void
+    let found: (Invocation) -> Void
     private var done = false
-    init(found: @escaping (String) -> Void) { self.found = found }
+    init(found: @escaping (Invocation) -> Void) { self.found = found }
 
     func take(_ items: [RecognizedItem]) {
       guard !done else { return }
       for item in items {
         if case .barcode(let barcode) = item, let text = barcode.payloadStringValue,
-           let code = counterCode(fromInput: text) {
+           let invocation = Invocation(input: text) {
           done = true
           UINotificationFeedbackGenerator().notificationOccurred(.success)
-          found(code)
+          found(invocation)
           return
         }
       }
