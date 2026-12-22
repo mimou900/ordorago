@@ -385,8 +385,11 @@ Decisions needed before or during the build. When one is answered, move it to
     can put a tablet facing the customer that shows the new order's QR code at once, and
     scanning it opens the waiting page; restaurants without that screen keep the counter QR
     and the typed number. The founder publishes the website first and the tablet's QR screen
-    is the next feature. **Not built yet.** Still to decide: how the tablet learns of a new
-    order without a till connection.
+    is the next feature. **Not built yet.** How the
+    tablet learns of a new order (2026-12-22, founder): the owner chooses in the location's
+    settings, "Staff type the number" or "ORDORAGO gives the number". The first is the
+    default because it always matches the receipt. Plan:
+    `docs/plans/2026-12-22-order-qr-screen.md`; screens: `docs/design/order-qr-screen.html`.
 57. **One address per language on the website** (2026-12-22, founder's request): `/lt`, `/fr`,
     `/en` and the same for help and the legal pages, so search engines can index each
     language. This narrows decision 26 to the product: the customer, staff and owner pages
