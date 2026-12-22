@@ -27,11 +27,11 @@ struct HomeScreen: View {
           VStack(alignment: .leading, spacing: 8) {
             Text(t("customer.app.title")).font(.display(34, relativeTo: .largeTitle))
               .accessibilityAddTraits(.isHeader)
-            Text(t("customer.app.lede")).font(.ui(17)).foregroundStyle(Brand.textSecondary)
+            Text(t("customer.app.lede")).font(.ui(17)).foregroundStyle(Look.textSecondary)
           }
         } else {
           Text(t("customer.app.orders")).font(.ui(15, weight: .semibold))
-            .foregroundStyle(Brand.textSecondary).accessibilityAddTraits(.isHeader)
+            .foregroundStyle(Look.textSecondary).accessibilityAddTraits(.isHeader)
           VStack(spacing: 10) {
             ForEach(orders.rows) { row in OrderRow(row: row, t: t) { open(row.code) } }
           }
@@ -40,12 +40,12 @@ struct HomeScreen: View {
                       action: startScan)
         if cameraOff {
           Label(t("customer.app.cameraOff"), systemImage: "camera")
-            .font(.ui(15, weight: .medium)).foregroundStyle(Brand.textSecondary)
+            .font(.ui(15, weight: .medium)).foregroundStyle(Look.textSecondary)
         }
         HStack(spacing: 12) {
-          Rectangle().fill(Brand.controlBorder).frame(height: 1)
-          Text(t("customer.app.orWord")).font(.ui(13)).foregroundStyle(Brand.textTertiary)
-          Rectangle().fill(Brand.controlBorder).frame(height: 1)
+          Rectangle().fill(Look.controlBorder).frame(height: 1)
+          Text(t("customer.app.orWord")).font(.ui(13)).foregroundStyle(Look.textTertiary)
+          Rectangle().fill(Look.controlBorder).frame(height: 1)
         }
         .accessibilityHidden(true)
         codeField
@@ -54,7 +54,7 @@ struct HomeScreen: View {
           Link(t("customer.app.privacy"), destination: URL(string: "https://ordorago.com/privacy")!)
           Link(t("customer.app.help"), destination: URL(string: "https://ordorago.com/support")!)
         }
-        .font(.ui(14)).foregroundStyle(Brand.textSecondary).underline()
+        .font(.ui(14)).foregroundStyle(Look.textSecondary).underline()
         .frame(maxWidth: .infinity, minHeight: 44)
       }
       .padding(.horizontal, 24).padding(.bottom, 20)
@@ -62,9 +62,8 @@ struct HomeScreen: View {
       .frame(maxWidth: .infinity)
     }
     .scrollDismissesKeyboard(.interactively)
-    .background(Brand.ink.ignoresSafeArea())
-    .foregroundStyle(Brand.pearl)
-    .preferredColorScheme(.dark)
+    .background(Look.ink.ignoresSafeArea())
+    .foregroundStyle(Look.pearl)
     .environment(\.locale, t.locale)
     .task { await orders.refresh() }
     .onChange(of: phase) { _, now in
@@ -92,23 +91,23 @@ struct HomeScreen: View {
           .onSubmit(submit)
           .onChange(of: input) { invalid = false }
           .padding(.horizontal, 16).frame(minHeight: 56)
-          .background(RoundedRectangle(cornerRadius: 14).fill(Brand.surface))
+          .cardSurface(RoundedRectangle(cornerRadius: 14))
           .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(
-            invalid ? Brand.coral : Brand.controlBorder, lineWidth: 1.5))
+            invalid ? Look.coralText : Look.controlBorder, lineWidth: 1.5))
           .accessibilityLabel(t("customer.app.codeLabel"))
           .accessibilityHint(t("customer.app.codeHint"))
         Button(action: submit) {
           Image(systemName: "arrow.forward").font(.system(size: 20, weight: .semibold))
             .frame(width: 56, height: 56)
-            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Brand.controlBorder, lineWidth: 1.5))
+            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Look.controlBorder, lineWidth: 1.5))
         }
         .accessibilityLabel(t("customer.app.open"))
       }
       if invalid {
         Label(t("customer.app.codeInvalid"), systemImage: "exclamationmark.circle")
-          .font(.ui(15, weight: .medium)).foregroundStyle(Brand.coral)
+          .font(.ui(15, weight: .medium)).foregroundStyle(Look.coralText)
       } else {
-        Text(t("customer.app.codeHint")).font(.ui(13)).foregroundStyle(Brand.textTertiary)
+        Text(t("customer.app.codeHint")).font(.ui(13)).foregroundStyle(Look.textTertiary)
       }
     }
   }
@@ -148,6 +147,7 @@ private struct OrderRow: View {
   let row: RecentOrders.Row
   let t: Strings
   let action: () -> Void
+  @Environment(\.colorScheme) private var scheme
 
   var body: some View {
     Button(action: action) {
@@ -157,14 +157,21 @@ private struct OrderRow: View {
           .frame(maxWidth: .infinity, alignment: .leading)
         if let status = row.status {
           HStack(spacing: 6) {
-            Circle().fill(color(status)).frame(width: 10, height: 10).accessibilityHidden(true)
+            Group {
+              switch status {
+              case .waiting: EdgedCircle(fill: Brand.amber)
+              case .ready: EdgedCircle(fill: Brand.signalLime)
+              default: Circle().fill(color(status))
+              }
+            }
+            .frame(width: 10, height: 10).accessibilityHidden(true)
             Text(t("customer.app.status.\(status.key)")).font(.ui(14, weight: .semibold))
           }
           .foregroundStyle(color(status))
         }
       }
       .padding(.horizontal, 16).frame(minHeight: 72)
-      .background(RoundedRectangle(cornerRadius: 18).fill(Brand.surface))
+      .cardSurface(RoundedRectangle(cornerRadius: 18))
       .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
@@ -173,10 +180,11 @@ private struct OrderRow: View {
 
   private func color(_ status: RecentOrders.Status) -> Color {
     switch status {
-    case .waiting: Brand.amber
-    case .ready: Brand.signalLime
-    case .onTheWay: Brand.pearl
-    case .collected, .cancelled, .expired: Brand.textTertiary
+    case .waiting: Look.amberText
+    // Lime words are unreadable on Pearl (1.2:1): there the dot carries the Lime
+    case .ready: scheme == .light ? Look.pearl : Brand.signalLime
+    case .onTheWay: Look.pearl
+    case .collected, .cancelled, .expired: Look.textTertiary
     }
   }
 }

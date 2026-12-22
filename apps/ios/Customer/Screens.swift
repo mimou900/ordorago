@@ -62,8 +62,8 @@ struct Page<Content: View>: View {
     .padding(.horizontal, 24).padding(.top, 12).padding(.bottom, 20)
     .frame(maxWidth: 432, maxHeight: .infinity, alignment: .top)
     .frame(maxWidth: .infinity)
-    .background(Brand.ink.ignoresSafeArea())
-    .foregroundStyle(Brand.pearl)
+    .background(Look.ink.ignoresSafeArea())
+    .foregroundStyle(Look.pearl)
   }
 }
 
@@ -83,7 +83,7 @@ struct ConnectScreen: View {
       VStack(alignment: .leading, spacing: 16) {
         Text(t("customer.connect.title")).font(.display(34, relativeTo: .largeTitle))
           .accessibilityAddTraits(.isHeader)
-        Text(t("customer.connect.lede")).font(.ui(17)).foregroundStyle(Brand.textSecondary)
+        Text(t("customer.connect.lede")).font(.ui(17)).foregroundStyle(Look.textSecondary)
         Text(t("customer.connect.label")).font(.ui(15, weight: .semibold)).padding(.top, 8)
         TextField("", text: $number)
           .font(.display(40, relativeTo: .largeTitle))
@@ -94,13 +94,13 @@ struct ConnectScreen: View {
           .focused($focused)
           .onSubmit(send)
           .padding(.horizontal, 18).frame(minHeight: 72)
-          .background(RoundedRectangle(cornerRadius: 18).fill(Brand.surface))
+          .cardSurface(RoundedRectangle(cornerRadius: 18))
           .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(
-            model.connectProblem == nil ? Brand.controlBorder : Brand.coral, lineWidth: 1.5))
+            model.connectProblem == nil ? Look.controlBorder : Look.coralText, lineWidth: 1.5))
           .accessibilityLabel(t("customer.connect.label"))
         if let problem = model.connectProblem {
           Label(t("customer.connect.errors.\(key(problem))"), systemImage: "exclamationmark.circle")
-            .font(.ui(15, weight: .medium)).foregroundStyle(Brand.coral)
+            .font(.ui(15, weight: .medium)).foregroundStyle(Look.coralText)
         }
         Spacer()
         PrimaryButton(title: t(model.sending ? "customer.connect.sending" : "customer.connect.submit"),
@@ -130,24 +130,32 @@ struct PreparingScreen: View {
   let t: Strings
   let queue: Int?
   let recalled: Bool
+  @Environment(\.colorScheme) private var scheme
 
   var body: some View {
     Page(name: model.branch?.name ?? "", mute: alerts.muted, onMute: { alerts.muted.toggle() }, t: t) {
       // A small iPhone or large text: the page scrolls, so no button is ever cut off
       ViewThatFits(in: .vertical) {
-        content
-        ScrollView { content }.scrollIndicators(.hidden)
+        content(compact: false)
+        content(compact: true)
+        ScrollView { content(compact: true) }.scrollIndicators(.hidden)
       }
     }
   }
 
-  @ViewBuilder private var content: some View {
-    VStack(spacing: 16) {
+  /// Older news looks older, and still reaches 4.5:1 on Pearl.
+  private var faded: Double { scheme == .light ? 0.92 : 0.7 }
+
+  /// Compact is for a small iPhone: tighter, and the alerts button before the steps, so the
+  /// one thing to tap is on screen without scrolling.
+  private func content(compact: Bool) -> some View {
+    VStack(spacing: compact ? 10 : 16) {
       if model.reconnecting { ReconnectBanner(t: t) }
-      VStack(spacing: 20) {
-        VStack(spacing: 4) {
-          Text(t("customer.order.yourOrder")).font(.ui(15)).foregroundStyle(Brand.textSecondary)
-          Text(t("customer.order.number", model.number ?? "")).font(.display(96, relativeTo: .largeTitle))
+      VStack(spacing: compact ? 10 : 20) {
+        VStack(spacing: compact ? 0 : 4) {
+          Text(t("customer.order.yourOrder")).font(.ui(15)).foregroundStyle(Look.textSecondary)
+          Text(t("customer.order.number", model.number ?? ""))
+            .font(.display(compact ? 72 : 96, relativeTo: .largeTitle))
             .minimumScaleFactor(0.5).lineLimit(1)
             // Smaller only for a long number, never to make room for the scene below
             .fixedSize(horizontal: false, vertical: true)
@@ -156,27 +164,30 @@ struct PreparingScreen: View {
         }
         .accessibilityElement(children: .contain)
         // One scene per order, the same one the customer page shows (WaitingScene)
-        WaitingSceneView(scene: WaitingScene(branchCode: model.branch?.code ?? "", number: model.number ?? ""))
+        WaitingSceneView(
+          scene: WaitingScene(branchCode: model.branch?.code ?? "", number: model.number ?? ""),
+          minHeight: compact ? 72 : 88)
           .layoutPriority(-1)  // decoration: it takes only the height the rest leaves
-        VStack(spacing: 6) {
+        VStack(spacing: compact ? 2 : 6) {
           Text(t("customer.preparing.status")).font(.display(26))
-            .foregroundStyle(Brand.amber)
+            .foregroundStyle(Look.amberText)
             .accessibilityAddTraits(.isHeader)
           if let queue, !recalled {
             Text(queue == 0 ? t("customer.preparing.next") : t.plural("customer.preparing.queue", queue))
               .font(.ui(18, weight: .semibold))
           }
         }
-        .opacity(model.reconnecting ? 0.7 : 1)
+        .opacity(model.reconnecting ? faded : 1)
         if recalled {
           InfoCard(icon: "clock", title: t("customer.recalled.title"), text: t("customer.recalled.body"),
-                   iconColor: Brand.amber, border: Brand.amber)
+                   iconColor: Look.amberText, border: Look.amberText, compact: compact)
         }
-        Steps(t: t)
-        if !recalled { AlertCard(alerts: alerts, t: t) }
+        if !compact { Steps(t: t) }
+        if !recalled { AlertCard(alerts: alerts, t: t, compact: compact) }
+        if compact { Steps(t: t) }
         Spacer(minLength: 0).layoutPriority(-2)
         VStack(spacing: 10) {
-          Text(t("customer.preparing.live")).font(.ui(13.5)).foregroundStyle(Brand.textTertiary)
+          Text(t("customer.preparing.live")).font(.ui(13.5)).foregroundStyle(Look.textTertiary)
           if !recalled, alerts.offersPager {
             PrimaryButton(title: t("customer.alerts.offerPager.action")) { alerts.pager = true }
           }
@@ -200,14 +211,21 @@ struct Steps: View {
   }
   private func step(_ text: String, done: Bool, now: Bool) -> some View {
     HStack(spacing: 12) {
-      Circle().strokeBorder(done ? Brand.pearl : now ? Brand.amber : Brand.mutedLine, lineWidth: 2.5)
-        .background(Circle().fill(done ? Brand.pearl : now ? Brand.amber : .clear))
-        .frame(width: 14, height: 14).accessibilityHidden(true)
+      Group {
+        if now {
+          EdgedCircle(fill: Brand.amber, line: 2.5)
+        } else if done {
+          Circle().fill(Look.pearl)
+        } else {
+          Circle().strokeBorder(Look.mutedLine, lineWidth: 2.5)
+        }
+      }
+      .frame(width: 14, height: 14).accessibilityHidden(true)
       Text(text).font(.ui(15, weight: now ? .semibold : .regular))
-        .foregroundStyle(done || now ? Brand.pearl : Brand.textSecondary)
+        .foregroundStyle(done || now ? Look.pearl : Look.textSecondary)
       if now {
         Spacer()
-        Text(t("customer.steps.now")).font(.ui(13, weight: .semibold)).foregroundStyle(Brand.amber)
+        Text(t("customer.steps.now")).font(.ui(13, weight: .semibold)).foregroundStyle(Look.amberText)
       }
     }
   }
@@ -218,26 +236,27 @@ struct Steps: View {
 struct AlertCard: View {
   @Bindable var alerts: AlertsHub
   let t: Strings
+  var compact = false
   var body: some View {
     if alerts.pager {
       VStack(spacing: 8) {
-        InfoCard(icon: "iphone", title: t("customer.alerts.pager.title"), text: t("customer.alerts.pager.body"))
+        InfoCard(icon: "iphone", title: t("customer.alerts.pager.title"), text: t("customer.alerts.pager.body"), compact: compact)
         Button(t("customer.alerts.pager.off")) { alerts.pager = false }
-          .font(.ui(15, weight: .medium)).foregroundStyle(Brand.textSecondary).frame(minHeight: 44)
+          .font(.ui(15, weight: .medium)).foregroundStyle(Look.textSecondary).frame(minHeight: 44)
       }
     } else if alerts.offersPush {
       // Not asked yet, or only an App Clip's 8 hours (silent on a locked phone): one tap
       // brings iOS's question; pager mode stays the other way
       VStack(spacing: 10) {
-        InfoCard(icon: "bell", title: t("customer.alerts.offerPush.title"), text: t("customer.alerts.offerPush.body"))
+        InfoCard(icon: "bell", title: t("customer.alerts.offerPush.title"), text: t("customer.alerts.offerPush.body"), compact: compact)
         PrimaryButton(title: t("customer.alerts.offerPush.action")) { Task { await alerts.requestAlerts() } }
         Button(t("customer.alerts.offerPager.action")) { alerts.pager = true }
-          .font(.ui(15, weight: .medium)).foregroundStyle(Brand.textSecondary).frame(minHeight: 44)
+          .font(.ui(15, weight: .medium)).foregroundStyle(Look.textSecondary).frame(minHeight: 44)
       }
     } else if alerts.notificationsOn {
-      InfoCard(icon: "bell", title: t("customer.alerts.on.title"), text: t("customer.alerts.on.body"))
+      InfoCard(icon: "bell", title: t("customer.alerts.on.title"), text: t("customer.alerts.on.body"), compact: compact)
     } else if alerts.offersPager {
-      InfoCard(icon: "iphone", title: t("customer.alerts.offerPager.title"), text: t("customer.alerts.offerPager.body"))
+      InfoCard(icon: "iphone", title: t("customer.alerts.offerPager.title"), text: t("customer.alerts.offerPager.body"), compact: compact)
     }
   }
 }
@@ -246,13 +265,13 @@ struct ReconnectBanner: View {
   let t: Strings
   var body: some View {
     HStack(spacing: 10) {
-      ProgressView().tint(Brand.pearl)
+      ProgressView().tint(Look.pearl)
       Text(t("customer.reconnecting.title")).font(.ui(15, weight: .semibold))
       Spacer()
     }
     .padding(.vertical, 12).padding(.horizontal, 16)
-    .background(RoundedRectangle(cornerRadius: 16).fill(Brand.surface))
-    .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Brand.controlBorder, lineWidth: 1.5))
+    .cardSurface(RoundedRectangle(cornerRadius: 16))
+    .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Look.controlBorder, lineWidth: 1.5))
     .accessibilityElement(children: .combine)
   }
 }
@@ -378,20 +397,20 @@ struct EndScreen: View {
   /// The icon, what happened and why.
   @ViewBuilder private var summary: some View {
     Image(systemName: icon).font(.system(size: 28, weight: .bold))
-      .frame(width: 72, height: 72).background(Circle().fill(Brand.surface)).accessibilityHidden(true)
+      .frame(width: 72, height: 72).cardSurface(Circle()).accessibilityHidden(true)
     VStack(alignment: .leading, spacing: 6) {
       Text(title).font(.display(34, relativeTo: .largeTitle)).accessibilityAddTraits(.isHeader)
-      if let subtitle { Text(subtitle).font(.display(22)).foregroundStyle(Brand.textSecondary) }
+      if let subtitle { Text(subtitle).font(.display(22)).foregroundStyle(Look.textSecondary) }
     }
-    Text(lede).font(.ui(17)).foregroundStyle(Brand.textSecondary)
+    Text(lede).font(.ui(17)).foregroundStyle(Look.textSecondary)
     if let reason {
       VStack(alignment: .leading, spacing: 4) {
-        Text(t("customer.cancelled.reasonLabel")).font(.ui(13)).foregroundStyle(Brand.textTertiary)
+        Text(t("customer.cancelled.reasonLabel")).font(.ui(13)).foregroundStyle(Look.textTertiary)
         Text(reason).font(.ui(18, weight: .semibold))
       }
       .padding(.vertical, 16).padding(.horizontal, 20)
       .frame(maxWidth: .infinity, alignment: .leading)
-      .background(RoundedRectangle(cornerRadius: 22).fill(Brand.surface))
+      .cardSurface(RoundedRectangle(cornerRadius: 22))
       .accessibilityElement(children: .combine)
     }
   }
@@ -407,10 +426,10 @@ struct Message: View {
       Centered {
         VStack(spacing: 16) {
           Image(systemName: icon).font(.system(size: 28, weight: .bold))
-            .frame(width: 72, height: 72).background(Circle().fill(Brand.surface)).accessibilityHidden(true)
+            .frame(width: 72, height: 72).cardSurface(Circle()).accessibilityHidden(true)
           Text(title).font(.display(30, relativeTo: .largeTitle)).multilineTextAlignment(.center)
             .accessibilityAddTraits(.isHeader)
-          Text(lede).font(.ui(17)).foregroundStyle(Brand.textSecondary).multilineTextAlignment(.center)
+          Text(lede).font(.ui(17)).foregroundStyle(Look.textSecondary).multilineTextAlignment(.center)
         }
       }
     }

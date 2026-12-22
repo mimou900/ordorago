@@ -17,12 +17,12 @@ struct ThanksSection: View {
     let invitation = model.invitation
     let name = model.branch?.name ?? ""
     VStack(alignment: .leading, spacing: 14) {
-      Rectangle().fill(Brand.mutedLine).frame(height: 1.5).accessibilityHidden(true)
+      Rectangle().fill(Look.mutedLine).frame(height: 1.5).accessibilityHidden(true)
       switch invitation {
       case .review(let url, _):
         Text(t("customer.thanks.reviewTitle")).font(.display(22, relativeTo: .title2))
           .accessibilityAddTraits(.isHeader)
-        Text(t("customer.thanks.reviewBody", name)).font(.ui(15)).foregroundStyle(Brand.textSecondary)
+        Text(t("customer.thanks.reviewBody", name)).font(.ui(15)).foregroundStyle(Look.textSecondary)
           .fixedSize(horizontal: false, vertical: true)
         ReviewButton(title: t("customer.thanks.reviewAction"), url: url)
       case .stars:
@@ -65,8 +65,8 @@ private struct ReviewButton: View {
       }
       .padding(.horizontal, 20)
       .frame(maxWidth: .infinity, minHeight: 58)
-      .background(Capsule().fill(Brand.pearl))
-      .foregroundStyle(Brand.ink)
+      .background(Capsule().fill(Look.pearl))
+      .foregroundStyle(Look.ink)
     }
   }
 }
@@ -90,8 +90,8 @@ private struct SocialRow: View {
             }
             .padding(.vertical, 8).padding(.horizontal, 4)
             .frame(maxWidth: .infinity, minHeight: 64)
-            .background(RoundedRectangle(cornerRadius: 16).fill(Brand.surface))
-            .foregroundStyle(Brand.pearl)
+            .cardSurface(RoundedRectangle(cornerRadius: 16))
+            .foregroundStyle(Look.pearl)
           }
         }
       }
@@ -203,7 +203,7 @@ private struct StarRating: View {
             Image(systemName: n <= value ? "star.fill" : "star")
               .font(.system(size: 34, weight: .regular))
               // Unchosen stars are outlines (>= 3:1 on Ink, WCAG 1.4.11); chosen ones filled
-              .foregroundStyle(n <= value ? Brand.pearl : Brand.textTertiary)
+              .foregroundStyle(n <= value ? Look.pearl : Look.textTertiary)
               .frame(width: 52, height: 52)
               .contentShape(Rectangle())
           }
@@ -228,18 +228,18 @@ private struct StarRating: View {
     switch model.ratingState {
     case .error:
       Label(t("customer.thanks.rateError"), systemImage: "exclamationmark.circle")
-        .font(.ui(15, weight: .medium)).foregroundStyle(Brand.coral)
+        .font(.ui(15, weight: .medium)).foregroundStyle(Look.coralText)
         .fixedSize(horizontal: false, vertical: true)
     case .saved, .idle where value > 0:
       Text(t("customer.thanks.rated", model.branch?.name ?? "")).font(.ui(15))
-        .foregroundStyle(Brand.textSecondary).fixedSize(horizontal: false, vertical: true)
+        .foregroundStyle(Look.textSecondary).fixedSize(horizontal: false, vertical: true)
     default:
       HStack {
         Text(t("customer.thanks.scaleLow"))
         Spacer()
         Text(t("customer.thanks.scaleHigh"))
       }
-      .font(.ui(13)).foregroundStyle(Brand.textTertiary)
+      .font(.ui(13)).foregroundStyle(Look.textTertiary)
       .frame(maxWidth: 276)
       .accessibilityHidden(true)
     }
