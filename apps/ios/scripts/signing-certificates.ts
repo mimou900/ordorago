@@ -5,6 +5,9 @@
 //   node scripts/signing-certificates.ts before <file>   note the certificates that exist
 //   node scripts/signing-certificates.ts after <file>    revoke the ones this run added
 //
+// Nothing else may sign through the API key while a run is going (the workflow runs one at
+// a time): a certificate made meanwhile would look like this run's.
+//
 // Reads ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_PATH (the .p8 file). Prints no secret.
 import { createPrivateKey, sign } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -17,13 +20,16 @@ export type Certificate = {
   attributes: { certificateType: string; displayName: string | null };
 };
 
+/** Apple's two names for a development certificate. */
+const DEVELOPMENT = ["DEVELOPMENT", "IOS_DEVELOPMENT"];
+
 /** Only what this run made: new since `before`, for development, made through the API key. */
 export function madeByThisRun(before: string[], now: Certificate[]): string[] {
   return now
     .filter(
       ({ id, attributes }) =>
         !before.includes(id) &&
-        attributes.certificateType === "DEVELOPMENT" &&
+        DEVELOPMENT.includes(attributes.certificateType) &&
         attributes.displayName === "Created via API",
     )
     .map(({ id }) => id);
@@ -62,14 +68,21 @@ async function main(step: string | undefined, file: string | undefined) {
     throw new Error("Needs ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_PATH and a file");
   }
   const token = apiToken(ASC_KEY_ID, ASC_ISSUER_ID, readFileSync(ASC_KEY_PATH, "utf8"), new Date());
-  const { data } = (await (await call(`${API}?limit=200`, token)).json()) as {
+  const { data, links } = (await (await call(`${API}?limit=200`, token)).json()) as {
     data: Certificate[];
+    links?: { next?: string };
   };
+  // An unseen old certificate must never pass for a new one
+  if (links?.next) throw new Error("More than 200 certificates: the list is incomplete");
   if (step === "before") {
     writeFileSync(file, JSON.stringify(data.map(({ id }) => id)));
     console.log(`${data.length} certificate(s) before this run`);
   } else if (step === "after") {
-    const mine = madeByThisRun(JSON.parse(readFileSync(file, "utf8")) as string[], data);
+    const before = JSON.parse(readFileSync(file, "utf8")) as string[];
+    for (const { id, attributes } of data.filter(({ id }) => !before.includes(id))) {
+      console.log(`New: ${id} ${attributes.certificateType} "${attributes.displayName}"`);
+    }
+    const mine = madeByThisRun(before, data);
     for (const id of mine) await call(`${API}/${id}`, token, "DELETE");
     console.log(`Revoked ${mine.length} certificate(s) made by this run`);
   } else {

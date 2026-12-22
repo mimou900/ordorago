@@ -9,8 +9,10 @@ const certificate = (
 ): Certificate => ({ id, attributes: { certificateType, displayName } });
 
 describe("certificates to revoke after an upload", () => {
-  it("takes the one this run made", () => {
-    expect(madeByThisRun(["old"], [certificate("old"), certificate("new")])).toEqual(["new"]);
+  it.each(["DEVELOPMENT", "IOS_DEVELOPMENT"])("takes the one this run made (%s)", (type) => {
+    expect(madeByThisRun(["old"], [certificate("old", type), certificate("new", type)])).toEqual([
+      "new",
+    ]);
   });
 
   it("never takes one that was there before", () => {
