@@ -1,5 +1,6 @@
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { brandSwift, buildCatalog, toFormat, infoPlistCatalog } from "./catalog.ts";
+import { brandSwift, buildCatalog, toFormat, infoPlistCatalog, lookSwift } from "./catalog.ts";
 
 describe("toFormat: one ICU message to an Apple format string", () => {
   it("keeps plain text, with apostrophes and percent signs safe", () => {
@@ -94,6 +95,35 @@ describe("brandSwift: the brand colours for SwiftUI", () => {
 
   it("refuses anything that isn't a 6-digit hex colour", () => {
     expect(() => brandSwift({ ink: "rgb(0,0,0)" })).toThrow(/ink/);
+  });
+});
+
+describe("lookSwift: the colours that follow light or dark mode", () => {
+  it("writes only the tokens that change, dark first", () => {
+    const swift = lookSwift(
+      { ink: "#14161F", signalLime: "#C8F031" },
+      { ink: "#F6F4EE", signalLime: "#C8F031" },
+    );
+    expect(swift).toContain("public static let ink = Color(dark: 0x14161F, light: 0xF6F4EE)");
+    expect(swift).not.toContain("signalLime");
+  });
+
+  it("refuses a token with no light colour", () => {
+    expect(() => lookSwift({ ink: "#14161F" }, {})).toThrow(/ink/);
+  });
+});
+
+describe("the app's screens follow light and dark mode", () => {
+  it("never take a colour that must change from Brand, which doesn't", () => {
+    const dir = new URL("../Customer/", import.meta.url);
+    const offenders = readdirSync(dir)
+      .filter((f) => f.endsWith(".swift"))
+      .filter((f) =>
+        /Brand\.(surface|controlBorder|mutedLine|textSecondary|textTertiary|coral)\b/.test(
+          readFileSync(new URL(f, dir), "utf8"),
+        ),
+      );
+    expect(offenders).toEqual([]);
   });
 });
 

@@ -9,10 +9,11 @@ import SwiftUI
 
 struct WaitingSceneView: View {
   let scene: WaitingScene
+  var minHeight: CGFloat = 88
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
-    // 160 pt tall where there is room, down to 88 on a small iPhone (the page's clamp)
+    // 160 pt tall where there is room, down to `minHeight` on a small iPhone (the page's clamp)
     GeometryReader { geo in
       TimelineView(.animation(paused: reduceMotion)) { context in
         let t = context.date.timeIntervalSinceReferenceDate
@@ -29,7 +30,7 @@ struct WaitingSceneView: View {
       .scaleEffect(min(geo.size.height / 190, geo.size.width / 240))
       .frame(width: geo.size.width, height: geo.size.height)
     }
-    .frame(minHeight: 88, maxHeight: 160)
+    .frame(minHeight: minHeight, maxHeight: 160)
     .accessibilityHidden(true)
   }
 }
@@ -45,12 +46,12 @@ private struct PanToss: View {
     ZStack {
       Ellipse().fill(.black.opacity(0.22)).frame(width: 156, height: 14).position(x: 120, y: 178)
       ZStack {
-        Circle().fill(Brand.pearl).frame(width: 30, height: 30)
+        Circle().fill(Look.pearl).frame(width: 30, height: 30)
           .offset(y: toss(p, height: -92)).position(x: 84, y: 120)
-        Circle().fill(Brand.amber).frame(width: 40, height: 40)
+        EdgedCircle(fill: Brand.amber, line: 4).frame(width: 40, height: 40)
           .scaleEffect(track(p, [K(0.14, 1), K(0.40, 1.08, .easeOut), K(0.64, 1, .easeIn)]))
           .offset(y: toss(p, height: -118, top: 0.40, land: 0.64)).position(x: 120, y: 114)
-        Circle().strokeBorder(Brand.pearl, lineWidth: 7).frame(width: 31, height: 31)
+        Circle().strokeBorder(Look.pearl, lineWidth: 7).frame(width: 31, height: 31)
           .offset(y: toss(late, height: -92)).position(x: 157, y: 122)
         Path { path in
           path.move(to: .init(x: 44, y: 132))
@@ -62,7 +63,7 @@ private struct PanToss: View {
           path.move(to: .init(x: 196, y: 138))
           path.addLine(to: .init(x: 236, y: 128))
         }
-        .stroke(Brand.pearl, style: line)
+        .stroke(Look.pearl, style: line)
       }
       .rotationEffect(
         .degrees(track(p, [K(0, 0), K(0.10, 7), K(0.18, -9), K(0.28, 0)])),
@@ -87,12 +88,12 @@ private struct BouncingO: View {
     let shadow = p.map { track($0, [K(0, 1.15), K(0.48, 0.45, .easeOut), K(1, 1.15, .easeIn)]) } ?? 1
     let shade = p.map { track($0, [K(0, 0.25), K(0.48, 0.06, .easeOut), K(1, 0.25, .easeIn)]) } ?? 0.22
     ZStack {
-      Circle().fill(Brand.pearl).frame(width: 44, height: 44).position(x: 40, y: 152)
+      Circle().fill(Look.pearl).frame(width: 44, height: 44).position(x: 40, y: 152)
       Ellipse().fill(.black).frame(width: 60, height: 12).scaleEffect(shadow).opacity(shade)
         .position(x: 120, y: 176)
-      Circle().fill(Brand.amber).frame(width: 56, height: 56)
+      EdgedCircle(fill: Brand.amber, line: 4).frame(width: 56, height: 56)
         .scaleEffect(x: sx, y: sy, anchor: .bottom).offset(y: y).position(x: 120, y: 146)
-      Circle().strokeBorder(Brand.pearl, lineWidth: 7).frame(width: 45, height: 45).position(x: 200, y: 152)
+      Circle().strokeBorder(Look.pearl, lineWidth: 7).frame(width: 45, height: 45).position(x: 200, y: 152)
     }
   }
 }
@@ -120,15 +121,15 @@ private struct Pot: View {
         path.move(to: .init(x: 182, y: 116))
         path.addLine(to: .init(x: 198, y: 116))
       }
-      .stroke(Brand.pearl, style: line)
+      .stroke(Look.pearl, style: line)
       ZStack {
         Path { path in
           path.move(to: .init(x: 52, y: 96))
           path.addQuadCurve(to: .init(x: 188, y: 96), control: .init(x: 120, y: 62))
           path.closeSubpath()
         }
-        .stroke(Brand.pearl, style: line)
-        Circle().fill(Brand.amber).frame(width: 18, height: 18).position(x: 120, y: 70)
+        .stroke(Look.pearl, style: line)
+        EdgedCircle(fill: Brand.amber, line: 4).frame(width: 18, height: 18).position(x: 120, y: 70)
       }
       // A double rattle, then a long rest
       .rotationEffect(
@@ -148,7 +149,7 @@ private struct Pot: View {
       path.addQuadCurve(to: .init(x: x, y: baseline - 24), control: .init(x: x - 10, y: baseline - 12))
       path.addQuadCurve(to: .init(x: x, y: baseline - 48), control: .init(x: x + 10, y: baseline - 36))
     }
-    .stroke(Brand.amber, style: line)
+    .stroke(Look.amberText, style: line)
     .scaleEffect(CGFloat(scale), anchor: UnitPoint(x: x / 240, y: (baseline - 24) / 190))
     .offset(y: CGFloat(rise))
     .opacity(fade)

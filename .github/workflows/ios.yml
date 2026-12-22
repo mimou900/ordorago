@@ -83,11 +83,12 @@ jobs:
           xcrun simctl install "$udid" "$(find build/Build/Products -maxdepth 2 -name OrdoragoClip.app | head -1)"
           xcrun simctl status_bar "$udid" override --time 12:41 --batteryState charged --batteryLevel 100
           mkdir -p shots
+          xcrun simctl ui "$udid" appearance dark
           shoot() {
             xcrun simctl terminate "$udid" com.ordorago.app.Clip 2>/dev/null || true
             xcrun simctl launch "$udid" com.ordorago.app.Clip -OrdoragoDemo "$2" -AppleLanguages "($1)" >/dev/null
             sleep 4
-            xcrun simctl io "$udid" screenshot "shots/$1-$2.png" >/dev/null
+            xcrun simctl io "$udid" screenshot "shots/${3:-}$1-$2.png" >/dev/null
           }
           for screen in connect preparing preparingSmall recalled ready onTheWay collected collectedStars cancelled expired notFound cards cards2; do
             shoot en "$screen"
@@ -97,6 +98,12 @@ jobs:
           shoot lt preparing
           shoot fr cards
           shoot lt cards
+          # Light mode: the same screens on a phone set to light
+          xcrun simctl ui "$udid" appearance light
+          for screen in connect preparing preparingSmall recalled ready collected collectedStars cancelled; do
+            shoot en "$screen" light-
+          done
+          xcrun simctl ui "$udid" appearance dark
           # The full app (Task 21a): its home, with and without orders, and the alerts offer
           xcodebuild build -project Ordorago.xcodeproj -scheme Ordorago \
             -destination "id=$udid" -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet
@@ -105,13 +112,16 @@ jobs:
             xcrun simctl terminate "$udid" com.ordorago.app 2>/dev/null || true
             xcrun simctl launch "$udid" com.ordorago.app -OrdoragoDemo "$2" -AppleLanguages "($1)" >/dev/null
             sleep 4
-            xcrun simctl io "$udid" screenshot "shots/app-$1-$2.png" >/dev/null
+            xcrun simctl io "$udid" screenshot "shots/${3:-}app-$1-$2.png" >/dev/null
           }
           for screen in home homeOrders preparing ready; do
             app en "$screen"
           done
           app lt home
           app fr homeOrders
+          xcrun simctl ui "$udid" appearance light
+          app en home light-
+          app en homeOrders light-
 
       - name: Upload the screenshots
         if: github.event_name == 'pull_request'

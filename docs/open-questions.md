@@ -362,8 +362,8 @@ Decisions needed before or during the build. When one is answered, move it to
     `docs/production.md`.
 53. **Light and dark mode everywhere** (2026-12-22, founder): the customer page, the owner
     pages, the staff tablet and the counter screen follow the device's own setting, with no
-    switch; the website keeps its switch. READY looks the same in both. The web comes first,
-    the iPhone app next. Colours and reasons: `docs/design.md`, "Light and dark mode".
+    switch; the website keeps its switch. READY looks the same in both. The
+    iPhone app does the same; its Lock Screen card stays dark. Colours and reasons: `docs/design.md`, "Light and dark mode".
 
 ### Skills
 
