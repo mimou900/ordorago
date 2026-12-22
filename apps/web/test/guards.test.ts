@@ -36,6 +36,14 @@ describe("rule 8: lime only ever means READY", () => {
     );
     expect(offenders).toEqual([]);
   });
+
+  it("the website's lime offer accent stays on the offers (decision 52)", () => {
+    const users = source
+      .filter((f) => f.endsWith(".tsx") && /site-offer-/.test(read(f)))
+      .map((f) => relative(root, join(root, f)).replaceAll("\\", "/"))
+      .sort();
+    expect(users).toEqual(["src/site/HomePage.tsx", "src/site/home/Pricing.tsx"]);
+  });
 });
 
 describe("rule 5: right-to-left ready (logical CSS only)", () => {

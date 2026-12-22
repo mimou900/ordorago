@@ -3,7 +3,8 @@
 // Told with photographs of the real product (home/screens.tsx), one idea per sheet: the READY
 // moment, the problem, one order pinned while the page scrolls, the staff tablet, setting up,
 // a demo to press, languages, the offers, privacy, questions and the demo request.
-// No invented numbers or customer logos (CLAUDE.md rule 10). Lime only on READY (rule 8).
+// No invented numbers or customer logos (CLAUDE.md rule 10). Lime only on READY and on the
+// offers (rule 8).
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { BookForm } from "./home/BookForm";
@@ -45,6 +46,10 @@ export function HomePage() {
               href="#pricing"
               className="inline-flex min-h-11 items-center gap-2.5 rounded-pill bg-surface px-4 text-[14px] font-semibold text-pearl sm:text-[15px]"
             >
+              <span
+                aria-hidden="true"
+                className="site-offer-fill size-2.5 flex-none rounded-full"
+              />
               {t("offerBadge")}
             </a>
             <h1

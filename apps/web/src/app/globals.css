@@ -157,7 +157,7 @@
 /*
  * Public website (ordorago.com). Lime appears only where the product shows READY: the READY
  * screen, the order card and Dynamic Island at READY, "I'm coming", the counter screen's ready
- * numbers and the logo's last O (CLAUDE.md rule 8).
+ * numbers and the logo's last O, and as the accent of the offers (CLAUDE.md rule 8).
  */
 @layer components {
   .site-ready-screen {
@@ -172,6 +172,15 @@
     background: var(--color-signal-lime);
   }
   .site-ready-text {
+    color: var(--color-signal-lime);
+  }
+  /* The website's offers and prices (decision 52): lime as the accent, always as a fill under
+     Ink words, or as words on the Ink plan card (never on Pearl: too pale to read) */
+  .site-offer-fill {
+    background: var(--color-signal-lime);
+    color: #14161f;
+  }
+  .site-offer-text {
     color: var(--color-signal-lime);
   }
   /* A lock-screen wallpaper, so the devices read as real phones (no lime) */

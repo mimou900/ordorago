@@ -7,11 +7,13 @@ import type { ReactNode } from "react";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import { Wordmark } from "@/components/Wordmark";
 import { enabledLocales } from "@/i18n/locales";
-import { Parallax } from "./home/Scroll";
 import { HeaderMenu } from "./HeaderMenu";
 import { START_HREF } from "./links";
 import { OPERATOR } from "./operator";
 import { ThemeToggle } from "./ThemeToggle";
+
+/** The copyright year the site launches with; later years follow by themselves. */
+const FIRST_YEAR = 2027;
 
 export const linkClass =
   "font-semibold text-pearl underline decoration-control-border decoration-[1.5px] underline-offset-[5px] hover:decoration-pearl";
@@ -168,13 +170,16 @@ export function SiteFrame({
           </nav>
         </div>
 
-        {/* The name, edge to edge, rising slowly as the page ends */}
-        <Parallax speed={-0.08} className="mt-16 flex justify-center px-2 select-none sm:mt-24">
+        {/* The name, edge to edge, sinking behind the last line: the top 75% of it shows. The
+            box is sized in the word's own em, so the cut is the same on every screen. */}
+        <div className="mt-16 flex h-[0.94em] items-start pt-[0.25em] justify-center overflow-hidden border-b border-solid border-border px-2 text-[clamp(44px,13.2vw,190px)] select-none sm:mt-24">
           <Wordmark label={tc("logo")} size="giant" />
-        </Parallax>
+        </div>
 
         <div className="mx-auto flex w-full max-w-[1180px] flex-col gap-2 px-6 pt-8 pb-10 text-sm text-text-tertiary sm:flex-row sm:justify-between">
-          <p className="m-0">{t("copyright", { year: new Date().getFullYear() })}</p>
+          <p className="m-0">
+            {t("copyright", { year: String(Math.max(FIRST_YEAR, new Date().getFullYear())) })}
+          </p>
         </div>
       </footer>
     </div>

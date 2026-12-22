@@ -29,6 +29,7 @@ describe("public website", () => {
       for (const link of ["Help", "Privacy", "Terms", "Legal notice"]) {
         expect(within(footer).getByRole("link", { name: link })).toBeTruthy();
       }
+      expect(screen.getByText(/^© 20\d\d ORDORAGO\. All rights reserved\.$/)).toBeTruthy();
       // In the header, and in the footer for phones
       for (const link of screen.getAllByRole("link", { name: "Restaurant sign-in" })) {
         expect(link.getAttribute("href")).toBe("/owner");

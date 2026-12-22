@@ -354,6 +354,11 @@ Decisions needed before or during the build. When one is answered, move it to
     branches, which belong to ORDORAGO's own review restaurant (rule 10 is about invented
     progress shown to diners; these are real state changes at a demo counter). No database
     change: the list lives in the worker's settings. Review notes and the QR: `docs/app-review.md`.
+52. **Lime on the website's offers** (2026-12-22, founder's request): the public website's
+    offers and prices use lime as their accent (the founding offer, the yearly saving, the
+    ticks, and Pro's label, price and button), to make them more attractive. This narrows
+    decision 6 for that section only. In the product, and on the rest of the site, lime still
+    means READY. It is a fill under Ink words, or words on the Ink card, never words on Pearl.
 
 ### Skills
 

@@ -55,6 +55,8 @@ This project does not use Lovable. Ignore the Lovable note in the parent folder'
 8. Brand tokens: Ink #14161F, Pearl #F6F4EE, Signal Lime #C8F031, Amber #F2B64D
    (preparing), Coral #FF5A4E (errors). Lime only ever means READY: the READY
    screen, its "I'm coming" button, counter-screen numbers and the logo's last O.
+   One exception, on the public website only: the offers and prices use it as their accent
+   (decision 52).
    Never use it for decoration or other buttons; primary buttons elsewhere are
    Pearl on Ink.
    Fonts: Outfit (headings, numbers), Inter (UI); Noto Sans Arabic / SC fallbacks.
