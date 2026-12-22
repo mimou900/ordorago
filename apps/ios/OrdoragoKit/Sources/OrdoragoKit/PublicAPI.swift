@@ -4,6 +4,8 @@ import Foundation
 public enum APIError: Error, Sendable, Equatable {
   case notFound
   case numberOutOfFormat
+  /// The order QR screen's code is too old, or not this counter's.
+  case ticketExpired
   case rateLimited
   case busy
   case conflict(String)
@@ -37,6 +39,7 @@ public enum IosApp: String, Sendable {
 public protocol OrderService {
   func branch(code: String) async throws -> Branch
   func connect(code: String, number: String) async throws -> Connection
+  func connect(code: String, ticket: String) async throws -> Connection
   func order(token: String) async throws -> OrderView
   func acknowledge(token: String) async throws -> OrderView
   /// The customer's private 1-5 star rating of a collected order, for the owner only.
@@ -60,9 +63,18 @@ public struct PublicAPI: Sendable {
   }
 
   public func connect(code: String, number: String) async throws -> Connection {
+    try await connect(code: code, body: ["number": number])
+  }
+
+  /// Opens the order of a scanned order QR screen; scanning the same code again joins it.
+  public func connect(code: String, ticket: String) async throws -> Connection {
+    try await connect(code: code, body: ["ticket": ticket])
+  }
+
+  private func connect(code: String, body: [String: String]) async throws -> Connection {
     guard let code = counterCode(code) else { throw APIError.notFound }
     let connection: Connection = try await send(
-      "v1/public/branches/\(code)/connect", method: "POST", body: json(["number": number]))
+      "v1/public/branches/\(code)/connect", method: "POST", body: json(body))
     guard isOrderToken(connection.token) else { throw APIError.invalidResponse }
     return connection
   }
@@ -187,6 +199,7 @@ public struct PublicAPI: Sendable {
       let code = (try? JSONDecoder().decode(Refusal.self, from: data))?.code
       switch (status, code) {
       case (404, _): throw APIError.notFound
+      case (410, "ticket_expired"): throw APIError.ticketExpired
       case (400, "number_out_of_format"): throw APIError.numberOutOfFormat
       case (429, "branch_busy"): throw APIError.busy
       case (429, _): throw APIError.rateLimited

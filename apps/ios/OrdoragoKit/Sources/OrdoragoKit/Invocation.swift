@@ -41,3 +41,31 @@ public func branchCode(from url: URL) -> String? {
   guard segments.count == 2, segments[0] == "r" else { return nil }
   return counterCode(String(segments[1]))
 }
+
+/// The ticket on an order QR screen's code (decision 56, `?s=`): it opens one order with no
+/// number to type. Same alphabet as the counter code, 12 characters (apps/api/src/order-qr.ts).
+/// Nil for the printed counter QR, and for anything else.
+public func orderTicket(from url: URL) -> String? {
+  guard branchCode(from: url) != nil,
+    let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems,
+    let ticket = items.first(where: { $0.name == "s" })?.value,
+    ticket.count == 12, ticket.allSatisfy(counterCodeAlphabet.contains)
+  else { return nil }
+  return ticket
+}
+
+/// What a link opens: a counter, and with an order QR screen's code its order right away.
+public struct Invocation: Hashable, Sendable {
+  public let code: String
+  public let ticket: String?
+
+  public init(code: String, ticket: String? = nil) {
+    self.code = code
+    self.ticket = ticket
+  }
+
+  public init?(url: URL) {
+    guard let code = branchCode(from: url) else { return nil }
+    self.init(code: code, ticket: orderTicket(from: url))
+  }
+}

@@ -8,7 +8,7 @@ struct OrdoragoClipApp: App {
   /// The last counter, so the App Clip reopened from a notification or the App Library
   /// still knows which order to show.
   @AppStorage("ordorago.lastCode") private var lastCode = ""
-  @State private var code: String?
+  @State private var opened: Invocation?
   @State private var orders = RecentOrders()
 
   var body: some Scene {
@@ -18,8 +18,9 @@ struct OrdoragoClipApp: App {
           gallery
         } else if let demo = demoRoot {
           demo
-        } else if let code = code ?? (lastCode.isEmpty ? nil : lastCode) {
-          OrderRoot(code: code, alerts: delegate.alerts).id(code)
+        } else if let opened = opened ?? (lastCode.isEmpty ? nil : Invocation(code: lastCode)) {
+          // A new scan at the same counter starts afresh: its ticket is another order
+          OrderRoot(code: opened.code, ticket: opened.ticket, alerts: delegate.alerts).id(opened)
             .environment(\.goHome, { goHome() })
         } else {
           // Opened with no link (an App Reviewer, the App Library): scan or type a code,
@@ -28,10 +29,10 @@ struct OrdoragoClipApp: App {
         }
       }
       .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
-        if let url = activity.webpageURL { open(branchCode(from: url)) }
+        if let url = activity.webpageURL { open(Invocation(url: url)) }
       }
-      .onOpenURL { url in open(branchCode(from: url)) }
-      .onChange(of: delegate.alerts.openedCode) { _, opened in open(opened) }
+      .onOpenURL { url in open(Invocation(url: url)) }
+      .onChange(of: delegate.alerts.openedCode) { _, code in if let code { open(code) } }
     }
   }
 
@@ -63,13 +64,15 @@ struct OrdoragoClipApp: App {
   }
 
   private func goHome() {
-    code = nil
+    opened = nil
     lastCode = ""
   }
 
-  private func open(_ code: String?) {
-    guard let code else { return }
-    self.code = code
-    lastCode = code
+  private func open(_ code: String) { open(Invocation(code: code)) }
+
+  private func open(_ invocation: Invocation?) {
+    guard let invocation else { return }
+    opened = invocation
+    lastCode = invocation.code
   }
 }

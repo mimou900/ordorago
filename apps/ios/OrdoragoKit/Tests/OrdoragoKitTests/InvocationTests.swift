@@ -39,6 +39,23 @@ struct InvocationTests {
   }
 }
 
+struct OrderTicketTests {
+  @Test(arguments: [
+    ("https://ordorago.com/r/gbd7byn4?s=abcdefgh2345", "abcdefgh2345"),
+    ("https://app.ordorago.com/r/gbd7byn4?x=1&s=abcdefgh2345", "abcdefgh2345"),
+    ("https://ordorago.com/r/gbd7byn4", nil),  // the printed counter QR
+    ("https://ordorago.com/r/gbd7byn4?s=", nil),
+    ("https://ordorago.com/r/gbd7byn4?s=abcdefgh234", nil),  // too short
+    ("https://ordorago.com/r/gbd7byn4?s=abcdefgh2341", nil),  // no 1, l, o, i or 0
+    ("https://evil.example/r/gbd7byn4?s=abcdefgh2345", nil),
+  ] as [(String, String?)])
+  func `reads the ticket of an order QR screen's code only`(link: String, ticket: String?) throws {
+    let url = try #require(URL(string: link))
+    #expect(orderTicket(from: url) == ticket)
+    #expect(Invocation(url: url)?.ticket == ticket)
+  }
+}
+
 struct CounterCodeTests {
   @Test(arguments: [
     ("gbd7byn4", "gbd7byn4"),

@@ -8,7 +8,7 @@ import SwiftUI
 @main
 struct OrdoragoApp: App {
   @UIApplicationDelegateAdaptor(OrderDelegate.self) private var delegate
-  @State private var code: String?
+  @State private var opened: Invocation?
   @State private var orders = RecentOrders()
 
   var body: some Scene {
@@ -16,24 +16,27 @@ struct OrdoragoApp: App {
       Group {
         if let demo = demoScreen {
           demo
-        } else if let code {
-          OrderRoot(code: code, alerts: delegate.alerts).id(code)
-            .environment(\.goHome, { self.code = nil })
+        } else if let opened {
+          // A new scan at the same counter starts afresh: its ticket is another order
+          OrderRoot(code: opened.code, ticket: opened.ticket, alerts: delegate.alerts).id(opened)
+            .environment(\.goHome, { self.opened = nil })
         } else {
           HomeScreen(orders: orders, open: open)
         }
       }
       .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
-        if let url = activity.webpageURL { open(branchCode(from: url)) }
+        if let url = activity.webpageURL { open(Invocation(url: url)) }
       }
-      .onOpenURL { url in open(branchCode(from: url)) }
-      .onChange(of: delegate.alerts.openedCode) { _, opened in open(opened) }
+      .onOpenURL { url in open(Invocation(url: url)) }
+      .onChange(of: delegate.alerts.openedCode) { _, code in if let code { open(code) } }
     }
   }
 
-  private func open(_ code: String?) {
-    guard let code else { return }
-    self.code = code
+  private func open(_ code: String) { open(Invocation(code: code)) }
+
+  private func open(_ invocation: Invocation?) {
+    guard let invocation else { return }
+    opened = invocation
   }
 
   /// Debug builds only (`-OrdoragoDemo`): the home screen and the alerts offer, with made-up
