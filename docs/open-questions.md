@@ -381,11 +381,12 @@ Decisions needed before or during the build. When one is answered, move it to
     `apps/web/film/`. It loops, has a pause button, and stays still with reduced motion.
     Voice and music are not made yet; if they come, sound starts off, behind a visible button.
 56. **The scan opens the order directly** (2026-12-22, founder): the website and the film show
-    this as the main way: the customer scans a code on the restaurant's screen and lands on
-    the waiting page. Typing the number is for restaurants with no screen to show the code.
-    **Not built yet**: today every QR leads to the page where the number is typed. The
-    website must not go live with this promise before the product does it. Still to decide:
-    which screen shows the code, and how the order gets there without a till connection.
+    this as the main way, with typing the number as the other one. Both stay: the restaurant
+    can put a tablet facing the customer that shows the new order's QR code at once, and
+    scanning it opens the waiting page; restaurants without that screen keep the counter QR
+    and the typed number. The founder publishes the website first and the tablet's QR screen
+    is the next feature. **Not built yet.** Still to decide: how the tablet learns of a new
+    order without a till connection.
 57. **One address per language on the website** (2026-12-22, founder's request): `/lt`, `/fr`,
     `/en` and the same for help and the legal pages, so search engines can index each
     language. This narrows decision 26 to the product: the customer, staff and owner pages
