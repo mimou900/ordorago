@@ -55,6 +55,8 @@ This project does not use Lovable. Ignore the Lovable note in the parent folder'
 8. Brand tokens: Ink #14161F, Pearl #F6F4EE, Signal Lime #C8F031, Amber #F2B64D
    (preparing), Coral #FF5A4E (errors). Lime only ever means READY: the READY
    screen, its "I'm coming" button, counter-screen numbers and the logo's last O.
+   One exception, on the public website only: the offers and prices use it as their accent
+   (decision 54).
    Never use it for decoration or other buttons; primary buttons elsewhere are
    Pearl on Ink.
    Every screen follows the device's light or dark setting (`darkTheme` / `lightTheme` in
@@ -155,6 +157,7 @@ At the start of each task, name the skills you'll use in one line.
 - `pnpm format` / `pnpm format:check` — Prettier (Markdown is excluded)
 - `pnpm --filter @ordorago/web test:e2e:stack` — the whole product against the real stack (API, worker, Postgres, Redis, the web build): a phone, the staff tablet and the counter screen; needs `docker compose up -d` and ports 4000 and 3299 free (it resets the local database through `pnpm --filter @ordorago/db db:seed-e2e`)
 - `pnpm --filter @ordorago/ios generate` — rewrite the App Clip's texts (`Localizable.xcstrings`, from the lt/fr/en `customer` messages) and `Brand.swift` (from the tokens) after changing either; CI fails if they drift. The iOS project itself (`apps/ios/project.yml`, XcodeGen) is built and tested only on GitHub's Macs by `.github/workflows/ios.yml`, which runs when `apps/ios/**` changes
+- `pnpm --filter @ordorago/web site:screens` — photograph the real product screens again for the website, in lt, fr and en (`public/site/screens`); run it after changing the customer page, the staff queue or the counter screen, on a `pnpm --filter @ordorago/web build` made with the default `API_URL` (ports 4000 and 3298 free, no database needed)
 - `pnpm --filter @ordorago/web test:e2e` — the customer page and the lab as a phone in Chromium (Chrome, Brave, Edge, Samsung), WebKit (Safari, every iPhone browser) and Firefox, against a fake API; first time: `pnpm --filter @ordorago/web exec playwright install chromium firefox webkit`
 
 ## Progress

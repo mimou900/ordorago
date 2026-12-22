@@ -514,13 +514,16 @@ function readyScreen(ctx: RenderContext, s: Extract<Screen, { kind: "order" }>) 
   const action = o.acknowledged
     ? `<div class="ink-card" role="status">${ICONS.walk}<p><b>${escapeHtml(t("ready.onTheWayTitle"))}</b><span>${escapeHtml(t("ready.onTheWayBody"))}</span></p></div>`
     : `${s.comingError ? `<p class="error on-lime">${ICONS.error}<span>${escapeHtml(t("ready.comingError"))}</span></p>` : ""}<button class="coming" type="button" data-action="coming"${s.sending ? " disabled" : ""}>${escapeHtml(t("ready.coming"))}</button>`;
+  const number = t("order.number", { number: o.number });
+  // "Nr. 034" is wider than "#034": set smaller, it stays on one line and the button stays in place
+  const numberClass = number.length > 6 ? "ready-number long" : "ready-number";
   return `<div class="screen ready">
 ${top(ctx, muteButton(ctx))}
 ${reconnectBanner(ctx)}${soundBanner(ctx)}
 <div class="body center">
 <span class="check-circle" aria-hidden="true">${ICONS.check}</span>
 ${heading(t("ready.title"), "ready-title")}
-<div class="ready-number">${escapeHtml(t("order.number", { number: o.number }))}</div>
+<div class="${numberClass}">${escapeHtml(number)}</div>
 <p class="pickup">${ICONS.pin}<span>${escapeHtml(ctx.branch.pickupText)}</span></p>
 </div>
 <div class="foot">${action}</div>

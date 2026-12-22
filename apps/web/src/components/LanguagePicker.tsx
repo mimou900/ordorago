@@ -10,6 +10,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { setLocale } from "@/i18n/actions";
 import { NATIVE_NAMES } from "@/i18n/locales";
+import { localePath, splitLocalePath } from "@/site/paths";
 
 /** `tall`: the 64 px staff size (CLAUDE.md rule 6); otherwise 44 px. */
 export function LanguagePicker({ locales, tall }: { locales: readonly Locale[]; tall?: boolean }) {
@@ -65,7 +66,13 @@ export function LanguagePicker({ locales, tall }: { locales: readonly Locale[]; 
       await setLocale(next);
       // A full reload: html lang and dir must change too (Arabic is RTL),
       // and a soft refresh after the server action was seen to be dropped
-      window.location.reload();
+      // On the website the language is in the address (/lt/support): go to the same page there
+      const here = splitLocalePath(window.location.pathname, locales);
+      if (here) {
+        window.location.assign(
+          localePath(next, here.path) + window.location.search + window.location.hash,
+        );
+      } else window.location.reload();
     });
   };
 

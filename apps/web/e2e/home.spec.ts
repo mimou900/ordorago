@@ -12,10 +12,31 @@ test("the home page fits a phone and its demo runs by touch", async ({ page }, i
   );
   expect(overflow).toBeLessThanOrEqual(0);
 
-  // The hero phone moves on by itself
-  const caption = page.getByText("They scan the QR at your counter");
-  await expect(caption).toBeVisible();
-  await expect(page.getByText("Type the receipt number")).toBeVisible({ timeout: 6000 });
+  // The film loads, plays by itself in the page's language, and can be paused
+  const film = page.locator("video");
+  await expect(film).toHaveAttribute("src", "/site/film/en.mp4");
+  await expect
+    .poll(() => film.evaluate((el: HTMLVideoElement) => el.currentTime), { timeout: 15_000 })
+    .toBeGreaterThan(0.5);
+  await page.getByRole("button", { name: "Pause the film" }).click();
+  expect(await film.evaluate((el: HTMLVideoElement) => el.paused)).toBe(true);
+
+  // Scrolling plays one order: the pinned phone ends on the customer's way to the counter
+  const journey = page.locator("#how [data-pinned]");
+  const scrollThrough = (part: number) =>
+    journey.evaluate((el, p) => {
+      const top = el.getBoundingClientRect().top + window.scrollY;
+      window.scrollTo(0, top + (el.clientHeight - window.innerHeight) * p);
+    }, part);
+  const step = (name: string) => page.locator("#how li").filter({ hasText: name });
+  await scrollThrough(0.1);
+  await expect(step("Their order opens")).toHaveCSS("opacity", "1");
+  await scrollThrough(0.6);
+  await expect(step("You tap READY")).toHaveCSS("opacity", "1");
+  await expect(step("Their order opens")).toHaveCSS("opacity", "0");
+  await scrollThrough(0.95);
+  await expect(step("They tap")).toHaveCSS("opacity", "1");
+  await page.evaluate(() => window.scrollTo(0, 0));
 
   const shots = process.env.SITE_SHOTS;
   // The bottom bar waits until the hero's buttons have scrolled away
@@ -45,6 +66,60 @@ test("the home page fits a phone and its demo runs by touch", async ({ page }, i
   await expect(demo.getByText("On the way", { exact: true }).first()).toBeVisible();
   await demo.getByRole("button", { name: "Collected" }).click();
   await expect(demo.getByText("Collected. Enjoy your meal!")).toBeVisible();
+});
+
+test("changing the language changes the words and the screens", async ({ page }) => {
+  await page.goto("/");
+  await page
+    .getByRole("banner")
+    .getByRole("button", { name: /English/ })
+    .click();
+  await page.getByRole("banner").getByRole("button", { name: "Lietuvių" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Be šaukimo. Be pultelių.");
+  await expect(page.locator('#how img[src^="/site/screens/lt/"]')).toHaveCount(3);
+  await expect(page.locator('#how img:not([src^="/site/screens/lt/"])')).toHaveCount(0);
+  // The address says so too, and the choice holds on the way to the app
+  await expect(page).toHaveURL(/\/lt$/);
+  await page.goto("/support");
+  await expect(page).toHaveURL(/\/lt\/support$/);
+});
+
+test.describe("a phone in French", () => {
+  test.use({ locale: "fr-FR" });
+
+  test("opens the site in French, and the sign-up after it", async ({ page }) => {
+    await page.goto("/");
+    await expect(page).toHaveURL(/\/fr$/);
+    await expect(page.locator("html")).toHaveAttribute("lang", "fr");
+    await expect(page.locator("video")).toHaveAttribute("src", "/site/film/fr.mp4");
+    await page.locator("#hero-cta a").first().click();
+    await expect(page).toHaveURL(/\/sign-in\?start/);
+    await expect(page.locator("html")).toHaveAttribute("lang", "fr");
+  });
+});
+
+test("a page tells search engines its own language and its translations", async ({ request }) => {
+  const html = await (await request.get("/lt", { headers: { "accept-language": "fr" } })).text();
+  expect(html).toContain('<html lang="lt"');
+  expect(html).toMatch(/<link rel="canonical" href="[^"]+\/lt"/);
+  for (const [lang, path] of [
+    ["lt", "/lt"],
+    ["fr", "/fr"],
+    ["en", "/en"],
+  ])
+    expect(html).toMatch(new RegExp(`hrefLang="${lang}" href="[^"]+${path}"`, "i"));
+  expect(html).toMatch(/hrefLang="x-default"/i);
+  expect((await request.get("/sitemap.xml")).status()).toBe(200);
+  expect((await request.get("/robots.txt")).status()).toBe(200);
+  expect((await request.get("/de")).status()).toBe(404);
+});
+
+test("the menu leads to a section", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.locator("#site-menu").getByRole("link", { name: "Pricing" }).click();
+  await expect(page.locator("#site-menu")).toBeHidden();
+  await expect(page.getByRole("heading", { name: "Less than a coffee a day." })).toBeInViewport();
 });
 
 test("Start free opens the restaurant's sign-up, with the founding offer", async ({ page }) => {

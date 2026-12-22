@@ -272,7 +272,10 @@ export function DemoSimulator() {
             key={stage === "ready" ? "ring" : "calm"}
             className={`relative ${stage === "ready" ? "site-buzz" : ""}`}
           >
-            <Phone island={island} size="w-[min(220px,56vw)] sm:w-[min(290px,74vw)]">
+            <Phone
+              island={island}
+              size="aspect-[9/12.4] w-[min(270px,72vw)] sm:aspect-[9/14.5] sm:w-[min(330px,74vw)]"
+            >
               {screen}
             </Phone>
           </div>

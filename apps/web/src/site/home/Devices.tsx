@@ -1,18 +1,19 @@
-// The devices drawn on the home page: an iPhone with its Dynamic Island, the lock screen, the
-// order card (Live Activity, docs/design/live-activity.html), the notification banner, the
-// counter screen and the staff tablet's order card. They copy the real product's screens, so
-// the page shows what customers and staff actually see. Lime only on READY (CLAUDE.md rule 8).
+// The devices drawn for the live demo: an iPhone with its Dynamic Island, the lock screen, the
+// order card (Live Activity, docs/design/live-activity.html) and the notification banner. The
+// rest of the page shows photographs of the real screens (screens.tsx). Lime only on READY
+// (CLAUDE.md rule 8).
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 export const NUMBER = "034";
 
-/** An iPhone. `island` replaces the idle Dynamic Island; `size` sets its width. */
+/** An iPhone. `island` replaces the idle Dynamic Island; `size` sets its width and shape
+ * (shorter than a real one, so its words stay large). */
 export function Phone({
   children,
   island,
   className = "",
-  size = "w-[min(290px,74vw)]",
+  size = "aspect-[9/14.5] w-[min(330px,78vw)]",
 }: {
   children: ReactNode;
   island?: ReactNode;
@@ -21,7 +22,7 @@ export function Phone({
 }) {
   return (
     <div
-      className={`site-dark relative aspect-[9/19.3] text-pearl ${size} rounded-[44px] bg-[#07080b] p-[9px] shadow-[0_0_0_1.5px_#3a3e50,0_40px_80px_-30px_rgb(0_0_0/0.9)] ${className}`}
+      className={`site-dark relative text-pearl ${size} rounded-[44px] bg-[#07080b] p-[9px] shadow-[0_0_0_1.5px_#3a3e50,0_40px_80px_-30px_rgb(0_0_0/0.9)] ${className}`}
     >
       <div className="relative h-full overflow-hidden rounded-[35px] bg-ink">
         {children}
@@ -232,68 +233,5 @@ export function OtherApp({ label }: { label: string }) {
         </span>
       ))}
     </div>
-  );
-}
-
-/** The "I'm coming" button as a picture (outside the demo). */
-export function ComingPicture({ label, onInk }: { label: string; onInk?: boolean }) {
-  return (
-    <span
-      className={`flex min-h-10 items-center justify-center rounded-pill text-[14px] font-semibold ${onInk ? "site-ready-screen" : "site-ready-button"}`}
-    >
-      {label}
-    </span>
-  );
-}
-
-/** The counter screen (a TV above the counter): numbers in preparation, and the ready ones. */
-export function CounterScreen({
-  preparing,
-  ready,
-  label,
-  large,
-}: {
-  preparing: string[];
-  ready: string[];
-  label?: string;
-  /** Bigger numbers, for a TV shown on its own. */
-  large?: boolean;
-}) {
-  const t = useTranslations("site.home.demo");
-  return (
-    <figure className="site-dark m-0 text-pearl">
-      {label ? <figcaption className="mb-2 text-sm text-text-secondary">{label}</figcaption> : null}
-      <div
-        className={`grid grid-cols-2 gap-px overflow-hidden rounded-[14px] border-[7px] border-[#07080b] bg-divider shadow-[0_0_0_1.5px_#3a3e50,0_40px_80px_-30px_rgb(0_0_0/0.9)] ${large ? "aspect-[16/9]" : "min-h-[130px]"}`}
-      >
-        <div className={`bg-[#000] ${large ? "p-5" : "p-3"}`}>
-          <p className="m-0 mb-2 flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.06em] text-amber uppercase">
-            <span aria-hidden="true" className="size-2 rounded-full bg-amber" />
-            {t("counterPreparing")}
-          </p>
-          <ul
-            className={`m-0 flex list-none flex-wrap gap-x-3 gap-y-1 p-0 font-display font-bold text-text-secondary ${large ? "text-[clamp(22px,5vw,34px)]" : "text-[22px]"}`}
-          >
-            {preparing.map((n) => (
-              <li key={n}>{n}</li>
-            ))}
-          </ul>
-        </div>
-        <div className={`bg-[#000] ${large ? "p-5" : "p-3"}`}>
-          <p className="m-0 mb-2 text-[11px] font-semibold tracking-[0.06em] text-pearl uppercase">
-            {t("counterReady")}
-          </p>
-          <ul
-            className={`m-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 font-display leading-tight font-bold ${large ? "text-[clamp(32px,8vw,56px)]" : "text-[30px]"}`}
-          >
-            {ready.map((n) => (
-              <li key={n} className="site-ready-text site-bounce">
-                {n}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-    </figure>
   );
 }

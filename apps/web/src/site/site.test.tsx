@@ -29,9 +29,10 @@ describe("public website", () => {
       for (const link of ["Help", "Privacy", "Terms", "Legal notice"]) {
         expect(within(footer).getByRole("link", { name: link })).toBeTruthy();
       }
+      expect(screen.getByText(/^© 20\d\d ORDORAGO\. All rights reserved\.$/)).toBeTruthy();
       // In the header, and in the footer for phones
       for (const link of screen.getAllByRole("link", { name: "Restaurant sign-in" })) {
-        expect(link.getAttribute("href")).toBe("/owner");
+        expect(link.getAttribute("href")).toBe("/owner?lang=en");
       }
       expect((await axe(container)).violations).toEqual([]);
     },
@@ -44,7 +45,7 @@ describe("public website", () => {
     // "Start free" in the header and the hero, both to the account sign-up
     const starts = screen.getAllByRole("link", { name: "Start free" });
     expect(starts.length).toBeGreaterThanOrEqual(2);
-    for (const link of starts) expect(link.getAttribute("href")).toBe("/sign-in?start");
+    for (const link of starts) expect(link.getAttribute("href")).toBe("/sign-in?start&lang=en");
     // The founding offer leads to the plans
     expect(
       screen
@@ -52,30 +53,40 @@ describe("public website", () => {
         .getAttribute("href"),
     ).toBe("#pricing");
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    // The hero phone's steps, and the demo below it
-    expect(screen.getByRole("region", { name: "What the customer sees" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Locked in a pocket" })).toBeTruthy();
-    // Every surface the product uses
-    const screens = screen.getByRole("region", { name: "Wherever the phone is, it rings." });
+    // One order, told in three real screens; every step is there for a screen reader
+    const journey = screen.getByRole("region", { name: "One order, from scan to pickup" });
     expect(
-      within(screens)
+      within(journey)
         .getAllByRole("heading", { level: 3 })
         .map((h) => h.textContent),
     ).toEqual([
-      "Lock screen",
-      "Dynamic Island",
-      "Any phone",
-      "Counter screen",
-      "Their language",
-      '"I\'m coming"',
+      "They scan. Their order opens.",
+      "You tap READY. Their phone rings.",
+      "They tap “I'm coming”",
     ]);
-    // How it works, in three steps
-    const how = screen.getByRole("region", { name: "Three steps. No app, no buzzer." });
-    expect(within(how).getAllByRole("listitem")).toHaveLength(3);
+    expect(within(journey).getByText("Real ORDORAGO screens, with sample orders.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Locked in a pocket" })).toBeTruthy();
+    // The staff tablet's screens
+    const staff = screen.getByRole("region", { name: "Built for a busy counter." });
+    expect(
+      within(staff)
+        .getAllByRole("heading", { level: 3 })
+        .map((h) => h.textContent),
+    ).toEqual(["One tap: READY", "3 seconds to undo", '"I\'m coming"', "Counter screen"]);
+    // Setting up, in three steps
+    const setup = screen.getByRole("region", { name: "Set up in three steps." });
+    expect(within(setup).getAllByRole("listitem")).toHaveLength(3);
     const compare = screen.getByRole("region", {
       name: "Stop shouting numbers. Stop buying buzzers.",
     });
-    expect(within(compare).getAllByRole("term")).toHaveLength(4);
+    expect(within(compare).getAllByRole("term")).toHaveLength(8);
+  });
+
+  it("shows how it works right after the first screen, and the buzzers near the end", () => {
+    const { container } = renderWithIntl(<HomePage />);
+    const ids = [...container.querySelectorAll("main > section")].map((s) => s.id);
+    expect(ids.slice(0, 2)).toEqual(["", "how"]);
+    expect(ids.slice(-5)).toEqual(["compare", "privacy", "pricing", "faq", "book"]);
   });
 
   it("the offers: three plans, monthly or yearly, features not built yet marked Soon", () => {
@@ -93,7 +104,7 @@ describe("public website", () => {
     expect(within(multi).getByText("Personalised screens with your logo and colours")).toBeTruthy();
     expect(
       within(pro).getByRole("link", { name: "Try Pro free for 30 days" }).getAttribute("href"),
-    ).toBe("/sign-in?start");
+    ).toBe("/sign-in?start&lang=en");
     fireEvent.click(within(pricing).getByRole("button", { name: /Yearly/ }));
     expect(within(pro).getByText("€190 / year")).toBeTruthy();
     expect(within(pricing).getByRole("listitem", { name: "Starter" }).textContent).toContain(
@@ -146,7 +157,7 @@ describe("public website", () => {
     expect(text).toContain("deleted 24 hours after the order closes");
     expect(text).toContain("vdai.lrv.lt");
     expect(text).toContain("cnil.fr");
-    expect(text).toMatch(/Last updated: December 14, 2026|Last updated: 14 December 2026/);
+    expect(text).toMatch(/Last updated: December 22, 2026|Last updated: 22 December 2026/);
   });
 
   it("the legal notice shows the operator, and the address or how to get it", () => {

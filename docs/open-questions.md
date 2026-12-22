@@ -364,6 +364,37 @@ Decisions needed before or during the build. When one is answered, move it to
     pages, the staff tablet and the counter screen follow the device's own setting, with no
     switch; the website keeps its switch. READY looks the same in both. The web comes first,
     the iPhone app next. Colours and reasons: `docs/design.md`, "Light and dark mode".
+54. **Lime on the website's offers** (2026-12-22, founder's request): the public website's
+    offers and prices use lime as their accent (the founding offer, the yearly saving, the
+    recommended plan, whose whole card is lime with Ink words), to make them more attractive. This narrows
+    decision 6 for that section only. In the product, and on the rest of the site, lime still
+    means READY. It is a fill under Ink words, or words on the Ink card, never words on Pearl.
+    The free-days pill in the home page's closing card is one of these offers.
+55. **A film on the first screen** (2026-12-22, founder's request): the website opens with an
+    18-second silent film made for restaurant owners: a hook (stop shouting numbers, stop
+    handing out pagers), the offer, three steps (they scan and their order opens, you tap
+    READY, their phone rings), then the name with the free days. The headline says the same.
+    There is one film
+    per live language (lt, fr, en), following the
+    page's language. The people and the room are AI pictures (Gemini, no real person or
+    restaurant); every screen in it is the product's own. Source and render script:
+    `apps/web/film/`. It loops, has a pause button, and stays still with reduced motion.
+    Voice and music are not made yet; if they come, sound starts off, behind a visible button.
+56. **The scan opens the order directly** (2026-12-22, founder): the website and the film show
+    this as the main way, with typing the number as the other one. Both stay: the restaurant
+    can put a tablet facing the customer that shows the new order's QR code at once, and
+    scanning it opens the waiting page; restaurants without that screen keep the counter QR
+    and the typed number. The founder publishes the website first and the tablet's QR screen
+    is the next feature. **Not built yet.** Still to decide: how the tablet learns of a new
+    order without a till connection.
+57. **One address per language on the website** (2026-12-22, founder's request): `/lt`, `/fr`,
+    `/en` and the same for help and the legal pages, so search engines can index each
+    language. This narrows decision 26 to the product: the customer, staff and owner pages
+    still have no language in their address. An address without a language sends the visitor
+    on: their own choice first, then the phone's language, then the country (Vercel's
+    `x-vercel-ip-country`, read and never stored), then English. Only the live address may be
+    indexed, never staging. After the release: add `ordorago.com` to Google Search Console
+    and submit `/sitemap.xml`.
 
 ### Skills
 

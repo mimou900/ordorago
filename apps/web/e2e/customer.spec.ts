@@ -67,11 +67,14 @@ async function audioOrNote(page: Page) {
 const vibrations = (page: Page) =>
   page.evaluate(() => (window as unknown as { __vibrations: number }).__vibrations);
 
-async function connect(page: Page, number: string) {
+const ENGLISH = { field: "Order number", button: "Track my order", prefix: "#" };
+const LITHUANIAN = { field: "Užsakymo numeris", button: "Sekti užsakymą", prefix: "Nr. " };
+
+async function connect(page: Page, number: string, words = ENGLISH) {
   await page.goto(PAGE);
-  await page.getByLabel("Order number").fill(number);
-  await page.getByRole("button", { name: "Track my order" }).click();
-  await expect(page.getByText(`#${number.padStart(3, "0")}`)).toBeVisible();
+  await page.getByLabel(words.field).fill(number);
+  await page.getByRole("button", { name: words.button }).click();
+  await expect(page.getByText(`${words.prefix}${number.padStart(3, "0")}`)).toBeVisible();
   const token = await page.evaluate(
     () => JSON.parse(localStorage.getItem("ordorago:order:e2etest1") ?? "{}").token as string,
   );
@@ -83,6 +86,25 @@ async function staffPressesReady(page: Page, token: string) {
   const res = await page.request.post(`${API}/__test/${token}/ready`);
   expect(res.ok()).toBe(true);
 }
+
+test.describe("a phone in Lithuanian", () => {
+  test.use({ locale: "lt-LT" });
+
+  test("READY in Lithuanian: the number stays on one line, the button stays on screen", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    const token = await connect(page, "34", LITHUANIAN);
+    await staffPressesReady(page, token);
+    const number = page.locator(".ready-number");
+    await expect(number).toHaveText("Nr. 034");
+    const lines = await number.evaluate(
+      (el) => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).fontSize),
+    );
+    expect(lines).toBeLessThan(1.5);
+    await expect(page.getByRole("button", { name: "Jau einu" })).toBeInViewport({ ratio: 1 });
+  });
+});
 
 test("READY rings like a pager, again and again, until I'm coming", async ({ page }) => {
   const errors: string[] = [];
