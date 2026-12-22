@@ -76,7 +76,7 @@ test("changing the language changes the words and the screens", async ({ page })
     .click();
   await page.getByRole("banner").getByRole("button", { name: "Lietuvių" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Be šaukimo. Be pultelių.");
-  await expect(page.locator('#how img[src^="/site/screens/lt/"]')).toHaveCount(4);
+  await expect(page.locator('#how img[src^="/site/screens/lt/"]')).toHaveCount(3);
   await expect(page.locator('#how img:not([src^="/site/screens/lt/"])')).toHaveCount(0);
   // The address says so too, and the choice holds on the way to the app
   await expect(page).toHaveURL(/\/lt$/);

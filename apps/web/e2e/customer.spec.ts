@@ -67,11 +67,14 @@ async function audioOrNote(page: Page) {
 const vibrations = (page: Page) =>
   page.evaluate(() => (window as unknown as { __vibrations: number }).__vibrations);
 
-async function connect(page: Page, number: string) {
+const ENGLISH = { field: "Order number", button: "Track my order", prefix: "#" };
+const LITHUANIAN = { field: "Užsakymo numeris", button: "Sekti užsakymą", prefix: "Nr. " };
+
+async function connect(page: Page, number: string, words = ENGLISH) {
   await page.goto(PAGE);
-  await page.getByLabel("Order number").fill(number);
-  await page.getByRole("button", { name: "Track my order" }).click();
-  await expect(page.getByText(`#${number.padStart(3, "0")}`)).toBeVisible();
+  await page.getByLabel(words.field).fill(number);
+  await page.getByRole("button", { name: words.button }).click();
+  await expect(page.getByText(`${words.prefix}${number.padStart(3, "0")}`)).toBeVisible();
   const token = await page.evaluate(
     () => JSON.parse(localStorage.getItem("ordorago:order:e2etest1") ?? "{}").token as string,
   );
@@ -91,7 +94,7 @@ test.describe("a phone in Lithuanian", () => {
     page,
   }) => {
     await page.setViewportSize({ width: 360, height: 640 });
-    const token = await connect(page, "34");
+    const token = await connect(page, "34", LITHUANIAN);
     await staffPressesReady(page, token);
     const number = page.locator(".ready-number");
     await expect(number).toHaveText("Nr. 034");
