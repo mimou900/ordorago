@@ -51,11 +51,9 @@ targets:
       path: App/Ordorago.entitlements
       properties:
         com.apple.developer.associated-domains:
-          - appclips:staging.ordorago.com
           - appclips:ordorago.com
           - appclips:app.ordorago.com
           # Once installed, the app opens counter links instead of the App Clip
-          - applinks:staging.ordorago.com
           - applinks:ordorago.com
           - applinks:app.ordorago.com
         aps-environment: production
@@ -100,7 +98,6 @@ targets:
       path: Clip/OrdoragoClip.entitlements
       properties:
         com.apple.developer.associated-domains:
-          - appclips:staging.ordorago.com
           - appclips:ordorago.com
           - appclips:app.ordorago.com
         com.apple.developer.parent-application-identifiers:

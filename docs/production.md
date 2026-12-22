@@ -1,7 +1,9 @@
 # Production (live)
 
 The servers real restaurants and the App Store app use (decision 52). Everything runs in
-Frankfurt and shares nothing with staging: its own database, Redis, keys and accounts.
+Frankfurt and has its own database, Redis and keys. It shares three things with staging: the
+Fly organization's private network (each Redis has its own password), the Resend key, and the
+Apple push key.
 
 | Part | Where | Address |
 | --- | --- | --- |
@@ -39,7 +41,8 @@ Redis changes only with `infra/redis/`: `fly deploy --config fly.production-redi
 
 Secrets live in `.env.production` at the repo root on the founder's computer (ignored by
 git) and on Fly. Send a change with `fly secrets import -a ordorago-api < .env.production`.
-They are the same names as staging (`docs/staging.md`). `REVIEW_BRANCH_IDS` is the App Store
+They are the same names as staging (`docs/staging.md`); `REDIS_PASSWORD` goes to
+`ordorago-redis` only, and `REDIS_URL` holds the same password. `REVIEW_BRANCH_IDS` is the App Store
 review counter (`docs/app-review.md`).
 
 Losing `PUSH_ENCRYPTION_KEY` makes the saved phone alerts unreadable, and changing the VAPID

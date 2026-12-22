@@ -6,7 +6,6 @@ import Testing
 /// Anything else must not be read as a code (it would reach the API as a branch lookup).
 struct InvocationTests {
   @Test(arguments: [
-    "https://staging.ordorago.com/r/gbd7byn4",
     "https://ordorago.com/r/gbd7byn4",
     "https://app.ordorago.com/r/gbd7byn4",
     "https://ordorago.com/r/gbd7byn4/",
@@ -21,6 +20,7 @@ struct InvocationTests {
     "http://ordorago.com/r/gbd7byn4",  // not https
     "https://evil.example/r/gbd7byn4",  // another host
     "https://ordorago.com.evil.example/r/gbd7byn4",
+    "https://staging.ordorago.com/r/gbd7byn4",  // the live API has no staging codes
     "https://www.ordorago.com/r/gbd7byn4",  // not a host the App Clip is linked to
     "https://ordorago.com/r/gbd7byn",  // too short
     "https://ordorago.com/r/gbd7byn45",  // too long
