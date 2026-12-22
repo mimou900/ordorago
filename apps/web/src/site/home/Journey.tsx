@@ -40,7 +40,7 @@ export function Journey({ title }: { title: string }) {
             className="max-h-full w-[min(74vw,35svh,360px)] md:w-[min(34vw,48svh,404px)]"
           />
         </div>
-        <div className="w-full max-w-[460px] md:max-w-none">
+        <div className="relative w-full max-w-[460px] md:max-w-none">
           <h2
             id="how-title"
             className="m-0 text-[15px] font-semibold text-text-secondary md:text-[18px]"
