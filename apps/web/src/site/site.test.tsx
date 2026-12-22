@@ -52,26 +52,30 @@ describe("public website", () => {
         .getAttribute("href"),
     ).toBe("#pricing");
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    // The hero phone's steps, and the demo below it
-    expect(screen.getByRole("region", { name: "What the customer sees" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Locked in a pocket" })).toBeTruthy();
-    // Every surface the product uses
-    const screens = screen.getByRole("region", { name: "Wherever the phone is, it rings." });
+    // One order, told in four real screens; every step is there for a screen reader
+    const journey = screen.getByRole("region", { name: "One order, from scan to pickup" });
     expect(
-      within(screens)
+      within(journey)
         .getAllByRole("heading", { level: 3 })
         .map((h) => h.textContent),
     ).toEqual([
-      "Lock screen",
-      "Dynamic Island",
-      "Any phone",
-      "Counter screen",
-      "Their language",
-      '"I\'m coming"',
+      "They scan and type their number",
+      "They sit down",
+      "You tap READY. Their phone rings.",
+      "They tap “I'm coming”",
     ]);
-    // How it works, in three steps
-    const how = screen.getByRole("region", { name: "Three steps. No app, no buzzer." });
-    expect(within(how).getAllByRole("listitem")).toHaveLength(3);
+    expect(within(journey).getByText("Real ORDORAGO screens, with sample orders.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Locked in a pocket" })).toBeTruthy();
+    // The staff tablet's screens
+    const staff = screen.getByRole("region", { name: "Built for a busy counter." });
+    expect(
+      within(staff)
+        .getAllByRole("heading", { level: 3 })
+        .map((h) => h.textContent),
+    ).toEqual(["One tap: READY", "3 seconds to undo", '"I\'m coming"', "Counter screen"]);
+    // Setting up, in three steps
+    const setup = screen.getByRole("region", { name: "Set up in three steps." });
+    expect(within(setup).getAllByRole("listitem")).toHaveLength(3);
     const compare = screen.getByRole("region", {
       name: "Stop shouting numbers. Stop buying buzzers.",
     });

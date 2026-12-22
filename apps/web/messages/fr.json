@@ -686,37 +686,21 @@
       "footerPricing": "Tarifs",
       "footerFaq": "Questions",
       "footerContact": "Nous écrire",
-      "footerHosted": "Hébergé dans l'UE. Jamais le nom de vos clients."
+      "footerHosted": "Hébergé dans l'UE. Jamais le nom de vos clients.",
+      "menu": "Menu",
+      "footerStaff": "Pour votre équipe"
     },
     "updated": "Dernière mise à jour : {date}",
     "addressPending": "communiquée sur demande à {email}",
     "home": {
       "metaTitle": "ORDORAGO : le bipeur de restaurant sur le téléphone de vos clients",
       "metaDescription": "Remplacez les bipeurs par le téléphone de vos clients. Ils scannent un code, s'assoient, et leur téléphone sonne quand votre équipe appuie sur PRÊTE. Sans appli, sans matériel.",
-      "eyebrow": "Le bipeur de restaurant, sans le bipeur",
       "title": "Leur téléphone est le bipeur.",
-      "titleLine2": "Votre comptoir reste dégagé.",
       "lede": "Vos clients scannent, s'assoient, et leur propre téléphone sonne quand la commande est prête. Même verrouillé dans une poche.",
-      "ctaPrimary": "Réserver une démo",
       "ctaDemo": "Essayer la démo",
-      "heroNote": "Sans carte. Sans appli pour vos clients. Sans matériel pour vous.",
       "hero": {
         "date": "Samedi 13 décembre",
-        "now": "maintenant",
-        "tabletChip": "Tablette de l'équipe",
-        "tabletChipSub": "034 est en route",
-        "scenes": {
-          "scan": "Ils scannent le QR au comptoir",
-          "number": "Ils tapent le numéro du ticket",
-          "wait": "Ils verrouillent et s'assoient",
-          "ready": "PRÊTE : leur téléphone sonne",
-          "island": "Même dans une autre appli",
-          "coming": "« J'arrive » s'affiche sur votre tablette"
-        },
-        "pause": "Pause",
-        "play": "Lecture",
-        "goTo": "Afficher l'étape {count}",
-        "stepsLabel": "Ce que voit le client"
+        "now": "maintenant"
       },
       "demo": {
         "title": "Vous êtes en cuisine. Appelez la commande 034.",
@@ -796,12 +780,6 @@
           }
         }
       },
-      "steps": {
-        "clipTitle": "Suivre votre commande",
-        "clipOpen": "Ouvrir",
-        "numberLabel": "Numéro du ticket",
-        "numberGo": "Suivre"
-      },
       "staff": {
         "title": "Pensé pour un comptoir en plein rush.",
         "ready": {
@@ -819,39 +797,6 @@
         "offline": {
           "title": "Hors ligne",
           "body": "Les gestes partent au retour du Wi-Fi."
-        },
-        "counter": {
-          "title": "Écran comptoir",
-          "body": "Les numéros prêts sur n'importe quelle TV."
-        },
-        "setup": {
-          "title": "Rien à installer",
-          "body": "Imprimez le QR, ouvrez une tablette."
-        },
-        "pick": "Choisissez une fonction à essayer",
-        "demo": {
-          "readyHint": "Un seul gros bouton, même avec des gants. Essayez.",
-          "undoHint": "Appuyez sur PRÊTE, puis sur Annuler dans les 3 secondes.",
-          "recallHint": "Mauvaise commande appelée ? Renvoyez-la.",
-          "offlineHint": "Le Wi-Fi a coupé. Continuez à travailler.",
-          "counterHint": "La TV au-dessus du comptoir. Appelez la commande suivante.",
-          "setupHint": "Trois étapes, une dizaine de minutes. Cochez-les.",
-          "readyDone": "Prête. Leur téléphone sonne en ce moment.",
-          "again": "Recommencer",
-          "undoDone": "Annulé. Personne n'a été prévenu.",
-          "recallButton": "Retour en préparation",
-          "recallAgain": "Remettre en prête",
-          "recallDone": "De nouveau en préparation. Leur écran change aussi.",
-          "offline": "Hors ligne",
-          "online": "De retour en ligne",
-          "queued": "Gardé sur la tablette. Envoyé au retour du Wi-Fi.",
-          "wifiBack": "Le Wi-Fi est revenu",
-          "sent": "Envoyé. Rien de perdu.",
-          "callNext": "Appeler la commande suivante",
-          "setupPrint": "Imprimez le présentoir QR",
-          "setupStick": "Posez-le sur le comptoir",
-          "setupTablet": "Ouvrez ORDORAGO sur une tablette",
-          "setupDone": "C'est en ligne. C'est tout."
         }
       },
       "privacy": {
@@ -927,51 +872,18 @@
         "cta": "Commencer gratuitement"
       },
       "surfaces": {
-        "title": "Où que soit le téléphone, il sonne.",
-        "lock": {
-          "title": "Écran verrouillé",
-          "body": "Une carte de commande en direct, verte quand c'est prêt."
-        },
-        "island": {
-          "title": "Dynamic Island",
-          "body": "Le numéro reste visible dans les autres applis."
+        "coming": {
+          "title": "« J'arrive »",
+          "body": "Votre équipe voit qui arrive."
         },
         "counter": {
           "title": "Écran comptoir",
           "body": "Les numéros prêts sur une TV, pour les batteries à plat."
         },
-        "browser": {
-          "title": "Tous les téléphones",
-          "body": "Android ou iPhone, directement dans le navigateur."
-        },
-        "language": {
-          "title": "Leur langue",
-          "body": "Chaque téléphone dans sa propre langue."
-        },
-        "coming": {
-          "title": "« J'arrive »",
-          "body": "Votre équipe voit qui arrive."
-        },
         "samples": {
           "en": "Your order is ready!",
           "fr": "Votre commande est prête !",
           "lt": "Jūsų užsakymas paruoštas!"
-        },
-        "sub": "Six écrans, une commande. Continuez à défiler."
-      },
-      "how": {
-        "title": "Trois étapes. Sans appli, sans bipeur.",
-        "scan": {
-          "title": "Ils scannent",
-          "body": "Le QR au comptoir, puis le numéro de leur ticket."
-        },
-        "sit": {
-          "title": "Ils s'assoient",
-          "body": "Téléphone verrouillé, en poche ou sur la table."
-        },
-        "ring": {
-          "title": "Ça sonne",
-          "body": "Votre équipe appuie sur PRÊTE. Leur propre téléphone sonne."
         }
       },
       "offerBadge": "Offre de lancement : 30 jours de Pro offerts",
@@ -1026,6 +938,47 @@
         "b": "Aucun bipeur à perdre",
         "c": "Plus de numéros à crier",
         "d": "Juste leur téléphone"
+      },
+      "statement": "Les bipeurs se perdent, se rechargent et ne marchent que près du comptoir. Vos clients ont déjà mieux en main : leur propre téléphone.",
+      "shotsNote": "Vrais écrans ORDORAGO, avec des commandes d'exemple.",
+      "journey": {
+        "title": "Une commande, du scan au retrait",
+        "number": {
+          "title": "Ils scannent et tapent leur numéro",
+          "body": "Le QR est sur votre comptoir. Sans appli, sans compte."
+        },
+        "preparing": {
+          "title": "Ils s'assoient",
+          "body": "Leur écran affiche l'état réel de la commande."
+        },
+        "ready": {
+          "title": "Vous appuyez sur PRÊTE. Leur téléphone sonne.",
+          "body": "Tout l'écran devient vert vif, avec un son."
+        },
+        "coming": {
+          "title": "Ils appuient sur « J'arrive »",
+          "body": "Votre équipe le voit aussitôt."
+        }
+      },
+      "setup": {
+        "title": "Installé en trois étapes.",
+        "print": {
+          "title": "Imprimez le support QR",
+          "body": "La page est prête. N'importe quelle imprimante suffit."
+        },
+        "stick": {
+          "title": "Posez-le sur le comptoir",
+          "body": "Les clients le scannent après avoir commandé."
+        },
+        "tablet": {
+          "title": "Ouvrez ORDORAGO sur une tablette",
+          "body": "Dans le navigateur. Rien à installer."
+        },
+        "note": "Nous vérifions chaque nouveau restaurant avant sa première commande."
+      },
+      "language": {
+        "title": "Leur téléphone, leur langue.",
+        "body": "Touchez une langue pour voir ce que voit votre client."
       }
     },
     "support": {

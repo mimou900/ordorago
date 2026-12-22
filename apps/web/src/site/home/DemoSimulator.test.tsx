@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import { renderWithIntl } from "../../../test/render";
 import { DemoSimulator, UNDO_MS } from "./DemoSimulator";
-import { HeroPhone, SCENE_MS } from "./HeroPhone";
 
 vi.mock("@/staff/sound", () => ({
   confirmClick: vi.fn(),
@@ -94,33 +93,5 @@ describe("home page demo", () => {
     expect(screen.getByRole("button", { name: "Sound off" }).getAttribute("aria-pressed")).toBe(
       "false",
     );
-  });
-});
-
-describe("hero phone", () => {
-  afterEach(() => vi.useRealTimers());
-
-  it("has no accessibility violations", async () => {
-    const { container } = renderWithIntl(<HeroPhone />);
-    expect((await axe(container)).violations).toEqual([]);
-  });
-
-  it("plays the customer's journey, and can be paused or stepped", () => {
-    vi.useFakeTimers();
-    renderWithIntl(<HeroPhone />);
-    expect(screen.getByText("They scan the QR at your counter")).toBeTruthy();
-    act(() => vi.advanceTimersByTime(SCENE_MS * 3));
-    expect(screen.getByText("READY: their phone rings")).toBeTruthy();
-
-    fireEvent.click(screen.getByRole("button", { name: "Pause" }));
-    act(() => vi.advanceTimersByTime(SCENE_MS * 3));
-    expect(screen.getByText("READY: their phone rings")).toBeTruthy();
-
-    fireEvent.click(screen.getByRole("button", { name: "Show step 5" }));
-    expect(screen.getByText("Even inside another app")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Show step 5" }).getAttribute("aria-current")).toBe(
-      "step",
-    );
-    expect(screen.getByRole("button", { name: "Play" })).toBeTruthy();
   });
 });

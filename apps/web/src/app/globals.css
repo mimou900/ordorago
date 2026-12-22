@@ -316,3 +316,35 @@
 html:has(.site-theme[data-theme="light"]) {
   background: #f6f4ee;
 }
+
+/*
+ * The home page is a stack of sheets, Ink and Pearl by turns, whatever the visitor's theme.
+ * .site-light is a Pearl sheet; the recommended plan and the devices on it stay Ink.
+ */
+.site-theme .site-light {
+  --color-ink: #f6f4ee;
+  --color-pearl: #14161f;
+  --color-surface: #e9e6dc;
+  --color-border: #d3cfc3;
+  --color-control-border: #858175;
+  --color-muted-line: #c6c2b6;
+  --color-divider: #dcd8cc;
+  --color-text-secondary: #56544e;
+  --color-text-tertiary: #65625a;
+  --color-text-on-ink-card: #3a3935;
+  color-scheme: light;
+}
+.site-theme .site-light .site-invert,
+.site-theme .site-light .site-dark {
+  --color-ink: #14161f;
+  --color-pearl: #f6f4ee;
+  --color-surface: #1e2130;
+  --color-border: #3a3e50;
+  --color-control-border: #737889;
+  --color-muted-line: #4a4e60;
+  --color-divider: #2a2d3a;
+  --color-text-secondary: #a3a6b4;
+  --color-text-tertiary: #8c90a0;
+  --color-text-on-ink-card: #c9cbd4;
+  color-scheme: dark;
+}

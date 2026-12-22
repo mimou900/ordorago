@@ -1,9 +1,7 @@
 "use client";
 
-// Scroll motion for the home page, transform only (CLAUDE.md rule 7). Parallax moves a layer a
-// little slower or faster than the page; HorizontalScroll pins a row of panels and slides it
-// sideways while the visitor scrolls down. With reduced motion, or before the script runs,
-// nothing moves: the layer stays put and the panels are a normal sideways-swipe row.
+// Scroll motion for the home page, transform and opacity only (CLAUDE.md rule 7). With reduced
+// motion, or before the script runs, nothing moves.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 const reduced = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
@@ -53,75 +51,6 @@ export function Parallax({
   return (
     <div ref={ref} className={`will-change-transform ${className}`}>
       {children}
-    </div>
-  );
-}
-
-/** A row of panels that slides sideways as the page scrolls down (pinned while it does). */
-export function HorizontalScroll({ children, label }: { children: ReactNode; label: string }) {
-  const outer = useRef<HTMLDivElement>(null);
-  const track = useRef<HTMLDivElement>(null);
-  const [pinned, setPinned] = useState(false);
-  const [distance, setDistance] = useState(0);
-
-  useEffect(() => {
-    if (reduced()) return;
-    const measure = () => {
-      const t = track.current;
-      if (!t) return;
-      setDistance(Math.max(0, t.scrollWidth - window.innerWidth));
-    };
-    setPinned(true);
-    measure();
-    window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
-  }, []);
-
-  useEffect(() => {
-    if (!pinned) return;
-    let frame = 0;
-    const rtl = document.documentElement.dir === "rtl";
-    const update = () => {
-      frame = 0;
-      const o = outer.current;
-      const t = track.current;
-      if (!o || !t) return;
-      const box = o.getBoundingClientRect();
-      const span = box.height - window.innerHeight;
-      const progress = span > 0 ? Math.min(1, Math.max(0, -box.top / span)) : 0;
-      const x = progress * distance * (rtl ? 1 : -1);
-      t.style.transform = `translate3d(${x.toFixed(1)}px, 0, 0)`;
-    };
-    const onScroll = () => {
-      if (!frame) frame = requestAnimationFrame(update);
-    };
-    update();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      cancelAnimationFrame(frame);
-    };
-  }, [pinned, distance]);
-
-  if (!pinned) {
-    return (
-      <div
-        role="group"
-        aria-label={label}
-        tabIndex={0}
-        className="flex snap-x snap-mandatory gap-6 overflow-x-auto px-6 pb-6 [scrollbar-width:none]"
-      >
-        {children}
-      </div>
-    );
-  }
-  return (
-    <div ref={outer} style={{ height: `calc(100vh + ${distance}px)` }} className="relative">
-      <div className="sticky top-0 flex h-dvh items-center overflow-hidden">
-        <div ref={track} className="flex gap-6 px-6 will-change-transform sm:gap-10 sm:px-[8vw]">
-          {children}
-        </div>
-      </div>
     </div>
   );
 }

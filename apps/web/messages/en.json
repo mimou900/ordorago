@@ -686,37 +686,21 @@
       "footerPricing": "Pricing",
       "footerFaq": "Questions",
       "footerContact": "Write to us",
-      "footerHosted": "Hosted in the EU. No customer names, ever."
+      "footerHosted": "Hosted in the EU. No customer names, ever.",
+      "menu": "Menu",
+      "footerStaff": "For your staff"
     },
     "updated": "Last updated: {date}",
     "addressPending": "available on request at {email}",
     "home": {
       "metaTitle": "ORDORAGO: the restaurant pager on your customers' phones",
       "metaDescription": "Replace buzzer pagers with your customers' own phones. They scan a code, sit down, and their phone rings when your staff tap READY. No app, no hardware.",
-      "eyebrow": "The restaurant pager, without the pager",
       "title": "Their phone is the pager.",
-      "titleLine2": "Your counter stays clear.",
       "lede": "Customers scan, sit down, and their own phone rings when the order is ready. Even locked in a pocket.",
-      "ctaPrimary": "Book a demo",
       "ctaDemo": "Try the live demo",
-      "heroNote": "No card. No app for your customers. No hardware for you.",
       "hero": {
         "date": "Saturday 13 December",
-        "now": "now",
-        "tabletChip": "Staff tablet",
-        "tabletChipSub": "034 is on the way",
-        "scenes": {
-          "scan": "They scan the QR at your counter",
-          "number": "Type the receipt number",
-          "wait": "Lock the phone and sit down",
-          "ready": "READY: their phone rings",
-          "island": "Even inside another app",
-          "coming": "\"I'm coming\" shows on your tablet"
-        },
-        "pause": "Pause",
-        "play": "Play",
-        "goTo": "Show step {count}",
-        "stepsLabel": "What the customer sees"
+        "now": "now"
       },
       "demo": {
         "title": "You're the kitchen. Call order 034.",
@@ -796,12 +780,6 @@
           }
         }
       },
-      "steps": {
-        "clipTitle": "Follow your order",
-        "clipOpen": "Open",
-        "numberLabel": "Receipt number",
-        "numberGo": "Follow"
-      },
       "staff": {
         "title": "Built for a busy counter.",
         "ready": {
@@ -819,39 +797,6 @@
         "offline": {
           "title": "Works offline",
           "body": "Taps are sent when the Wi-Fi is back."
-        },
-        "counter": {
-          "title": "Counter screen",
-          "body": "Ready numbers on any TV."
-        },
-        "setup": {
-          "title": "Nothing to install",
-          "body": "Print the QR, open any tablet."
-        },
-        "pick": "Choose a feature to try",
-        "demo": {
-          "readyHint": "One big button, even with gloves on. Try it.",
-          "undoHint": "Tap READY, then Undo within 3 seconds.",
-          "recallHint": "Called the wrong one? Send it back.",
-          "offlineHint": "The Wi-Fi dropped. Keep working.",
-          "counterHint": "The TV above your counter. Call the next order.",
-          "setupHint": "Three steps, about ten minutes. Tick them off.",
-          "readyDone": "Ready. Their phone is ringing now.",
-          "again": "Try again",
-          "undoDone": "Undone. Nobody was alerted.",
-          "recallButton": "Back to preparing",
-          "recallAgain": "Mark ready again",
-          "recallDone": "Preparing again. Their screen changes too.",
-          "offline": "Offline",
-          "online": "Back online",
-          "queued": "Saved on the tablet. It goes out when the Wi-Fi is back.",
-          "wifiBack": "Wi-Fi is back",
-          "sent": "Sent. Nothing lost.",
-          "callNext": "Call the next order",
-          "setupPrint": "Print the QR stand",
-          "setupStick": "Put it on the counter",
-          "setupTablet": "Open ORDORAGO on a tablet",
-          "setupDone": "You're live. That's all."
         }
       },
       "privacy": {
@@ -927,51 +872,18 @@
         "cta": "Start free"
       },
       "surfaces": {
-        "title": "Wherever the phone is, it rings.",
-        "lock": {
-          "title": "Lock screen",
-          "body": "A live order card that turns lime when it's ready."
-        },
-        "island": {
-          "title": "Dynamic Island",
-          "body": "The number stays in view while they use other apps."
+        "coming": {
+          "title": "\"I'm coming\"",
+          "body": "Your staff see who's on the way."
         },
         "counter": {
           "title": "Counter screen",
           "body": "Ready numbers on a TV, for a flat battery."
         },
-        "browser": {
-          "title": "Any phone",
-          "body": "Android or iPhone, right in the browser."
-        },
-        "language": {
-          "title": "Their language",
-          "body": "Each phone in its own language."
-        },
-        "coming": {
-          "title": "\"I'm coming\"",
-          "body": "Your staff see who's on the way."
-        },
         "samples": {
           "en": "Your order is ready!",
           "fr": "Votre commande est prête !",
           "lt": "Jūsų užsakymas paruoštas!"
-        },
-        "sub": "Six screens, one order. Keep scrolling."
-      },
-      "how": {
-        "title": "Three steps. No app, no buzzer.",
-        "scan": {
-          "title": "They scan",
-          "body": "The QR at your counter, then the number on their receipt."
-        },
-        "sit": {
-          "title": "They sit down",
-          "body": "Phone locked, in a pocket or on the table."
-        },
-        "ring": {
-          "title": "It rings",
-          "body": "Your staff tap READY. Their own phone rings."
         }
       },
       "offerBadge": "Founding offer: 30 days of Pro free",
@@ -1026,6 +938,47 @@
         "b": "No buzzer to lose",
         "c": "No numbers to shout",
         "d": "Just their own phone"
+      },
+      "statement": "Buzzers get lost, need charging and only work near the counter. Your customers already hold something better: their own phone.",
+      "shotsNote": "Real ORDORAGO screens, with sample orders.",
+      "journey": {
+        "title": "One order, from scan to pickup",
+        "number": {
+          "title": "They scan and type their number",
+          "body": "The QR is on your counter. No app, no account."
+        },
+        "preparing": {
+          "title": "They sit down",
+          "body": "Their screen shows the real status of the order."
+        },
+        "ready": {
+          "title": "You tap READY. Their phone rings.",
+          "body": "The whole screen turns lime, with a sound."
+        },
+        "coming": {
+          "title": "They tap “I'm coming”",
+          "body": "Your staff see it straight away."
+        }
+      },
+      "setup": {
+        "title": "Set up in three steps.",
+        "print": {
+          "title": "Print the QR stand",
+          "body": "The page is ready. Any printer will do."
+        },
+        "stick": {
+          "title": "Put it on the counter",
+          "body": "Customers scan it after they order."
+        },
+        "tablet": {
+          "title": "Open ORDORAGO on a tablet",
+          "body": "It runs in the browser. Nothing to install."
+        },
+        "note": "We check every new restaurant before its first order."
+      },
+      "language": {
+        "title": "Their phone, their language.",
+        "body": "Tap a language to see what your customer sees."
       }
     },
     "support": {

@@ -8,6 +8,7 @@ import { LanguagePicker } from "@/components/LanguagePicker";
 import { Wordmark } from "@/components/Wordmark";
 import { enabledLocales } from "@/i18n/locales";
 import { Parallax } from "./home/Scroll";
+import { HeaderMenu } from "./HeaderMenu";
 import { START_HREF } from "./links";
 import { OPERATOR } from "./operator";
 import { ThemeToggle } from "./ThemeToggle";
@@ -17,33 +18,54 @@ export const linkClass =
 
 export function SiteFrame({
   children,
-  wide,
+  home,
   cta,
 }: {
   children: ReactNode;
-  wide?: boolean;
+  /** The home page: full-width sheets under a header that stays, in a fixed palette. */
+  home?: boolean;
   /** The page's main ask, repeated in the header (the home page's "Book a demo"). */
   cta?: { href: string; label: string };
 }) {
   const t = useTranslations("site.nav");
   const tc = useTranslations("common");
-  const width = wide ? "max-w-[1180px]" : "max-w-[720px]";
+  const sections = [
+    ["/#how", t("footerHow")],
+    ["/#staff", t("footerStaff")],
+    ["/#pricing", t("footerPricing")],
+    ["/#faq", t("footerFaq")],
+  ] as const;
+  const width = home ? "max-w-[1180px]" : "max-w-[720px]";
   return (
-    <div className="site-theme flex min-h-dvh flex-col overflow-x-clip bg-ink text-pearl">
-      <header>
+    <div
+      data-theme={home ? "dark" : undefined}
+      className="site-theme flex min-h-dvh flex-col overflow-x-clip bg-ink text-pearl"
+    >
+      <header className={home ? "fixed inset-x-0 top-0 z-40 bg-ink" : ""}>
         <div
-          className={`mx-auto flex w-full ${width} items-center justify-between gap-x-4 gap-y-3 px-5 py-3 sm:flex-wrap sm:px-6 sm:py-4`}
+          className={`mx-auto flex w-full ${width} items-center justify-between gap-x-4 gap-y-3 px-5 sm:px-6 ${home ? "h-16" : "py-3 sm:flex-wrap sm:py-4"}`}
         >
           <Link href="/" className="inline-flex min-h-11 items-center rounded-sm">
             <Wordmark label={tc("logo")} />
           </Link>
           <nav
             aria-label={t("headerLabel")}
-            className="flex items-center gap-2 sm:flex-wrap sm:gap-3"
+            className={`flex items-center gap-2 sm:gap-3 ${home ? "" : "sm:flex-wrap"}`}
           >
+            {home
+              ? sections.map(([href, text]) => (
+                  <a
+                    key={href}
+                    href={href}
+                    className="hidden min-h-11 items-center px-2 text-[15px] font-semibold whitespace-nowrap text-pearl hover:underline xl:inline-flex"
+                  >
+                    {text}
+                  </a>
+                ))
+              : null}
             <Link
               href="/support"
-              className="hidden min-h-11 items-center px-2 sm:inline-flex text-[15px] font-semibold text-pearl hover:underline"
+              className={`hidden min-h-11 items-center px-2 text-[15px] font-semibold text-pearl hover:underline ${home ? "" : "sm:inline-flex"}`}
             >
               {t("support")}
             </Link>
@@ -53,7 +75,7 @@ export function SiteFrame({
             >
               {t("signIn")}
             </Link>
-            <ThemeToggle toLight={t("themeLight")} toDark={t("themeDark")} />
+            {home ? null : <ThemeToggle toLight={t("themeLight")} toDark={t("themeDark")} />}
             <LanguagePicker locales={enabledLocales()} />
             {cta ? (
               <a
@@ -63,13 +85,24 @@ export function SiteFrame({
                 {cta.label}
               </a>
             ) : null}
+            {home ? (
+              <HeaderMenu
+                label={t("menu")}
+                links={[...sections, ["/support", t("support")], ["/owner", t("signIn")]]}
+              />
+            ) : null}
           </nav>
         </div>
       </header>
-      <main id="main" className={`mx-auto w-full ${width} flex-1 px-6 pt-10 pb-20 sm:pt-16`}>
+      <main
+        id="main"
+        className={
+          home ? "w-full flex-1" : `mx-auto w-full ${width} flex-1 px-6 pt-10 pb-20 sm:pt-16`
+        }
+      >
         {children}
       </main>
-      <footer className="mt-32 overflow-hidden sm:mt-44">
+      <footer className="relative overflow-hidden bg-ink pt-32 sm:pt-44">
         <div className="mx-auto w-full max-w-[1180px] px-6">
           {/* The last ask, as big as the first one */}
           <div className="flex flex-col items-start gap-8 lg:flex-row lg:items-end lg:justify-between">
