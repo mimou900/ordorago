@@ -54,7 +54,7 @@ export function HomePage() {
             </a>
             <h1
               id="hero-title"
-              className="mt-3 mb-0 max-w-[9em] font-display text-[clamp(38px,11vw,54px)] leading-[0.98] font-bold tracking-[-0.035em] text-balance lg:mt-4 lg:text-[clamp(64px,7vw,96px)]"
+              className="mt-3 mb-0 font-display text-[clamp(38px,11vw,54px)] leading-[0.98] font-bold tracking-[-0.035em] whitespace-pre-line lg:mt-4 lg:text-[clamp(52px,5.4vw,74px)]"
             >
               {t("title")}
             </h1>

@@ -696,8 +696,8 @@
     "addressPending": "available on request at {email}",
     "home": {
       "metaTitle": "ORDORAGO: the restaurant pager on your customers' phones",
-      "metaDescription": "Replace buzzer pagers with your customers' own phones. They scan a code, sit down, and their phone rings when your staff tap READY. No app, no hardware.",
-      "title": "Their phone is the pager.",
+      "metaDescription": "Replace shouted numbers and buzzer pagers with your customers' own phones. They scan a code, sit down, and their phone rings when your staff tap READY. No app, no hardware.",
+      "title": "No more shouting.\nNo more pagers.",
       "lede": "Customers scan, sit down, and their own phone rings when the order is ready. Even locked in a pocket.",
       "ctaDemo": "Try the live demo",
       "hero": {
@@ -981,7 +981,7 @@
         "body": "Tap a language to see what your customer sees."
       },
       "film": {
-        "label": "Film: a customer scans a code at the counter, sits down, and their own phone rings when the kitchen taps READY.",
+        "label": "Film: a cook shouts numbers and hands out pagers; then, instead, a customer scans a code at the counter, sits down, and their own phone rings when the kitchen taps READY.",
         "play": "Play the film",
         "pause": "Pause the film"
       }

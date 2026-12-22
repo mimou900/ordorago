@@ -696,8 +696,8 @@
     "addressPending": "pateikiamas paprašius adresu {email}",
     "home": {
       "metaTitle": "ORDORAGO: restorano pranešimų pultelis jūsų klientų telefone",
-      "metaDescription": "Pakeiskite pranešimų pultelius klientų telefonais. Jie nuskenuoja kodą, atsisėda, o jų telefonas suskamba, kai darbuotojai bakstelėja PARUOŠTA. Be programėlės, be įrangos.",
-      "title": "Jų telefonas yra pultelis.",
+      "metaDescription": "Pakeiskite šaukiamus numerius ir pranešimų pultelius klientų telefonais. Jie nuskenuoja kodą, atsisėda, o jų telefonas suskamba, kai darbuotojai bakstelėja PARUOŠTA. Be programėlės, be įrangos.",
+      "title": "Be šaukimo.\nBe pultelių.",
       "lede": "Klientai nuskenuoja kodą, atsisėda, o kai užsakymas paruoštas, suskamba jų pačių telefonas. Net užrakintas kišenėje.",
       "ctaDemo": "Išbandyti demonstraciją",
       "hero": {
@@ -981,7 +981,7 @@
         "body": "Palieskite kalbą ir pamatysite, ką mato klientas."
       },
       "film": {
-        "label": "Filmas: klientas nuskenuoja kodą prie prekystalio, atsisėda, o kai virtuvė paspaudžia PARUOŠTA, suskamba jo paties telefonas.",
+        "label": "Filmas: virėjas šaukia numerius ir dalija pultelius; o paskui vietoj to klientas nuskenuoja kodą prie prekystalio, atsisėda, o kai virtuvė paspaudžia PARUOŠTA, suskamba jo paties telefonas.",
         "play": "Paleisti filmą",
         "pause": "Pristabdyti filmą"
       }

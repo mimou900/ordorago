@@ -1,6 +1,6 @@
 "use client";
 
-// The first thing a visitor sees: a 22-second silent film of one order, in the page's language.
+// The first thing a visitor sees: a 25-second silent film of one order, in the page's language.
 // Its words are on screen, so it needs no sound. Made from `film/` (see film/render.sh).
 // It loops and can always be paused (WCAG 2.2.2); with reduced motion it waits for the button.
 import { useLocale, useTranslations } from "next-intl";

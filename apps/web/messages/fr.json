@@ -696,8 +696,8 @@
     "addressPending": "communiquée sur demande à {email}",
     "home": {
       "metaTitle": "ORDORAGO : le bipeur de restaurant sur le téléphone de vos clients",
-      "metaDescription": "Remplacez les bipeurs par le téléphone de vos clients. Ils scannent un code, s'assoient, et leur téléphone sonne quand votre équipe appuie sur PRÊTE. Sans appli, sans matériel.",
-      "title": "Leur téléphone est le bipeur.",
+      "metaDescription": "Remplacez les numéros criés et les bipeurs par le téléphone de vos clients. Ils scannent un code, s'assoient, et leur téléphone sonne quand votre équipe appuie sur PRÊTE. Sans appli, sans matériel.",
+      "title": "Fini les cris.\nFini les bipeurs.",
       "lede": "Vos clients scannent, s'assoient, et leur propre téléphone sonne quand la commande est prête. Même verrouillé dans une poche.",
       "ctaDemo": "Essayer la démo",
       "hero": {
@@ -981,7 +981,7 @@
         "body": "Touchez une langue pour voir ce que voit votre client."
       },
       "film": {
-        "label": "Film : un client scanne un code au comptoir, s’assoit, et son propre téléphone sonne quand la cuisine touche PRÊTE.",
+        "label": "Film : un cuisinier crie des numéros et prête des bipeurs ; puis, à la place, un client scanne un code au comptoir, s’assoit, et son propre téléphone sonne quand la cuisine touche PRÊTE.",
         "play": "Lire le film",
         "pause": "Mettre le film en pause"
       }

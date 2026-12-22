@@ -361,7 +361,9 @@ Decisions needed before or during the build. When one is answered, move it to
     means READY. It is a fill under Ink words, or words on the Ink card, never words on Pearl.
     The free-days pill in the home page's closing card is one of these offers.
 53. **A film on the first screen** (2026-12-22, founder's request): the website opens with a
-    22-second silent film of one order, one per live language (lt, fr, en), following the
+    25-second silent film: the two old ways (shouting numbers, handing out pagers), then one
+    order with ORDORAGO, which replaces both. The headline says the same. There is one film
+    per live language (lt, fr, en), following the
     page's language. The people and the room are AI pictures (Gemini, no real person or
     restaurant); every screen in it is the product's own. Source and render script:
     `apps/web/film/`. It loops, has a pause button, and stays still with reduced motion.
