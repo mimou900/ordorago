@@ -172,7 +172,6 @@ try {
     customer = { status: "WAITING", acknowledged: false };
     await phone.goto(`${WEB}/r/${CODES[locale]}`);
     await phone.locator("input").first().fill("034");
-    await save(phone, "phone-number");
     await phone.locator("button[type=submit]").click();
     await phone.getByText("034").first().waitFor({ timeout: 8_000 });
     await phone.waitForTimeout(600);

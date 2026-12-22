@@ -84,6 +84,22 @@ async function staffPressesReady(page: Page, token: string) {
   expect(res.ok()).toBe(true);
 }
 
+test("READY in Lithuanian: the number stays on one line, the button stays on screen", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  const token = await connect(page, "34");
+  await page.goto(`${PAGE}?lang=lt`);
+  await staffPressesReady(page, token);
+  const number = page.locator(".ready-number");
+  await expect(number).toHaveText("Nr. 034");
+  const lines = await number.evaluate(
+    (el) => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).fontSize),
+  );
+  expect(lines).toBeLessThan(1.5);
+  await expect(page.getByRole("button", { name: "Jau einu" })).toBeInViewport({ ratio: 1 });
+});
+
 test("READY rings like a pager, again and again, until I'm coming", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));

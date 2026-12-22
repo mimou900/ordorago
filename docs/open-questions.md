@@ -360,14 +360,22 @@ Decisions needed before or during the build. When one is answered, move it to
     decision 6 for that section only. In the product, and on the rest of the site, lime still
     means READY. It is a fill under Ink words, or words on the Ink card, never words on Pearl.
     The free-days pill in the home page's closing card is one of these offers.
-53. **A film on the first screen** (2026-12-22, founder's request): the website opens with a
-    25-second silent film: the two old ways (shouting numbers, handing out pagers), then one
-    order with ORDORAGO, which replaces both. The headline says the same. There is one film
+53. **A film on the first screen** (2026-12-22, founder's request): the website opens with an
+    18-second silent film made for restaurant owners: a hook (stop shouting numbers, stop
+    handing out pagers), the offer, three steps (they scan and their order opens, you tap
+    READY, their phone rings), then the name with the free days. The headline says the same.
+    There is one film
     per live language (lt, fr, en), following the
     page's language. The people and the room are AI pictures (Gemini, no real person or
     restaurant); every screen in it is the product's own. Source and render script:
     `apps/web/film/`. It loops, has a pause button, and stays still with reduced motion.
     Voice and music are not made yet; if they come, sound starts off, behind a visible button.
+54. **The scan opens the order directly** (2026-12-22, founder): the website and the film show
+    this as the main way: the customer scans a code on the restaurant's screen and lands on
+    the waiting page. Typing the number is for restaurants with no screen to show the code.
+    **Not built yet**: today every QR leads to the page where the number is typed. The
+    website must not go live with this promise before the product does it. Still to decide:
+    which screen shows the code, and how the order gets there without a till connection.
 
 ### Skills
 

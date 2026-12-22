@@ -248,6 +248,13 @@ describe("what each screen says", () => {
     expect(container.querySelector('[data-action="coming"]')?.textContent).toBe("I'm coming");
   });
 
+  it("ready: a wide number (Nr. 034) is set smaller, a short one (#034) stays big", () => {
+    const long = (html: string) => /class="ready-number long"/.test(html);
+    const translate = createTranslate("lt", lt.customer as unknown as Messages);
+    expect(long(renderScreen(of(order({ status: "READY" })), ctx({ t: translate })))).toBe(true);
+    expect(long(renderScreen(of(order({ status: "READY" })), ctx()))).toBe(false);
+  });
+
   it("on the way: the button has become the confirmation card", () => {
     const container = mount(
       renderScreen(of(order({ status: "READY", acknowledged: true })), ctx()),

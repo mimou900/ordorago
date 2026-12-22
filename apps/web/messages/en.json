@@ -837,7 +837,7 @@
         },
         "pos": {
           "q": "Do I need to change my till or POS?",
-          "a": "No. It works next to your till: customers type the number printed on their receipt."
+          "a": "No. It works next to your till. If you have no screen to show the code, customers type the number printed on their receipt."
         },
         "languages": {
           "q": "Which languages does it speak?",
@@ -943,13 +943,10 @@
       "shotsNote": "Real ORDORAGO screens, with sample orders.",
       "journey": {
         "title": "One order, from scan to pickup",
-        "number": {
-          "title": "They scan and type their number",
-          "body": "The QR is on your counter. No app, no account."
-        },
         "preparing": {
-          "title": "They sit down",
-          "body": "Their screen shows the real status of the order."
+          "title": "They scan. Their order opens.",
+          "body": "No app, nothing to type. They go and sit down.",
+          "note": "No screen to show the code? They type the number on their receipt instead."
         },
         "ready": {
           "title": "You tap READY. Their phone rings.",
@@ -981,7 +978,7 @@
         "body": "Tap a language to see what your customer sees."
       },
       "film": {
-        "label": "Film: a cook shouts numbers and hands out pagers; then, instead, a customer scans a code at the counter, sits down, and their own phone rings when the kitchen taps READY.",
+        "label": "Film for restaurant owners: a cook shouts numbers and hands out pagers. With ORDORAGO, customers scan a code and their order opens, the kitchen taps READY, their own phone rings, and they come to collect it.",
         "play": "Play the film",
         "pause": "Pause the film"
       }

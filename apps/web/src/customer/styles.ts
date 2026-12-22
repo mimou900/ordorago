@@ -178,6 +178,7 @@ a.primary svg{flex:none}
 .check-circle{width:112px;height:112px;border-radius:50%;background:var(--ink);color:var(--signal-lime);display:grid;place-items:center}
 .ready-title{margin:0;font:700 40px/1.1 var(--display);overflow-wrap:anywhere}
 .ready-number{font:700 clamp(72px,29vw,112px)/1 var(--display);letter-spacing:.01em;overflow-wrap:anywhere}
+.ready-number.long{font-size:clamp(56px,23vw,96px)}
 .pickup{margin:0;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:600;font-size:18px}
 .pickup svg{flex:none}
 .coming{width:100%;min-height:64px;border:0;border-radius:var(--r-pill);background:var(--ink);color:var(--signal-lime);font:700 20px var(--display);cursor:pointer}

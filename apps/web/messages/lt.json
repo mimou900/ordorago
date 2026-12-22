@@ -837,7 +837,7 @@
         },
         "pos": {
           "q": "Ar reikia keisti kasą?",
-          "a": "Ne. Tai veikia šalia jūsų kasos: klientai įveda ant čekio atspausdintą numerį."
+          "a": "Ne. Tai veikia šalia jūsų kasos. Jei neturite ekrano kodui rodyti, klientai įveda ant čekio atspausdintą numerį."
         },
         "languages": {
           "q": "Kokiomis kalbomis tai veikia?",
@@ -943,13 +943,10 @@
       "shotsNote": "Tikri ORDORAGO ekranai su pavyzdiniais užsakymais.",
       "journey": {
         "title": "Vienas užsakymas: nuo kodo iki atsiėmimo",
-        "number": {
-          "title": "Nuskenuoja ir įveda numerį",
-          "body": "QR kodas yra ant prekystalio. Be programėlės, be paskyros."
-        },
         "preparing": {
-          "title": "Atsisėda",
-          "body": "Ekranas rodo tikrą užsakymo būseną."
+          "title": "Nuskenuoja ir mato savo užsakymą.",
+          "body": "Be programėlės, nieko vesti nereikia. Galima sėstis.",
+          "note": "Neturite ekrano kodui rodyti? Klientas įveda numerį iš čekio."
         },
         "ready": {
           "title": "Paspaudžiate PARUOŠTA. Telefonas suskamba.",
@@ -981,7 +978,7 @@
         "body": "Palieskite kalbą ir pamatysite, ką mato klientas."
       },
       "film": {
-        "label": "Filmas: virėjas šaukia numerius ir dalija pultelius; o paskui vietoj to klientas nuskenuoja kodą prie prekystalio, atsisėda, o kai virtuvė paspaudžia PARUOŠTA, suskamba jo paties telefonas.",
+        "label": "Filmas restoranų savininkams: virėjas šaukia numerius ir dalija pultelius. Su ORDORAGO klientai nuskenuoja kodą ir mato savo užsakymą, virtuvė paspaudžia PARUOŠTA, suskamba jų pačių telefonas ir jie ateina atsiimti.",
         "play": "Paleisti filmą",
         "pause": "Pristabdyti filmą"
       }

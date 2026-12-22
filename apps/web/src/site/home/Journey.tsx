@@ -1,7 +1,7 @@
 "use client";
 
 // One order from scan to "I'm coming". The phone stays pinned while the page scrolls through
-// its four real screens; the words below change with it. All four steps are in the page for
+// its three real screens; the words below change with it. All three steps are in the page for
 // screen readers, whatever is on screen.
 import { useLocale, useTranslations } from "next-intl";
 import { useRef, useState } from "react";
@@ -24,9 +24,9 @@ export function Journey({ title }: { title: string }) {
     });
   });
 
-  const screen = PHONE_SCREENS[step] ?? "number";
+  const screen = PHONE_SCREENS[step] ?? "preparing";
   return (
-    <div ref={root} data-pinned className="relative h-[380svh]">
+    <div ref={root} data-pinned className="relative h-[300svh]">
       <div className="sticky top-0 mx-auto flex h-svh max-w-[1180px] flex-col items-center justify-between gap-4 overflow-hidden px-5 pt-[84px] pb-6 md:grid md:grid-cols-2 md:items-center md:gap-16 md:px-6 md:pb-10">
         <div className="relative flex min-h-0 w-full flex-1 items-center justify-center md:order-2 md:h-full">
           <StatusO
@@ -59,6 +59,11 @@ export function Journey({ title }: { title: string }) {
                 <p className="mt-2 mb-0 max-w-[26em] text-[17px] leading-snug text-text-secondary md:mt-5 md:text-[21px]">
                   {t(`${key}.body`)}
                 </p>
+                {key === "preparing" && (
+                  <p className="mt-2 mb-0 max-w-[30em] text-[15px] leading-snug text-text-secondary md:mt-4 md:text-[16px]">
+                    {t("preparing.note")}
+                  </p>
+                )}
               </li>
             ))}
           </ol>

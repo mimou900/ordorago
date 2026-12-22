@@ -30,10 +30,10 @@ test("the home page fits a phone and its demo runs by touch", async ({ page }, i
     }, part);
   const step = (name: string) => page.locator("#how li").filter({ hasText: name });
   await scrollThrough(0.1);
-  await expect(step("They scan and type their number")).toHaveCSS("opacity", "1");
+  await expect(step("Their order opens")).toHaveCSS("opacity", "1");
   await scrollThrough(0.6);
   await expect(step("You tap READY")).toHaveCSS("opacity", "1");
-  await expect(step("They scan and type their number")).toHaveCSS("opacity", "0");
+  await expect(step("Their order opens")).toHaveCSS("opacity", "0");
   await scrollThrough(0.95);
   await expect(step("They tap")).toHaveCSS("opacity", "1");
   await page.evaluate(() => window.scrollTo(0, 0));

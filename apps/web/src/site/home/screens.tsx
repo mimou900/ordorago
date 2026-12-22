@@ -8,8 +8,8 @@ export type ShotLocale = (typeof SHOT_LOCALES)[number];
 export const shotLocale = (locale: string): ShotLocale =>
   SHOT_LOCALES.find((l) => l === locale) ?? "en";
 
-export type PhoneScreen = "number" | "preparing" | "ready" | "coming";
-export const PHONE_SCREENS: readonly PhoneScreen[] = ["number", "preparing", "ready", "coming"];
+export type PhoneScreen = "preparing" | "ready" | "coming";
+export const PHONE_SCREENS: readonly PhoneScreen[] = ["preparing", "ready", "coming"];
 export type StaffScreen = "queue" | "undo" | "coming" | "counter";
 
 const src = (locale: ShotLocale, name: string) => `/site/screens/${locale}/${name}.webp`;
@@ -87,7 +87,6 @@ export function TabletShot({
 }
 
 const RING_FILL: Record<PhoneScreen, string> = {
-  number: "scale-0",
   preparing: "scale-[0.3] bg-amber",
   ready: "scale-100 site-ready-dot",
   coming: "scale-100 site-ready-dot",
@@ -95,7 +94,7 @@ const RING_FILL: Record<PhoneScreen, string> = {
 
 /**
  * The logo's last O, behind the phone. It tells the order's status like the one in the
- * wordmark: a ring, amber while preparing, lime only once the order is READY (rule 8).
+ * wordmark: amber while preparing, lime only once the order is READY (rule 8).
  */
 export function StatusO({ screen, className = "" }: { screen: PhoneScreen; className?: string }) {
   return (

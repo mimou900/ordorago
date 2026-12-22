@@ -837,7 +837,7 @@
         },
         "pos": {
           "q": "Dois-je changer de caisse ?",
-          "a": "Non. Ça fonctionne à côté de votre caisse : le client tape le numéro imprimé sur son ticket."
+          "a": "Non. Ça fonctionne à côté de votre caisse. Sans écran pour afficher le code, le client tape le numéro imprimé sur son ticket."
         },
         "languages": {
           "q": "Quelles langues sont disponibles ?",
@@ -943,13 +943,10 @@
       "shotsNote": "Vrais écrans ORDORAGO, avec des commandes d'exemple.",
       "journey": {
         "title": "Une commande, du scan au retrait",
-        "number": {
-          "title": "Ils scannent et tapent leur numéro",
-          "body": "Le QR est sur votre comptoir. Sans appli, sans compte."
-        },
         "preparing": {
-          "title": "Ils s'assoient",
-          "body": "Leur écran affiche l'état réel de la commande."
+          "title": "Ils scannent. Leur commande s'affiche.",
+          "body": "Sans appli, rien à taper. Ils vont s'asseoir.",
+          "note": "Pas d'écran pour afficher le code ? Ils tapent le numéro de leur ticket."
         },
         "ready": {
           "title": "Vous appuyez sur PRÊTE. Leur téléphone sonne.",
@@ -981,7 +978,7 @@
         "body": "Touchez une langue pour voir ce que voit votre client."
       },
       "film": {
-        "label": "Film : un cuisinier crie des numéros et prête des bipeurs ; puis, à la place, un client scanne un code au comptoir, s’assoit, et son propre téléphone sonne quand la cuisine touche PRÊTE.",
+        "label": "Film pour les restaurateurs : un cuisinier crie des numéros et prête des bipeurs. Avec ORDORAGO, les clients scannent un code et leur commande s'affiche, la cuisine touche PRÊTE, leur propre téléphone sonne et ils viennent la chercher.",
         "play": "Lire le film",
         "pause": "Mettre le film en pause"
       }
