@@ -38,6 +38,12 @@ struct OrdoragoClipApp: App {
   private var demoGallery: AnyView? {
     #if DEBUG
       if let screen = Demo.screen, screen.hasPrefix("cards") { return AnyView(CardGallery(page: screen)) }
+      // Preparing in the space an iPhone SE has, for the CI screenshots
+      if Demo.screen == "preparingSmall", let root = demoRoot {
+        return AnyView(
+          root.frame(width: 375, height: 647).clipped()
+            .frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.gray))
+      }
     #endif
     return nil
   }

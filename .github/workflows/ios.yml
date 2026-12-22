@@ -89,7 +89,7 @@ jobs:
             sleep 4
             xcrun simctl io "$udid" screenshot "shots/$1-$2.png" >/dev/null
           }
-          for screen in connect preparing recalled ready onTheWay collected collectedStars cancelled expired notFound cards cards2; do
+          for screen in connect preparing preparingSmall recalled ready onTheWay collected collectedStars cancelled expired notFound cards cards2; do
             shoot en "$screen"
           done
           shoot fr ready
