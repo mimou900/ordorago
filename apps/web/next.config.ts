@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
+import { originRedirects, originsFrom } from "./src/lib/origins";
 
 // Local runs read the repo's .env (one file for every app); deployments set real env vars
 const envFile = new URL("../../.env", import.meta.url);
@@ -22,6 +23,10 @@ const config: NextConfig = {
   transpilePackages: ["@ordorago/shared"],
   env: {
     NEXT_PUBLIC_API_URL: apiUrl,
+  },
+  // The website and the app on two addresses, when set (src/lib/origins.ts)
+  async redirects() {
+    return originRedirects(originsFrom(process.env));
   },
   async headers() {
     return [

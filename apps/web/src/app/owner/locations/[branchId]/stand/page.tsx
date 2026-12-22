@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { Wordmark } from "@/components/Wordmark";
 import { enabledLocales } from "@/i18n/locales";
+import { linkOrigin } from "@/lib/origins";
 import { serverGet, type Branch } from "@/lib/server-api";
 import { PrintButton } from "./PrintButton";
 
@@ -28,7 +29,9 @@ export default async function StandPage({ params }: { params: Promise<{ branchId
     : null;
   const t = await getTranslations("stand");
 
-  const host = (await headers()).get("host") ?? "";
+  const requestHost = (await headers()).get("host") ?? "";
+  // Printed without https://; the same address as the QR code
+  const host = linkOrigin(requestHost).replace("https://", "");
   const shortLink = `${host}/r/${branch.counterCode}`;
 
   return (

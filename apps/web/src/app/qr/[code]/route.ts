@@ -2,6 +2,7 @@
 // customer page. Built on the server with qrcode-generator, so no QR code reaches a browser
 // bundle. Codes are public (printed on every stand), so this needs no sign-in.
 import type { NextRequest } from "next/server";
+import { linkOrigin } from "@/lib/origins";
 import { qrSvg } from "@/lib/qr";
 
 /** The counter code alphabet (packages/db/src/qr.ts): 8 characters, no look-alikes. */
@@ -10,7 +11,7 @@ const CODE = /^[23456789abcdefghjkmnpqrstuvwxyz]{8}$/;
 export async function GET(request: NextRequest, { params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
   if (!CODE.test(code)) return new Response("Not found", { status: 404 });
-  const url = new URL(`/r/${code}`, request.nextUrl.origin).toString();
+  const url = new URL(`/r/${code}`, linkOrigin(request.nextUrl.origin)).toString();
   // ?on=paper: white behind the code, for the printed stand
   const on = request.nextUrl.searchParams.get("on") === "paper" ? "paper" : "screen";
   return new Response(qrSvg(url, on), {

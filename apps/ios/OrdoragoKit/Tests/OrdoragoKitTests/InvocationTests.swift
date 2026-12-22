@@ -8,6 +8,7 @@ struct InvocationTests {
   @Test(arguments: [
     "https://staging.ordorago.com/r/gbd7byn4",
     "https://ordorago.com/r/gbd7byn4",
+    "https://app.ordorago.com/r/gbd7byn4",
     "https://ordorago.com/r/gbd7byn4/",
     "https://ordorago.com/r/gbd7byn4?src=qr",
   ])

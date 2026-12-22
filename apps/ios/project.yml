@@ -9,7 +9,7 @@ options:
 settings:
   base:
     DEVELOPMENT_TEAM: ZDUL8RVQSJ
-    MARKETING_VERSION: "0.1.0"
+    MARKETING_VERSION: "1.0"
     CURRENT_PROJECT_VERSION: "1"
     SWIFT_VERSION: "6.0"
     SWIFT_APPROACHABLE_CONCURRENCY: YES
@@ -43,7 +43,7 @@ targets:
         UIRequiresFullScreen: true
         # HTTPS only, no encryption of our own: TestFlight and the App Store ask nothing
         ITSAppUsesNonExemptEncryption: false
-        OrdoragoAPIURL: https://api.staging.ordorago.com
+        OrdoragoAPIURL: https://api.app.ordorago.com
         NSSupportsLiveActivities: true
         # English here; each language's text comes from Customer/InfoPlist.xcstrings
         NSCameraUsageDescription: To scan the QR code at the restaurant counter.
@@ -53,9 +53,11 @@ targets:
         com.apple.developer.associated-domains:
           - appclips:staging.ordorago.com
           - appclips:ordorago.com
+          - appclips:app.ordorago.com
           # Once installed, the app opens counter links instead of the App Clip
           - applinks:staging.ordorago.com
           - applinks:ordorago.com
+          - applinks:app.ordorago.com
         aps-environment: production
         # READY rings through Focus modes; full apps only (decisions 45 and 46)
         com.apple.developer.usernotifications.time-sensitive: true
@@ -89,7 +91,7 @@ targets:
         CFBundlePackageType: APPL
         # HTTPS only, no encryption of our own: TestFlight and the App Store ask nothing
         ITSAppUsesNonExemptEncryption: false
-        OrdoragoAPIURL: https://api.staging.ordorago.com
+        OrdoragoAPIURL: https://api.app.ordorago.com
         NSSupportsLiveActivities: true
         NSAppClip:
           NSAppClipRequestEphemeralUserNotification: true
@@ -100,6 +102,7 @@ targets:
         com.apple.developer.associated-domains:
           - appclips:staging.ordorago.com
           - appclips:ordorago.com
+          - appclips:app.ordorago.com
         com.apple.developer.parent-application-identifiers:
           - $(AppIdentifierPrefix)com.ordorago.app
         aps-environment: production
