@@ -1,7 +1,8 @@
 import Foundation
 
-/// Hosts whose `/r/<code>` links open the App Clip (its Associated Domains).
-let appClipHosts: Set<String> = ["staging.ordorago.com", "ordorago.com"]
+/// Hosts whose `/r/<code>` links open the App Clip (its Associated Domains). Live only: the
+/// app talks to the live API, which doesn't know staging's codes; those open in Safari.
+let appClipHosts: Set<String> = ["ordorago.com", "app.ordorago.com"]
 
 /// The same alphabet and length as the server's counter codes (`packages/db/src/qr.ts`):
 /// no 0, 1, i, l or o, so a code read aloud can't be misheard.

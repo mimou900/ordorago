@@ -13,10 +13,10 @@ turns its orders READY on its own, about a minute after they're placed.
    order numbers ("Order numbers on your receipts") to 1–999.
 2. Copy the location's ID (the last part of its page's address, `/owner/locations/<id>`)
    into the worker's settings: `REVIEW_BRANCH_IDS=<id>`. On Fly:
-   `fly secrets set REVIEW_BRANCH_IDS=<id> -a <worker app>`. The worker log then says
+   `fly secrets set REVIEW_BRANCH_IDS=<id> -a ordorago-api`. The worker log then says
    "review counter on".
 3. Print its QR stand from `/owner`. You'll need the QR image and the counter link
-   (`https://<domain>/r/<code>`) for App Store Connect.
+   (`https://ordorago.com/r/<code>`) for App Store Connect.
 4. Test it yourself: scan, enter 42, lock the phone. READY should ring about a minute
    later.
 
@@ -24,7 +24,7 @@ Leave this restaurant out of any real use. Its orders go READY with nobody cooki
 
 ## App Store Connect → App Review Information
 
-**App Clip URLs:** the review counter's link (`https://<domain>/r/<code>`).
+**App Clip URLs:** the review counter's link (`https://ordorago.com/r/<code>`).
 
 **Sign-in required:** No. Customers have no accounts.
 
@@ -56,8 +56,8 @@ iPhone.
 
 ## Before submitting
 
-- The app must point at a server that stays up during review. Today the app and the App
-  Clip use staging (`api.staging.ordorago.com`).
+- The app and the App Clip use the live server (`api.app.ordorago.com`, decision 52), which
+  must stay up during review.
 - App Store Connect: the default App Clip experience (an 1800×1200 image with no text, a
   subtitle, the action "Open"); an advanced experience for the prefix
   `https://ordorago.com/r/`; every storefront; Food & Drink; the age rating; the App Privacy

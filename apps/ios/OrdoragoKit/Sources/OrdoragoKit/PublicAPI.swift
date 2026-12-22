@@ -109,10 +109,10 @@ public struct PublicAPI: Sendable {
       "v1/public/orders/\(token)/subscriptions", method: "POST", body: json(body))
   }
 
-  /// The API in the app's Info.plist (`OrdoragoAPIURL`), staging until launch.
+  /// The API in the app's Info.plist (`OrdoragoAPIURL`): the live server.
   public static let configured = PublicAPI(
     base: URL(string: Bundle.main.object(forInfoDictionaryKey: "OrdoragoAPIURL") as? String
-      ?? "https://api.staging.ordorago.com")!)
+      ?? "https://api.app.ordorago.com")!)
 
   /// The live stream: the current view at once, then each change, pings, and `end`.
   public func updates(token: String) -> AsyncThrowingStream<OrderUpdate, any Error> {

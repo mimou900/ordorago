@@ -354,6 +354,12 @@ Decisions needed before or during the build. When one is answered, move it to
     branches, which belong to ORDORAGO's own review restaurant (rule 10 is about invented
     progress shown to diners; these are real state changes at a demo counter). No database
     change: the list lives in the worker's settings. Review notes and the QR: `docs/app-review.md`.
+52. **The live setup** (2026-12-22, founder's go-ahead for a paid live server): separate from
+    staging in every part. The web app is `app.ordorago.com` and the API
+    `api.app.ordorago.com` (decision 33); `ordorago.com` keeps the website and the QR links,
+    and moves anything that needs the API to the app's address. Releases are started by hand
+    after staging has been checked. The iPhone app 1.0 talks to the live API only. Steps:
+    `docs/production.md`.
 
 ### Skills
 
