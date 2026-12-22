@@ -45,6 +45,19 @@ describe("the live site's two addresses", () => {
     });
   });
 
+  it("move the website's pages off the app's address, in every language", () => {
+    const app = [{ type: "host", value: "app\\.ordorago\\.com" }];
+    const fromApp = originRedirects(originsFrom(live)).filter(
+      (r) => r.has[0]?.value === app[0]?.value,
+    );
+    expect(fromApp.map((r) => r.destination)).toEqual([
+      "https://ordorago.com/",
+      "https://ordorago.com/:page",
+      "https://ordorago.com/:locale",
+      "https://ordorago.com/:locale/:page",
+    ]);
+  });
+
   it("leave the App Clip link file alone on both addresses", () => {
     const sources = originRedirects(originsFrom(live)).map((r) => r.source);
     expect(sources.some((s) => s.includes("well-known") || s === "/:path*")).toBe(false);

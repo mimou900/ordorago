@@ -22,6 +22,11 @@ describe("pickLocale", () => {
     expect(pickLocale("de", "de-DE,lt;q=0.9", live)).toBe("lt");
   });
 
+  it("reads whole language names, and skips what the browser refuses", () => {
+    expect(pickLocale(undefined, "ltg,fr;q=0.5", live)).toBe("fr");
+    expect(pickLocale(undefined, "lt;q=0,fr;q=0.5", live)).toBe("fr");
+  });
+
   it("falls back to English", () => {
     expect(pickLocale(undefined, "ja,zh;q=0.8", live)).toBe("en");
     expect(pickLocale(undefined, null, live)).toBe("en");

@@ -49,6 +49,14 @@ const APP_PATHS = [
   "/invite/:path*",
 ];
 
+/** The public website's pages, with and without a language: they live on its address only. */
+const SITE_PATHS = [
+  "/",
+  "/:page(support|privacy|terms|legal)",
+  "/:locale([a-z]{2})",
+  "/:locale([a-z]{2})/:page(support|privacy|terms|legal)",
+];
+
 /**
  * Next.js redirects between the two addresses. Temporary (307), so no phone remembers one for
  * good. The App Clip link file is not among them: Apple wants it on both, with no redirect.
@@ -65,6 +73,11 @@ export function originRedirects(origins: Origins | null) {
       destination: `${origins.app}${source}`,
       permanent: false,
     })),
-    { source: "/", has: on(origins.app), destination: `${origins.site}/`, permanent: false },
+    ...SITE_PATHS.map((source) => ({
+      source,
+      has: on(origins.app),
+      destination: `${origins.site}${source.replace(/\([^)]*\)/g, "")}`,
+      permanent: false,
+    })),
   ];
 }

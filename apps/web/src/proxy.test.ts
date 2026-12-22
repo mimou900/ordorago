@@ -53,7 +53,7 @@ describe("an address with a language", () => {
       "x-ordorago-locale": "fr",
     });
     expect(answer.headers.get("location")).toBeNull();
-    expect(answer.headers.get("x-middleware-rewrite")).toBe("https://ordorago.com/support");
+    expect(answer.headers.get("x-middleware-next")).toBe("1");
     expect(answer.headers.get("x-middleware-request-x-ordorago-locale")).toBe("lt");
   });
 
@@ -61,6 +61,7 @@ describe("an address with a language", () => {
     for (const path of ["/de", "/de/support", "/lt/owner"]) {
       const answer = visit(path);
       expect(answer.headers.get("x-middleware-next")).toBe("1");
+      expect(answer.headers.get("x-middleware-request-x-ordorago-locale")).toBeNull();
     }
   });
 });

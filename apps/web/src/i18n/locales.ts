@@ -57,7 +57,9 @@ export function pickLocale(
 ): Locale {
   if (saved && isLocale(saved) && enabled.includes(saved)) return saved;
   for (const part of (acceptLanguage ?? "").split(",")) {
-    const code = part.trim().slice(0, 2).toLowerCase();
+    const [tag = "", quality = ""] = part.split(";");
+    const code = tag.trim().split("-")[0]?.toLowerCase() ?? "";
+    if (/^\s*q=0(\.0*)?\s*$/.test(quality)) continue;
     if (isLocale(code) && enabled.includes(code)) return code;
   }
   return fallback;

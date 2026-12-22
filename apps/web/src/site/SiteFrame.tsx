@@ -76,12 +76,12 @@ export function SiteFrame({
             >
               {t("support")}
             </Link>
-            <Link
+            <a
               href={links.owner}
               className="hidden min-h-11 items-center px-2 text-[15px] font-semibold whitespace-nowrap text-pearl hover:underline sm:inline-flex"
             >
               {t("signIn")}
-            </Link>
+            </a>
             {home ? null : <ThemeToggle toLight={t("themeLight")} toDark={t("themeDark")} />}
             <LanguagePicker locales={enabledLocales()} />
             {cta ? (

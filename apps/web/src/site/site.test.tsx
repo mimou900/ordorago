@@ -53,15 +53,14 @@ describe("public website", () => {
         .getAttribute("href"),
     ).toBe("#pricing");
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    // One order, told in four real screens; every step is there for a screen reader
+    // One order, told in three real screens; every step is there for a screen reader
     const journey = screen.getByRole("region", { name: "One order, from scan to pickup" });
     expect(
       within(journey)
         .getAllByRole("heading", { level: 3 })
         .map((h) => h.textContent),
     ).toEqual([
-      "They scan and type their number",
-      "They sit down",
+      "They scan. Their order opens.",
       "You tap READY. Their phone rings.",
       "They tap “I'm coming”",
     ]);

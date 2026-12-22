@@ -21,4 +21,11 @@ describe("what search engines are told", () => {
     });
     expect(robots().sitemap).toBe("https://ordorago.com/sitemap.xml");
   });
+
+  it("lists nothing on staging, which must not be found", () => {
+    vi.stubEnv("SITE_ORIGIN", "");
+    vi.stubEnv("APP_ORIGIN", "");
+    expect(sitemap()).toEqual([]);
+    expect(robots().sitemap).toBeUndefined();
+  });
 });

@@ -22,10 +22,10 @@ export function proxy(request: NextRequest) {
 
   const inLanguage = splitLocalePath(pathname, live);
   if (inLanguage && isSitePath(inLanguage.path)) {
-    url.pathname = inLanguage.path;
+    // The page itself is src/app/[locale]; this only names its language to the root layout
     const headers = new Headers(request.headers);
     headers.set(LOCALE_HEADER, inLanguage.locale);
-    return NextResponse.rewrite(url, { request: { headers } });
+    return NextResponse.next({ request: { headers } });
   }
 
   if (isSitePath(pathname)) {

@@ -4,7 +4,7 @@
 // request reaches support@ordorago.com without a new server or service.
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useSiteLinks } from "../links";
 import { OPERATOR } from "../operator";
 
@@ -17,10 +17,19 @@ const VOLUMES = [
   { key: "volumeHigh", bars: 3 },
 ] as const;
 
+const noChanges = () => () => {};
+
 export function BookForm() {
   const t = useTranslations("site.home.book");
   const links = useSiteLinks();
   const [sent, setSent] = useState(false);
+  // Before the page's script runs, the browser would send the form itself and put the
+  // contact details in the address. The email link below works without it.
+  const scriptRuns = useSyncExternalStore(
+    noChanges,
+    () => true,
+    () => false,
+  );
 
   return (
     <form
@@ -98,6 +107,7 @@ export function BookForm() {
       <div className="grid gap-4 px-6 pt-6 pb-8 sm:px-10 sm:pb-10">
         <button
           type="submit"
+          disabled={!scriptRuns}
           className="min-h-[66px] rounded-pill bg-pearl px-6 font-display text-[18px] font-bold text-ink sm:text-[21px] transition-transform duration-150 ease-out active:scale-[0.97]"
         >
           {t("submit")}
