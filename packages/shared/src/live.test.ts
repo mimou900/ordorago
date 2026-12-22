@@ -23,6 +23,13 @@ describe("live messages", () => {
     expect(parseLiveMessage(raw)).toBeNull();
   });
 
+  it("reads an order QR screen message, which names nothing", () => {
+    expect(parseLiveMessage(JSON.stringify({ audience: "order_qr" }))).toEqual({
+      audience: "order_qr",
+    });
+    expect(parseLiveMessage(JSON.stringify({ audience: "order_qr", number: "7" }))).toBeNull();
+  });
+
   it("names one channel per branch under the prefix", () => {
     expect(liveChannel("ordorago", "b1")).toBe("ordorago:live:b1");
   });

@@ -14,6 +14,7 @@ import { branches, devices, staffPins } from "../schema.ts";
 export const E2E_SEED = {
   queueKey: "e2eQueueTabletKeyForLocalTestsOnly000000000",
   counterKey: "e2eCounterScreenKeyForLocalTestsOnly0000000",
+  orderQrKey: "e2eOrderQrScreenKeyForLocalTestsOnly0000000",
   pin: "4821",
 } as const;
 
@@ -54,6 +55,12 @@ try {
         name: "E2E counter",
         mode: "counter",
         keyHash: keyHash(E2E_SEED.counterKey),
+      },
+      {
+        branchId: branch.id,
+        name: "E2E order QR",
+        mode: "order_qr",
+        keyHash: keyHash(E2E_SEED.orderQrKey),
       },
     ]);
     await db.insert(staffPins).values({

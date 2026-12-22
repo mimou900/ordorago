@@ -10,7 +10,7 @@ export const DEFAULT_LIVE_PREFIX = "ordorago";
 /** Comment sent on every open stream so proxies and phones keep the connection. */
 export const HEARTBEAT_MS = 25_000;
 
-export const liveMessageSchema = z.strictObject({
+const orderMessageSchema = z.strictObject({
   orderId: z.uuid(),
   /**
    * "all": published by the worker from an outbox row; customer pages and staff screens.
@@ -21,6 +21,15 @@ export const liveMessageSchema = z.strictObject({
   /** The outbox kind ("order.ready", …) or the staff event ("created", "ready_requested", …). */
   kind: z.string().min(1).max(64),
 });
+
+/**
+ * What the order QR screen shows changed (a new code, a scan, the setting, the screen itself).
+ * It names nothing: order QR screens and staff tablets read the new state from the API.
+ */
+const orderQrMessageSchema = z.strictObject({ audience: z.literal("order_qr") });
+
+export const liveMessageSchema = z.union([orderMessageSchema, orderQrMessageSchema]);
+export type OrderLiveMessage = z.infer<typeof orderMessageSchema>;
 export type LiveMessage = z.infer<typeof liveMessageSchema>;
 
 /** One channel per branch: an API instance listens only to branches with open streams. */

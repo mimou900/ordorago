@@ -218,7 +218,7 @@ export const invitations = pgTable(
 
 // ---------------------------------------------------------------- shared devices
 
-export const deviceMode = pgEnum("device_mode", ["queue", "counter"]);
+export const deviceMode = pgEnum("device_mode", ["queue", "counter", "order_qr"]);
 
 /**
  * A shared tablet or screen, set up once by an owner or manager (Task 17). It acts with its

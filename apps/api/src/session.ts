@@ -15,7 +15,7 @@ export interface Caller {
 export interface DeviceCaller {
   deviceId: string;
   branchId: string;
-  mode: "queue" | "counter";
+  mode: "queue" | "counter" | "order_qr";
 }
 
 declare module "fastify" {
@@ -125,9 +125,9 @@ export function requireStaff(db: Database, signedIn: (request: FastifyRequest) =
   return async function staff(request: FastifyRequest): Promise<void> {
     if (request.headers.authorization === undefined) return signedIn(request);
     const row = await deviceFrom(db, request);
-    // A counter screen only shows ready numbers: it may not act on orders
+    // Counter and order QR screens face customers: they may not act on orders
     if (row.mode !== "queue") {
-      throw new ApiError(403, "forbidden", "This device is a counter screen.");
+      throw new ApiError(403, "forbidden", "This device is a screen for customers.");
     }
     request.device = { deviceId: row.id, branchId: row.branchId, mode: row.mode };
   };

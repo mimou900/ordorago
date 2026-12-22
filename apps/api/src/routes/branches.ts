@@ -12,12 +12,12 @@ import {
 } from "@ordorago/db";
 import type { BranchLinks, BranchLinksUpdate } from "@ordorago/shared/links";
 import { branchSettingsSchema, branchUpdateSchema } from "@ordorago/shared/schemas";
-
 import type { FastifyInstance, onRequestHookHandler } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { canEditBranch, canSeeBranch } from "../authz.ts";
 import { ApiError, forbidden, isUniqueViolation, notFound } from "../errors.ts";
+import type { OrderQr } from "../order-qr.ts";
 import { requireApprovedBranch, reviewStatusOfBranch } from "../review.ts";
 import { callerOf } from "../session.ts";
 
@@ -69,9 +69,9 @@ const RATINGS_DAYS = 30;
 
 export function branchRoutes(
   app: FastifyInstance,
-  deps: { db: Database; signedIn: onRequestHookHandler },
+  deps: { db: Database; signedIn: onRequestHookHandler; orderQr: OrderQr },
 ) {
-  const { db, signedIn } = deps;
+  const { db, signedIn, orderQr } = deps;
   const r = app.withTypeProvider<ZodTypeProvider>();
 
   const loadBranch = async (branchId: string) =>
@@ -144,6 +144,15 @@ export function branchRoutes(
           .set({ ...fields, ...linkColumns(links), settings, updatedAt: new Date() })
           .where(eq(schema.branches.id, branch.id))
           .returning()) as [BranchRow];
+        // A code on the order QR screen may no longer fit the new settings. The settings are
+        // saved either way: the screen also puts itself right within its next check
+        if (settingsUpdate?.orderQr || settingsUpdate?.numberFormat) {
+          await orderQr
+            .settingsChanged(updated)
+            .catch((error: unknown) =>
+              request.log.error({ err: error }, "could not refresh the order QR screen"),
+            );
+        }
         return toBranchDto(updated);
       } catch (error) {
         if (isUniqueViolation(error)) {

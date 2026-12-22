@@ -1,0 +1,1 @@
+ALTER TYPE "public"."device_mode" ADD VALUE 'order_qr';

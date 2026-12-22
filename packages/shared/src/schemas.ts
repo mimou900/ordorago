@@ -28,6 +28,9 @@ export const numberFormatSchema = z.discriminatedUnion("kind", [
   }),
 ]);
 
+export const ORDER_QR_MODES = ["staff", "auto"] as const;
+export type OrderQrMode = (typeof ORDER_QR_MODES)[number];
+
 const settingsFields = {
   /** First READY reminder after this many seconds (Blueprint §6: about 2 minutes). */
   reminderDelaySeconds: z.int().min(30).max(1800),
@@ -41,6 +44,11 @@ const settingsFields = {
     .array(localeSchema)
     .min(1)
     .refine((list) => new Set(list).size === list.length, { message: "duplicate language" }),
+  /**
+   * How a new order's number reaches the order QR screen (decision 56): staff type the
+   * receipt's number, or ORDORAGO gives the next one.
+   */
+  orderQr: z.enum(ORDER_QR_MODES),
 };
 
 /** For creating a branch: anything not sent gets the Blueprint default. */
@@ -50,6 +58,8 @@ export const branchSettingsSchema = z.object({
   autoCloseHours: settingsFields.autoCloseHours.default(4),
   numberFormat: settingsFields.numberFormat.default({ kind: "range", min: 1, max: 999 }),
   languages: settingsFields.languages.default(["en"]),
+  // Staff typing it always matches the receipt
+  orderQr: settingsFields.orderQr.default("staff"),
 });
 
 /** For updates: only what is sent, no defaults, so stored settings are never reset. */

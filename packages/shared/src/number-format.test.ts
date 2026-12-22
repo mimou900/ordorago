@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseOrderNumber, type NumberFormat } from "./number-format.ts";
+import { nextOrderNumber, parseOrderNumber, type NumberFormat } from "./number-format.ts";
 
 const range: NumberFormat = { kind: "range", min: 1, max: 999 };
 const prefix: NumberFormat = { kind: "prefix", prefix: "A", digits: 3 };
@@ -88,5 +88,34 @@ describe("prefix format", () => {
 
   it("rejects a very long input before doing any work", () => {
     expect(parseOrderNumber("1".repeat(65), range)).toEqual({ ok: false, error: "too_long" });
+  });
+});
+
+describe("the next number ORDORAGO gives", () => {
+  const none = new Set<string>();
+  it.each<[string, NumberFormat, string | null, string[], string | null]>([
+    ["starts at the first number", range, null, [], "001"],
+    ["starts at the format's own minimum", { kind: "range", min: 100, max: 200 }, null, [], "100"],
+    ["never gives zero", { kind: "range", min: 0, max: 99 }, null, [], "01"],
+    ["follows the last one", range, "034", [], "035"],
+    ["skips numbers still open", range, "034", ["035", "036"], "037"],
+    ["goes back to the start after the highest", range, "999", [], "001"],
+    ["skips open ones after going back", range, "998", ["999", "001"], "002"],
+    ["keeps the letter and its width", prefix, "A009", [], "A010"],
+    ["starts letters at 1 and wraps", prefix, "A999", [], "A001"],
+    ["starts over when the last one is outside a new format", range, "A034", [], "001"],
+    ["says so when every number is open", { kind: "range", min: 1, max: 2 }, "1", ["1", "2"], null],
+  ])("%s", (_what, format, last, taken, expected) => {
+    expect(nextOrderNumber(format, last, new Set(taken))).toBe(expected);
+  });
+
+  it("always gives a number its own format accepts", () => {
+    for (const format of [range, prefix]) {
+      let last: string | null = null;
+      for (let i = 0; i < 1_100; i += 1) {
+        last = nextOrderNumber(format, last, none);
+        expect(parseOrderNumber(last ?? "", format)).toEqual({ ok: true, number: last });
+      }
+    }
   });
 });
