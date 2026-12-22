@@ -143,13 +143,12 @@ struct PreparingScreen: View {
             .font(.ui(16, weight: .semibold)).underline().frame(minHeight: 44)
         }
         .accessibilityElement(children: .contain)
+        // One scene per order, the same one the customer page shows (WaitingScene)
+        WaitingSceneView(scene: WaitingScene(branchCode: model.branch?.code ?? "", number: model.number ?? ""))
         VStack(spacing: 6) {
-          HStack(spacing: 12) {
-            BreathingDot()
-            Text(t("customer.preparing.status")).font(.display(26))
-          }
-          .foregroundStyle(Brand.amber)
-          .accessibilityAddTraits(.isHeader)
+          Text(t("customer.preparing.status")).font(.display(26))
+            .foregroundStyle(Brand.amber)
+            .accessibilityAddTraits(.isHeader)
           if let queue, !recalled {
             Text(queue == 0 ? t("customer.preparing.next") : t.plural("customer.preparing.queue", queue))
               .font(.ui(18, weight: .semibold))

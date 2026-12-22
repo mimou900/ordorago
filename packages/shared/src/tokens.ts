@@ -33,16 +33,22 @@ export const fonts = {
   chinese: ["Noto Sans SC", "system-ui", "sans-serif"],
 } as const;
 
-/** docs/ux.md §8: the only five motions in the product. */
+/** docs/ux.md §8: the only five motions in the product, plus the waiting scenes below. */
 export const motion = {
   micro: { durationMs: 150, easing: "ease-out" },
   move: { durationMs: 250, easing: "ease-in-out" },
   reveal: { durationMs: 450, easing: "ease-out" },
   /** Light overshoot, used only for the order number at READY. */
   bounce: { durationMs: 350, easing: "cubic-bezier(0.34, 1.4, 0.64, 1)" },
-  /** The preparing dot only; the one loop in the product. */
+  /** The loading dot on iOS. */
   breathe: { durationMs: 3000, easing: "ease-in-out" },
 } as const;
+
+/**
+ * The waiting scenes on Preparing, the one loop in the product (docs/design/waiting-animation.html):
+ * one loop length per scene, in ms. Each loop ends where it began, so nothing reads as progress.
+ */
+export const waitingLoopsMs = { pan: 2600, bounce: 1600, pot: 2400 } as const;
 
 export const radii = {
   input: "18px",

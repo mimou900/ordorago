@@ -94,7 +94,13 @@ rule 8).
 2. **Preparing** — *updated from the frame to match `docs/ux.md`*:
    - Top bar: restaurant logo and name, mute button.
    - Number block, centred: "Your order", `#034` (Outfit 96/700), "Change number" link.
-   - Status: amber dot (the breathing dot) and "Being prepared" (Outfit 26/700, amber).
+   - Waiting scene between the number and the status (decided 2026-12-14,
+     `docs/design/waiting-animation.html`): a pan tossing the logo's O's, the amber O
+     bouncing, or a simmering pot, about 200 × 160 (smaller on short screens). The scene
+     comes from the branch and number, so every phone following the order and the iPhone
+     app show the same one, and it never changes mid-wait. Hidden from screen readers;
+     still with reduced motion.
+   - Status: "Being prepared" (Outfit 26/700, amber).
    - Queue position from real data: "2 orders before yours", rolling down as orders
      ahead are collected; at 1 it becomes "You're next". If the branch has enough history,
      a "Usually ready in about N min" line from real data, otherwise nothing.
