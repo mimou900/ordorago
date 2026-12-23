@@ -399,13 +399,14 @@ Decisions needed before or during the build. When one is answered, move it to
     `x-vercel-ip-country`, read and never stored), then English. Only the live address may be
     indexed, never staging. After the release: add `ordorago.com` to Google Search Console
     and submit `/sitemap.xml`.
-58. **The problem in pictures, before the product** (2026-12-23, founder's request): the sheet
-    after the website's film draws five things that go wrong at a counter today (shouting,
-    charging and cleaning pagers, losing them, food going cold, customers stuck nearby). As
-    the page scrolls, each is covered by the same scene with ORDORAGO. It must be understood
-    without reading, so the captions are a few words. No figures: we have no neutral source
-    for them. The scenes are drawn in code (`Problems.tsx`), so no picture licence is needed;
-    lime is only the READY phone. The comparison table stays near the end.
+58. **The problem in pictures** (2026-12-23, founder's request): a sheet after "One order" and
+    before the staff tablet draws five things that go wrong at a counter today (shouting,
+    charging and cleaning pagers, losing them, food going cold, customers stuck nearby), each
+    next to the same scene with ORDORAGO. It must be understood without reading, so the
+    captions are a few words. Both pictures are always visible: a first version covered one
+    with the other on scroll, and a fast visitor missed half of it. No figures: we have no
+    neutral source for them. The scenes are drawn in code (`Problems.tsx`), so no picture
+    licence is needed; lime is only the READY phone. The comparison table stays near the end.
 59. **The test servers are off by default** (2026-12-23, founder's choice, to save money): the
     staging API, worker and Redis on Fly.io cost about as much as the live ones. They are
     switched on for a test of a server change and off again after. Merges no longer deploy

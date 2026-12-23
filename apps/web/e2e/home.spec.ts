@@ -21,27 +21,19 @@ test("the home page fits a phone and its demo runs by touch", async ({ page }, i
   await page.getByRole("button", { name: "Pause the film" }).click();
   expect(await film.evaluate((el: HTMLVideoElement) => el.paused)).toBe(true);
 
-  // Each problem is covered by its answer once it reaches the middle of the screen
-  const cover = page.locator("#why .site-dark").first();
-  const uncovered = () =>
-    cover.evaluate((el) => {
-      const card = el.parentElement?.getBoundingClientRect();
-      return card ? (el.getBoundingClientRect().left - card.left) / card.width : -1;
+  // Each problem sits next to its answer, both whole on one screen however fast it scrolls by
+  for (const pair of await page.locator("#why li").all()) {
+    const { fits, sideBySide } = await pair.evaluate((el) => {
+      const [today, ours] = [...(el.firstElementChild?.children ?? [])].map((half) =>
+        half.getBoundingClientRect(),
+      );
+      return {
+        fits: el.getBoundingClientRect().height < window.innerHeight,
+        sideBySide: !!today && !!ours && today.top === ours.top && today.right <= ours.left + 1,
+      };
     });
-  await page
-    .locator("#why li")
-    .first()
-    .evaluate((el) => {
-      window.scrollBy(0, el.getBoundingClientRect().top - window.innerHeight * 0.7);
-    });
-  await expect.poll(uncovered).toBeGreaterThan(0.95);
-  await page
-    .locator("#why li")
-    .first()
-    .evaluate((el) => {
-      window.scrollBy(0, el.getBoundingClientRect().top - window.innerHeight * 0.15);
-    });
-  await expect.poll(uncovered).toBeLessThan(0.05);
+    expect(fits && sideBySide).toBe(true);
+  }
 
   // Scrolling plays one order: the pinned phone ends on the customer's way to the counter
   const journey = page.locator("#how [data-pinned]");

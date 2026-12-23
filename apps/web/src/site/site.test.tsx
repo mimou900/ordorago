@@ -53,12 +53,12 @@ describe("public website", () => {
         .getAttribute("href"),
     ).toBe("#pricing");
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    // The problem comes before the product; the drawings are for the eye, the words say the same
+    // Today against ORDORAGO: the drawings are for the eye, the words say the same
     const why = screen.getByRole("region", { name: "Sound familiar?" });
     expect(
       within(why)
         .getAllByRole("listitem")
-        .map((item) => item.querySelector("p")?.textContent),
+        .map((item) => [...item.querySelectorAll("p")].map((p) => p.textContent).join("")),
     ).toEqual([
       "Today: Shouting numbersWith ORDORAGO: Their phone rings",
       "Today: Charging. Cleaning.With ORDORAGO: Just a QR code",
@@ -91,10 +91,10 @@ describe("public website", () => {
     expect(within(compare).getAllByRole("term")).toHaveLength(8);
   });
 
-  it("shows the problem, then how it works, and the buzzers near the end", () => {
+  it("shows how it works, then the problem it solves, and the buzzers near the end", () => {
     const { container } = renderWithIntl(<HomePage />);
     const ids = [...container.querySelectorAll("main > section")].map((s) => s.id);
-    expect(ids.slice(0, 3)).toEqual(["", "why", "how"]);
+    expect(ids.slice(0, 4)).toEqual(["", "how", "why", "staff"]);
     expect(ids.slice(-5)).toEqual(["compare", "privacy", "pricing", "faq", "book"]);
   });
 
