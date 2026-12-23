@@ -406,6 +406,11 @@ Decisions needed before or during the build. When one is answered, move it to
     without reading, so the captions are a few words. No figures: we have no neutral source
     for them. The scenes are drawn in code (`Problems.tsx`), so no picture licence is needed;
     lime is only the READY phone. The comparison table stays near the end.
+59. **The test servers are off by default** (2026-12-23, founder's choice, to save money): the
+    staging API, worker and Redis on Fly.io cost about as much as the live ones. They are
+    switched on for a test of a server change and off again after. Merges no longer deploy
+    them. The staging website on Vercel still follows `main`, but its pages that need the API
+    only work while the test servers are on. Steps: `docs/staging.md`.
 
 ### Skills
 
