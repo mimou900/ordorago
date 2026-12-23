@@ -169,11 +169,11 @@ function Pager({ dead, ...p }: At & { dead?: boolean }) {
 /** The customer's phone at READY: the only lime on the page's drawings. */
 function Phone({ ringing, ...p }: At & { ringing?: boolean }) {
   return (
-    <g transform={at(p)}>
+    <g transform={at(p)} className="site-ready-text">
       {ringing && (
         <path
           d="M-37-20q-10 20 0 40M-50-29q-15 29 0 58M37-20q10 20 0 40M50-29q15 29 0 58"
-          className="stroke-signal-lime"
+          stroke="currentColor"
           strokeWidth="5"
           strokeLinecap="round"
         />
@@ -184,7 +184,8 @@ function Phone({ ringing, ...p }: At & { ringing?: boolean }) {
         width="48"
         height="84"
         rx="11"
-        className="fill-signal-lime stroke-control-border"
+        fill="currentColor"
+        className="stroke-control-border"
         strokeWidth="4"
       />
       <path
