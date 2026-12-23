@@ -7,6 +7,6 @@ out=../public/site/film
 mkdir -p "$out" .render
 for l in "${@:-en}"; do
   npx --yes hyperframes@0.10.59 render --quality=high --fps=30 --workers=3 --variables="{\"lang\":\"$l\"}" --output=".render/$l.mp4"
-  ffmpeg -v error -y -i ".render/$l.mp4" -an -vf scale=864:1080:flags=lanczos -c:v libx264 -preset slow -crf 25 -pix_fmt yuv420p -movflags +faststart "$out/$l.mp4"
-  ffmpeg -v error -y -ss 1.3 -i ".render/$l.mp4" -frames:v 1 -vf scale=864:1080:flags=lanczos -c:v libwebp -quality 82 "$out/$l.webp"
+  ffmpeg -v error -y -i ".render/$l.mp4" -an -c:v libx264 -preset slow -crf 23 -pix_fmt yuv420p -movflags +faststart "$out/$l.mp4"
+  ffmpeg -v error -y -ss 1.3 -i ".render/$l.mp4" -frames:v 1 -c:v libwebp -quality 84 "$out/$l.webp"
 done

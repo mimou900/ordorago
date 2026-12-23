@@ -39,10 +39,10 @@ export function HomePage() {
         aria-labelledby="hero-title"
         className="top-0 h-[max(100svh,640px)] overflow-hidden [@media(min-height:640px)]:sticky"
       >
-        <div
-          className={`${inner} flex h-full flex-col items-center gap-4 pt-[76px] text-center lg:grid lg:grid-cols-[1.1fr_0.9fr] lg:content-center lg:gap-x-10 lg:gap-y-9 lg:pt-16 lg:text-start`}
-        >
-          <div className="flex flex-none flex-col items-center lg:items-start lg:self-end">
+        <div className="mx-auto flex h-full w-full max-w-[1180px] flex-col items-center gap-2.5 pt-16 lg:grid lg:grid-cols-[1fr_auto] lg:content-center lg:gap-x-14 lg:gap-y-9 lg:px-6 lg:pb-14">
+          {/* The film says it in pictures and big titles: on a phone these words are for screen
+              readers and search engines only, so the film gets the whole width */}
+          <div className="max-lg:sr-only lg:self-end">
             <a
               href="#pricing"
               className="inline-flex min-h-11 items-center gap-2.5 rounded-pill bg-surface px-4 text-[13px] font-semibold whitespace-nowrap text-pearl sm:text-[15px]"
@@ -63,16 +63,16 @@ export function HomePage() {
               {t("lede")}
             </p>
           </div>
-          {/* On a phone the film takes all the height the words and the button leave */}
+          {/* Edge to edge on a phone, as tall as the screen allows on a computer */}
           <Parallax
             speed={0.12}
-            className="flex min-h-0 w-full flex-1 justify-center lg:row-span-2 lg:block"
+            className="flex w-full flex-none justify-center lg:row-span-2 lg:w-auto"
           >
-            <HeroFilm className="h-full max-w-full lg:ms-auto lg:h-[min(76svh,640px)]" />
+            <HeroFilm className="w-full max-w-[520px] lg:h-[clamp(460px,100svh-160px,860px)] lg:w-auto lg:max-w-none [@media(min-height:640px)]:max-lg:max-h-[calc(100svh-170px)] [@media(min-height:640px)]:max-lg:max-w-[calc((100svh-150px)*0.8)] [@media(min-height:640px)]:md:max-lg:max-w-[calc((100svh-200px)*0.8)]" />
           </Parallax>
           <div
             id="hero-cta"
-            className="relative flex flex-none flex-wrap items-center justify-center gap-x-6 gap-y-2 pb-[52px] lg:justify-start lg:self-start lg:pb-0"
+            className="relative flex flex-none flex-wrap items-center justify-center gap-x-6 gap-y-2 lg:justify-start lg:self-start lg:pb-0"
           >
             <a
               href={links.start}
