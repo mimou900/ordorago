@@ -399,6 +399,13 @@ Decisions needed before or during the build. When one is answered, move it to
     `x-vercel-ip-country`, read and never stored), then English. Only the live address may be
     indexed, never staging. After the release: add `ordorago.com` to Google Search Console
     and submit `/sitemap.xml`.
+58. **The problem in pictures, before the product** (2026-12-23, founder's request): the sheet
+    after the website's film draws five things that go wrong at a counter today (shouting,
+    charging and cleaning pagers, losing them, food going cold, customers stuck nearby). As
+    the page scrolls, each is covered by the same scene with ORDORAGO. It must be understood
+    without reading, so the captions are a few words. No figures: we have no neutral source
+    for them. The scenes are drawn in code (`Problems.tsx`), so no picture licence is needed;
+    lime is only the READY phone. The comparison table stays near the end.
 
 ### Skills
 

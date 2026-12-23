@@ -975,22 +975,20 @@
         "c": "Jokio numerių šaukimo",
         "d": "Tik jų telefonas"
       },
-      "statement": "Pulteliai pasimeta, juos reikia krauti ir jie veikia tik prie prekystalio. Jūsų klientai jau turi kai ką geresnio: savo telefoną.",
       "shotsNote": "Tikri ORDORAGO ekranai su pavyzdiniais užsakymais.",
       "journey": {
         "title": "Vienas užsakymas: nuo kodo iki atsiėmimo",
         "preparing": {
-          "title": "Nuskenuoja ir mato savo užsakymą.",
-          "body": "Be programėlės, nieko vesti nereikia. Galima sėstis.",
-          "note": "Neturite ekrano kodui rodyti? Klientas įveda numerį iš čekio."
+          "title": "Nuskenuoja.",
+          "body": "Be programėlės."
         },
         "ready": {
-          "title": "Paspaudžiate PARUOŠTA. Telefonas suskamba.",
-          "body": "Visas ekranas nušvinta ryškiai ir pasigirsta garsas."
+          "title": "Paspaudžiate PARUOŠTA.",
+          "body": "Suskamba jų telefonas."
         },
         "coming": {
-          "title": "Paspaudžia „Jau einu“",
-          "body": "Darbuotojai tai mato iškart."
+          "title": "„Jau einu“",
+          "body": "Matote iškart."
         }
       },
       "setup": {
@@ -1017,6 +1015,31 @@
         "label": "Filmas restoranų savininkams: virėjas šaukia numerius ir dalija pultelius. Su ORDORAGO klientai nuskenuoja kodą ir mato savo užsakymą, virtuvė paspaudžia PARUOŠTA, suskamba jų pačių telefonas ir jie ateina atsiimti.",
         "play": "Paleisti filmą",
         "pause": "Pristabdyti filmą"
+      },
+      "problems": {
+        "title": "Pažįstama?",
+        "today": "Šiandien:",
+        "with": "Su ORDORAGO:",
+        "voice": {
+          "before": "Šaukiate numerius",
+          "after": "Suskamba jų telefonas"
+        },
+        "pagers": {
+          "before": "Kraunate. Valote.",
+          "after": "Tik QR kodas"
+        },
+        "money": {
+          "before": "Pamesti pulteliai",
+          "after": "Nėra ką pamesti"
+        },
+        "food": {
+          "before": "Maistas atšąla",
+          "after": "„Jau einu“"
+        },
+        "range": {
+          "before": "Laukia prie prekystalio",
+          "after": "Gali eiti, kur nori"
+        }
       }
     },
     "support": {

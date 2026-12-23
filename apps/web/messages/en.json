@@ -975,22 +975,20 @@
         "c": "No numbers to shout",
         "d": "Just their own phone"
       },
-      "statement": "Buzzers get lost, need charging and only work near the counter. Your customers already hold something better: their own phone.",
       "shotsNote": "Real ORDORAGO screens, with sample orders.",
       "journey": {
         "title": "One order, from scan to pickup",
         "preparing": {
-          "title": "They scan. Their order opens.",
-          "body": "No app, nothing to type. They go and sit down.",
-          "note": "No screen to show the code? They type the number on their receipt instead."
+          "title": "They scan.",
+          "body": "No app."
         },
         "ready": {
-          "title": "You tap READY. Their phone rings.",
-          "body": "The whole screen turns lime, with a sound."
+          "title": "You tap READY.",
+          "body": "Their phone rings."
         },
         "coming": {
-          "title": "They tap “I'm coming”",
-          "body": "Your staff see it straight away."
+          "title": "“I'm coming”",
+          "body": "You see it live."
         }
       },
       "setup": {
@@ -1017,6 +1015,31 @@
         "label": "Film for restaurant owners: a cook shouts numbers and hands out pagers. With ORDORAGO, customers scan a code and their order opens, the kitchen taps READY, their own phone rings, and they come to collect it.",
         "play": "Play the film",
         "pause": "Pause the film"
+      },
+      "problems": {
+        "title": "Sound familiar?",
+        "today": "Today:",
+        "with": "With ORDORAGO:",
+        "voice": {
+          "before": "Shouting numbers",
+          "after": "Their phone rings"
+        },
+        "pagers": {
+          "before": "Charging. Cleaning.",
+          "after": "Just a QR code"
+        },
+        "money": {
+          "before": "Lost pagers",
+          "after": "Nothing to lose"
+        },
+        "food": {
+          "before": "Food goes cold",
+          "after": "“I'm coming”"
+        },
+        "range": {
+          "before": "Stuck at the counter",
+          "after": "Free to go"
+        }
       }
     },
     "support": {
