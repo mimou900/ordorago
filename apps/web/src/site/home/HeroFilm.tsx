@@ -45,7 +45,7 @@ export function HeroFilm({ className = "" }: { className?: string }) {
 
   return (
     <div
-      className={`relative aspect-[4/5] overflow-hidden rounded-[28px] bg-surface shadow-[0_0_0_1.5px_#3a3e50,0_50px_70px_-30px_rgb(0_0_0/0.55)] lg:rounded-[36px] ${className}`}
+      className={`relative aspect-[4/5] lg:overflow-hidden lg:rounded-[36px] lg:bg-surface lg:shadow-[0_0_0_1.5px_#3a3e50,0_50px_70px_-30px_rgb(0_0_0/0.55)] ${className}`}
     >
       {/* Remounted per language, so the poster and the film change together */}
       <video
@@ -54,8 +54,8 @@ export function HeroFilm({ className = "" }: { className?: string }) {
         aria-label={t("label")}
         src={`/site/film/${locale}.mp4`}
         poster={`/site/film/${locale}.webp`}
-        width={864}
-        height={1080}
+        width={1080}
+        height={1350}
         muted
         loop
         playsInline
@@ -63,7 +63,7 @@ export function HeroFilm({ className = "" }: { className?: string }) {
         disablePictureInPicture
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
-        className="size-full object-cover"
+        className="site-film size-full object-cover sm:max-lg:rounded-t-[28px]"
       />
       <button
         type="button"

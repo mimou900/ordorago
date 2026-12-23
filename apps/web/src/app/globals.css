@@ -450,3 +450,24 @@ html:has(.site-theme[data-theme="light"]) {
   --color-text-on-ink-card: #c9cbd4;
   color-scheme: dark;
 }
+
+/* The hero film on a phone: no bottom edge, it melts into the page above the button. The steps
+   follow an ease curve, so neither the start nor the end of the fade shows as a line */
+@media (max-width: 1023px) {
+  .site-film {
+    --film-fade: linear-gradient(
+      to top,
+      transparent,
+      rgb(0 0 0 / 0.03) 1.5%,
+      rgb(0 0 0 / 0.14) 4%,
+      rgb(0 0 0 / 0.34) 7%,
+      rgb(0 0 0 / 0.6) 10.5%,
+      rgb(0 0 0 / 0.82) 14%,
+      rgb(0 0 0 / 0.94) 17%,
+      rgb(0 0 0 / 0.99) 20%,
+      #000 23%
+    );
+    -webkit-mask-image: var(--film-fade);
+    mask-image: var(--film-fade);
+  }
+}

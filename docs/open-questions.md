@@ -412,6 +412,11 @@ Decisions needed before or during the build. When one is answered, move it to
     switched on for a test of a server change and off again after. Merges no longer deploy
     them. The staging website on Vercel still follows `main`, but its pages that need the API
     only work while the test servers are on. Steps: `docs/staging.md`.
+60. **The film is the hero** (2026-12-24, founder's request): on a phone the film runs edge to
+    edge and melts into the page above the button; the offer, title and lede stay in the page
+    for screen readers and search engines, because the film says them in pictures. On a computer
+    it is as tall as the first screen allows. The files are 1080x1350 at a higher quality (about
+    3.2 MB each instead of 1.8 MB).
 
 ### Skills
 

@@ -182,3 +182,31 @@ for (const path of ["/support", "/privacy", "/terms", "/legal", "/sign-in?start"
       await page.screenshot({ path: `${shots}/page${path.replace(/[/?]/g, "-")}.png` });
   });
 }
+
+test("the hero film is the first screen: wide, whole, with its buttons in reach", async ({
+  page,
+}) => {
+  await page.goto("/fr");
+  for (const [width, height, wide] of [
+    [393, 659, 390],
+    [320, 568, 320],
+    [430, 739, 430],
+    [820, 1106, 700],
+    [1024, 768, 480],
+    [1280, 720, 440],
+    [1440, 900, 580],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    const film = await page.locator("video").first().boundingBox();
+    const next = await page.locator("#how").boundingBox();
+    const pause = await page.locator("video ~ button").boundingBox();
+    const cta = await page.locator("#hero-cta a").first().boundingBox();
+    if (!film || !next || !pause || !cta) throw new Error("not on screen");
+    const size = `${width}x${height}`;
+    expect(film.width, size).toBeGreaterThanOrEqual(wide);
+    // Nothing hides under the next section
+    for (const box of [film, pause, cta]) {
+      expect(box.y + box.height, size).toBeLessThanOrEqual(next.y);
+    }
+  }
+});
