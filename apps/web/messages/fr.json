@@ -975,22 +975,20 @@
         "c": "Plus de numéros à crier",
         "d": "Juste leur téléphone"
       },
-      "statement": "Les bipeurs se perdent, se rechargent et ne marchent que près du comptoir. Vos clients ont déjà mieux en main : leur propre téléphone.",
       "shotsNote": "Vrais écrans ORDORAGO, avec des commandes d'exemple.",
       "journey": {
         "title": "Une commande, du scan au retrait",
         "preparing": {
-          "title": "Ils scannent. Leur commande s'affiche.",
-          "body": "Sans appli, rien à taper. Ils vont s'asseoir.",
-          "note": "Pas d'écran pour afficher le code ? Ils tapent le numéro de leur ticket."
+          "title": "Ils scannent.",
+          "body": "Sans appli."
         },
         "ready": {
-          "title": "Vous appuyez sur PRÊTE. Leur téléphone sonne.",
-          "body": "Tout l'écran devient vert vif, avec un son."
+          "title": "Vous touchez PRÊTE.",
+          "body": "Leur téléphone sonne."
         },
         "coming": {
-          "title": "Ils appuient sur « J'arrive »",
-          "body": "Votre équipe le voit aussitôt."
+          "title": "« J'arrive »",
+          "body": "Vous le voyez aussitôt."
         }
       },
       "setup": {
@@ -1017,6 +1015,31 @@
         "label": "Film pour les restaurateurs : un cuisinier crie des numéros et prête des bipeurs. Avec ORDORAGO, les clients scannent un code et leur commande s'affiche, la cuisine touche PRÊTE, leur propre téléphone sonne et ils viennent la chercher.",
         "play": "Lire le film",
         "pause": "Mettre le film en pause"
+      },
+      "problems": {
+        "title": "Ça vous parle ?",
+        "today": "Aujourd'hui :",
+        "with": "Avec ORDORAGO :",
+        "voice": {
+          "before": "Crier les numéros",
+          "after": "Leur téléphone sonne"
+        },
+        "pagers": {
+          "before": "Charger. Nettoyer.",
+          "after": "Juste un QR code"
+        },
+        "money": {
+          "before": "Bipeurs perdus",
+          "after": "Rien à perdre"
+        },
+        "food": {
+          "before": "Les plats refroidissent",
+          "after": "« J'arrive »"
+        },
+        "range": {
+          "before": "Coincés au comptoir",
+          "after": "Libres de bouger"
+        }
       }
     },
     "support": {

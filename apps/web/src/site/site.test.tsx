@@ -53,17 +53,26 @@ describe("public website", () => {
         .getAttribute("href"),
     ).toBe("#pricing");
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    // The problem comes before the product; the drawings are for the eye, the words say the same
+    const why = screen.getByRole("region", { name: "Sound familiar?" });
+    expect(
+      within(why)
+        .getAllByRole("listitem")
+        .map((item) => item.querySelector("p")?.textContent),
+    ).toEqual([
+      "Today: Shouting numbersWith ORDORAGO: Their phone rings",
+      "Today: Charging. Cleaning.With ORDORAGO: Just a QR code",
+      "Today: Lost pagersWith ORDORAGO: Nothing to lose",
+      "Today: Food goes coldWith ORDORAGO: “I'm coming”",
+      "Today: Stuck at the counterWith ORDORAGO: Free to go",
+    ]);
     // One order, told in three real screens; every step is there for a screen reader
     const journey = screen.getByRole("region", { name: "One order, from scan to pickup" });
     expect(
       within(journey)
         .getAllByRole("heading", { level: 3 })
         .map((h) => h.textContent),
-    ).toEqual([
-      "They scan. Their order opens.",
-      "You tap READY. Their phone rings.",
-      "They tap “I'm coming”",
-    ]);
+    ).toEqual(["They scan.", "You tap READY.", "“I'm coming”"]);
     expect(within(journey).getByText("Real ORDORAGO screens, with sample orders.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Locked in a pocket" })).toBeTruthy();
     // The staff tablet's screens
@@ -82,10 +91,10 @@ describe("public website", () => {
     expect(within(compare).getAllByRole("term")).toHaveLength(8);
   });
 
-  it("shows how it works right after the first screen, and the buzzers near the end", () => {
+  it("shows the problem, then how it works, and the buzzers near the end", () => {
     const { container } = renderWithIntl(<HomePage />);
     const ids = [...container.querySelectorAll("main > section")].map((s) => s.id);
-    expect(ids.slice(0, 2)).toEqual(["", "how"]);
+    expect(ids.slice(0, 3)).toEqual(["", "why", "how"]);
     expect(ids.slice(-5)).toEqual(["compare", "privacy", "pricing", "faq", "book"]);
   });
 

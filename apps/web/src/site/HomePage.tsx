@@ -1,7 +1,7 @@
 // ordorago.com home page, for restaurant owners. A stack of full-width sheets, Ink and Pearl by
 // turns: the first screen stays put and each rounded sheet slides over what came before.
 // Told with photographs of the real product (home/screens.tsx), one idea per sheet: a short
-// film, one order pinned while the page scrolls, the staff tablet, setting up, a demo to press,
+// film, today's counter against ORDORAGO in pictures, one order pinned while the page scrolls, the staff tablet, setting up, a demo to press,
 // languages, buzzers compared, privacy, the offers, questions and the demo request.
 // No invented numbers or customer logos (CLAUDE.md rule 10). Lime only on READY and on the
 // offers (rule 8).
@@ -15,10 +15,10 @@ import { HeroFilm } from "./home/HeroFilm";
 import { Journey } from "./home/Journey";
 import { LanguageDemo } from "./home/LanguageDemo";
 import { Pricing } from "./home/Pricing";
+import { Problems } from "./home/Problems";
 import { PrivacyShowcase } from "./home/PrivacyShowcase";
 import { Parallax, Reveal, ScrollMarquee } from "./home/Scroll";
 import { SetupSteps } from "./home/SetupSteps";
-import { Statement } from "./home/Statement";
 import { StickyCta } from "./home/StickyCta";
 import { useSiteLinks } from "./links";
 import { SiteFrame } from "./SiteFrame";
@@ -90,8 +90,18 @@ export function HomePage() {
         </div>
       </section>
 
+      {/* The problem before the product: today's counter, then the same one with ORDORAGO */}
+      <Sheet light id="why">
+        <div className={`${inner} pt-16 pb-24 md:pt-28 md:pb-36`}>
+          <h2 id="why-title" className={h2Class}>
+            {t("problems.title")}
+          </h2>
+          <Problems />
+        </div>
+      </Sheet>
+
       {/* One order: the phone stays, its screens change */}
-      <Sheet light id="how">
+      <Sheet id="how">
         <Journey title={t("journey.title")} />
         <p className="m-0 pb-20 text-center text-sm text-text-tertiary">{t("shotsNote")}</p>
       </Sheet>
@@ -146,11 +156,10 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* The problem, then buzzers against the customer's own phone */}
+      {/* Buzzers against the customer's own phone */}
       <Sheet light id="compare">
         <div className={`${inner} pt-20 pb-16 md:pt-36 md:pb-24`}>
-          <Statement text={t("statement")} />
-          <h2 id="compare-title" className={`${h2Class} mt-20 max-w-[13em] md:mt-32`}>
+          <h2 id="compare-title" className={`${h2Class} max-w-[13em]`}>
             {t("compare.title")}
           </h2>
           <Compare />

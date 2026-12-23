@@ -54,17 +54,12 @@ export function Journey({ title }: { title: string }) {
                 key={key}
                 className={`col-start-1 row-start-1 transition-[opacity,transform] duration-300 ease-out ${n === step ? "opacity-100" : `pointer-events-none opacity-0 ${n < step ? "-translate-y-3" : "translate-y-3"}`}`}
               >
-                <h3 className="m-0 font-display text-[29px] leading-[1.08] font-bold tracking-[-0.02em] text-balance md:text-[clamp(38px,4.4vw,60px)] md:leading-[1.02] md:tracking-[-0.03em]">
+                <h3 className="m-0 font-display text-[27px] leading-[1.08] font-bold tracking-[-0.02em] text-balance md:text-[clamp(38px,4.4vw,60px)] md:leading-[1.02] md:tracking-[-0.03em]">
                   {t(`${key}.title`)}
                 </h3>
-                <p className="mt-2 mb-0 max-w-[26em] text-[17px] leading-snug text-text-secondary md:mt-5 md:text-[21px]">
+                <p className="mt-1.5 mb-0 max-w-[26em] text-[16px] leading-snug text-text-secondary md:mt-5 md:text-[21px]">
                   {t(`${key}.body`)}
                 </p>
-                {key === "preparing" && (
-                  <p className="mt-2 mb-0 max-w-[30em] text-[15px] leading-snug text-text-secondary md:mt-4 md:text-[16px]">
-                    {t("preparing.note")}
-                  </p>
-                )}
               </li>
             ))}
           </ol>
