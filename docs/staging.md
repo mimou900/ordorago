@@ -19,13 +19,39 @@ Every host under `staging.<domain>` receives the sign-in cookie. Point nothing e
 no other site, no third-party service, no Vercel branch domains. Email is sent from the
 sibling `mail.<domain>` for that reason.
 
+## On and off
+
+Off is the normal state: switch staging on to test a server change, then off again the same
+day. While it is off, the staging website opens but signing in and following an order fail.
+Neither side touches the live servers.
+
+**On** (Redis first, then the newest `main`):
+
+```bash
+fly machine start $(fly machine list -a ordorago-staging-redis -q) -a ordorago-staging-redis
+gh workflow run deploy-staging.yml --ref main
+fly machine list -a ordorago-staging
+```
+
+If the list shows the worker still stopped when the workflow is done, start it with
+`fly machine start <id> -a ordorago-staging`.
+
+**Off.** The API machine is removed, not stopped, because Fly wakes a stopped one on any
+visit; it holds no data. Redis keeps its volume:
+
+```bash
+fly scale count app=0 -a ordorago-staging --yes
+fly machine stop $(fly machine list -a ordorago-staging -q) -a ordorago-staging
+fly machine stop $(fly machine list -a ordorago-staging-redis -q) -a ordorago-staging-redis
+```
+
 ## How deploys happen
 
-- **API and worker:** after CI passes on `main`, the `Deploy staging` workflow runs
-  `flyctl deploy`. Fly builds the `Dockerfile`, runs the migrations once
+- **API and worker:** by hand only. The test servers are off by default to save money
+  (decision 59), and a merge leaves them off. The `Deploy staging` workflow runs
+  `flyctl deploy`: Fly builds the `Dockerfile`, runs the migrations once
   (`release_command`), then replaces the two processes. A failed migration stops the
-  deploy and the old version keeps running. You can also start it by hand from the
-  Actions tab (`Run workflow`, branch `main`).
+  deploy and the old version keeps running.
 - **Web app:** Vercel builds `main` itself through its Git integration. It does not wait
   for CI, so a broken commit can reach the web app for a few minutes. CI still has to
   pass before anything merges. Vercel only builds commits whose GitHub author is linked to
@@ -206,7 +232,7 @@ What to check on the iPhone: the alert at READY with the phone locked, the card 
 Lock Screen and in the Dynamic Island (Amber while it is prepared, Lime at READY), "I'm
 coming" from the card, and that the card goes away after Collected.
 
-### 6. GitHub (automatic deploys)
+### 6. GitHub (the deploy workflow)
 
 ```bash
 fly tokens create deploy --config fly.staging.toml --expiry 2160h

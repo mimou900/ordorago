@@ -22,9 +22,10 @@ Every host under `app.ordorago.com` receives the sign-in cookie. Point nothing e
 
 ## Releasing
 
-Nothing goes live on its own: a merge to `main` reaches staging only. Check staging first,
-then release from a clean copy of `main` whose CI run is green. The API goes first, so the
-web app never asks for something the API can't answer yet.
+Nothing goes live on its own: a merge to `main` updates only the staging website. For a
+change to the API or the worker, switch the staging servers on and check it there first
+(`docs/staging.md`, "On and off"). Then release from a clean copy of `main` whose CI run is
+green. The API goes first, so the web app never asks for something the API can't answer yet.
 
 ```bash
 git archive origin/main | tar -x -C <empty folder> && cd <empty folder>
