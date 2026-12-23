@@ -1,11 +1,9 @@
-"use client";
-
 // The problem and the answer, told without words: five things that go wrong at a counter today,
-// each drawn pale and broken, then covered by the same scene with ORDORAGO as the page scrolls.
+// drawn pale and broken, each next to the same scene with ORDORAGO. Both are always in view and
+// nothing depends on the scroll, so a fast visitor misses nothing (founder, decision 58).
 // Drawn in code: sharp at any size, no language in them. Lime is only ever the READY phone.
 import { useTranslations } from "next-intl";
-import { useRef, type ReactNode } from "react";
-import { clamp01, useScrollFrame } from "./useScrollFrame";
+import type { ReactNode } from "react";
 
 const SCENES = [
   { key: "voice", Before: Shouting, After: PhoneRings, wide: true },
@@ -18,22 +16,39 @@ const SCENES = [
 export function Problems() {
   const t = useTranslations("site.home.problems");
   return (
-    <ul className="m-0 mt-8 grid list-none gap-x-5 gap-y-10 p-0 md:mt-14 md:grid-cols-6 md:gap-y-14">
+    <ul className="m-0 mt-8 grid list-none gap-x-5 gap-y-8 p-0 md:mt-14 md:grid-cols-6 md:gap-y-14">
       {SCENES.map(({ key, Before, After, wide }) => (
         <li key={key} className={wide ? "md:col-span-3" : "md:col-span-2"}>
-          <Wipe before={<Before />} after={<After />} />
-          <p className="mt-4 mb-0 font-display leading-[1.1] tracking-[-0.02em]">
-            <span className="flex items-center gap-2.5 text-[17px] font-medium text-text-secondary md:text-[19px]">
-              <Mark path="M6 6l12 12M18 6 6 18" className="size-5 text-coral-text" />
-              <span className="sr-only">{t("today")} </span>
-              {t(`${key}.before`)}
+          <div
+            aria-hidden="true"
+            className="relative grid grid-cols-2 overflow-hidden rounded-[24px] lg:rounded-[32px]"
+          >
+            <div className="relative aspect-[4/3] bg-surface text-text-tertiary">
+              <Before />
+            </div>
+            <div className="site-dark relative aspect-[4/3] bg-ink text-pearl">
+              <After />
+            </div>
+            <span className="absolute start-1/2 top-[84%] grid size-7 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-ink text-pearl md:size-9 rtl:translate-x-1/2 rtl:-scale-x-100">
+              <Mark path="M5 12h13M12 5.5l6.5 6.5-6.5 6.5" className="size-4 md:size-5" />
             </span>
-            <span className="mt-1.5 flex items-center gap-2.5 text-[25px] font-bold md:text-[28px]">
-              <Mark path="m4 13 5.5 5.5L20 6.5" className="size-5" />
-              <span className="sr-only">{t("with")} </span>
-              {t(`${key}.after`)}
-            </span>
-          </p>
+          </div>
+          <div className="mt-3 grid grid-cols-2 font-display text-[18px] leading-[1.15] tracking-[-0.01em] md:mt-4 md:text-[20px]">
+            <p className="m-0 flex gap-2 pe-3 font-medium text-text-secondary">
+              <Mark path="M6 6l12 12M18 6 6 18" className="mt-[0.1em] size-[1em] text-coral-text" />
+              <span>
+                <span className="sr-only">{t("today")} </span>
+                {t(`${key}.before`)}
+              </span>
+            </p>
+            <p className="m-0 flex gap-2 ps-1 font-bold">
+              <Mark path="m4 13 5.5 5.5L20 6.5" className="mt-[0.1em] size-[1em]" />
+              <span>
+                <span className="sr-only">{t("with")} </span>
+                {t(`${key}.after`)}
+              </span>
+            </p>
+          </div>
         </li>
       ))}
     </ul>
@@ -54,46 +69,6 @@ function Mark({ path, className }: { path: string; className: string }) {
     >
       <path d={path} />
     </svg>
-  );
-}
-
-/**
- * The second picture slides over the first with the scroll. Without the script, or with reduced
- * motion, it rests halfway, so both are always there to compare.
- */
-function Wipe({ before, after }: { before: ReactNode; after: ReactNode }) {
-  const root = useRef<HTMLDivElement>(null);
-  const cover = useRef<HTMLDivElement>(null);
-  const still = useRef<HTMLDivElement>(null);
-  useScrollFrame(root, (box, viewport) => {
-    if (!cover.current || !still.current) return;
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-    // Today until the picture is well in view; ORDORAGO by the time it reaches the middle
-    const middle = (box.top + box.height / 2) / viewport;
-    const away = (1 - clamp01((0.66 - middle) / 0.24)) * 101;
-    const side = document.documentElement.dir === "rtl" ? -1 : 1;
-    cover.current.style.transform = `translate3d(${(away * side).toFixed(2)}%, 0, 0)`;
-    still.current.style.transform = `translate3d(${(-away * side).toFixed(2)}%, 0, 0)`;
-  });
-  return (
-    <div
-      ref={root}
-      aria-hidden="true"
-      className="relative aspect-[4/3] overflow-hidden rounded-[28px] bg-surface text-text-tertiary lg:rounded-[36px]"
-    >
-      {before}
-      <div
-        ref={cover}
-        className="site-dark absolute inset-0 [transform:translateX(50%)] overflow-hidden bg-ink text-pearl will-change-transform rtl:[transform:translateX(-50%)]"
-      >
-        <div
-          ref={still}
-          className="absolute inset-0 [transform:translateX(-50%)] will-change-transform rtl:[transform:translateX(50%)]"
-        >
-          {after}
-        </div>
-      </div>
-    </div>
   );
 }
 
