@@ -68,6 +68,29 @@ test("the home page fits a phone and its demo runs by touch", async ({ page }, i
   await expect(demo.getByText("Collected. Enjoy your meal!")).toBeVisible();
 });
 
+// Safari's own bars leave an iPhone 15 Pro about 660 px, and a small iPhone about 550
+for (const [width, height] of [
+  [393, 659],
+  [375, 553],
+] as const)
+  test(`the pinned phone never covers its words at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    for (const lang of ["en", "fr", "lt"]) {
+      await page.goto(`/${lang}`);
+      const gap = await page.locator("#how [data-pinned]").evaluate((el) => {
+        window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY + 20);
+        const words = el.querySelector("h2")?.getBoundingClientRect().top ?? 0;
+        const phone = [...el.querySelectorAll("img")].map((i) => i.getBoundingClientRect());
+        return {
+          words: words - Math.max(...phone.map((box) => box.bottom)),
+          height: Math.min(...phone.map((box) => box.height)),
+        };
+      });
+      expect(gap.words, lang).toBeGreaterThanOrEqual(0);
+      expect(gap.height, lang).toBeGreaterThan(150);
+    }
+  });
+
 test("changing the language changes the words and the screens", async ({ page }) => {
   await page.goto("/");
   await page
