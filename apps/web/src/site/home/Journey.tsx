@@ -28,16 +28,17 @@ export function Journey({ title }: { title: string }) {
   return (
     <div ref={root} data-pinned className="relative h-[300svh]">
       <div className="sticky top-0 mx-auto flex h-svh max-w-[1180px] flex-col items-center justify-between gap-4 overflow-hidden px-5 pt-[84px] pb-6 md:grid md:grid-cols-2 md:items-center md:gap-16 md:px-6 md:pb-10">
-        <div className="relative flex min-h-0 w-full flex-1 items-center justify-center md:order-2 md:h-full">
+        {/* A size container: the phone takes the height the words leave, so it can never cover them */}
+        <div className="relative flex min-h-0 w-full flex-1 items-center justify-center [container-type:size] md:order-2 md:h-full">
           <StatusO
             screen={screen}
-            className="w-[min(98vw,56svh,480px)] md:w-[min(44vw,68svh,560px)]"
+            className="w-[min(98vw,56svh,480px,100cqh)] md:w-[min(44vw,68svh,560px)]"
           />
           <PhoneShot
             locale={locale}
             screens={PHONE_SCREENS}
             active={screen}
-            className="max-h-full w-[min(74vw,35svh,360px)] md:w-[min(34vw,48svh,404px)]"
+            className="w-[min(74vw,35svh,360px,63cqh)] md:w-[min(34vw,48svh,404px,63cqh)]"
           />
         </div>
         <div className="relative w-full max-w-[460px] md:max-w-none">
