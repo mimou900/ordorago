@@ -186,6 +186,7 @@ for (const path of ["/support", "/privacy", "/terms", "/legal", "/sign-in?start"
 test("the hero film is the first screen: wide, whole, with its buttons in reach", async ({
   page,
 }) => {
+  await page.goto("/fr");
   for (const [width, height, wide] of [
     [393, 659, 390],
     [320, 568, 320],
@@ -196,7 +197,6 @@ test("the hero film is the first screen: wide, whole, with its buttons in reach"
     [1440, 900, 580],
   ] as const) {
     await page.setViewportSize({ width, height });
-    await page.goto("/fr");
     const film = await page.locator("video").first().boundingBox();
     const next = await page.locator("#how").boundingBox();
     const pause = await page.locator("video ~ button").boundingBox();
