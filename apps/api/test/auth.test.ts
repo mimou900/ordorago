@@ -1,6 +1,7 @@
 import { schema } from "@ordorago/db";
 import { eq, sql } from "@ordorago/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createCounters } from "../src/counter.ts";
 import { signInCodeAnswer } from "../src/app.ts";
 import {
   WEB_URL,
@@ -444,15 +445,22 @@ describe("rate limits", () => {
     for (let i = 0; i < 31; i++) {
       statuses.push((await verifyCode(ctx, email(), "000000", { ip })).statusCode);
     }
-    const rows = async () => (await ctx.db.select().from(schema.rateLimits)).length;
     expect(statuses.at(-1)).toBe(429);
-    const before = await rows();
-    const more = await Promise.all(
-      Array.from({ length: 20 }, () => verifyCode(ctx, email(), "000000", { ip })),
-    );
+    // The app's own counts, read with its key
+    const counters = createCounters({
+      db: ctx.db,
+      secret: "test-secret-that-is-long-enough-for-better-auth",
+      prefix: ctx.prefix,
+    });
+    const counted = async (address: string) =>
+      (await counters.read(`sign-in-wrong-codes:${address}`)).hits;
+    const elsewhere = email();
+    await verifyCode(ctx, elsewhere, "000000", { ip: freshIp() });
+    expect(await counted(elsewhere)).toBe(1);
+    const refused = Array.from({ length: 20 }, () => email());
+    const more = await Promise.all(refused.map((a) => verifyCode(ctx, a, "000000", { ip })));
     expect(more.every((r) => r.statusCode === 429)).toBe(true);
-    // Other test files count too, but never two rows per refused try
-    expect((await rows()) - before).toBeLessThan(20);
+    expect(await Promise.all(refused.map(counted))).toEqual(refused.map(() => 0));
   });
 
   it("tries over the hourly limit do not use up the owner's day", async () => {

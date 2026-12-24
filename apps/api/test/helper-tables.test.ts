@@ -30,15 +30,15 @@ describe("counts", () => {
 
   it("starts again when the window ends, and later counts never stretch it", async () => {
     const c = counters();
-    const first = await c.up("k", 400);
+    const first = await c.up("k", 2_500);
     expect(first.hits).toBe(1);
-    await sleep(150);
-    const second = await c.up("k", 400);
+    await sleep(300);
+    const second = await c.up("k", 2_500);
     expect(second.hits).toBe(2);
     expect(second.msLeft).toBeLessThan(first.msLeft);
-    await sleep(350);
+    await sleep(second.msLeft + 100);
     expect(await c.read("k")).toEqual({ hits: 0, msLeft: 0 });
-    expect((await c.up("k", 400)).hits).toBe(1);
+    expect((await c.up("k", 2_500)).hits).toBe(1);
   });
 
   it("takes a count back, never below zero, and never into the next window", async () => {
@@ -57,20 +57,28 @@ describe("counts", () => {
   });
 
   it("leaves no row behind once every count is taken back", async () => {
-    const rows = async () => (await db.select().from(schema.rateLimits)).length;
-    const before = await rows();
+    // Other test files count in the same table: a window this long is only this test's
+    const rows = async () =>
+      (
+        await db
+          .select()
+          .from(schema.rateLimits)
+          .where(sql`resets_at > now() + interval '1 year'`)
+      ).length;
     const c = counters();
-    await c.down("k", await c.up("k", 60_000));
-    expect(await rows()).toBe(before);
+    const count = await c.up("k", 2 * 365 * 24 * 60 * 60_000);
+    expect(await rows()).toBe(1);
+    await c.down("k", count);
+    expect(await rows()).toBe(0);
   });
 
   it("refuses from memory once over the limit, and asks again when the window ends", async () => {
     const c = counters();
-    for (let i = 1; i <= 3; i += 1) expect((await c.upTo("k", 500, 2)).hits).toBe(i);
-    for (let i = 0; i < 20; i += 1) expect((await c.upTo("k", 500, 2)).hits).toBeGreaterThan(2);
+    for (let i = 1; i <= 3; i += 1) expect((await c.upTo("k", 2_500, 2)).hits).toBe(i);
+    for (let i = 0; i < 20; i += 1) expect((await c.upTo("k", 2_500, 2)).hits).toBeGreaterThan(2);
     expect((await c.read("k")).hits).toBe(3);
-    await sleep(600);
-    expect((await c.upTo("k", 500, 2)).hits).toBe(1);
+    await sleep(2_600);
+    expect((await c.upTo("k", 2_500, 2)).hits).toBe(1);
   });
 
   it("a flood on one key leaves the connections free for everyone else", async () => {
