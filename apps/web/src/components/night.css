@@ -1,0 +1,198 @@
+/*
+ * The photo screens (docs/design/restaurant-area.html: "Start", "Email code", "On the tablet").
+ * The room is dark in the picture, so these stay dark on a light device too (.always-dark).
+ */
+.night-page {
+  container-type: inline-size;
+  background: #14161f;
+}
+.night {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 100dvh;
+  padding: max(26px, env(safe-area-inset-top)) 22px max(22px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  /* The photo stays in view above the words */
+  gap: 120px;
+  color: #f6f4ee;
+}
+.night > img {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 58%;
+  object-fit: cover;
+  object-position: 50% 74%;
+}
+.night::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, #14161f99 0, #14161f00 20%, #14161f00 34%, #14161f 58%);
+}
+.night-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  min-height: 46px;
+}
+.night-low {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.night h1 {
+  margin: 0;
+  font: 700 43px/1.02 var(--font-display);
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+.night:lang(en) h1 {
+  font-size: 52px;
+}
+.night:lang(ar) h1 {
+  letter-spacing: 0;
+  line-height: 1.25;
+}
+.night-text {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.night-field {
+  position: relative;
+  display: block;
+  color: #14161f;
+}
+.night-field > span {
+  position: absolute;
+  inset-inline: 20px;
+  top: 10px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 13px;
+  font-weight: 600;
+  color: #5a5d6b;
+  pointer-events: none;
+}
+.night-field > input {
+  width: 100%;
+  height: 66px;
+  border: 2px solid transparent;
+  border-radius: 20px;
+  padding: 24px 18px 4px;
+  background: #f6f4ee;
+  color: inherit;
+  font: 700 20px var(--font-display);
+}
+.night-field > input[aria-invalid="true"] {
+  border-color: #ff5a4e;
+}
+.night-go {
+  min-height: 60px;
+  width: 100%;
+  border: 0;
+  border-radius: 99px;
+  padding: 6px 20px;
+  background: #f6f4ee;
+  color: #14161f;
+  font: 700 18px/1.2 var(--font-ui);
+  cursor: pointer;
+  transition: transform 150ms ease-out;
+}
+.night-go:active {
+  transform: scale(0.97);
+}
+.night-go:disabled {
+  cursor: progress;
+}
+
+/* A code, one box for each character. The real field lies over them, so the phone's keyboard can
+   offer the code from the email and a pasted code still works. */
+.digits {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+}
+.digits > b {
+  height: 70px;
+  border: 2.5px solid var(--color-control-border);
+  border-radius: 18px;
+  display: grid;
+  place-items: center;
+  color: var(--color-ink);
+  font: 700 34px var(--font-display);
+}
+.digits > b[data-filled] {
+  border-color: var(--color-pearl);
+  background: var(--color-pearl);
+}
+.digits > input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: transparent;
+  caret-color: transparent;
+  outline: 0;
+  /* Under 16 px an iPhone zooms the page in */
+  font-size: 16px;
+}
+.digits > input::selection {
+  background: transparent;
+}
+.digits > input:focus ~ b[data-now] {
+  border-color: var(--color-pearl);
+  box-shadow: 0 0 0 2px var(--color-pearl);
+}
+.digits > input[aria-invalid="true"] ~ b {
+  border-color: var(--color-coral-text);
+}
+.digits > input:disabled ~ b {
+  opacity: 0.5;
+}
+
+@container (min-width: 760px) {
+  .night {
+    gap: 24px;
+    padding: 44px 56px 52px;
+  }
+  .night > img {
+    inset: 0 0 0 auto;
+    width: 66%;
+    height: 100%;
+    object-position: 50% 70%;
+  }
+  .night::before {
+    background: linear-gradient(90deg, #14161f 34%, #14161f00 62%);
+  }
+  .night:dir(rtl) > img {
+    inset: 0 auto 0 0;
+  }
+  .night:dir(rtl)::before {
+    background: linear-gradient(270deg, #14161f 34%, #14161f00 62%);
+  }
+  .night h1 {
+    font-size: 74px;
+  }
+  .night:lang(en) h1 {
+    font-size: 92px;
+  }
+  .night-low {
+    width: min(480px, 100%);
+  }
+}

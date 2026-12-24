@@ -40,6 +40,18 @@ describe("CodeForm", () => {
     });
   });
 
+  it("shows each digit in its own box, and Next goes back to the field until all six are there", () => {
+    const fetchMock = mockApi();
+    const { container } = renderWithIntl(<CodeForm email="a@b.lt" onSignedIn={vi.fn()} />);
+    typeCode("482");
+    const boxes = [...container.querySelectorAll(".digits b")];
+    expect(boxes.map((b) => b.textContent)).toEqual(["4", "8", "2", "", "", ""]);
+    field().blur();
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(document.activeElement).toBe(field());
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("a wrong code says so, empties the field and lets the next try through", async () => {
     const onSignedIn = vi.fn();
     mockApi(

@@ -102,6 +102,36 @@
   }
 }
 
+@layer components {
+  /* A quiet way on or back, under the button */
+  .quiet-link {
+    min-height: 48px;
+    border: 0;
+    padding: 0 6px;
+    background: none;
+    color: inherit;
+    font: 600 16px/1.2 var(--font-ui);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    cursor: pointer;
+  }
+  .quiet-link:disabled {
+    cursor: default;
+    text-decoration: none;
+    color: var(--color-text-secondary);
+  }
+  .quiet-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    column-gap: 14px;
+  }
+  .quiet-links .quiet-link {
+    padding: 0;
+    font-size: 15px;
+  }
+}
+
 /*
  * Staff screens: lime marks only the READY state, the ticks in History and the numbers that are
  * ready (docs/design/counter-and-team.html, decision 64).
@@ -137,7 +167,7 @@
  * packages/shared/src/tokens.ts). They follow the device's setting, with no switch. Ink and
  * Pearl trade places, as on the website below, which keeps its own palette and switch. Outside
  * any layer on purpose, so it wins over the utilities. The counter screen stays dark whatever the
- * device says (.always-dark, decision 64).
+ * device says (.always-dark, decision 64), and so do the photo screens (decision 62).
  */
 @media (prefers-color-scheme: light) {
   html:not(:has(.site-theme, .always-dark)) {

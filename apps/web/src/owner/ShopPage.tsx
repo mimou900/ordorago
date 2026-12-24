@@ -1,5 +1,5 @@
 // The frame of the owner's own pages: their shop above (or beside) the work.
-import type { ReactNode } from "react";
+import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { paletteStyle, type Drawn } from "./look";
 import { Shop } from "./Shop";
 
@@ -8,6 +8,7 @@ export function ShopPage({
   name,
   openWord,
   stage,
+  home,
   children,
 }: {
   look: Drawn;
@@ -15,10 +16,12 @@ export function ShopPage({
   openWord?: string;
   /** Over the shop: progress, or what can be done with it. */
   stage?: ReactNode;
+  /** The home: the shop comes first on a computer. While setting up, the work does. */
+  home?: boolean;
   children: ReactNode;
 }) {
   return (
-    <div className="shop-page" style={paletteStyle(look)}>
+    <div className={`shop-page ${home ? "shop-home" : ""}`} style={paletteStyle(look)}>
       <div className="shop-split">
         <div className="shop-stage">
           {stage}
@@ -31,6 +34,13 @@ export function ShopPage({
     </div>
   );
 }
+
+export function GoButton(props: ButtonHTMLAttributes<HTMLButtonElement>) {
+  return <button {...props} className="shop-go" />;
+}
+
+/** Setting up, from what they cook to the test order. */
+export const SETUP_STEPS = 6;
 
 /** Where the owner is in setting up: real steps only (rule 10). */
 export function Steps({ now, total, label }: { now: number; total: number; label: string }) {

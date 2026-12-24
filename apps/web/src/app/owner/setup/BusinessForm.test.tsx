@@ -20,26 +20,32 @@ describe("your business", () => {
     const { container } = renderWithIntl(<BusinessForm {...props} />);
     const sign = () => container.querySelector("svg.shop text")?.textContent;
     expect(sign()).toBe("Your name here");
-    fireEvent.change(screen.getByLabelText("Business name"), { target: { value: "Bella Napoli" } });
+    fireEvent.change(screen.getByLabelText("Restaurant name"), {
+      target: { value: "Bella Napoli" },
+    });
     expect(sign()).toBe("Bella Napoli");
   });
 
-  it("has no accessibility violations and shows step two of three", async () => {
+  it("has no accessibility violations and shows step two of six", async () => {
     const { container } = renderWithIntl(<BusinessForm {...props} />);
-    expect(screen.getByRole("img", { name: "Step 2 of 3" })).toBeTruthy();
+    expect(screen.getByRole("img", { name: "Step 2 of 6" })).toBeTruthy();
     expect((await axe(container)).violations).toEqual([]);
   });
 
+  const thatsUs = () => fireEvent.click(screen.getByRole("button", { name: "That’s us" }));
   const fill = (values: Partial<Record<string, string>> = {}) => {
     const all = {
-      "Business name": " Kepykla UAB ",
+      "Restaurant name": " Kepykla UAB ",
       Address: "Pilies g. 12, Vilnius",
       "Website or Google Maps link": "maps.app.goo.gl/kepykla",
       "Business phone": "+370 612 34567",
       ...values,
     };
     for (const [label, value] of Object.entries(all)) {
-      fireEvent.change(screen.getByLabelText(label), { target: { value } });
+      // The sign first, then what we need to check them
+      if (label === "Website or Google Maps link") thatsUs();
+      const field = screen.queryByLabelText(label);
+      if (field) fireEvent.change(field, { target: { value } });
     }
   };
 
@@ -76,27 +82,30 @@ describe("your business", () => {
   it("requires a name and moves focus to it", () => {
     const fetchMock = mockApi();
     renderWithIntl(<BusinessForm {...props} />);
-    fill({ "Business name": "" });
-    fireEvent.click(screen.getByRole("button", { name: "Send for review" }));
+    fill({ "Restaurant name": "" });
     expect(screen.getByText("Enter your business name.")).toBeTruthy();
-    expect(document.activeElement).toBe(screen.getByLabelText("Business name"));
+    expect(document.activeElement).toBe(screen.getByLabelText("Restaurant name"));
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("names every field that is wrong and links each error to its field", async () => {
     const fetchMock = mockApi();
     const { container } = renderWithIntl(<BusinessForm {...props} />);
+    fill({ Address: "" });
+    const address = screen.getByLabelText("Address");
+    expect(address.getAttribute("aria-invalid")).toBe("true");
+    expect(document.activeElement).toBe(address);
+    expect(screen.getByText("Enter your restaurant's address.")).toBeTruthy();
+    expect((await axe(container)).violations).toEqual([]);
     fill({
-      Address: "",
       "Website or Google Maps link": "http://kepykla.lt",
       "Business phone": "call me",
     });
     fireEvent.click(screen.getByRole("button", { name: "Send for review" }));
     expect(fetchMock).not.toHaveBeenCalled();
-    const address = screen.getByLabelText("Address");
-    expect(address.getAttribute("aria-invalid")).toBe("true");
-    expect(document.activeElement).toBe(address);
-    expect(screen.getByText("Enter your restaurant's address.")).toBeTruthy();
+    const link = screen.getByLabelText("Website or Google Maps link");
+    expect(link.getAttribute("aria-invalid")).toBe("true");
+    expect(document.activeElement).toBe(link);
     expect(
       screen.getByText("Enter a link that starts with https://, like your Google Maps page."),
     ).toBeTruthy();
@@ -104,6 +113,17 @@ describe("your business", () => {
       screen.getByText("Enter a phone number we can call, with at least 6 digits."),
     ).toBeTruthy();
     expect((await axe(container)).violations).toEqual([]);
+  });
+
+  it("asks for the name and address alone first, and goes back to them with what was typed", () => {
+    renderWithIntl(<BusinessForm {...props} />);
+    expect(screen.getAllByRole("textbox")).toHaveLength(2);
+    fill();
+    expect(screen.getByRole("heading", { name: "Help us check it’s you" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Put your name up" }));
+    expect((screen.getByLabelText("Address") as HTMLInputElement).value).toBe(
+      "Pilies g. 12, Vilnius",
+    );
   });
 
   it("says when it could not save", async () => {

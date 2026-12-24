@@ -19,8 +19,14 @@ export function draw(look: Look | null | undefined): Drawn {
   return { ...PALETTES[colours], kind: foodKind, art: DISHES[foodKind], dish };
 }
 
+/** Buttons take the shop's colour when white words read well on it, and stay Pearl or Ink if not. */
 export const paletteStyle = (p: Palette) =>
-  ({ "--shop-card": p.card, "--shop-ink": p.ink, "--shop-plate": p.plate }) as CSSProperties;
+  ({
+    "--shop-card": p.card,
+    "--shop-ink": p.ink,
+    "--shop-plate": p.plate,
+    ...(p.ink === "#FFFFFF" ? { "--shop-go": p.card, "--shop-go-ink": p.ink } : {}),
+  }) as CSSProperties;
 
 /** Outfit's bold letters are this wide on average, as a share of their height. */
 const LETTER = 0.6;

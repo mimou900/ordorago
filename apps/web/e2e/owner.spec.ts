@@ -74,6 +74,7 @@ for (const width of [360, 390]) {
     test("changing the look opens the restaurant on screen, not another one", async ({ page }) => {
       await signInAs(page, "approved", "other");
       await page.goto("/owner");
+      await page.getByRole("link", { name: "My restaurant" }).click();
       await page.getByRole("link", { name: "Change the look" }).click();
       await page.getByRole("button", { name: "Something else" }).click();
       await expect(page.locator("svg.shop")).toContainText("Kepykla");
@@ -85,11 +86,11 @@ for (const width of [360, 390]) {
       await page.goto("/owner/setup");
       expect(await fitsWidth(page)).toBe(true);
       await page.getByRole("button", { name: "Something else" }).click();
-      await page.getByLabel("Your dish").fill("Falafel");
+      await page.getByLabel("What do you make?").fill("Falafel");
       await page.getByRole("radio", { name: "Blue" }).check();
       expect(await fitsWidth(page)).toBe(true);
       await page.getByRole("button", { name: "Next" }).click();
-      await page.getByLabel("Business name").fill("Olive");
+      await page.getByLabel("Restaurant name").fill("Olive");
       await expect(page.locator("svg.shop")).toContainText("Olive");
       await expect(page.locator("svg.shop")).toContainText("Falafel");
       expect(await fitsWidth(page)).toBe(true);

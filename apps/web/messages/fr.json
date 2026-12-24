@@ -10,10 +10,8 @@
     "done": "Configuration terminée."
   },
   "signIn": {
-    "title": "Connexion",
-    "lede": "Nous vous envoyons un code à 6 chiffres par e‑mail. Aucun mot de passe à retenir.",
-    "emailLabel": "Adresse e‑mail",
-    "emailPlaceholder": "vous@restaurant.fr",
+    "title": "Faites sonner votre comptoir.",
+    "emailLabel": "Votre e-mail",
     "submit": "Recevoir un code par e‑mail",
     "sending": "Envoi…",
     "newHere": "Nouveau sur ORDORAGO ? Le même code crée votre compte.",
@@ -22,14 +20,12 @@
       "rateLimited": "Trop de codes envoyés à cette adresse. Utilisez le dernier e‑mail ou réessayez dans {minutes} minutes.",
       "generic": "Le code n'a pas été envoyé. Vérifiez votre connexion et réessayez."
     },
-    "startTitle": "Créez le compte de votre restaurant",
-    "startLede": "Vos 30 premiers jours de Pro sont offerts. Sans carte ni mot de passe : nous vous envoyons un code par e‑mail."
+    "startSubmit": "30 jours gratuits"
   },
   "checkEmail": {
-    "title": "Consultez vos e‑mails",
-    "lede": "Saisissez le code à 6 chiffres envoyé à <strong>{email}</strong>.",
+    "title": "Consultez vos e-mails.",
+    "lede": "Envoyé à <strong>{email}</strong>",
     "codeLabel": "Code à 6 chiffres",
-    "validFor": "Le code ne fonctionne qu'une fois, pendant {minutes} minutes.",
     "checking": "Vérification du code…",
     "deviceHint": "Rien reçu ? Regardez dans vos courriers indésirables, ou revenez corriger l'adresse.",
     "change": "Changer d'adresse",
@@ -43,12 +39,13 @@
       "rateLimited": "Trop d'essais. Attendez quelques minutes, puis réessayez.",
       "sendLimited": "Trop de codes envoyés à cette adresse. Utilisez le dernier e‑mail ou réessayez dans {minutes} minutes.",
       "generic": "Cela n'a pas abouti. Vérifiez votre connexion et réessayez."
-    }
+    },
+    "next": "Suivant"
   },
   "business": {
     "title": "Affichez votre nom",
     "lede": "Nous vérifions chaque restaurant avant qu'il prenne des commandes. Cela protège vos clients.",
-    "nameLabel": "Nom de l'entreprise",
+    "nameLabel": "Nom du restaurant",
     "countryLabel": "Pays",
     "countryHint": "Définit vos langues et votre fuseau horaire. Vous pourrez les modifier pour chaque établissement.",
     "countries": {
@@ -58,7 +55,6 @@
       "EE": "Estonie"
     },
     "addressLabel": "Adresse",
-    "addressHint": "Là où les clients récupèrent leurs commandes.",
     "websiteUrlLabel": "Site web ou lien Google Maps",
     "websiteUrlHint": "N'importe quelle page publique qui montre votre restaurant.",
     "phoneLabel": "Téléphone de l'établissement",
@@ -72,7 +68,9 @@
       "websiteUrl": "Indiquez un lien qui commence par https://, comme votre page Google Maps.",
       "phone": "Indiquez un numéro joignable, avec au moins 6 chiffres.",
       "generic": "Votre entreprise n'a pas été enregistrée. Vérifiez votre connexion et réessayez."
-    }
+    },
+    "thatsUs": "C’est nous",
+    "checkTitle": "Aidez-nous à vous vérifier"
   },
   "location": {
     "title": "Votre premier établissement",
@@ -148,7 +146,6 @@
       "other": "Autre chose"
     },
     "make": "Que préparez-vous ?",
-    "dish": "Votre plat",
     "colour": "Choisissez votre couleur",
     "tints": {
       "other": "Violet",

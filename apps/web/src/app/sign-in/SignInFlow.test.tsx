@@ -7,7 +7,7 @@ import { SignInFlow } from "./SignInFlow";
 afterEach(() => vi.unstubAllGlobals());
 
 const typeEmail = (value: string) =>
-  fireEvent.change(screen.getByLabelText("Email address"), { target: { value } });
+  fireEvent.change(screen.getByLabelText("Your email"), { target: { value } });
 const submit = () => fireEvent.click(screen.getByRole("button", { name: "Email me a code" }));
 const typeCode = (value: string) =>
   fireEvent.change(screen.getByLabelText("6-digit code"), { target: { value } });
@@ -15,16 +15,15 @@ const typeCode = (value: string) =>
 describe("sign in", () => {
   it("has one labelled field, one button, and no accessibility violations", async () => {
     const { container } = renderWithIntl(<SignInFlow locales={["lt", "fr", "en"]} />);
-    expect(screen.getByRole("heading", { name: "Sign in" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Let’s get your counter ringing." })).toBeTruthy();
     expect(screen.getAllByRole("textbox")).toHaveLength(1);
     expect((await axe(container)).violations).toEqual([]);
   });
 
   it("from the website's Start free, the same code is told as creating the account", () => {
     renderWithIntl(<SignInFlow locales={["en"]} start />);
-    expect(screen.getByRole("heading", { name: "Create your restaurant's account" })).toBeTruthy();
-    expect(screen.getByText(/Your first 30 days of Pro are free/)).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Email me a code" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Let’s get your counter ringing." })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Start free for 30 days" })).toBeTruthy();
   });
 
   it("shows the compact language button with an accessible name", () => {
@@ -51,7 +50,7 @@ describe("sign in", () => {
     typeEmail("anna@restaurant");
     submit();
     expect(await screen.findByText(/Enter a full email address/)).toBeTruthy();
-    expect(screen.getByLabelText("Email address").getAttribute("aria-invalid")).toBe("true");
+    expect(screen.getByLabelText("Your email").getAttribute("aria-invalid")).toBe("true");
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -60,9 +59,8 @@ describe("sign in", () => {
     const { container } = renderWithIntl(<SignInFlow locales={["en"]} />);
     typeEmail("  anna@kepykla.lt ");
     submit();
-    expect(await screen.findByRole("heading", { name: "Check your email" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Check your email." })).toBeTruthy();
     expect(screen.getByText("anna@kepykla.lt")).toBeTruthy();
-    expect(screen.getByText(/for 10 minutes/)).toBeTruthy();
 
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe("http://localhost:4000/v1/auth/sign-in/send-code");
@@ -123,8 +121,10 @@ describe("sign in", () => {
     renderWithIntl(<SignInFlow locales={["en"]} />);
     typeEmail("anna@kepykla.lt");
     submit();
-    await screen.findByRole("heading", { name: "Check your email" });
-    fireEvent.click(screen.getByRole("button", { name: /Change address/ }));
-    await waitFor(() => expect(screen.getByRole("heading", { name: "Sign in" })).toBeTruthy());
+    await screen.findByRole("heading", { name: "Check your email." });
+    fireEvent.click(screen.getByRole("button", { name: "Change address" }));
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { name: "Let’s get your counter ringing." })).toBeTruthy(),
+    );
   });
 });

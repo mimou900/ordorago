@@ -22,14 +22,23 @@ for (const [scheme, expected] of [
   test.describe(`${scheme} device`, () => {
     test.use({ colorScheme: scheme });
 
-    test("the customer page, sign-in, staff and owner pages follow it", async ({ page }) => {
+    test("the customer page, staff and owner pages follow it", async ({ page }) => {
       await page
         .context()
         .addCookies([{ name: "e2e-owner", value: "approved", domain: "127.0.0.1", path: "/" }]);
-      for (const path of ["/r/e2etest1", "/sign-in", "/staff/setup", "/owner"]) {
+      for (const path of ["/r/e2etest1", "/staff/setup", "/owner"]) {
         await page.goto(path);
         expect(await pageColours(page), path).toEqual(expected);
       }
+    });
+
+    test("sign-in is a photo of a dark room, so it is always dark", async ({ page }) => {
+      await page.goto("/sign-in");
+      expect(await pageColours(page)).toEqual(dark);
+      const words = await page
+        .getByRole("heading", { level: 1 })
+        .evaluate((el) => getComputedStyle(el).color);
+      expect(words).toBe(PEARL);
     });
 
     test("the counter screen is always dark, its ready numbers Ink on lime", async ({ page }) => {
