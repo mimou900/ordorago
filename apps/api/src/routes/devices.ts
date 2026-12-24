@@ -7,8 +7,10 @@ import {
   desc,
   ensureCounterCode,
   eq,
+  gt,
   inArray,
   isNull,
+  or,
   schema,
   type Database,
 } from "@ordorago/db";
@@ -54,6 +56,12 @@ export async function manageableBranch(db: Database, memberships: Membership[], 
   if (!canEditBranch(memberships, branch)) throw forbidden();
   return branch;
 }
+
+/**
+ * A number still waiting after this long leaves the counter screen (staff keep seeing it):
+ * numbers can be opened without signing in, so made-up ones must not hold places on the TV.
+ */
+export const PREPARING_SHOWN_MS = 2 * 60 * 60_000;
 
 export function deviceRoutes(
   app: FastifyInstance,
@@ -138,6 +146,10 @@ export function deviceRoutes(
           and(
             eq(schema.orders.branchId, caller.branchId),
             inArray(schema.orders.status, ["READY", "WAITING"]),
+            or(
+              eq(schema.orders.status, "READY"),
+              gt(schema.orders.createdAt, new Date(Date.now() - PREPARING_SHOWN_MS)),
+            ),
           ),
         )
         .orderBy(

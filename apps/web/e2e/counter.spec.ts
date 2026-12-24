@@ -39,15 +39,20 @@ test("a number shows only after its READY window, then leaves when collected", a
   const number = freshNumber();
   const created = await page.request.post(`${API}/v1/branches/${BRANCH}/orders`, {
     headers: { authorization: `Device ${QUEUE_KEY}` },
-    data: { number, ready: true },
+    data: { number },
   });
   const order = (await created.json()) as { id: string };
   const tile = page.locator(".counter-number", { hasText: number });
+  const preparing = page.locator(".counter-preparing li", { hasText: number });
+  await expect(preparing).toBeVisible();
+  await page.request.post(`${API}/v1/orders/${order.id}/ready`, {
+    headers: { authorization: `Device ${QUEUE_KEY}` },
+  });
   // Inside the 3-second window: customers never see the pending state
   await page.waitForTimeout(1_000);
   await expect(tile).toHaveCount(0);
-  await expect(page.locator(".counter-preparing li", { hasText: number })).toBeVisible();
   await expect(tile).toBeVisible({ timeout: 8_000 });
+  await expect(preparing).toHaveCount(0);
 
   await page.request.post(`${API}/v1/orders/${order.id}/collected`, {
     headers: { authorization: `Device ${QUEUE_KEY}` },
@@ -62,18 +67,6 @@ test("the QR code is a real image the stand can be scanned from", async ({ page 
   expect(res.headers()["content-type"]).toBe("image/svg+xml");
   expect(await res.text()).toMatch(/^<svg[^>]+viewBox/);
 });
-
-/** Opens the screen with these lists, whatever other tests do to the fake API's orders. */
-async function openWith(page: Page, numbers: string[], preparing: string[]) {
-  await page.route("**/v1/device/counter", (route) =>
-    route.fulfill({
-      headers: { "content-type": "text/event-stream", "access-control-allow-origin": "*" },
-      body: `event: numbers\ndata: ${JSON.stringify({ numbers, preparing })}\n\n`,
-    }),
-  );
-  await page.goto("/staff/counter");
-  await page.getByRole("button", { name: /Tap to turn on the sound/ }).click();
-}
 
 /** Anything outside the screen, wider or taller than its box, or on top of a neighbour. */
 const layoutProblems = (page: Page) =>
@@ -101,6 +94,10 @@ const layoutProblems = (page: Page) =>
         if (area && el.getBoundingClientRect().bottom > area.bottom + 1)
           problems.push(`below its area: ${el.textContent}`);
     }
+    const foot = document.querySelector(".counter-foot")?.getBoundingClientRect();
+    const words = document.querySelector(".counter-foot p")?.getBoundingClientRect();
+    if (!foot || !words || words.top < foot.top - 1 || words.bottom > foot.bottom + 1)
+      problems.push("the bottom text leaves its bar");
     if (document.documentElement.scrollHeight > window.innerHeight + 1) problems.push("scrolls");
     return problems;
   });
@@ -117,17 +114,35 @@ for (const [name, width, height] of [
 ] as const) {
   test(`nothing is cut off on a ${name}, calm or in a rush`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    for (const [ready, preparing] of [
-      [[], []],
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    // Each answer ends, so the screen connects again and gets the next lists: one page load,
+    // whatever other tests do to the fake API's orders
+    let lists: { numbers: string[]; preparing: string[] } = { numbers: [], preparing: [] };
+    await page.route("**/v1/device/counter", (route) =>
+      route.fulfill({
+        headers: { "content-type": "text/event-stream", "access-control-allow-origin": "*" },
+        body: `event: numbers\ndata: ${JSON.stringify(lists)}\n\n`,
+      }),
+    );
+    await page.goto("/staff/counter");
+    await page.getByRole("button", { name: /Tap to turn on the sound/ }).click();
+    await expect(page.locator(".counter-idle")).toBeVisible();
+    expect(await layoutProblems(page), "no orders").toEqual([]);
+    for (const [numbers, preparing] of [
       [[], run(34, 5)],
       [run(34, 1), run(40, 3)],
       [run(34, 5), run(40, 8)],
       [run(100, 19), run(130, 41)],
       [run(100, 25, "A"), run(130, 35, "A")],
     ] as const) {
-      await openWith(page, [...ready], [...preparing]);
-      expect(await layoutProblems(page), `${ready.length}+${preparing.length}`).toEqual([]);
-      await page.unroute("**/v1/device/counter");
+      lists = { numbers: [...numbers], preparing: [...preparing] };
+      await expect(
+        page.locator(".counter-ready .counter-number, .counter-ready .counter-more"),
+      ).toHaveCount(Math.min(19, numbers.length));
+      await expect(page.locator(".counter-preparing li")).toHaveCount(
+        Math.min(18, preparing.length),
+      );
+      expect(await layoutProblems(page), `${numbers.length}+${preparing.length}`).toEqual([]);
     }
   });
 }

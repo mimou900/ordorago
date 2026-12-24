@@ -194,13 +194,20 @@
   border-radius: calc(var(--u) * 1.2);
 }
 .counter-foot p {
+  min-width: 0;
   margin: 0;
   font: 700 calc(var(--u) * 3) / 1.15 var(--font-display);
 }
 .counter-foot p small {
   display: block;
+  overflow: hidden;
   color: var(--color-text-secondary);
   font: 500 calc(var(--u) * 1.8) / 1.4 var(--font-ui);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.counter-foot p small[role="status"] {
+  color: var(--color-amber);
 }
 .counter-place {
   display: flex;

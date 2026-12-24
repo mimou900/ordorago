@@ -321,36 +321,27 @@ export function CounterScreen({ texts }: { texts: Record<string, CounterTexts> }
       </main>
 
       <footer className="counter-foot">
-        {idle ? (
-          <p>
-            <small>{main.noApp}</small>
-          </p>
-        ) : (
-          <>
-            {code}
-            <p>
-              {main.scan}
-              <small>
-                {main.noApp}
-                {second ? (
-                  <>
-                    {" · "}
-                    <span lang={secondLocale}>{second.scan}</span>
-                  </>
-                ) : null}
-              </small>
-            </p>
-          </>
-        )}
+        {idle ? null : code}
+        <p>
+          {idle ? null : main.scan}
+          {live ? (
+            <small>
+              {main.noApp}
+              {second && !idle ? (
+                <>
+                  {" · "}
+                  <span lang={secondLocale}>{second.scan}</span>
+                </>
+              ) : null}
+            </small>
+          ) : (
+            <small role="status">{t("reconnecting")}</small>
+          )}
+        </p>
         <div className="counter-place">
           {idle ? null : logo}
           <span className="truncate">{branch.name}</span>
         </div>
-        {!live ? (
-          <span role="status" className="text-sm font-semibold text-amber-text">
-            {t("reconnecting")}
-          </span>
-        ) : null}
         <button
           type="button"
           className="counter-sound grid size-16 flex-none cursor-pointer place-items-center rounded-pill border-0 bg-transparent text-text-secondary hover:bg-surface"
