@@ -60,7 +60,9 @@ iPhone.
   must stay up during review.
 - App Store Connect: the default App Clip experience (an 1800×1200 image with no text, a
   subtitle, the action "Open"); an advanced experience for the prefix
-  `https://ordorago.com/r/`; every storefront; Food & Drink; the age rating; the App Privacy
-  label (it must say the same as `/privacy`); DSA trader details; screenshots.
+  `https://ordorago.com/r/`; every storefront except mainland China
+  (its extra documents, 2026-12-24); Food & Drink; the age rating; the App Privacy
+  label (it must say the same as `/privacy`); DSA trader details; screenshots (iPhone
+  only: the app must not declare iPad, or Apple asks for iPad ones).
 - The App Clip experience works only after Apple releases the version. Leave several days
   between release and printing QR codes for restaurants.
