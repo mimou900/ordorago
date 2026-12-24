@@ -1,0 +1,181 @@
+/* My team, from docs/design/counter-and-team.html */
+.team {
+  max-width: 1180px;
+  margin-inline: auto;
+  padding: 24px 18px max(22px, env(safe-area-inset-bottom));
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+.team h1 {
+  margin: 0;
+  outline: none;
+  font: 700 36px/1.05 var(--font-display);
+  letter-spacing: -0.025em;
+}
+.team p {
+  margin: 0;
+}
+.team-lede,
+.team-log {
+  color: var(--color-text-secondary);
+}
+.team-two,
+.team-side {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+.team-people {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+.team-person {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: center;
+  border-radius: 26px;
+  padding: 12px 14px;
+  background: var(--shop-card);
+  color: var(--shop-ink);
+}
+.team-letter {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font: 700 26px var(--font-display);
+  background: var(--shop-ink);
+  color: var(--shop-card);
+}
+.team-person b {
+  display: block;
+  font: 700 23px/1.1 var(--font-display);
+  overflow-wrap: anywhere;
+}
+/* An email address stands in for a missing name: long, so smaller */
+.team-person b[data-long] {
+  font-size: 18px;
+}
+.team-person small {
+  font-size: 15px;
+  font-weight: 600;
+}
+.team-acts {
+  display: flex;
+  gap: 7px;
+}
+.team-acts button {
+  min-height: 46px;
+  border: 0;
+  border-radius: 99px;
+  padding: 0 15px;
+  background: var(--shop-ink);
+  color: var(--shop-card);
+  font: 700 15px/1.2 var(--font-ui);
+  cursor: pointer;
+}
+.team-acts .team-remove {
+  width: 46px;
+  flex: none;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--shop-ink);
+  background: none;
+  color: var(--shop-ink);
+}
+.team-page .team-acts button:focus-visible {
+  outline: 3px solid var(--shop-ink);
+  outline-offset: 3px;
+}
+.team-form {
+  border-radius: 28px;
+  background: var(--own-soft);
+  padding: 16px;
+  display: grid;
+  gap: 12px;
+}
+.team-form label {
+  display: grid;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.team-form input {
+  height: 60px;
+  width: 100%;
+  border: 1.5px solid var(--color-control-border);
+  border-radius: 18px;
+  padding: 0 18px;
+  background: var(--own-page);
+  color: var(--color-pearl);
+  font: 700 20px var(--font-display);
+}
+.team-form input[aria-invalid] {
+  border-color: var(--color-coral-text);
+}
+.team-pin {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 9px;
+}
+.team-pin b {
+  height: 82px;
+  border-radius: 20px;
+  display: grid;
+  place-items: center;
+  background: var(--color-pearl);
+  color: var(--color-ink);
+  font: 700 46px var(--font-display);
+}
+.team-undo {
+  min-height: 54px;
+  width: 100%;
+  border: 2px solid var(--color-control-border);
+  border-radius: 99px;
+  padding: 6px 16px;
+  background: none;
+  color: var(--color-pearl);
+  font: 700 16px/1.2 var(--font-ui);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.team-log {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 15px;
+}
+.team-log svg {
+  flex: none;
+}
+@container (max-width: 359px) {
+  .team-person {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .team-acts {
+    grid-column: 1 / -1;
+  }
+  .team-acts button:first-child {
+    flex: 1;
+  }
+}
+@container (min-width: 760px) {
+  .team {
+    padding: 44px 44px 40px;
+  }
+  .team h1 {
+    font-size: 60px;
+  }
+  .team-two {
+    grid-template-columns: 1.1fr 1fr;
+    gap: 28px;
+  }
+}

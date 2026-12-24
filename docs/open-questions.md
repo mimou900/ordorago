@@ -473,7 +473,9 @@ Decisions needed before or during the build. When one is answered, move it to
     number is the biggest and up to 19 stay visible. **Staff screen**: the whole tile is the READY
     button, undo (rule 12) shows in the same place, and tiles close up only after a quiet moment,
     so no number moves under a finger. The four oldest orders turn amber after 10 minutes. Typing a
-    number finds or adds it. **Team**: the system makes each 4-digit PIN and shows it once. **Order
+    number finds or adds it. **Team** (built 2026-12-24): the system makes each 4-digit PIN and
+    shows it once, before Save; a new PIN stops the old one at once; removing can be undone for
+    10 minutes. Owners and managers are listed without a PIN, as they sign in by email. **Order
     count**: an order counts for the plan once, when the customer scans and confirms it; more
     phones on the same order and test orders do not count. The team also sees restaurants with many
     orders and few scans. **Free trial**: one per restaurant, recognised by company number and

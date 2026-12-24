@@ -26,7 +26,8 @@ test.beforeEach(async ({ page }) => {
   }, COUNTER_KEY);
 });
 
-const freshNumber = () => String(100 + Math.floor(Math.random() * 800)).padStart(3, "0");
+// Below 700: order-qr.spec.ts needs its 777 untouched, and the fake API is shared
+const freshNumber = () => String(100 + Math.floor(Math.random() * 600)).padStart(3, "0");
 
 test("a number shows only after its READY window, then leaves when collected", async ({ page }) => {
   const errors: string[] = [];

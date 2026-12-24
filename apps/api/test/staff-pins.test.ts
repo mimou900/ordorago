@@ -214,8 +214,103 @@ describe("managing PINs", () => {
       }
       const eleventh = await post(url, { displayName: "C", pin: "2000" });
       expect(eleventh.statusCode).toBe(429);
+      // Changing a PIN answers "already used" too, so it shares the same count
+      const [row] = await limited.db
+        .select()
+        .from(schema.staffPins)
+        .where(eq(schema.staffPins.branchId, branch.id));
+      const change = await post(`/v1/staff-pins/${row?.id}/pin`, { pin: "2000" });
+      expect(change.statusCode).toBe(429);
     } finally {
       await limited.close();
+    }
+  });
+
+  it("the team page lists who signs in, who has a PIN, and the last cancellation", async () => {
+    const lukas = await addPin("Lukas");
+    const key = await deviceKey();
+    const order = await openOrder(key);
+    expect((await cancelWith(key, order.id, lukas.pin)).statusCode).toBe(200);
+    const res = await call("GET", `/v1/branches/${s.branchA.id}/team`, {
+      cookie: s.manager.cookie,
+    });
+    expect(res.statusCode, res.body).toBe(200);
+    const team = res.json();
+    expect(team.people.map((p: { role: string }) => p.role)).toEqual(["owner", "manager"]);
+    expect(team.staff.map((p: { displayName: string }) => p.displayName)).toContain("Lukas");
+    expect(team.lastCancelled).toMatchObject({ name: "Lukas", number: order.number });
+    expect(res.body).not.toContain("pinHash");
+    // A manager doesn't see the owner's email; the owner does
+    expect(team.people[0].name).toBeNull();
+    const own = await call("GET", `/v1/branches/${s.branchA.id}/team`, { cookie: s.owner.cookie });
+    expect(own.json().people[0].name).toContain("@");
+    const other = await call("GET", `/v1/branches/${s.branchB.id}/team`, {
+      cookie: s.manager.cookie,
+    });
+    expect([403, 404]).toContain(other.statusCode);
+  });
+
+  it("a new PIN replaces the old one at once, and can't be a colleague's", async () => {
+    const [vida, jonas] = [await addPin("Vida"), await addPin("Jonas")];
+    const key = await deviceKey();
+    const change = (pin: string, cookie = s.owner.cookie) =>
+      call("POST", `/v1/staff-pins/${vida.id}/pin`, { cookie, payload: { pin } });
+    expect((await change(jonas.pin)).json()).toMatchObject({ code: "pin_taken" });
+    const fresh = await change("7294", s.manager.cookie);
+    expect(fresh.statusCode).toBe(200);
+    // Who set this PIN is on record, and the old one can't be brought back
+    const [row] = await ctx.db
+      .select()
+      .from(schema.staffPins)
+      .where(eq(schema.staffPins.id, fresh.json().id));
+    expect(row).toMatchObject({ displayName: "Vida", createdByUserId: s.manager.userId });
+    const undo = await call("POST", `/v1/staff-pins/${vida.id}/restore`, {
+      cookie: s.owner.cookie,
+    });
+    expect(undo.statusCode).toBe(404);
+    const order = await openOrder(key);
+    expect((await cancelWith(key, order.id, vida.pin)).statusCode).toBe(403);
+    expect((await cancelWith(key, order.id, "7294")).statusCode).toBe(200);
+  });
+
+  it("removing someone can be undone, unless their PIN was given away", async () => {
+    const mantas = await addPin("Mantas");
+    const act = (what: string) =>
+      call("POST", `/v1/staff-pins/${mantas.id}/${what}`, { cookie: s.owner.cookie });
+    expect((await act("remove")).statusCode).toBe(204);
+    expect((await act("restore")).statusCode).toBe(200);
+    const key = await deviceKey();
+    const order = await openOrder(key);
+    expect((await cancelWith(key, order.id, mantas.pin)).statusCode).toBe(200);
+
+    await act("remove");
+    const reuse = await call("POST", `/v1/branches/${s.branchA.id}/staff-pins`, {
+      cookie: s.owner.cookie,
+      payload: { displayName: "Rasa", pin: mantas.pin },
+    });
+    expect(reuse.statusCode).toBe(201);
+    expect((await act("restore")).json()).toMatchObject({ code: "pin_taken" });
+
+    // Long ago is not an undo
+    await call("POST", `/v1/staff-pins/${reuse.json().id}/remove`, { cookie: s.owner.cookie });
+    await ctx.db
+      .update(schema.staffPins)
+      .set({ removedAt: new Date(Date.now() - 11 * 60_000) })
+      .where(eq(schema.staffPins.id, mantas.id));
+    expect((await act("restore")).statusCode).toBe(404);
+  });
+
+  it("a manager of another location can't change or bring back a PIN", async () => {
+    const pin = await addPin("Elsewhere", s.branchB.id);
+    for (const [what, payload] of [
+      ["pin", { pin: "8391" }],
+      ["restore", undefined],
+    ] as const) {
+      const res = await call("POST", `/v1/staff-pins/${pin.id}/${what}`, {
+        cookie: s.manager.cookie,
+        ...(payload ? { payload } : {}),
+      });
+      expect([403, 404]).toContain(res.statusCode);
     }
   });
 
