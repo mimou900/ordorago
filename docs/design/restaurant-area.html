@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ORDORAGO restaurant area mockups</title>
+<meta name="claude:search" content="Clickable mockups of the ORDORAGO restaurant area: start free or pay, name the restaurant, choose how customers join, connect the tablet, run a test order, then the owner home and plan page. Shown as a phone prototype to tap through, then every screen on phone and computer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Colours: packages/shared/src/tokens.ts. Lime only on READY (rule 8). */
+:root{color-scheme:light dark;
+  --bg:light-dark(#F6F4EE,#14161F);--fg:light-dark(#14161F,#F6F4EE);
+  --surface:light-dark(#FFFFFF,#1E2130);--raised:light-dark(#E6E2D8,#2B2F40);
+  --edge:light-dark(#DDD9CF,#2A2D3A);--control:light-dark(#8A8679,#737889);
+  --t2:light-dark(#5A5D6B,#A3A6B4);--t3:light-dark(#6B6E7B,#8C90A0);--amber:light-dark(#8A5A00,#F2B64D);
+  --board:light-dark(#E3DFD4,#0B0C12);
+  --display:"Outfit",Inter,system-ui,sans-serif;--ui:Inter,system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--board);color:var(--fg);font:16px/1.5 var(--ui);overflow-x:clip}
+h1,h2,h3,p,ul,ol{margin:0;padding:0}ul,ol{list-style:none}
+h1,h2,h3{font-family:var(--display);line-height:1.08;text-wrap:balance}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--fg);outline-offset:3px}
+
+/* ---------------- the board around the mockups (not product) ---------------- */
+.wrap{max-width:1240px;margin:0 auto;padding:36px 16px 72px}
+.intro{display:grid;gap:32px;align-items:center;justify-items:center}
+.intro h1{font-size:clamp(32px,6vw,50px)}
+.intro .txt{max-width:460px}
+.intro .txt>p{margin-top:12px;color:var(--t2);font-size:17px}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:24px}
+.vs div{background:var(--bg);border-radius:22px;padding:16px 18px}
+.vs b{display:block;font:700 44px/1 var(--display)}
+.vs small{display:block;margin-top:6px;font-size:14px;color:var(--t2)}
+.sec{margin:64px 0 6px;font-size:28px}
+.sub{color:var(--t2);max-width:60ch}
+.pair{display:flex;flex-wrap:wrap;gap:24px;margin-top:20px;align-items:flex-start}
+.frame{overflow:hidden;flex:none}
+.cap{font:700 20px/1.2 var(--display);margin-top:44px}
+.why{color:var(--t2);font-size:15px;max-width:70ch;margin-top:4px}
+.dev{container-type:inline-size;background:var(--bg);overflow:hidden;transform-origin:0 0;border-radius:34px}
+.dev.ph{width:393px;height:760px}.dev.pc{width:1180px;height:740px;border-radius:20px}.dev.tb{width:900px;height:600px;border-radius:24px}
+#proto{width:min(393px,calc(100vw - 32px));box-shadow:0 30px 70px -30px rgb(0 0 0/.55);height:760px}
+@media(min-width:900px){.intro{grid-template-columns:1fr 1fr}}
+
+/* ---------------- product screens ---------------- */
+.s{height:100%;overflow:auto;display:flex;flex-direction:column;scrollbar-width:none}
+.art{flex:none;height:276px;background:linear-gradient(#1E2130 60%,#F6F4EE 60%);position:relative;overflow:hidden}
+.scene{overflow:visible}.art svg.scene{position:absolute;inset:0;width:100%;height:100%}
+.art img.photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 72%}
+.in{flex:1;display:flex;flex-direction:column;gap:16px;padding:22px 20px 20px}
+.in h2{font-size:29px;font-weight:700;letter-spacing:-.01em}
+.in .l{color:var(--t2)}
+.end{margin-top:auto;display:flex;flex-direction:column;gap:6px}
+.pri,.sec2{min-height:58px;width:100%;border-radius:999px;border:0;background:var(--fg);color:var(--bg);font-weight:600;font-size:18px;padding:0 20px;transition:transform .15s ease-out}
+.pri:active{transform:scale(.97)}
+.sec2{background:none;color:var(--fg);border:1.5px solid var(--control);min-height:52px;font-size:16px}
+.txtb{min-height:44px;background:none;border:0;font-weight:600;font-size:15px;text-decoration:underline;text-underline-offset:4px;color:var(--fg)}
+label.f{display:grid;gap:6px;font-weight:600;font-size:15px}
+.f input{height:56px;width:100%;border-radius:18px;border:1.5px solid var(--control);background:var(--surface);color:var(--fg);padding:0 16px;font:500 17px var(--ui)}
+.opt{display:grid;gap:12px}
+.ch{position:relative;text-align:start;border:2px solid var(--edge);background:var(--surface);border-radius:22px;padding:14px;display:flex;align-items:center;gap:14px;width:100%}
+.ch[aria-pressed=true]{border-color:var(--fg)}
+.ch b{display:block;font:700 18px/1.2 var(--display)}
+.ch small{display:block;font-size:14px;color:var(--t2);margin-top:2px}
+.ch .p{margin-inline-start:auto;font:700 24px/1 var(--display);text-align:end;white-space:nowrap}
+.ch .p small{font:500 13px var(--ui)}
+.dot{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--control);display:grid;place-items:center}
+[aria-pressed=true] .dot{border-color:var(--fg);background:var(--fg)}
+[aria-pressed=true] .dot::after{content:"";width:9px;height:9px;border-radius:50%;background:var(--bg)}
+.tag{display:inline-block;background:var(--fg);color:var(--bg);border-radius:99px;padding:3px 10px;font:600 13px/1.4 var(--ui)}
+.pic{width:112px;flex:none;border-radius:14px;background:#1E2130;overflow:hidden}
+.pic svg{display:block;width:100%}
+.rcs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.rc{border:2px solid transparent;border-radius:16px;background:none;padding:8px 6px 10px;font-size:14px;font-weight:600;line-height:1.25}
+.rc[aria-pressed=true]{border-color:var(--fg);background:var(--surface)}
+.rc svg{width:100%;max-width:120px;display:block;margin:0 auto 8px;filter:drop-shadow(0 4px 8px rgb(0 0 0/.18))}
+.pairbox{display:flex;gap:16px;align-items:center;background:var(--surface);border:1.5px solid var(--edge);border-radius:22px;padding:14px}
+.pairbox svg{width:116px;flex:none;border-radius:12px}
+.codeb{font:700 34px/1 var(--display);letter-spacing:.06em;white-space:nowrap}
+.steps{display:grid;gap:10px}
+.steps li{display:flex;gap:12px;align-items:center;font-weight:600;color:var(--t2)}
+.steps li.now{color:var(--fg)}.steps li.ok{color:var(--fg)}
+.steps i{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid var(--control);display:grid;place-items:center;font:600 14px var(--ui)}
+.steps .ok i{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 20px 0}
+.mark{display:inline-flex;align-items:baseline;font:700 19px/1 var(--display)}
+.mark i{width:.72em;height:.72em;border-radius:50%;border:.115em solid;margin:0 .035em}
+.mark i.r{background:#C8F031}
+.hero{border-radius:24px;overflow:hidden;background:linear-gradient(#1E2130 60%,#F6F4EE 60%);height:230px;position:relative;flex:none}
+.hero svg{position:absolute;inset:0;width:100%;height:100%}
+.nums{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.nums div,.tile{background:var(--surface);border:1.5px solid var(--edge);border-radius:20px;padding:14px 16px}
+.nums b{display:block;font:700 38px/1 var(--display)}.nums small,.tile small{font-size:14px;color:var(--t2)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{text-align:start;display:grid;gap:4px;align-content:start}
+.tile svg{width:30px;height:30px;margin-bottom:6px}
+.tile b{font:700 17px/1.2 var(--display)}
+.days{display:flex;gap:3px}.days i{flex:1;height:12px;border-radius:3px;background:var(--raised)}.days i.u{background:var(--fg)}
+.seg{display:flex;background:var(--raised);border-radius:99px;padding:5px}
+.seg button{flex:1 1 auto;padding:0 10px;white-space:nowrap;min-height:44px;border:0;border-radius:99px;background:none;font-weight:600;font-size:14.5px}
+.seg [aria-pressed=true]{background:var(--fg);color:var(--bg)}
+.digits{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.digits span{height:64px;border-radius:14px;border:1.5px solid var(--control);background:var(--surface);display:grid;place-items:center;font:700 30px var(--display)}
+.tabp{height:100%;display:grid;place-content:center;justify-items:center;gap:20px;text-align:center;padding:30px}
+.tabp h2{font-size:42px}.tabp .digits{width:520px}.tabp .digits span{height:92px;font-size:46px}
+.zoomin{animation:z .35s cubic-bezier(.34,1.4,.64,1)}@keyframes z{from{transform:scale(.8);opacity:0}}
+.zoomin{transform-box:fill-box;transform-origin:center}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+@container (min-width:760px){
+  .split{flex-direction:row}
+  .split .art{order:2;height:auto;width:56%}
+  .split .in{width:44%;flex:none;padding:44px 52px;justify-content:center;gap:20px}
+  .split .in h2{font-size:42px}
+  .split .end{margin-top:6px}
+  .home{padding:8px 40px 28px;display:grid;grid-template-columns:1.35fr 1fr;grid-template-rows:auto 1fr;gap:20px}
+  .home .hero{height:auto;min-height:420px;grid-row:1/3}
+  .bar{padding:22px 40px 8px}
+  .wide{max-width:980px;width:100%;margin:0 auto;padding-top:20px}
+  .wide .opt{grid-template-columns:repeat(3,1fr)}
+  .wide .ch{flex-direction:column;align-items:flex-start;padding:22px}
+  .wide .ch .p{margin:10px 0 0;text-align:start;font-size:36px}
+  .wide .pri{max-width:380px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="intro">
+    <div class="txt">
+      <h1>From the website to the first order, alone</h1>
+      <p>Tap through the phone like a new restaurant owner. Your counter builds itself as you go.</p>
+      <div class="vs">
+        <div><b>16</b><small>boxes to fill today, then a wait of up to one working day for our check</small></div>
+        <div><b>3</b><small>boxes to fill in the new version, and no wait</small></div>
+      </div>
+    </div>
+    <div class="dev" id="proto" aria-label="Clickable prototype"></div>
+  </section>
+  <h2 class="sec">Every screen, phone and computer</h2>
+  <p class="sub">Restaurant, numbers and codes are samples. The real screens will be in English, French and Lithuanian.</p>
+  <div id="board"></div>
+</div>
+<script>
+{
+const INK="#14161F",PEARL="#F6F4EE",LIME="#C8F031",AMB="#F2B64D",SUR="#1E2130",RAI="#2B2F40";
+const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const mark=`<span class="mark" role="img" aria-label="ORDORAGO"><i></i>RD<i></i>RAG<i class="r"></i></span>`;
+// A picture of a QR code, not a real one
+const qr=(x,y,s,on="#fff")=>{const n=21,c=s/(n+2);let o=`<rect x="${x}" y="${y}" width="${s}" height="${s}" rx="${s*.06}" fill="${on}"/>`,d="",r=7;
+  for(let i=0;i<n;i++)for(let j=0;j<n;j++){r=(r*1103515245+12345)%2147483648;const f=(a,b)=>i>=a&&i<a+8&&j>=b&&j<b+8;if(f(0,0)||f(13,0)||f(0,13))continue;if(r/2147483648>.52)d+=`M${x+(i+1)*c} ${y+(j+1)*c}h${c}v${c}h-${c}z`}
+  for(const[a,b]of[[0,0],[14,0],[0,14]]){const X=x+(a+1)*c,Y=y+(b+1)*c;d+=`M${X} ${Y}h${7*c}v${7*c}h-${7*c}zM${X+c} ${Y+c}v${5*c}h${5*c}v-${5*c}zM${X+2*c} ${Y+2*c}h${3*c}v${3*c}h-${3*c}z`}
+  return o+`<path d="${d}" fill="${INK}"/>`};
+const T=(x,y,s,t,f=PEARL,a="middle",w=700,fam="Outfit")=>`<text x="${x}" y="${y}" font-size="${s}" font-weight="${w}" font-family="${fam},Inter,sans-serif" fill="${f}" text-anchor="${a}">${esc(t)}</text>`;
+const fit=(t,n)=>t.length>n?t.slice(0,n-1)+"…":t;
+
+/* The owner's counter. Each object is a dashed outline until the real thing exists. */
+function scene(st,crop="0 0 640 480"){
+  const nm=st.name||"Your restaurant",num=st.rc==="A"?"A034":"034",ghost=`fill="none" stroke="#737889" stroke-width="2.5" stroke-dasharray="8 8"`;
+  const lvl=st.lvl,o=st.order;
+  let g=`<rect x="-700" y="-900" width="2040" height="1300" fill="${SUR}"/><path d="M-700 392h2040v900H-700z" fill="${PEARL}"/><path d="M-700 392h2040v10H-700z" fill="#D3CFC3"/>`;
+  g+=`<g stroke="${RAI}" stroke-width="3" fill="none"><path d="M150-900v944M330-900v930M510-900v944"/></g><g fill="${AMB}"><path d="M118 76a32 32 0 0 1 64 0z"/><path d="M298 62a32 32 0 0 1 64 0z"/><path d="M478 76a32 32 0 0 1 64 0z"/></g>`;
+  // staff tablet
+  if(lvl>=3){g+=`<path d="M488 330h64l12 66H476z" fill="${RAI}"/><rect x="400" y="164" width="226" height="172" rx="16" fill="#000"/><rect x="408" y="172" width="210" height="156" rx="9" fill="${INK}"/>`+T(420,194,13,fit(nm,20),PEARL,"start");
+    if(o){g+=`<rect x="420" y="206" width="186" height="110" rx="12" fill="${o==="ready"?LIME:RAI}"/>`+T(436,248,36,num,o==="ready"?INK:PEARL,"start");
+      g+=o==="ready"?T(436,292,17,"Phone is ringing",INK,"start",600,"Inter"):`<g data-act="ready" style="cursor:pointer"><rect x="432" y="262" width="162" height="44" rx="22" fill="${PEARL}"/>${T(513,290,17,"READY",INK)}</g>`}
+    else g+=T(513,262,15,"No orders yet","#A3A6B4","middle",500,"Inter")}
+  else g+=`<rect x="400" y="164" width="226" height="172" rx="16" ${ghost}/><path d="M488 338h64l10 54H478z" ${ghost}/>`;
+  // how customers join
+  if(lvl>=2){if(st.way==="own")g+=`<path d="M292 338h50l10 58h-70z" fill="${RAI}"/><rect x="246" y="186" width="142" height="156" rx="14" fill="#000"/><rect x="252" y="192" width="130" height="144" rx="9" fill="${INK}"/>${qr(276,202,84,PEARL)}${T(317,320,26,num)}`;
+    else g+=`<path d="M258 206h118l14 190H244z" fill="#fff"/><path d="M244 396h146v8H244z" fill="#D3CFC3"/>${T(317,238,16,"Scan me",INK)}${qr(271,250,92)}${T(317,370,12,"No app needed","#5A5D6B","middle",500,"Inter")}`}
+  else g+=`<rect x="250" y="196" width="134" height="196" rx="14" ${ghost}/>`;
+  // the customer's phone
+  const R=o==="ready";
+  g+=`<g class="${R?"zoomin":""}"><rect x="28" y="112" width="186" height="352" rx="30" fill="#000"/><rect x="36" y="120" width="170" height="336" rx="23" fill="${R?LIME:INK}" stroke="#3A3E50"/>`;
+  if(R)g+=`<circle cx="121" cy="196" r="32" fill="${INK}"/><path d="m106 197 11 11 20-23" fill="none" stroke="${LIME}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>${T(121,262,20,"Your order",INK)}${T(121,286,20,"is ready!",INK)}${T(121,350,num.length>3?50:60,num,INK)}<rect x="50" y="392" width="142" height="44" rx="22" fill="${INK}"/>${T(121,420,16,"I'm coming",LIME)}`;
+  else{g+=`<circle cx="62" cy="154" r="14" fill="${RAI}"/>${T(62,159,14,nm[0].toUpperCase())}${T(82,159,14,fit(nm,14),PEARL,"start")}`;
+    g+=o?`${T(121,206,13,"Your order","#A3A6B4","middle",500,"Inter")}${T(121,268,num.length>3?52:62,num)}<circle cx="60" cy="318" r="7" fill="${AMB}"/>${T(76,324,17,"Being prepared",AMB,"start")}<rect x="50" y="392" width="142" height="44" rx="22" fill="${PEARL}"/>${T(121,419,14,"Alerts are on",INK,"middle",600,"Inter")}`
+      :`${T(121,250,19,"Track your order")}<rect x="54" y="276" width="134" height="54" rx="14" fill="${SUR}" stroke="#737889" stroke-width="1.5"/>${T(121,312,24,num,"#8C90A0")}<rect x="50" y="392" width="142" height="44" rx="22" fill="${PEARL}"/>${T(121,419,14,"Track my order",INK,"middle",600,"Inter")}`}
+  g+="</g>";
+  return `<svg class="scene" viewBox="${crop}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${esc(nm)}: your counter so far">${g}</svg>`}
+
+const pOwn=`<svg viewBox="0 0 112 84" aria-hidden="true"><path d="M0 70h112v14H0z" fill="${PEARL}"/><path d="M24 58h20l4 13H20z" fill="#4A4E60"/><rect x="8" y="12" width="52" height="48" rx="6" fill="#000"/>${qr(20,18,28,PEARL)}${T(34,56,9,"034")}<rect x="74" y="20" width="28" height="54" rx="6" fill="#000"/><rect x="76" y="23" width="24" height="48" rx="4" fill="${INK}"/>${T(88,50,11,"034")}</svg>`;
+const pStand=`<svg viewBox="0 0 112 84" aria-hidden="true"><path d="M0 70h112v14H0z" fill="${PEARL}"/><path d="M14 10h40l5 62H9z" fill="#fff"/>${qr(19,24,30)}<rect x="74" y="20" width="28" height="54" rx="6" fill="#000"/><rect x="76" y="23" width="24" height="48" rx="4" fill="${INK}"/><rect x="79" y="38" width="18" height="13" rx="3" fill="${RAI}" stroke="#737889"/>${T(88,48,8,"034")}</svg>`;
+const rcpt=n=>`<svg viewBox="0 0 100 118" aria-hidden="true"><path d="M6 0h88v110l-8 8-8-8-8 8-8-8-8 8-8-8-8 8-8-8-8 8-8-8-8 8-8-8z" fill="#fff"/><g fill="#C9C5BA"><rect x="18" y="14" width="40" height="5" rx="2"/><rect x="18" y="26" width="64" height="4" rx="2"/><rect x="18" y="${n?84:46}" width="64" height="4" rx="2"/><rect x="18" y="${n?94:56}" width="46" height="4" rx="2"/></g>${n?T(50,68,n.length>3?27:32,n,INK):`<path d="M18 76h64" stroke="${INK}" stroke-width="3"/>${T(82,96,15,"€ 8.50",INK,"end")}`}</svg>`;
+const ic=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const I={qr:ic('<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h4M14 21h3M21 21v-1"/>'),tab:ic('<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M9 21h6M12 17v4"/>'),team:ic('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 5a3.5 3.5 0 0 1 0 6.5M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>'),shop:ic('<path d="M4 10v10h16V10M3 10l2-6h14l2 6a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z"/>')};
+const ch=(k,v,on,pic,t,s,p="")=>`<button class="ch" type="button" data-set="${k}:${v}" aria-pressed="${on}">${pic||'<span class="dot"></span>'}<span><b>${t}</b><small>${s}</small></span>${p?`<span class="p">${p}</span>`:""}</button>`;
+const split=(art,inn)=>`<div class="s split"><div class="art">${art}</div><div class="in">${inn}</div></div>`;
+const btn=(go,t)=>`<div class="end"><button class="pri" type="button" data-go="${go}">${t}</button></div>`;
+
+const S={
+start:st=>split(`<img class="photo" src="../../apps/web/public/site/closing.webp" alt="Two guests laughing at a table while the kitchen cooks">`,
+ `${mark}<h2>Start today</h2><div class="opt">${ch("pay","trial",st.pay==="trial","","Try Pro free","30 days. No card.","€0")}${ch("pay","now",st.pay==="now","","Subscribe now","First 30 days still free.","€19<small> / month</small>")}</div>
+ <label class="f">Your email<input type="email" placeholder="you@restaurant.com" value="${esc(st.email)}" data-in="email"></label>${btn("code","Email me a code")}`),
+code:st=>split(`<img class="photo" src="../../apps/web/public/site/closing.webp" alt="">`,
+ `<h2>Type the code we sent you</h2><div class="digits" aria-label="6-digit code">${"482913".split("").map(d=>`<span>${d}</span>`).join("")}</div><p class="l">Sent to ${esc(st.email||"anna@kebabine.lt")}</p>${btn("name",st.pay==="now"?"Continue to payment":"Continue")}`),
+name:st=>split(scene({...st,lvl:1}),`<h2>What's your restaurant called?</h2><label class="f">Name<input data-in="name" maxlength="40" value="${esc(st.name)}" placeholder="Kebab House"></label><label class="f">Address<input data-in="addr" value="${esc(st.addr)}" placeholder="Street and city"></label>${btn("way","That's us")}`),
+way:st=>split(scene({...st,lvl:2}),`<h2>How do customers join?</h2><div class="opt">${ch("way","own",st.way==="own",`<span class="pic">${pOwn}</span>`,"Scan their own order","Nothing to type. Needs a second screen.<br><span class=tag style='margin-top:6px'>Recommended</span>")}${ch("way","stand",st.way==="stand",`<span class="pic">${pStand}</span>`,"Scan one code, type the number","One printed code on the counter.")}</div>${btn("receipt","Choose this")}`),
+receipt:st=>split(scene({...st,lvl:2}),`<h2>Which looks like your receipt?</h2><div class="rcs">${[["n","034","A number"],["A","A034","Letter and number"],["0","","No number"]].map(([k,n,t])=>`<button class="rc" type="button" data-set="rc:${k}" aria-pressed="${st.rc===k}">${rcpt(n)}${t}</button>`).join("")}</div>${st.rc==="0"?`<p class="l">No problem. Your customer screen shows a new number for each order.</p>`:""}${btn("tablet","Next")}`),
+tablet:st=>split(scene({...st,lvl:2}),`<h2>Connect your tablet</h2><div class="pairbox"><svg viewBox="0 0 116 116" aria-hidden="true">${qr(0,0,116)}</svg><div><b>Scan with the tablet</b><p class="l" style="margin:8px 0 6px">or open ordorago.com/tablet and type</p><span class="codeb">724 186</span></div></div><div class="end"><button class="pri" type="button" data-go="test">Tablet connected</button><button class="txtb" type="button" data-go="test">No tablet? Use this device</button></div>`),
+test:st=>{const o=st.order,r=o==="ready";return split(scene({...st,lvl:3}),`<h2>${r?"It rang. You're ready.":"Try it with your phone"}</h2><ol class="steps"><li class="${o?"ok":"now"}"><i>${o?"✓":"1"}</i>Scan the code on your counter</li><li class="${r?"ok":o?"now":""}"><i>${r?"✓":"2"}</i>Press READY on the tablet</li><li class="${r?"ok":""}"><i>${r?"✓":"3"}</i>Your phone rings</li></ol><div class="end">${r?`<button class="pri" type="button" data-go="home">Open for orders</button>`:o?`<button class="pri" type="button" data-act="ready">Press READY</button>`:`<button class="pri" type="button" data-act="scan">Scan (pretend)</button>`}</div>`)},
+home:st=>`<div class="s"><div class="bar">${mark}<button class="tag" type="button" data-go="plan" style="border:0;min-height:44px;padding:0 16px">Pro · 24 days left</button></div><div class="in home"><div class="hero">${scene({...st,lvl:3,order:"wait"},"0 96 640 384")}</div><div class="nums"><div><b>42</b><small>orders today</small></div><div><b>7 min</b><small>usual wait</small></div></div><div class="tiles">${[["qr","QR code","Print or change"],["tab","Screens","2 connected"],["team","Team","3 PINs"],["shop","Restaurant","Name, languages, links"]].map(([i,t,s])=>`<button class="tile" type="button">${I[i]}<b>${t}</b><small>${s}</small></button>`).join("")}</div></div></div>`,
+plan:st=>{const y=st.yr;return `<div class="s"><div class="bar"><button class="txtb" type="button" data-go="home">Back</button>${mark}</div><div class="in wide"><h2>24 free days left</h2><div class="days" role="img" aria-label="6 of 30 free days used">${Array.from({length:30},(_,i)=>`<i class="${i<6?"u":""}"></i>`).join("")}</div><div class="seg"><button type="button" data-set="yr:" aria-pressed="${!y}">Monthly</button><button type="button" data-set="yr:1" aria-pressed="${!!y}">Yearly, 2 months free</button></div><div class="opt">${ch("plan","starter",st.plan==="starter","","Starter","Up to 300 orders a month","Free")}${ch("plan","pro",st.plan==="pro","","Pro","Unlimited orders",y?"€190<small> / year</small>":"€19<small> / month</small>")}${ch("plan","multi",st.plan==="multi","","Multi-site","Several locations",y?"€390<small> / year</small>":"€39<small> / month</small>")}</div><div class="end"><button class="pri" type="button">${st.plan==="starter"?"Stay on Starter":st.plan==="multi"?"Choose Multi-site":"Keep Pro"}</button><p class="l" style="font-size:14px">${st.plan==="starter"?"You keep Pro until 23 January. Then Starter, free.":"First payment 23 January. Prices exclude VAT. Cancel any time."}</p></div></div></div>`},
+over:st=>split(scene({...st,lvl:3,order:"wait"}),`<h2>Your free Pro days are over</h2><p class="l">Everything still works. You're on Starter: up to 300 orders a month.</p><div class="end" style="gap:12px"><button class="pri" type="button" data-go="plan">Keep Pro, €19 a month</button><button class="sec2" type="button" data-go="home">Stay on Starter, free</button></div>`),
+pair:()=>`<div class="tabp">${mark}<h2>Type the code from your phone or computer</h2><div class="digits">${["7","2","4","1","",""].map(d=>`<span>${d}</span>`).join("")}</div></div>`,
+};
+
+const base={pay:"trial",email:"",name:"",addr:"",way:"own",rc:"n",order:null,yr:"",plan:"pro"};
+const full={...base,email:"anna@kebabine.lt",name:"Kebabinė Užupis",addr:"Užupio g. 12, Vilnius"};
+const BOARD=[
+ ["start","Start free or subscribe","One screen for both. The free trial is chosen already, because it asks for the least.",full],
+ ["name","Name the restaurant","Two boxes. The name appears on the customer's phone while the owner types.",full],
+ ["way","How customers join","Pictures instead of explanations. The counter in the picture changes with the choice.",full],
+ ["receipt","Order numbers","The owner recognises their own receipt instead of filling in number ranges.",full],
+ ["tablet","Connect the tablet","No email or code hunting on the tablet: scan, or type six digits.",full],
+ ["pair","What the tablet shows","Opened at ordorago.com/tablet.",full,"tb"],
+ ["test","The test order","The last step is the product working: their own phone rings.",{...full,order:"ready"}],
+ ["home","Owner home","Everything seen at once: the counter live, today's numbers, four big buttons.",full],
+ ["plan","Plan and payment","Real days left. Paying opens Stripe's own secure page; invoices and cancelling live there too.",full],
+ ["over","When the free days end","Nothing stops and nothing is charged by surprise.",full]];
+const board=document.getElementById("board");
+board.innerHTML=BOARD.map(([id,t,w,st,only])=>`<h3 class="cap">${t}</h3><p class="why">${w}</p><div class="pair">${(only?[only]:["ph","pc"]).map(d=>`<div class="frame" data-d="${d}"><div class="dev ${d}" inert>${S[id](st)}</div></div>`).join("")}</div>`).join("");
+const size={ph:[393,760],pc:[1180,740],tb:[900,600]};
+function fitFrames(){const w=board.clientWidth;for(const f of board.querySelectorAll(".frame")){const[W,H]=size[f.dataset.d];const room=f.dataset.d==="ph"?Math.min(w,320):w>=900?w-344:w;const k=Math.min(1,room/W);f.style.cssText=`width:${W*k}px;height:${H*k}px`;f.firstChild.style.transform=`scale(${k})`}}
+const ro=new ResizeObserver(fitFrames);ro.observe(board);
+
+const proto=document.getElementById("proto");let st={...base},cur="start";
+function draw(){const top=proto.firstChild?.scrollTop||0;proto.innerHTML=S[cur](st);proto.firstChild.scrollTop=top}
+proto.addEventListener("input",e=>{const k=e.target.dataset.in;if(!k)return;st[k]=e.target.value;if(k==="name"){const a=proto.querySelector(".art");a.innerHTML=scene({...st,lvl:1})}});
+proto.addEventListener("click",e=>{const b=e.target.closest("[data-go],[data-set],[data-act]");if(!b)return;const{go,set,act}=b.dataset;
+  if(set){const[k,v]=set.split(":");st[k]=v;if(k==="rc"&&v==="0")st.way="own"}
+  if(act==="scan")st.order="wait";if(act==="ready")st.order="ready";
+  if(go){cur=go;if(go==="test")st.order=null;if(go!=="start"&&go!=="code"&&go!=="name"&&!st.name)st.name="Kebab House";proto.innerHTML=""}
+  draw();
+  if(set)proto.querySelector(`[data-set="${set}"]`)?.focus({preventScroll:true})});
+draw();
+}
+</script>
+</body>
+</html>
