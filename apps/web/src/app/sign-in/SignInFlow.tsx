@@ -67,7 +67,8 @@ export function SignInFlow({
   return (
     <NightPage top={<Top locales={locales} />}>
       <h1>{t("title")}</h1>
-      <form noValidate onSubmit={onSubmit} className="flex flex-col gap-3.5">
+      {/* post: pressed before the script is ready, the address still stays out of the URL */}
+      <form method="post" noValidate onSubmit={onSubmit} className="flex flex-col gap-3.5">
         <label className="night-field">
           <span>{t("emailLabel")}</span>
           <input
@@ -135,6 +136,7 @@ function EnterCode(props: { email: string; locales: readonly Locale[]; onChange:
             })}
           </p>
         }
+        hint={t("deviceHint")}
         back={
           <button type="button" className="quiet-link" onClick={props.onChange}>
             {t("change")}

@@ -44,6 +44,11 @@ describe("sign in", () => {
     expect(button.getAttribute("aria-expanded")).toBe("false");
   });
 
+  it("never puts the address in the URL, even when pressed before the script is ready", () => {
+    const { container } = renderWithIntl(<SignInFlow locales={["en"]} />);
+    expect(container.querySelector("form")?.method).toBe("post");
+  });
+
   it("asks for a full email address without calling the API", async () => {
     const fetchMock = mockApi();
     renderWithIntl(<SignInFlow locales={["en"]} />);

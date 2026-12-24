@@ -103,8 +103,8 @@
   border: 0;
   border-radius: 99px;
   padding: 6px 20px;
-  background: #f6f4ee;
-  color: #14161f;
+  background: var(--color-pearl);
+  color: var(--color-ink);
   font: 700 18px/1.2 var(--font-ui);
   cursor: pointer;
   transition: transform 150ms ease-out;
