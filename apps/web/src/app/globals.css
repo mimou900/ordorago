@@ -96,7 +96,8 @@
     *,
     *::before,
     *::after {
-      transition-duration: 0.01ms !important;
+      /* None, not a very short one: every size would then change a frame after its parent */
+      transition: none !important;
       animation-duration: 0.01ms !important;
     }
   }
