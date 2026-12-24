@@ -17,7 +17,7 @@ export function openDb() {
   return connect(inject("databaseUrl"), { max: 5 });
 }
 
-/** A Redis connection BullMQ accepts, and a key prefix no other test file uses. */
+/** A Redis connection for live updates, and a key prefix no other test file uses. */
 export function openRedis() {
   const redis = new Redis(inject("redisUrl"), { maxRetriesPerRequest: null });
   return { redis, prefix: `test-${randomBytes(6).toString("hex")}` };
@@ -49,6 +49,15 @@ export async function makeBranch(db: Database) {
     .returning();
   return only(branch, "a branch").id;
 }
+
+/** One job by its key; undefined when there is none. */
+export const jobRow = async (db: Database, key: string) =>
+  (await db.select().from(schema.jobs).where(eq(schema.jobs.key, key)))[0];
+
+/** The test files share one database and run one after another. */
+export const clearJobs = async (db: Database) => {
+  await db.delete(schema.jobs);
+};
 
 let counter = 0;
 export async function newOrder(db: Database, branchId?: string) {

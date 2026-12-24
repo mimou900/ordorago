@@ -10,7 +10,6 @@ import {
   SIGN_IN_LIMIT_WINDOW_MINUTES,
 } from "@ordorago/shared/auth";
 import { DEFAULT_LIVE_PREFIX } from "@ordorago/shared/live";
-import type { OrdersQueue } from "@ordorago/worker/queue";
 import Fastify, {
   type FastifyReply,
   type FastifyRequest,
@@ -70,8 +69,6 @@ export async function buildApp(options: {
   env: Env;
   db: Database;
   logger: NonNullable<FastifyServerOptions["logger"]>;
-  /** Where READY commits are scheduled (the worker runs them). */
-  queue: OrdersQueue;
   /** Publishes live updates; the app opens its own subscriber connection from it. */
   redis: Redis;
   live?: Partial<LiveOptions>;
@@ -322,7 +319,6 @@ export async function buildApp(options: {
   orderRoutes(app, {
     db,
     staff,
-    queue: options.queue,
     live,
     pins,
     orderQr,
@@ -334,7 +330,6 @@ export async function buildApp(options: {
     live,
     orderQr,
     pushKey: env.PUSH_ENCRYPTION_KEY ? secretKey(env.PUSH_ENCRYPTION_KEY) : null,
-    queue: options.queue,
     redis: options.redis,
     prefix: options.live?.prefix ?? DEFAULT_LIVE_PREFIX,
     ...(options.newOrdersPerMinute ? { newOrdersPerMinute: options.newOrdersPerMinute } : {}),

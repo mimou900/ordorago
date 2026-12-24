@@ -21,10 +21,10 @@ This project does not use Lovable. Ignore the Lovable note in the parent folder'
   - the customer page is a route handler with one small inline script, no React in the
     browser (100 KB budget; decision 31). Its screens live in `apps/web/src/customer/`
 - `apps/api`: Fastify + Zod, REST under `/v1`, Server-Sent Events for live updates
-- `apps/worker`: BullMQ jobs for notifications and reminders
+- `apps/worker`: jobs for notifications and reminders, kept in the `jobs` table (decision 66)
 - `packages/db`: Drizzle ORM + PostgreSQL, migrations only through drizzle-kit
 - `packages/shared`: Zod schemas, types, i18n strings, design tokens
-- Redis for pub/sub and queues. Local dev via Docker Compose.
+- Redis for live updates, limits and QR tickets until Supabase replaces it (decision 66). Local dev via Docker Compose.
 - Auth: Better Auth (email code plugin, Drizzle adapter; sessions in our database).
   Email: Resend. Web push: `web-push` (VAPID).
 - All hosting and vendors in EU regions. Hosting shortlist (decide at the end of

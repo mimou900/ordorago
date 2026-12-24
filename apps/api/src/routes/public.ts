@@ -22,7 +22,7 @@ import {
   type Database,
 } from "@ordorago/db";
 import { subscribeBodySchema, type IosApp } from "@ordorago/shared/push";
-import { schedulePushVerify, type OrdersQueue } from "@ordorago/worker/queue";
+import { schedulePushVerify } from "@ordorago/worker/queue";
 import { parseOrderNumber } from "@ordorago/shared/number-format";
 import { acknowledge, type Actor } from "@ordorago/shared/orders";
 import { ratingSchema } from "@ordorago/shared/links";
@@ -113,7 +113,6 @@ export function publicRoutes(
     live: Live;
     orderQr: OrderQr;
     pushKey: KeyObject | null;
-    queue: OrdersQueue;
     /** Defaults to NEW_ORDERS_PER_MINUTE. */
     newOrdersPerMinute?: number;
     /** Counts new orders per client address and branch (the cap's soft part). */
@@ -121,7 +120,7 @@ export function publicRoutes(
     prefix: string;
   },
 ) {
-  const { db, live, orderQr, pushKey, queue, redis, prefix } = deps;
+  const { db, live, orderQr, pushKey, redis, prefix } = deps;
   const newOrdersPerMinute = deps.newOrdersPerMinute ?? NEW_ORDERS_PER_MINUTE;
   const r = app.withTypeProvider<ZodTypeProvider>();
 
@@ -490,9 +489,9 @@ export function publicRoutes(
       // The worker sends the first, quiet push that proves the subscription is real (rule 2:
       // only the worker sends). Queued after the commit, so the job always finds the row.
       if (outcome && "id" in outcome) {
-        await schedulePushVerify(queue, { subscriptionId: outcome.id });
+        await schedulePushVerify(db, { subscriptionId: outcome.id });
       } else if (outcome && "retry" in outcome) {
-        await schedulePushVerify(queue, { subscriptionId: outcome.retry }, { again: true });
+        await schedulePushVerify(db, { subscriptionId: outcome.retry }, { again: true });
       }
       return reply.status(201).send({ status: "subscribed" });
     },

@@ -225,7 +225,7 @@ describe("create by number", () => {
     const pendingUntil = new Date(order.readyPendingUntil).getTime();
     expect(pendingUntil - before).toBeGreaterThanOrEqual(READY_UNDO_WINDOW_MS - 50);
     expect(pendingUntil - before).toBeLessThanOrEqual(READY_UNDO_WINDOW_MS + 2_000);
-    expect(await ctx.queue.getJob(`commit-ready-${order.id}-${pendingUntil}`)).toBeTruthy();
+    expect(await ctx.job(`commit-ready-${order.id}-${pendingUntil}`)).toBeTruthy();
   });
 });
 
@@ -235,7 +235,7 @@ describe("READY and its 3-second window", () => {
     const res = await action(order.id, "ready");
     expect(res.statusCode).toBe(202);
     const pendingUntil = new Date(res.json().readyPendingUntil).getTime();
-    const job = await ctx.queue.getJob(`commit-ready-${order.id}-${pendingUntil}`);
+    const job = await ctx.job(`commit-ready-${order.id}-${pendingUntil}`);
     expect(job?.data).toEqual({ orderId: order.id, pendingUntil });
   });
 
@@ -268,7 +268,7 @@ describe("READY and its 3-second window", () => {
   });
 
   it("with a worker running, READY commits by itself when the window ends", async () => {
-    const worker = createOrdersWorker(ctx.db, ctx.redis, { log: silentLogger, prefix: ctx.prefix });
+    const worker = createOrdersWorker(ctx.db, { log: silentLogger });
     try {
       const order = await createOrder();
       await action(order.id, "ready");

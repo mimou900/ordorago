@@ -1,20 +1,20 @@
-// The READY commit through real BullMQ and Postgres: the 3-second window is shortened only
+// The READY commit through the real job list in Postgres: the 3-second window is shortened only
 // by tapping "in the past", never by changing the rule.
-import { applyOrderTransition, type Database } from "@ordorago/db";
+import { applyOrderTransition, schema, type Database } from "@ordorago/db";
 import { READY_UNDO_WINDOW_MS, cancel, requestReady, undoReady } from "@ordorago/shared/orders";
-import { QueueEvents, type Queue, type Worker } from "bullmq";
-import type { Redis } from "ioredis";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { runCommitReady, sweepPendingReady } from "../src/commit-ready.ts";
-import { createOrdersWorker } from "../src/jobs.ts";
+import { addJob } from "../src/job-store.ts";
+import { createOrdersWorker, type OrdersWorker } from "../src/jobs.ts";
 import { silentLogger } from "../src/log.ts";
-import { ORDERS_QUEUE, createOrdersQueue, scheduleReadyCommit } from "../src/queue.ts";
+import { scheduleReadyCommit } from "../src/queue.ts";
 import {
+  clearJobs,
   eventsFor,
+  jobRow,
   newOrder,
   only,
   openDb,
-  openRedis,
   orderRow,
   outboxFor,
   sleep,
@@ -24,17 +24,11 @@ import {
 
 let db: Database;
 let closeDb: () => Promise<void>;
-let redis: Redis;
-let prefix: string;
-let queue: Queue;
-let events: QueueEvents;
-const workers: Worker[] = [];
+const workers: OrdersWorker[] = [];
 
-beforeAll(() => {
+beforeAll(async () => {
   ({ db, close: closeDb } = openDb());
-  ({ redis, prefix } = openRedis());
-  queue = createOrdersQueue(redis, prefix);
-  events = new QueueEvents(ORDERS_QUEUE, { connection: redis.duplicate(), prefix });
+  await clearJobs(db);
 });
 
 afterEach(async () => {
@@ -42,15 +36,11 @@ afterEach(async () => {
 });
 
 afterAll(async () => {
-  await events.close();
-  await queue.obliterate({ force: true });
-  await queue.close();
-  redis.disconnect();
   await closeDb();
 });
 
 function startWorker() {
-  const worker = createOrdersWorker(db, redis, { log: silentLogger, prefix });
+  const worker = createOrdersWorker(db, { log: silentLogger, pollMs: 50 });
   workers.push(worker);
   return worker;
 }
@@ -70,7 +60,7 @@ describe("READY commit job", () => {
     startWorker();
     const order = await newOrder(db);
     const pendingUntil = await tapReady(order.id, 400);
-    await scheduleReadyCommit(queue, { orderId: order.id, pendingUntil });
+    await scheduleReadyCommit(db, { orderId: order.id, pendingUntil });
 
     expect(await waitFor(isReady(order.id))).toBe(true);
     const row = await orderRow(db, order.id);
@@ -85,7 +75,7 @@ describe("READY commit job", () => {
     startWorker();
     const order = await newOrder(db);
     const pendingUntil = await tapReady(order.id, 1_500);
-    await scheduleReadyCommit(queue, { orderId: order.id, pendingUntil });
+    await scheduleReadyCommit(db, { orderId: order.id, pendingUntil });
     await sleep(900);
     expect((await orderRow(db, order.id)).status).toBe("WAITING");
     expect(await waitFor(isReady(order.id))).toBe(true);
@@ -95,21 +85,21 @@ describe("READY commit job", () => {
     startWorker();
     const order = await newOrder(db);
     const pendingUntil = await tapReady(order.id, 400);
-    await scheduleReadyCommit(queue, { orderId: order.id, pendingUntil });
+    await scheduleReadyCommit(db, { orderId: order.id, pendingUntil });
     const undone = await applyOrderTransition(db, order.id, (s) => undoReady(s, new Date(), staff));
     expect(undone.ok).toBe(true);
 
-    const job = only(await queue.getJob(`commit-ready-${order.id}-${pendingUntil}`), "the job");
-    expect(await job.waitUntilFinished(events)).toBe("skipped");
+    const key = `commit-ready-${order.id}-${pendingUntil}`;
+    expect(await waitFor(async () => (await jobRow(db, key))?.doneAt instanceof Date)).toBe(true);
     expect((await orderRow(db, order.id)).status).toBe("WAITING");
     expect(await outboxFor(db, order.id)).toEqual([]);
   });
 
-  it("survives a worker restart during the window: the delayed job waits in Redis", async () => {
+  it("survives a worker restart during the window: the job waits in the database", async () => {
     const first = startWorker();
     const order = await newOrder(db);
     const pendingUntil = await tapReady(order.id, 600);
-    await scheduleReadyCommit(queue, { orderId: order.id, pendingUntil });
+    await scheduleReadyCommit(db, { orderId: order.id, pendingUntil });
     await first.close();
     await sleep(800); // the window ends while no worker is running
     expect((await orderRow(db, order.id)).status).toBe("WAITING");
@@ -122,10 +112,10 @@ describe("READY commit job", () => {
   it("schedules one job per window: a retried request adds nothing", async () => {
     const order = await newOrder(db);
     const pendingUntil = await tapReady(order.id, 2_000);
-    await scheduleReadyCommit(queue, { orderId: order.id, pendingUntil });
-    await scheduleReadyCommit(queue, { orderId: order.id, pendingUntil });
-    const delayed = await queue.getDelayed();
-    expect(delayed.filter((j) => j.data.orderId === order.id)).toHaveLength(1);
+    await scheduleReadyCommit(db, { orderId: order.id, pendingUntil });
+    await scheduleReadyCommit(db, { orderId: order.id, pendingUntil });
+    const waiting = await db.select().from(schema.jobs);
+    expect(waiting.filter((j) => j.data.orderId === order.id)).toHaveLength(1);
   });
 
   it("a replayed job commits once, so the customer is alerted once", async () => {
@@ -156,11 +146,11 @@ describe("READY commit job", () => {
 
     startWorker();
     // Added with no delay, as a skewed clock would: the worker re-delays it
-    await queue.add(
-      "commit-ready",
-      { orderId: order.id, pendingUntil },
-      { jobId: `early-${order.id}` },
-    );
+    await addJob(db, {
+      key: `early-${order.id}`,
+      name: "commit-ready",
+      data: { orderId: order.id, pendingUntil },
+    });
     await sleep(500);
     expect((await orderRow(db, order.id)).status).toBe("WAITING");
     expect(await waitFor(isReady(order.id))).toBe(true);
@@ -202,9 +192,9 @@ describe("READY commit job", () => {
     expect(outcome).toEqual({ result: "skipped", reason: "order_not_found" });
   });
 
-  it("refuses malformed job data from Redis", async () => {
+  it("refuses malformed job data", async () => {
     await expect(
-      scheduleReadyCommit(queue, { orderId: "not-a-uuid", pendingUntil: Date.now() }),
+      scheduleReadyCommit(db, { orderId: "not-a-uuid", pendingUntil: Date.now() }),
     ).rejects.toThrow();
   });
 });
@@ -247,7 +237,7 @@ describe("pending sweep", () => {
     startWorker();
     const order = await newOrder(db);
     await tapReady(order.id, -6_000);
-    await queue.add("sweep-pending", {});
+    await addJob(db, { key: `sweep-${order.id}`, name: "sweep-pending", data: {} });
     expect(await waitFor(isReady(order.id))).toBe(true);
   });
 });

@@ -1,6 +1,5 @@
 import { randomBytes } from "node:crypto";
 import { connect, eq, schema, type Database } from "@ordorago/db";
-import { createOrdersQueue, type OrdersQueue } from "@ordorago/worker/queue";
 import { Redis } from "ioredis";
 import type { FastifyInstance, LightMyRequestResponse } from "fastify";
 import { inject } from "vitest";
@@ -40,7 +39,8 @@ export interface TestContext {
   reviewDecisions: ReviewDecisionEmail[];
   /** The recording mailer the app uses, for code that sends email outside a request. */
   mailer: Mailer;
-  queue: OrdersQueue;
+  /** A job the app added for the worker, by its key. */
+  job(key: string): Promise<typeof schema.jobs.$inferSelect | undefined>;
   redis: Redis;
   prefix: string;
   close(): Promise<void>;
@@ -66,10 +66,9 @@ export async function buildTestApp(
     WEB_URL,
   });
   const { db, close } = connect(env.DATABASE_URL);
-  // Each test app has its own key prefix, so parallel test files never share jobs
+  // Each test app has its own key prefix, so parallel test files never share live updates
   const redis = new Redis(env.REDIS_URL, { maxRetriesPerRequest: null });
   const prefix = `test-${randomBytes(6).toString("hex")}`;
-  const queue = createOrdersQueue(redis, prefix);
   const sent: SentEmail[] = [];
   const invitationsSent: InvitationEmail[] = [];
   const reviewRequests: ReviewRequestEmail[] = [];
@@ -92,7 +91,6 @@ export async function buildTestApp(
     env,
     db,
     logger: false,
-    queue,
     redis,
     newOrdersPerMinute: options.newOrdersPerMinute ?? 10_000,
     pinsPerWindow: options.pinsPerWindow ?? 10_000,
@@ -108,13 +106,11 @@ export async function buildTestApp(
     reviewRequests,
     reviewDecisions,
     mailer,
-    queue,
+    job: async (key) => (await db.select().from(schema.jobs).where(eq(schema.jobs.key, key)))[0],
     redis,
     prefix,
     async close() {
       await app.close();
-      await queue.obliterate({ force: true });
-      await queue.close();
       redis.disconnect();
       await close();
     },

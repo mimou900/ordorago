@@ -127,6 +127,13 @@
       "when": 1797969267569,
       "tag": "0017_order_qr_screen",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798128845454,
+      "tag": "0018_helper_tables",
+      "breakpoints": true
     }
   ]
 }

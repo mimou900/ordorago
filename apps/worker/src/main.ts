@@ -1,4 +1,4 @@
-// Worker process: READY commits (BullMQ), the pending sweep, the outbox reader, web push
+// Worker process: READY commits, the pending sweep, the outbox reader, web push
 // alerts (and APNs for the App Clip), the hourly purge of push endpoints, order expiry and the daily history clean-up.
 import { existsSync } from "node:fs";
 import { connect, secretKey } from "@ordorago/db";
@@ -11,12 +11,7 @@ import { createLivePublisher } from "./live.ts";
 import { createLogger, describeError } from "./log.ts";
 import { startOutboxLoop, type Dispatch } from "./outbox.ts";
 import { createPushAlerts, createPushJobs, webPushSender } from "./push.ts";
-import {
-  createOrdersQueue,
-  schedulePushAlert,
-  schedulePushCard,
-  scheduleRepeatingJobs,
-} from "./queue.ts";
+import { schedulePushAlert, schedulePushCard, scheduleRepeatingJobs } from "./queue.ts";
 
 const envFile = new URL("../../../.env", import.meta.url);
 if (existsSync(envFile)) process.loadEnvFile(envFile);
@@ -24,13 +19,12 @@ const env = parseEnv(process.env);
 const log = createLogger();
 
 const { db, close: closeDb } = connect(env.DATABASE_URL);
-// BullMQ workers block on Redis, so commands must wait for a reconnect instead of failing
+// Live updates; commands wait for a reconnect instead of failing
 const redis = new Redis(env.REDIS_URL, { maxRetriesPerRequest: null });
 redis.on("error", (error) => log.error("redis", { error: describeError(error) }));
 
-const queue = createOrdersQueue(redis);
 // The sweep, the purge of push endpoints, order expiry and the history clean-up
-await scheduleRepeatingJobs(queue);
+await scheduleRepeatingJobs(db);
 
 // APNs for the App Clip (Task 20a): on only when its key is set
 const apns = env.apns ? apnsSender(env.apns) : null;
@@ -46,12 +40,12 @@ const push = env.push
         apns: apns?.send ?? null,
         log,
       }),
-      (job, delayMs) => schedulePushAlert(queue, job, delayMs),
-      (job, delayMs) => schedulePushCard(queue, job, delayMs),
+      (job, delayMs) => schedulePushAlert(db, job, delayMs),
+      (job, delayMs) => schedulePushCard(db, job, delayMs),
     )
   : null;
 if (!push) log.warn("web push is off: PUSH_ENCRYPTION_KEY and VAPID keys are not set");
-const worker = createOrdersWorker(db, redis, {
+const worker = createOrdersWorker(db, {
   log,
   push,
   reviewBranchIds: env.REVIEW_BRANCH_IDS,
@@ -75,8 +69,8 @@ log.info("worker started");
 async function shutdown(signal: string) {
   log.info("worker stopping", { signal });
   await outbox.stop();
-  await worker.close();
-  await queue.close();
+  // The server is stopped after 30 seconds; a job cut off is taken again when its lock ends
+  await Promise.race([worker.close(), new Promise((done) => setTimeout(done, 20_000))]);
   apns?.close();
   redis.disconnect();
   await closeDb();

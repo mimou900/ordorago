@@ -9,6 +9,7 @@ import {
   sealSecret,
   secretKey,
   type Database,
+  sql,
 } from "@ordorago/db";
 import { acknowledge, cancel, commitReady, recall, requestReady } from "@ordorago/shared/orders";
 import { MAX_REALERTS, REALERT_EVERY_MS, pushPayloadSchema } from "@ordorago/shared/push";
@@ -260,6 +261,26 @@ describe("failures", () => {
     await jobs.run({ orderId: order.id, kind: "ready", cycle: 1, seq: 0 });
     expect(sent).toHaveLength(1);
     expect((await notes(order.id))[0]).toMatchObject({ status: "provider_accepted", attempt: 1 });
+  });
+
+  it("a push that arrived is never sent again when only its record failed", async () => {
+    const { order } = await readyOrder();
+    const job: PushAlertJob = { orderId: order.id, kind: "ready", cycle: 1, seq: 0 };
+    await db.execute(sql`
+      create function refuse_accepted() returns trigger language plpgsql as $$
+      begin raise exception 'database hiccup'; end $$`);
+    await db.execute(sql`
+      create trigger refuse_accepted before update on notifications
+      for each row when (new.status = 'provider_accepted') execute function refuse_accepted()`);
+    try {
+      await expect(jobs.run(job)).rejects.not.toBeInstanceOf(PushRetryLater);
+    } finally {
+      await db.execute(sql`drop function refuse_accepted cascade`);
+    }
+    expect((await notes(order.id)).map((r) => r.status)).toEqual(["requested"]);
+    await jobs.run(job); // the queue's retry
+    expect(sent).toHaveLength(1);
+    expect(scheduled).toHaveLength(1); // and the re-alerts go on
   });
 
   it("a temporary failure (500) is tried again as the next attempt, up to 3", async () => {

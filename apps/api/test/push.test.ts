@@ -186,7 +186,7 @@ describe("subscribing a phone to web push", () => {
     expect((await subscribe(token, sub())).statusCode).toBe(201);
     const [row] = await stored(orderId);
     expect(row?.verifiedAt).toBeNull();
-    const job = await ctx.queue.getJob(`push-verify-${row?.id}`);
+    const job = await ctx.job(`push-verify-${row?.id}`);
     expect(job?.data).toEqual({ subscriptionId: row?.id });
   });
 
@@ -195,9 +195,9 @@ describe("subscribing a phone to web push", () => {
     const s = sub();
     await subscribe(token, s);
     const [row] = await stored(orderId);
-    await (await ctx.queue.getJob(`push-verify-${row?.id}`))?.remove();
+    await ctx.db.delete(schema.jobs).where(eq(schema.jobs.key, `push-verify-${row?.id}`));
     await subscribe(token, s);
-    expect(await ctx.queue.getJob(`push-verify-${row?.id}`)).toBeUndefined();
+    expect(await ctx.job(`push-verify-${row?.id}`)).toBeUndefined();
   });
 
   /** Fills an order with 10 phones subscribed an hour ago, some verified. */
@@ -256,7 +256,7 @@ describe("subscribing a phone to web push", () => {
     await subscribe(token, s);
     const [row] = await stored(orderId);
     const again = `push-verify-${row?.id}-${Math.floor(Date.now() / 600_000)}`;
-    expect((await ctx.queue.getJob(again))?.data).toEqual({ subscriptionId: row?.id });
+    expect((await ctx.job(again))?.data).toEqual({ subscriptionId: row?.id });
   });
 
   it("one phone follows at most 2 open orders: a third is refused, until one closes", async () => {
@@ -367,7 +367,7 @@ describe("subscribing the App Clip's order card (Live Activity, Task 20b)", () =
     expect(rows[0]?.endpointEncrypted).not.toContain(push);
     const opened = JSON.parse(openSecret(secretKey(KEY), rows[0]?.endpointEncrypted as string));
     expect(opened).toEqual({ pushToken: push });
-    expect(await ctx.queue.getJob(`push-verify-${rows[0]?.id}`)).toBeTruthy();
+    expect(await ctx.job(`push-verify-${rows[0]?.id}`)).toBeTruthy();
   });
 
   it("the card and the App Clip on one phone are separate rows; the same card again adds nothing", async () => {
@@ -427,7 +427,7 @@ describe("subscribing an App Clip to APNs (Task 20a)", () => {
     expect(rows[0]?.endpointEncrypted).not.toContain(device);
     const opened = JSON.parse(openSecret(secretKey(KEY), rows[0]?.endpointEncrypted as string));
     expect(opened).toEqual({ deviceToken: device });
-    const job = await ctx.queue.getJob(`push-verify-${rows[0]?.id}`);
+    const job = await ctx.job(`push-verify-${rows[0]?.id}`);
     expect(job?.data).toEqual({ subscriptionId: rows[0]?.id });
   });
 

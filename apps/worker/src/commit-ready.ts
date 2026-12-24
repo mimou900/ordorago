@@ -35,8 +35,8 @@ export async function runCommitReady(
 
 /**
  * Commits every pending READY whose window ended more than `graceMs` ago. Normally the
- * delayed job has done it already and this finds nothing; it matters only if Redis lost the
- * job. Returns how many orders it committed.
+ * delayed job has done it already and this finds nothing; it matters only if the job was
+ * lost or gave up. Returns how many orders it committed.
  */
 export async function sweepPendingReady(
   db: Database,

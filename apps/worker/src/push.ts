@@ -262,6 +262,7 @@ export function createPushAlerts(
       });
       // Re-alerts replace an undelivered earlier one for the same order
       const topic = `o${row.order.readyCycle}${row.order.id.replaceAll("-", "").slice(0, 24)}`;
+      let accepted = false;
       try {
         if (address.channel === "webpush") {
           await send(address.target, JSON.stringify(payload), {
@@ -284,9 +285,12 @@ export function createPushAlerts(
             data: { kind: payload.kind, code: payload.code },
           });
         }
+        accepted = true;
         await mark(claimed.id, "provider_accepted", null);
         sent += 1;
       } catch (error) {
+        // The phone has it; only the record failed. Calling it a failed send would send it twice
+        if (accepted) throw error;
         const status = error instanceof PushSendError ? error.statusCode : null;
         const code = status === null ? "network" : `http_${status}`;
         await mark(claimed.id, "failed", code);
@@ -574,6 +578,7 @@ export function createPushAlerts(
         failed += 1;
         continue;
       }
+      let accepted = false;
       try {
         await apns(address.pushToken, {
           app: address.app,
@@ -590,9 +595,12 @@ export function createPushAlerts(
             ...(event === "end" ? { dismissalDate: closed ? now + CARD_KEEP_S : now } : {}),
           },
         });
+        accepted = true;
         await mark(claimed.id, "provider_accepted", null);
         sent += 1;
       } catch (error) {
+        // The phone has it; only the record failed. Calling it a failed send would send it twice
+        if (accepted) throw error;
         const status = error instanceof PushSendError ? error.statusCode : null;
         const code = status === null ? "network" : `http_${status}`;
         await mark(claimed.id, "failed", code);
