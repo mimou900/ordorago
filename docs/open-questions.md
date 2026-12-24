@@ -422,6 +422,21 @@ Decisions needed before or during the build. When one is answered, move it to
     makes them all.
     On a phone the film's size comes from the width only: Chrome on an iPhone, opened with the
     keyboard up, reports a screen of about 430 points, and the film shrank with it.
+61. **Prices and the launch offer** (2026-12-24, approved by the founder; not built and not on the
+    website yet): **Free** up to 300 orders a month. **Pro** up to 100 orders a day: €39 a month,
+    €29 a month paid for 1 year, €19 a month paid for 2 years. **Personalised**, unlimited orders
+    with the restaurant's own logo, preparation animation, colours and message: €99, €79 or €59;
+    the design costs €290 once on monthly and is free on 1 or 2 years. **Multi-branch** is Pro in
+    each branch with 10% off, 20% from 5 branches. Two years come with 3 months more. A plan bought
+    for 1 or 2 years renews yearly at the 1-year price, and we email before. Everybody starts with
+    30 free days without a card, then moves to Free unless they choose a plan; money back for 30
+    days after paying; a QR stand by post. The offer ends after the first 100 restaurants, really.
+    We never ask for order numbers. The page shows the full amount paid and the later price, and
+    no countdown. Orders never stop during service when a limit is passed: we ask to upgrade.
+    READY stays lime in every personalised look. Prices exclude VAT. Screen:
+    `docs/design/pricing-offer.html`. Replaces the 0 / 19 / 39 prices when it is built. Still
+    needed first: Stripe and its data-model change, order limits, the personalised look, and a
+    load test for restaurants with 800 or more orders a day.
 
 ### Skills
 
