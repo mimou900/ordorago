@@ -391,7 +391,7 @@ describe("the counter screen (frames C1 to C3)", () => {
     expect(res.json().counterCode).toMatch(/^[a-z0-9]{8}$/);
   });
 
-  it("shows only READY numbers, oldest first; never the pending window, never ids or tokens", async () => {
+  it("shows READY numbers, oldest first, and those being prepared; never the pending window, ids or tokens", async () => {
     const branch = (
       await call("POST", `/v1/organizations/${s.branchA.orgId}/branches`, {
         cookie: s.owner.cookie,
@@ -411,18 +411,23 @@ describe("the counter screen (frames C1 to C3)", () => {
       authorization: `Device ${counterKey}`,
     });
     open.push(screen);
-    expect(await screen.next(3_000)).toMatchObject({ event: "numbers", data: { numbers: [] } });
+    expect(await screen.next(3_000)).toMatchObject({
+      event: "numbers",
+      data: { numbers: [], preparing: [] },
+    });
 
     const first = (await keypad(queueKey, { branchId: branch.id, ready: true })).json();
     const second = (await keypad(queueKey, { branchId: branch.id, ready: true })).json();
     // The pending window is staff-only: nothing new reaches the screen
     expect(await screen.next(400)).toBeNull();
     await commit(second.id);
-    expect(await screen.next(3_000)).toMatchObject({ data: { numbers: [second.number] } });
+    expect(await screen.next(3_000)).toMatchObject({
+      data: { numbers: [second.number], preparing: [first.number] },
+    });
     // READY time is the end of each tap's window: the earlier tap stays first
     await commit(first.id);
     const both = await screen.next(3_000);
-    expect(both).toMatchObject({ data: { numbers: [first.number, second.number] } });
+    expect(both).toMatchObject({ data: { numbers: [first.number, second.number], preparing: [] } });
     // Collected leaves the screen
     expect(
       (await call("POST", `/v1/orders/${second.id}/collected`, { key: queueKey })).statusCode,

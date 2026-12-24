@@ -32,26 +32,25 @@ for (const [scheme, expected] of [
       }
     });
 
-    test("the counter screen's ready numbers are lime", async ({ page }) => {
+    test("the counter screen is always dark, its ready numbers Ink on lime", async ({ page }) => {
       await page.setViewportSize({ width: 1280, height: 720 });
       await page.addInitScript(
         (key) => localStorage.setItem("ordorago:device-key", key),
         "c".repeat(43),
       );
       await page.goto("/staff/counter");
-      await expect(page.getByRole("heading", { name: "Ready for collection" })).toBeVisible();
-      expect(await pageColours(page)).toEqual(expected);
+      await expect(page.getByRole("heading", { name: "Ready for collection" })).toBeAttached();
+      expect(await pageColours(page)).toEqual(dark);
       const css = await page.evaluate(() => {
         const el = document.createElement("i");
-        el.className = "counter-number bg-surface";
-        document.body.append(el);
+        el.className = "counter-number";
+        document.querySelector(".counter")?.append(el);
         const s = getComputedStyle(el);
         const seen = { background: s.backgroundColor, color: s.color };
         el.remove();
         return seen;
       });
-      if (scheme === "light") expect(css).toEqual({ background: LIME, color: INK });
-      else expect(css.color).toBe(LIME);
+      expect(css).toEqual({ background: LIME, color: INK });
     });
   });
 }

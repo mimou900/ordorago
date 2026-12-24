@@ -1,7 +1,17 @@
 // Shared devices (Task 17, docs/design/staff-and-counter.html frame S5). An owner or manager
 // sets a tablet up once; the tablet then acts on one branch with its own key, so staff need
 // no accounts. Only a hash of the key is stored, and a device can be revoked at any time.
-import { and, asc, desc, ensureCounterCode, eq, isNull, schema, type Database } from "@ordorago/db";
+import {
+  and,
+  asc,
+  desc,
+  ensureCounterCode,
+  eq,
+  inArray,
+  isNull,
+  schema,
+  type Database,
+} from "@ordorago/db";
 import type { FastifyInstance, onRequestHookHandler } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
@@ -108,9 +118,11 @@ export function deviceRoutes(
   });
 
   /**
-   * The counter screen's live list (frames C1 to C3): the numbers that are READY, oldest
-   * first, and nothing else. A pending READY is still WAITING, so it never shows (rule 12),
-   * and no order ids, times or tokens leave the API. Sent again whenever it changes.
+   * The counter screen's live lists (docs/design/counter-and-team.html): the numbers that are
+   * READY, oldest first by READY time, and the numbers still being prepared, oldest order
+   * first. A pending READY is still WAITING, so it stays with the ones being prepared
+   * (rule 12). No order ids, times or tokens leave the API. Sent again whenever they change;
+   * a screen from before "preparing" existed reads only "numbers".
    */
   r.get("/v1/device/counter", { onRequest: device }, async (request, reply) => {
     const caller = request.device;
@@ -118,25 +130,34 @@ export function deviceRoutes(
     if (caller.mode !== "counter") {
       throw new ApiError(403, "forbidden", "This device is not a counter screen.");
     }
-    const readyNumbers = async () =>
-      (
-        await db
-          .select({ number: schema.orders.number })
-          .from(schema.orders)
-          .where(
-            and(eq(schema.orders.branchId, caller.branchId), eq(schema.orders.status, "READY")),
-          )
-          .orderBy(asc(schema.orders.readyAt), asc(schema.orders.number))
-      ).map((o) => o.number);
+    const lists = async () => {
+      const open = await db
+        .select({ number: schema.orders.number, status: schema.orders.status })
+        .from(schema.orders)
+        .where(
+          and(
+            eq(schema.orders.branchId, caller.branchId),
+            inArray(schema.orders.status, ["READY", "WAITING"]),
+          ),
+        )
+        .orderBy(
+          asc(schema.orders.readyAt),
+          asc(schema.orders.createdAt),
+          asc(schema.orders.number),
+        );
+      const numbers = (status: "READY" | "WAITING") =>
+        open.filter((o) => o.status === status).map((o) => o.number);
+      return { numbers: numbers("READY"), preparing: numbers("WAITING") };
+    };
 
     const stream = live.openStream(reply);
     let last = "";
     const send = async () => {
-      const numbers = await readyNumbers();
-      const text = JSON.stringify(numbers);
+      const now = await lists();
+      const text = JSON.stringify(now);
       if (stream.closed || text === last) return;
       last = text;
-      stream.send("numbers", { numbers });
+      stream.send("numbers", now);
     };
     const onSignal = async (_signal: LiveSignal) => {
       if (!stream.closed) await send();

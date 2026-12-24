@@ -1,13 +1,12 @@
 "use client";
 
-// The counter screen (Task 18a, docs/design/staff-and-counter.html C1 to C3): a TV or spare
-// tablet facing customers. It shows the location's READY numbers in lime, oldest first, each
-// on its own tile. A new number pops in (the one animation) and chimes; a number that leaves
-// fades out. Pending READYs never reach it. Nothing can be tapped, except once to allow sound
+// The counter screen (docs/design/counter-and-team.html, decision 64): a TV or spare tablet
+// facing customers, always dark. Lime tiles are ready, the newest one the biggest; amber numbers
+// are being prepared. A number that becomes ready pops in (the one animation) and chimes.
+// Pending READYs never show as ready. Nothing can be tapped, except once to allow sound
 // (browsers only play sound after a tap) and the mute button (CLAUDE.md rule 7).
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
-import { Wordmark } from "@/components/Wordmark";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { API_URL, ApiError } from "@/lib/api";
 import { counterLayout, newNumbers } from "@/staff/counter";
 import {
@@ -21,9 +20,11 @@ import {
 import { counterChime, saveMuted, savedMuted, unlockSound } from "@/staff/sound";
 import { readStream, StreamRefused } from "@/staff/sse";
 import { useScreenOn } from "@/staff/useScreenOn";
+import "./counter.css";
 
 export interface CounterTexts {
   title: string;
+  preparing: string;
   empty: string;
   emptyLede: string;
   scan: string;
@@ -36,20 +37,18 @@ type CounterInfo = DeviceInfo & {
 };
 
 const STALL_MS = 60_000;
-/** How long a number that leaves takes to fade out. */
-const FADE_MS = 200;
 
 export function CounterScreen({ texts }: { texts: Record<string, CounterTexts> }) {
   const t = useTranslations("counter");
   const [info, setInfo] = useState<CounterInfo | null>(null);
   const [key, setKey] = useState<string | null>(null);
   const [numbers, setNumbers] = useState<string[] | null>(null);
-  const [leaving, setLeaving] = useState<string[]>([]);
+  const [preparing, setPreparing] = useState<string[]>([]);
   const [live, setLive] = useState(false);
   const [soundAsked, setSoundAsked] = useState(false);
   const [muted, setMuted] = useState(false);
   const previous = useRef<string[] | null>(null);
-  const grid = useRef<HTMLUListElement>(null);
+  const newestTile = useRef<HTMLDivElement>(null);
   const soundOn = useRef(false);
 
   // Who this screen is; a queue tablet or a missing key goes to the right place
@@ -107,7 +106,10 @@ export function CounterScreen({ texts }: { texts: Record<string, CounterTexts> }
         (event) => {
           lastEvent = Date.now();
           if (event.event !== "numbers") return;
-          setNumbers((JSON.parse(event.data) as { numbers: string[] }).numbers);
+          // An API from before this screen sends no "preparing"
+          const lists = JSON.parse(event.data) as { numbers: string[]; preparing?: string[] };
+          setNumbers(lists.numbers);
+          setPreparing(lists.preparing ?? []);
           setLive(true);
           attempt = 0;
         },
@@ -150,39 +152,30 @@ export function CounterScreen({ texts }: { texts: Record<string, CounterTexts> }
 
   useScreenOn(info !== null);
 
-  // New numbers pop in and chime; numbers that leave fade out first
+  // A number that becomes ready chimes and pops in on the big tile
   useEffect(() => {
     if (numbers === null) return;
     const before = previous.current;
     previous.current = numbers;
     if (before === null) return; // the first list is what was already there
     const added = newNumbers(before, numbers);
-    const gone = before.filter((n) => !numbers.includes(n));
-    if (gone.length > 0) {
-      setLeaving((l) => [...l, ...gone]);
-      setTimeout(() => setLeaving((l) => l.filter((n) => !gone.includes(n))), FADE_MS);
-    }
     if (added.length === 0) return;
     if (soundOn.current && !muted) counterChime();
     const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    for (const n of added) {
-      const tile = grid.current?.querySelector<HTMLElement>(`[data-number="${CSS.escape(n)}"]`);
-      if (!tile || typeof tile.animate !== "function") continue;
-      tile.animate(
-        reduce
-          ? [{ opacity: 0 }, { opacity: 1 }]
-          : [
-              { opacity: 0, transform: "scale(0.9)" },
-              { opacity: 1, transform: "scale(1)" },
-            ],
-        { duration: 250, easing: "cubic-bezier(0.23, 1, 0.32, 1)" },
-      );
-    }
+    newestTile.current?.animate?.(
+      reduce
+        ? [{ opacity: 0 }, { opacity: 1 }]
+        : [
+            { opacity: 0, transform: "scale(0.7)" },
+            { opacity: 1, transform: "scale(1)" },
+          ],
+      { duration: 350, easing: "cubic-bezier(0.34, 1.4, 0.64, 1)" },
+    );
   }, [numbers, muted]);
 
   if (!info || numbers === null) {
     return (
-      <main id="main" className="grid min-h-dvh place-items-center bg-ink">
+      <main id="main" className="always-dark grid min-h-dvh place-items-center bg-ink">
         <span className="sr-only" role="status">
           {t("reconnecting")}
         </span>
@@ -197,147 +190,193 @@ export function CounterScreen({ texts }: { texts: Record<string, CounterTexts> }
   );
   const second = secondLocale ? texts[secondLocale] : undefined;
   if (!main) return null;
-  const shownNumbers = [...numbers, ...leaving.filter((n) => !numbers.includes(n))];
-  const { shown, more, busy } = counterLayout(shownNumbers);
+  const layout = counterLayout(numbers, preparing);
+  const { newest, others, othersMore } = layout;
+  const alsoIn = (word: keyof CounterTexts) =>
+    second ? <small lang={secondLocale}>{second[word]}</small> : null;
+  const code = (
+    <img
+      src={`/qr/${info.counterCode}`}
+      alt={t("qr")}
+      width={88}
+      height={88}
+      className="counter-qr"
+    />
+  );
+  const logo = branch.logoUrl ? (
+    <img src={branch.logoUrl} alt="" className="counter-logo" />
+  ) : (
+    <span aria-hidden="true" className="counter-logo">
+      {branch.name.slice(0, 1).toUpperCase()}
+    </span>
+  );
+  const idle = numbers.length === 0 && preparing.length === 0;
 
   return (
     <div
       lang={branch.defaultLocale}
-      className="flex min-h-dvh flex-col bg-ink px-[clamp(20px,4.4vw,56px)] pt-[clamp(20px,5vh,36px)] pb-[clamp(16px,4vh,28px)]"
+      className="always-dark counter text-pearl"
+      style={{ "--fit": layout.fit } as CSSProperties}
     >
-      <header className="flex items-center justify-between gap-6">
-        <div className="flex min-w-0 items-center gap-3">
-          {branch.logoUrl ? (
-            <img src={branch.logoUrl} alt="" className="size-14 rounded-full object-cover" />
-          ) : (
-            <span
-              aria-hidden="true"
-              className="grid size-14 flex-none place-items-center rounded-full bg-raised font-display text-xl font-bold"
-            >
-              {branch.name.slice(0, 1).toUpperCase()}
-            </span>
-          )}
-          <p className="m-0 truncate font-display text-[26px] font-bold">{branch.name}</p>
-        </div>
-        <div className="text-end">
-          <h1 className="m-0 font-display text-[clamp(28px,3.4vw,44px)] leading-none font-bold">
-            {main.title}
-          </h1>
-          {second ? (
-            <p
-              lang={secondLocale}
-              className="m-0 mt-1.5 text-[clamp(16px,1.7vw,22px)] font-medium text-text-secondary"
-            >
-              {second.title}
-            </p>
-          ) : null}
-        </div>
-      </header>
-
-      <main id="main" className="flex flex-1 flex-col justify-center py-6">
-        {shown.length === 0 ? (
-          <div className="flex flex-col items-center gap-4 text-center">
-            <h2 className="m-0 font-display text-[clamp(32px,3.8vw,48px)] leading-[1.1] font-bold">
-              {main.empty}
-            </h2>
-            <p className="m-0 text-[clamp(18px,1.9vw,24px)] text-text-secondary">
-              {main.emptyLede}
-            </p>
+      <main id="main" className="counter-main">
+        {/* The ready list, read by screen readers when it changes; the tiles are visual */}
+        <p className="sr-only" aria-live="polite">
+          {numbers.length > 0 ? t("readyList", { numbers: numbers.join(", ") }) : null}
+        </p>
+        {idle ? (
+          <div className="counter-idle">
+            <h1 className="sr-only">{main.title}</h1>
+            <div>
+              {logo}
+              <h2>{main.empty}</h2>
+              {second ? <p lang={secondLocale}>{second.empty}</p> : null}
+            </div>
+            <div>
+              {code}
+              <h2>{main.scan}</h2>
+              {second ? <p lang={secondLocale}>{second.scan}</p> : null}
+            </div>
           </div>
         ) : (
           <>
-            {/* The list, read once by screen readers; the tiles themselves are visual */}
-            <p className="sr-only" aria-live="polite">
-              {t("readyList", { numbers: numbers.join(", ") })}
-            </p>
-            <ul
-              ref={grid}
-              aria-hidden="true"
-              className={`m-0 grid list-none content-center p-0 ${
-                busy ? "grid-cols-6 gap-3.5" : "grid-cols-4 gap-5"
-              }`}
+            <section
+              className="counter-ready"
+              data-fill={
+                numbers.length > 5
+                  ? "many"
+                  : numbers.length > 1
+                    ? "some"
+                    : newest === undefined
+                      ? "none"
+                      : "one"
+              }
             >
-              {shown.map((n) => (
-                <li
-                  key={n}
-                  data-number={n}
-                  className={`counter-number rounded-[28px] bg-surface text-center font-display leading-none font-bold tracking-[0.01em] transition-opacity duration-200 ease-out ${
-                    busy
-                      ? "py-[18px] text-[clamp(44px,6.5vw,84px)]"
-                      : "py-7 text-[clamp(64px,10vw,128px)]"
-                  } ${leaving.includes(n) && !numbers.includes(n) ? "opacity-0" : "opacity-100"}`}
+              <h1>
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="3.4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
                 >
-                  {n}
-                </li>
-              ))}
-            </ul>
-            {more > 0 ? (
-              <p className="m-0 mt-4 text-center text-xl text-text-secondary">
-                {t("more", { count: more })}
+                  <path d="m4 13 5 5L20 6" />
+                </svg>
+                {main.title}
+                {alsoIn("title")}
+              </h1>
+              {newest === undefined ? (
+                <p className="counter-next">{main.empty}</p>
+              ) : (
+                <div
+                  ref={newestTile}
+                  data-number={newest}
+                  className="counter-number counter-newest"
+                  aria-hidden="true"
+                >
+                  {newest}
+                </div>
+              )}
+              {others.length > 0 ? (
+                <ul className="counter-others" aria-hidden="true">
+                  {others.map((n) => (
+                    <li key={n} data-number={n} className="counter-number">
+                      {n}
+                    </li>
+                  ))}
+                  {othersMore > 0 ? (
+                    <li className="counter-more" dir="ltr">
+                      {t("more", { count: othersMore })}
+                    </li>
+                  ) : null}
+                </ul>
+              ) : null}
+            </section>
+            <section
+              className="counter-preparing"
+              data-fill={preparing.length > 8 ? "many" : "some"}
+            >
+              <h2>
+                <i aria-hidden="true" />
+                {main.preparing}
+                {alsoIn("preparing")}
+              </h2>
+              <p className="sr-only">
+                {preparing.length > 0
+                  ? t("preparingList", { numbers: preparing.join(", ") })
+                  : null}
               </p>
-            ) : null}
+              <ul aria-hidden="true">
+                {layout.preparing.map((n) => (
+                  <li key={n}>{n}</li>
+                ))}
+                {layout.preparingMore > 0 ? (
+                  <li dir="ltr">{t("more", { count: layout.preparingMore })}</li>
+                ) : null}
+              </ul>
+            </section>
           </>
         )}
       </main>
 
-      <footer className="flex items-center justify-between gap-6 border-t border-solid border-divider pt-5">
-        <div className="flex items-center gap-[18px]">
-          <img
-            src={`/qr/${info.counterCode}`}
-            alt={t("qr")}
-            width={88}
-            height={88}
-            className="rounded-[10px]"
-          />
-          <div>
-            <p className="m-0 text-xl font-semibold">{main.scan}</p>
-            <p className="m-0 text-[17px] font-medium text-text-secondary">
-              {main.noApp}
-              {second ? (
-                <>
-                  {" · "}
-                  <span lang={secondLocale}>{second.noApp}</span>
-                </>
-              ) : null}
+      <footer className="counter-foot">
+        {idle ? (
+          <p>
+            <small>{main.noApp}</small>
+          </p>
+        ) : (
+          <>
+            {code}
+            <p>
+              {main.scan}
+              <small>
+                {main.noApp}
+                {second ? (
+                  <>
+                    {" · "}
+                    <span lang={secondLocale}>{second.scan}</span>
+                  </>
+                ) : null}
+              </small>
             </p>
-          </div>
+          </>
+        )}
+        <div className="counter-place">
+          {idle ? null : logo}
+          <span className="truncate">{branch.name}</span>
         </div>
-        <div className="flex items-center gap-3">
-          {!live ? (
-            <span role="status" className="text-sm font-semibold text-amber-text">
-              {t("reconnecting")}
-            </span>
-          ) : null}
-          <button
-            type="button"
-            className="grid size-16 cursor-pointer place-items-center rounded-pill border-0 bg-transparent text-text-secondary hover:bg-surface"
-            aria-label={muted ? t("muted") : t("unmuted")}
-            onClick={() => {
-              unlockSound();
-              soundOn.current = true;
-              setMuted(!muted);
-              saveMuted(!muted);
-            }}
-          >
-            <svg
-              width="24"
-              height="24"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              aria-hidden="true"
-              className="rtl:-scale-x-100"
-            >
-              <path d="M4 9v6h4l5 4V5L8 9H4z" />
-              {muted ? <path d="m16 9 5 6M21 9l-5 6" /> : <path d="M16.5 8.5a5 5 0 0 1 0 7" />}
-            </svg>
-          </button>
-          <span className="text-text-secondary">
-            <Wordmark label="ORDORAGO" />
+        {!live ? (
+          <span role="status" className="text-sm font-semibold text-amber-text">
+            {t("reconnecting")}
           </span>
-        </div>
+        ) : null}
+        <button
+          type="button"
+          className="counter-sound grid size-16 flex-none cursor-pointer place-items-center rounded-pill border-0 bg-transparent text-text-secondary hover:bg-surface"
+          aria-label={muted ? t("muted") : t("unmuted")}
+          onClick={() => {
+            unlockSound();
+            soundOn.current = true;
+            setMuted(!muted);
+            saveMuted(!muted);
+          }}
+        >
+          <svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            aria-hidden="true"
+            className="rtl:-scale-x-100"
+          >
+            <path d="M4 9v6h4l5 4V5L8 9H4z" />
+            {muted ? <path d="m16 9 5 6M21 9l-5 6" /> : <path d="M16.5 8.5a5 5 0 0 1 0 7" />}
+          </svg>
+        </button>
       </footer>
 
       {!soundAsked ? (

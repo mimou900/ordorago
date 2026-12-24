@@ -217,18 +217,23 @@ const staffStreams = new Set<ServerResponse>();
 const counterStreams = new Set<ServerResponse>();
 const isOpenOrder = (o: StaffOrder) => o.status === "WAITING" || o.status === "READY";
 
-/** What the counter screen shows: READY numbers, oldest first by READY time. */
-const readyNumbers = () =>
-  [...staffOrders.values()]
-    .filter((o) => o.status === "READY")
-    .sort((a, b) => (a.readyAt ?? "").localeCompare(b.readyAt ?? ""))
-    .map((o) => o.number);
+/** What the counter screen shows: READY numbers, oldest first by READY time, then the others. */
+const counterLists = () => {
+  const open = [...staffOrders.values()];
+  return {
+    numbers: open
+      .filter((o) => o.status === "READY")
+      .sort((a, b) => (a.readyAt ?? "").localeCompare(b.readyAt ?? ""))
+      .map((o) => o.number),
+    preparing: open.filter((o) => o.status === "WAITING").map((o) => o.number),
+  };
+};
 
 const sse = (event: string, data: unknown) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
 
 function publish(o: StaffOrder) {
   for (const stream of staffStreams) stream.write(sse("order", o));
-  const numbers = { numbers: readyNumbers() };
+  const numbers = counterLists();
   for (const stream of counterStreams) stream.write(sse("numbers", numbers));
 }
 
@@ -295,7 +300,7 @@ async function staffRoute(req: IncomingMessage, res: ServerResponse, path: strin
       return true;
     }
     openStream(req, res, counterStreams);
-    res.write(sse("numbers", { numbers: readyNumbers() }));
+    res.write(sse("numbers", counterLists()));
     return true;
   }
   if (req.method === "GET" && path === "/v1/device/order-qr" && orderQr) {
