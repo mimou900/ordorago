@@ -422,6 +422,60 @@ Decisions needed before or during the build. When one is answered, move it to
     makes them all.
     On a phone the film's size comes from the width only: Chrome on an iPhone, opened with the
     keyboard up, reports a screen of about 430 points, and the film shrank with it.
+61. **Prices and the launch offer** (2026-12-24, approved by the founder; not built and not on the
+    website yet): **Free** up to 300 orders a month. **Pro** up to 100 orders a day: €39 a month,
+    €29 a month paid for 1 year, €19 a month paid for 2 years. **Personalised**, unlimited orders
+    with the restaurant's own logo, preparation animation, colours and message: €99, €79 or €59;
+    the design costs €290 once on monthly and is free on 1 or 2 years. **Multi-branch** is Pro in
+    each branch with 10% off, 20% from 5 branches. Two years come with 3 months more. A plan bought
+    for 1 or 2 years renews yearly at the 1-year price, and we email before. Everybody starts with
+    30 free days without a card, then moves to Free unless they choose a plan; money back for 30
+    days after paying; a QR stand by post. The offer ends after the first 100 restaurants, really.
+    We never ask for order numbers. The page shows the full amount paid and the later price, and
+    no countdown. Orders never stop during service when a limit is passed: we ask to upgrade.
+    READY stays lime in every personalised look. Prices exclude VAT. Screen:
+    `docs/design/pricing-offer.html`. Replaces the 0 / 19 / 39 prices when it is built. Still
+    needed first: Stripe and its data-model change, order limits, the personalised look, and a
+    load test for restaurants with 800 or more orders a day.
+62. **The restaurant area looks like the owner's own shop** (2026-12-24, approved by the founder;
+    not built yet): the owner taps what they cook, and the whole area takes that look, with their
+    name on a drawn shop. Kinds: burgers, kebab, pizza, chicken, sushi, noodles, tacos, bakery,
+    donuts, coffee, ice cream, and "Something else", where they type their own dish and pick a
+    colour. We store the kind, the typed dish and the colour per restaurant (data-model change
+    approved with the screens). Pro is lime on the plan page, which extends decision 54 to that
+    page only. The dishes move one at a time. Every screen is checked in all 13 launch languages,
+    Arabic from right to left; only lt, fr and en go live until a native speaker has checked the
+    others (rule 5). Setting up without our manual check (decision 49) is a separate decision,
+    still open. Screens: `docs/design/restaurant-area.html`.
+63. **One printed code opens the customer's own order** (2026-12-24, approved by the founder; not
+    built yet; changes decision 56): no second screen for customers and nothing to type. Staff add
+    each order, on any phone, tablet or computer. One order at a time waits for its scan, and the
+    printed code opens that one. Staff see "34 not scanned yet"; they add the next order after the
+    scan, or with one tap on "Skip 34, add 35". The customer confirms with one tap, "Yes, 34 is
+    mine. Alert me", which also allows the sound. "Not my number" puts the order back to waiting.
+    After a skip, or with two tills, the customer picks from the newest unconfirmed orders (3 at
+    most, added in the last 3 minutes), and typing the number always works. Scanning too early
+    shows "Almost there" and the order opens by itself. The waiting page has "Share with a
+    friend": a code on the phone or a link, with a ticket and never the order's private token. The
+    owner picks a setup by how busy the counter is: one printed code (up to about 40 orders an
+    hour), two codes, at the till and where people wait (40 to 100), or numbered paper tickets,
+    each with its own code (above 100). These limits come from a simulation with guessed scan
+    times; check them in the first restaurants. The iPhone App Clip needs an update. Screens:
+    `docs/design/counter-code.html`.
+64. **Counter, staff, team, order count and trials** (2026-12-24, approved by the founder; not
+    built yet). **Red only means cancelled or an error**: the counter screen is dark, with lime
+    tiles for ready and amber for being prepared, in every restaurant's look. The newest ready
+    number is the biggest and up to 19 stay visible. **Staff screen**: the whole tile is the READY
+    button, undo (rule 12) shows in the same place, and tiles close up only after a quiet moment,
+    so no number moves under a finger. The four oldest orders turn amber after 10 minutes. Typing a
+    number finds or adds it. **Team**: the system makes each 4-digit PIN and shows it once. **Order
+    count**: an order counts for the plan once, when the customer scans and confirms it; more
+    phones on the same order and test orders do not count. The team also sees restaurants with many
+    orders and few scans. **Free trial**: one per restaurant, recognised by company number and
+    address (data-model change approved with the screens). A returning restaurant can open its old
+    account, use Free or choose a plan; a new owner asks us. Screens:
+    `docs/design/counter-and-team.html`. Build order for decisions 61 to 64:
+    `docs/plans/2026-12-24-restaurant-area.md`.
 
 ### Skills
 
