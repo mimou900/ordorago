@@ -116,6 +116,17 @@
   }
 }
 
+/* Counter screen (docs/design/counter-and-team.html): ready numbers are Ink on lime tiles */
+@layer components {
+  .ready-title {
+    color: var(--color-signal-lime);
+  }
+  .counter-number,
+  .counter-more {
+    background: var(--color-signal-lime);
+  }
+}
+
 /*
  * Light mode for the product's own pages (docs/design/light-mode.html; values are lightTheme in
  * packages/shared/src/tokens.ts). They follow the device's setting, with no switch. Ink and
@@ -146,8 +157,6 @@
   html:not(:has(.site-theme, .always-dark)) .ready-mark {
     background: var(--color-signal-lime);
     color: var(--color-ink-fixed);
-  }
-  html:not(:has(.site-theme, .always-dark)) .ready-mark {
     border-radius: 999px;
     box-shadow: 0 0 0 3px var(--color-signal-lime);
   }

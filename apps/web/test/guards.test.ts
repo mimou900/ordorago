@@ -140,7 +140,7 @@ describe("tokens", () => {
   });
 
   it("light mode sets exactly the shared light colours that differ", () => {
-    const start = css.indexOf("html:not(:has(.site-theme)) {");
+    const start = css.indexOf("html:not(:has(.site-theme, .always-dark)) {");
     const block = css.slice(start, css.indexOf("}", start));
     const dark: Record<string, string> = darkTheme;
     for (const [name, hex] of Object.entries(lightTheme)) {

@@ -1,7 +1,8 @@
 /*
  * The counter screen (docs/design/counter-and-team.html, decision 64). Every size is a share of
  * the screen (--u), so a TV, a tablet and a phone show the same picture and nothing is cut off.
- * Lime is ready, amber is being prepared; red never appears here.
+ * Lime (set in globals.css) is ready, amber is being prepared; red
+ * never appears here.
  */
 .counter {
   --u: min(1vw, 1.78vh);
@@ -53,7 +54,6 @@
 }
 .counter-ready h1 {
   grid-column: 1 / -1;
-  color: var(--color-signal-lime);
 }
 .counter-ready h1 svg {
   width: 1.15em;
@@ -63,7 +63,6 @@
   display: grid;
   place-items: center;
   border-radius: calc(var(--u) * 1.6);
-  background: var(--color-signal-lime);
   color: var(--color-ink-fixed);
 }
 .counter-newest {

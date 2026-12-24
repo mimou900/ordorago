@@ -251,7 +251,7 @@ export function CounterScreen({ texts }: { texts: Record<string, CounterTexts> }
                       : "one"
               }
             >
-              <h1>
+              <h1 className="ready-title">
                 <svg
                   viewBox="0 0 24 24"
                   fill="none"
