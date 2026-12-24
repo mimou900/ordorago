@@ -4,12 +4,23 @@
 # A version that doesn't start is replaced by the one before it, on its own.
 . "$(dirname "$0")/lib.sh"
 
+worker_start() {
+  docker inspect -f '{{.State.Status}} {{.State.StartedAt}}' "$(compose ps -aq worker)"
+}
+
 start() {
-  IMAGE_TAG="$1" compose up -d --wait --wait-timeout 120 api worker caddy
+  IMAGE_TAG="$1" compose up -d --wait --wait-timeout 120 api worker caddy || return 1
+  # The worker has no address to ask: one that keeps crashing shows by starting again
+  local first
+  sleep 5
+  first="$(worker_start)"
+  sleep 10
+  [ "$(worker_start)" = "$first" ]
 }
 
 main() {
   local before tag
+  only_one
   before="$(current_tag)"
   if [ "${1:-}" = --back ]; then
     tag="$(cat "$STATE_DIR/previous" 2>/dev/null || true)"

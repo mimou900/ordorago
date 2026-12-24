@@ -12,7 +12,9 @@ compose exec -T postgres pg_dump -U ordorago -d ordorago -Fc --no-owner --no-acl
   --exclude-table-data=subscriptions --exclude-table-data=notifications \
   --exclude-table-data=session --exclude-table-data=verification | lock >"$part"
 # It must open again and list the tables before it counts as a backup
-unlock <"$part" | compose exec -T postgres pg_restore --list | grep "TABLE DATA public orders" >/dev/null
+# (cat reads what the list leaves over: a pipe closed early would fail a good, large backup)
+unlock <"$part" | compose exec -T postgres sh -c 'pg_restore --list && cat >/dev/null' |
+  grep "TABLE DATA public orders" >/dev/null
 mv "$part" "$BACKUP_DIR/$file"
 
 url="$(setting BACKUP_UPLOAD_URL)"

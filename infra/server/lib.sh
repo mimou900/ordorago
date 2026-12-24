@@ -12,6 +12,12 @@ mkdir -p "$BACKUP_DIR"
 # One value from the settings file, without running the file as a script
 setting() { sed -n "s/^$1=//p" "$ENV_FILE" | tail -1 | tr -d '\r'; }
 
+# A release and a restore must never run at the same moment
+only_one() {
+  exec 9>"$STATE_DIR/lock"
+  flock -n 9 || { echo "Another release or restore is running." >&2; exit 1; }
+}
+
 current_tag() { cat "$STATE_DIR/current" 2>/dev/null || true; }
 
 compose() {

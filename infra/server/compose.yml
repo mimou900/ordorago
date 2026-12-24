@@ -25,6 +25,9 @@ x-app: &app
     OUTBOX_POLL_MS: "500"
     DATABASE_URL: postgres://ordorago:${POSTGRES_PASSWORD:?missing}@postgres:5432/ordorago
     REDIS_URL: redis://:${REDIS_PASSWORD:?missing}@redis:6379
+    # The settings file also holds the backup secrets; the app must never see them
+    BACKUP_PASSWORD: ""
+    BACKUP_UPLOAD_URL: ""
   depends_on:
     postgres: { condition: service_healthy }
     redis: { condition: service_healthy }

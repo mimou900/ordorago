@@ -35,7 +35,8 @@ the day of the move, `docs/production.md` describes what is live.
 3. In the network's security list, allow incoming TCP 80 and 443 from anywhere, and 22 only from
    the founder's own address.
 4. Object Storage: a private bucket `ordorago-backups` with a lifecycle rule that deletes objects
-   after 30 days, and a pre-authenticated request for the whole bucket that may only **write**.
+   after 30 days, and a pre-authenticated request for the whole bucket that may only **write**. Switch
+   on versioning. The request has an end date: note it, because uploads and releases fail after it.
 
 ## Setting it up
 
@@ -61,8 +62,8 @@ sudo ./restore.sh <file>       # bring a backup back; the replaced database is k
 
 `--back` does not undo database changes, so migrations stay backward compatible. A restore signs
 everybody out and loses the phone alerts of orders open at that moment: backups leave those out on
-purpose. Old databases kept by a restore (`before_…`) are deleted by hand once all is well: they
-hold customer data that must not stay longer than 24 hours after an order closes.
+purpose. The database it replaced stays as `before_…`, without phone alerts and
+sign-ins; delete it by hand once all is well.
 
 ## The move
 
@@ -74,8 +75,12 @@ hours of test orders on the new server, and set the DNS lifetime of `api.app.ord
 2. Stop both Fly machines (API and worker), so nothing writes to the old database any more.
 3. `OLD_DATABASE_URL` set, `sudo --preserve-env=OLD_DATABASE_URL ./restore.sh --from-old-server`,
    then compare the counts of restaurants and orders with the old database.
-4. Point `api.app.ordorago.com` to the new machine and set `API_SITE` to it. No proxy in front:
+4. Set `API_SITE` to `api.app.ordorago.com`, run `sudo ./deploy.sh` (Caddy reads it only then), and
+   point the address to the new machine. No proxy in front:
    Caddy must be the only hop, or customers' addresses for the rate limits are wrong.
 5. Try it: sign in, a tablet, one order, READY on a locked phone, reboot the machine, try again.
-6. Keep Fly and Neon stopped but not deleted for a week. **Going back** is starting the Fly machines
-   and pointing the address back; orders taken since the move are then missing there.
+6. Empty `subscriptions` in the old Neon database: nothing there deletes phone alerts any more. Then
+   keep Fly and Neon, stopped, for a week.
+
+**Going back:** first stop `api` and `worker` on the new server, or both would alert customers. Then
+start the Fly machines and point the address back. Orders taken since the move are missing there.
