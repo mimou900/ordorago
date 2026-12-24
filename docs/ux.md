@@ -75,16 +75,18 @@ Their real conditions:
 
 Design rules for staff screens:
 
-1. **One main action per state.** A waiting card shows only READY; a ready or On the way
-   card shows Collected as its main button and a smaller "Not ready yet" beside it
-   (still at least 64 px), for the order announced too early.
-2. **Targets of 64 px or more** on the keypad and action buttons, not the 44 px minimum.
-3. **Readable from 1.5 metres:** order numbers at least 48 px, state shown by colour plus
-   a word plus an icon.
+1. **One action per number** (decision 64). The whole tile is the button: READY while it is
+   being prepared, Undo in the same place for 3 seconds, Collected once it is ready. The ✕
+   button at the bottom turns on cancelling: a waiting number then asks for a PIN, and a ready
+   one goes back to being prepared ("Not ready yet"), for the order announced too early.
+2. **Targets of 64 px or more** on every tile and button, not the 44 px minimum.
+3. **No number moves under a finger.** An order that leaves keeps its place empty until nobody
+   has touched the screen for 1.5 seconds; new ones go to the end. The four oldest orders
+   waiting 10 minutes or more are amber.
 4. **Confirm by sound and colour,** never a pop-up that needs another tap.
-5. **Undo instead of "Are you sure?"** READY waits 3 seconds behind an undo bar ("READY in
-   3s · Undo") before anyone is alerted; Collected can be undone for 2 minutes; "Not ready
-   yet" takes a READY order back to Waiting with a "Recalled" tag, with no dialog, because
+5. **Undo instead of "Are you sure?"** READY waits 3 seconds, with Undo on the number itself,
+   before anyone is alerted; Collected can be undone for 2 minutes; "Not ready
+   yet" takes a READY order back to Waiting with a "taken back" arrow, with no dialog, because
    the next READY simply alerts again. Cancel is the only action with a confirmation
    dialog, because the customer is told at once.
 6. **Taps never get lost.** Offline taps queue on the device and sync when the connection
@@ -95,7 +97,7 @@ Design rules for staff screens:
    branch default.
 
 **What makes staff love it:** customers stop crowding the counter and stop asking "Is
-mine ready?". The "On the way" column tells them who to expect. An end-of-shift card
+mine ready?". A walking figure on a ready number tells them who to expect. An end-of-shift card
 shows the team's total orders and average pickup time, framed as a team result.
 
 **What to avoid:** per-employee speed rankings. They create stress, invite gaming the

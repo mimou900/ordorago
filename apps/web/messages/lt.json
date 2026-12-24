@@ -372,23 +372,29 @@
   "staff": {
     "live": "Tiesiogiai",
     "reconnecting": "Jungiamasi iš naujo",
-    "columns": {
-      "waiting": "Laukia",
-      "ready": "Paruošti",
-      "onTheWay": "Ateina"
+    "lists": {
+      "preparing": "Ruošiama",
+      "preparingHint": "Palieskite numerį, kai paruošta",
+      "ready": "Paruošta",
+      "readyHint": "Palieskite, kai atsiimta",
+      "cancelHint": "Palieskite užsakymą, kurį atšaukiate",
+      "notReadyHint": "Palieskite numerį, kuris dar neparuoštas"
     },
-    "card": {
-      "label": "Užsakymas {number}",
-      "labelReady": "Užsakymas {number}, paruoštas",
-      "labelOnTheWay": "Užsakymas {number}, klientas ateina",
-      "labelPending": "Užsakymas {number}, PARUOŠTA po {seconds} s",
-      "waitingFor": "Laukia {minutes} min.",
-      "readyFor": "Paruošta · {minutes} min.",
-      "readySince": "Paruošta prieš {minutes} min.",
-      "coming": "Ateina",
-      "recalled": "Grąžintas",
-      "readyIn": "PARUOŠTA po",
-      "seconds": "{seconds} s"
+    "tile": {
+      "minutes": "{minutes} min.",
+      "waiting": "Užsakymas {number}, {minutes} min. Pažymėti paruoštu",
+      "recalled": "Užsakymas {number}, grąžintas, {minutes} min. Pažymėti paruoštu",
+      "pending": "Užsakymas {number} tuoj bus paruoštas. Atšaukti",
+      "ready": "Užsakymas {number}, paruoštas. Pažymėti atsiimtu",
+      "onTheWay": "Užsakymas {number}, paruoštas, klientas ateina. Pažymėti atsiimtu",
+      "notReady": "Užsakymas {number}. Dar neparuoštas",
+      "cancel": "Užsakymas {number}. Jį atšaukti",
+      "saved": "Užsakymas {number}. {action}: išsaugota, bus išsiųsta prisijungus. Atšaukti"
+    },
+    "bar": {
+      "find": "Rasti ar pridėti numerį",
+      "add": "Pridėti {number}",
+      "cancelMode": "Atšaukti ar grąžinti užsakymą"
     },
     "actions": {
       "ready": "PARUOŠTA",
@@ -397,16 +403,13 @@
       "notReady": "Dar neparuošta"
     },
     "keypad": {
-      "label": "Užsakymo numeris",
       "empty": "Įveskite numerį",
-      "clear": "Išvalyti",
       "delete": "Ištrinti paskutinį skaitmenį",
       "outOfRange": "Čia numeriai yra nuo {min} iki {max}.",
-      "outOfPrefix": "Čia numeriai atrodo taip: {example}.",
-      "alreadyReady": "{number} jau paruoštas prieš {minutes} min.",
-      "pending": "{number} tuoj bus paruoštas. Atšaukti galima jo kortelėje."
+      "outOfPrefix": "Čia numeriai atrodo taip: {example}."
     },
     "announce": {
+      "added": "{number} pridėtas.",
       "readyPending": "{number}: PARUOŠTA po 3 sekundžių.",
       "undone": "{number}: PARUOŠTA atšaukta.",
       "collected": "{number} atsiimtas.",
@@ -459,7 +462,6 @@
       "useOrderQr": "Užsakymo QR ekranas",
       "useOrderQrHint": "Atsuktas į klientą prie kasos: rodo jo naujo užsakymo kodą."
     },
-    "more": "Daugiau užsakymui {number}",
     "cancel": {
       "pinTitle": "Įveskite PIN kodą",
       "pinLede": "Atšaukimas įrašomas jūsų vardu.",
@@ -483,20 +485,13 @@
     "offline": {
       "pill": "Neprisijungta",
       "banner": "Nėra ryšio. Dirbkite toliau: {count, plural, =0 {veiksmai išsaugomi} one {# veiksmas išsaugotas} few {# veiksmai išsaugoti} other {# veiksmų išsaugota}} ir bus išsiųsti, kai ryšys grįš.",
-      "saved": "{action} išsaugota, bus išsiųsta prisijungus",
       "savedAnnounce": "{number}: išsaugota, bus išsiųsta prisijungus.",
       "dropped": "{number} pasikeitė, kol nebuvo ryšio. Šis veiksmas neišsiųstas."
     },
     "phone": {
-      "search": "Rasti numerį",
-      "nav": "Darbuotojai",
-      "orders": "Užsakymai",
-      "ready": "Paruošti",
       "history": "Istorija",
-      "newNumber": "{number} dar neatidarytas",
       "empty": "Šiuo metu užsakymų nėra.",
       "historyEmpty": "Šiandien dar nieko neuždaryta.",
-      "waitingState": "Laukia · {minutes} min.",
       "collectedAt": "Atsiimta · {time}",
       "cancelledAt": "Atšaukta · {time}",
       "expiredAt": "Uždaryta · {time}"
@@ -529,8 +524,7 @@
       "byItself": "Po nuskenavimo pasikeičia savaime",
       "hide": "Slėpti",
       "next": "Kitas numeris",
-      "shown": "{number} rodomas kliento ekrane.",
-      "newNumber": "{number} eilėje nėra. Parodykite klientui QR kodą arba pažymėkite, kad paruošta."
+      "shown": "{number} rodomas kliento ekrane."
     }
   },
   "counter": {

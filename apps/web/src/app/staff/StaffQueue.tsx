@@ -1,8 +1,9 @@
 "use client";
 
-// The staff order queue on a shared tablet or a staff phone (Task 17,
-// docs/design/staff-and-counter.html S1 to S6). The device acts with its own key; the queue
+// The staff screen on a shared tablet, a computer or a staff phone
+// (docs/design/counter-and-team.html, decision 64). The device acts with its own key; the queue
 // follows the branch's live stream, read through fetch so the key can travel in a header.
+// One tap on a number is the whole job, and numbers never move under a finger.
 // Every action waits for the server: no fake progress (CLAUDE.md rule 10), and the 3-second
 // READY window is the server's own. Offline taps are saved on the device and sent in order
 // when the connection is back (docs/ux.md §3 rule 6).
@@ -24,11 +25,12 @@ import {
   applyOrder,
   columns,
   COLLECTED_UNDO_MS,
-  displayNumber,
   isOpen,
+  keepPlaces,
   keypadAction,
-  maxDigits,
-  pendingLeft,
+  lateOrders,
+  numberToAdd,
+  QUIET_MS,
   type StaffOrder,
 } from "@/staff/queue";
 import { confirmClick, saveMuted, savedMuted } from "@/staff/sound";
@@ -43,11 +45,12 @@ import {
   type TapKind,
 } from "@/staff/taps";
 import { CancelDialog } from "./CancelDialog";
-import { Keypad } from "./Keypad";
-import { OrderCard, Tick, Walker, outlineButton, primaryButton, staffButton } from "./OrderCard";
+import { NumberBar } from "./NumberBar";
+import { OrderTile } from "./OrderTile";
+import { outlineButton, staffButton, Tick } from "./parts";
+import "./staff.css";
 
 type Phase = "loading" | "notSetUp" | "signedOut" | "queue";
-type Tab = "orders" | "ready" | "history";
 
 /** What the customer's order QR screen shows (decision 56). */
 interface OrderQrState {
@@ -59,26 +62,34 @@ interface OrderQrState {
 
 /** Two missed heartbeats (25 s each) and a margin: the stream is stuck, open a new one. */
 const STALL_MS = 60_000;
-/** Below this width the queue is one column with bottom tabs (frame S6). */
-const PHONE = "(max-width: 767px)";
-
-function usePhone() {
-  const [phone, setPhone] = useState(false);
+/**
+ * The places of a list's tiles. They close up only once nobody has touched the screen, and
+ * nothing has changed, for QUIET_MS.
+ */
+function usePlaces(ids: readonly string[], lastTouch: React.RefObject<number>): string[] {
+  const [places, setPlaces] = useState<string[]>([]);
+  const kept = keepPlaces(places, ids);
+  const now = ids.join();
+  const shown = kept.join();
   useEffect(() => {
-    if (typeof window.matchMedia !== "function") return;
-    const query = window.matchMedia(PHONE);
-    const update = () => setPhone(query.matches);
-    update();
-    query.addEventListener?.("change", update);
-    return () => query.removeEventListener?.("change", update);
-  }, []);
-  return phone;
+    if (shown === now) {
+      setPlaces((current) => (current.join() === now ? current : now ? now.split(",") : []));
+      return;
+    }
+    setPlaces(shown.split(","));
+    const changed = Date.now();
+    const timer = setInterval(() => {
+      if (Date.now() - Math.max(changed, lastTouch.current) < QUIET_MS) return;
+      setPlaces(now ? now.split(",") : []);
+    }, 250);
+    return () => clearInterval(timer);
+  }, [lastTouch, now, shown]);
+  return kept;
 }
 
 export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
   const t = useTranslations("staff");
   const locale = useLocale();
-  const phone = usePhone();
   const [phase, setPhase] = useState<Phase>("loading");
   const [key, setKey] = useState<string | null>(null);
   const [info, setInfo] = useState<DeviceInfo | null>(null);
@@ -97,9 +108,12 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
   const [cancelFor, setCancelFor] = useState<{ order: StaffOrder; opener: HTMLElement } | null>(
     null,
   );
-  const [tab, setTab] = useState<Tab>("orders");
+  const [showHistory, setShowHistory] = useState(false);
+  const [cancelMode, setCancelMode] = useState(false);
+  const [lastNumber, setLastNumber] = useState<string | null>(null);
   const [history, setHistory] = useState<StaffOrder[] | null>(null);
   const snackUndo = useRef<HTMLButtonElement>(null);
+  const lastTouch = useRef(0);
 
   const setTaps = useCallback((update: (taps: SavedTap[]) => SavedTap[]) => {
     setTapsState((current) => {
@@ -269,12 +283,26 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
       });
   }, [key, live, offline, taps, setTaps, signOut, t]);
 
-  // A clock for the real times on cards: every 250 ms while a READY window runs
-  const anyPending = orders.some((o) => pendingLeft(o, now) !== null);
+  // A clock for the real minutes on the tiles
   useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), anyPending ? 250 : 15_000);
+    const timer = setInterval(() => setNow(Date.now()), 15_000);
     return () => clearInterval(timer);
-  }, [anyPending]);
+  }, []);
+
+  // The newest order's number, also after it is closed: "Add" goes on from there
+  const newest = orders.at(-1)?.number;
+  useEffect(() => {
+    if (newest !== undefined) setLastNumber(newest);
+  }, [newest]);
+
+  // Any touch, anywhere: tiles wait for a quiet moment before they close up
+  useEffect(() => {
+    const touched = () => {
+      lastTouch.current = Date.now();
+    };
+    window.addEventListener("pointerdown", touched);
+    return () => window.removeEventListener("pointerdown", touched);
+  }, []);
 
   // The Collected undo bar leaves after its 2 minutes
   useEffect(() => {
@@ -308,7 +336,7 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
       body?: unknown,
     ): Promise<StaffOrder | "saved" | null> => {
       if (!key) return null;
-      const id = order.id ?? "keypad";
+      const id = order.id ?? "bar";
       setBusy((b) => new Set(b).add(id));
       setError(null);
       try {
@@ -386,6 +414,7 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
       const result = await act("recall", order, `/v1/orders/${order.id}/recall`);
       if (result && result !== "saved")
         setAnnounce(t("announce.recalled", { number: order.number }));
+      if (result) setCancelMode(false);
       keepFocus(order.id);
     },
     [act, keepFocus, t],
@@ -421,6 +450,7 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
         });
         setOrders((previous) => applyOrder(previous, result));
         setCancelFor(null);
+        setCancelMode(false);
         setAnnounce(t("cancel.cancelled", { number: order.number }));
         keepFocus(order.id, () => document.getElementById("main"));
       } catch (e) {
@@ -439,28 +469,26 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
     () => (format ? keypadAction(digits, format, orders) : ({ kind: "empty" } as const)),
     [digits, format, orders],
   );
-  const submitKeypad = useCallback(async () => {
-    if (!branchId) return;
-    if (action.kind === "collect") {
-      await collected(action.order);
-      setDigits("");
-    } else if (action.kind === "ready") {
-      if (action.order) {
-        await ready(action.order);
-      } else {
-        if (!muted) confirmClick();
-        const created = await act(
-          "create",
-          { id: null, number: action.number },
-          `/v1/branches/${branchId}/orders`,
-          { number: action.number, ready: true },
-        );
-        if (created && created !== "saved")
-          setAnnounce(t("announce.readyPending", { number: created.number }));
-      }
-      setDigits("");
-    }
-  }, [act, action, branchId, collected, muted, ready, t]);
+  /** Opens a number: being prepared, or READY at once for one nobody had opened. */
+  const add = useCallback(
+    async (number: string, ready: boolean) => {
+      if (!branchId) return;
+      if (ready && !muted) confirmClick();
+      const body = { number, ...(ready ? { ready } : {}) };
+      const path = `/v1/branches/${branchId}/orders`;
+      const created = await act("create", { id: null, number }, path, body);
+      if (created) setDigits("");
+      if (created && created !== "saved")
+        setAnnounce(t(ready ? "announce.readyPending" : "announce.added", { number }));
+    },
+    [act, branchId, muted, t],
+  );
+  /** The bar's action on the order that was typed; the bar is then free for the next one. */
+  const onTyped = (act: (order: StaffOrder) => Promise<void>) => {
+    if (!("order" in action) || !action.order) return;
+    setDigits("");
+    void act(action.order);
+  };
 
   /**
    * Changes the customer's order QR screen. Never saved for later like a tap on an order:
@@ -513,9 +541,9 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
         }
       : undefined;
 
-  // History (phone, frame S6): today's closed orders, fetched when the tab opens
+  // Today's closed orders, fetched when History opens
   useEffect(() => {
-    if (!key || !branchId || tab !== "history") return;
+    if (!key || !branchId || !showHistory) return;
     let stopped = false;
     deviceApi<StaffOrder[]>(key, `/v1/branches/${branchId}/orders/closed`).then(
       (list) => !stopped && setHistory(list),
@@ -528,7 +556,28 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
     return () => {
       stopped = true;
     };
-  }, [key, branchId, tab, snack, t]);
+  }, [key, branchId, showHistory, snack, t]);
+
+  const { waiting, ready: readyOnly, onTheWay } = columns(orders);
+  const readyOrders = [...readyOnly, ...onTheWay].sort((a, b) =>
+    (a.readyAt ?? "").localeCompare(b.readyAt ?? ""),
+  );
+  const waitingPlaces = usePlaces(
+    waiting.map((o) => o.id),
+    lastTouch,
+  );
+  const readyPlaces = usePlaces(
+    readyOrders.map((o) => o.id),
+    lastTouch,
+  );
+  const foundId = "order" in action ? (action.order?.id ?? null) : null;
+  // The number typed may be below the fold in a rush
+  useEffect(() => {
+    if (foundId)
+      document
+        .querySelector(`[data-order-id="${foundId}"]`)
+        ?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  }, [foundId]);
 
   if (phase === "loading") {
     return (
@@ -554,37 +603,72 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
     );
   }
 
-  const cols = columns(orders);
-  const card = (order: StaffOrder) => (
-    <li key={order.id}>
-      <OrderCard
-        order={order}
-        now={now}
-        busy={busy.has(order.id)}
-        onReady={ready}
-        onUndo={undo}
-        onCollected={collected}
-        onNotReady={notReady}
-        onMore={offline ? undefined : (o, opener) => setCancelFor({ order: o, opener })}
-        saved={savedFor(taps, order.id)}
-        onDropSaved={dropSaved}
-        showState={phone}
-      />
-    </li>
-  );
+  const late = lateOrders(waiting, now);
+  /** A list's tiles in their kept places; an order that left leaves its place empty. */
+  const tiles = (list: readonly StaffOrder[], places: readonly string[]) =>
+    places.map((id) => {
+      const order = list.find((o) => o.id === id);
+      if (!order) return <li key={id} aria-hidden="true" />;
+      return (
+        <li key={id}>
+          <OrderTile
+            order={order}
+            now={now}
+            busy={busy.has(id)}
+            offline={offline}
+            cancelMode={cancelMode}
+            late={late.has(id)}
+            found={id === foundId}
+            saved={savedFor(taps, id)}
+            onReady={(o) => void ready(o)}
+            onUndo={(o) => void undo(o)}
+            onCollected={(o) => void collected(o)}
+            onNotReady={(o) => void notReady(o)}
+            onCancel={(o, opener) => setCancelFor({ order: o, opener })}
+            onDropSaved={dropSaved}
+          />
+        </li>
+      );
+    });
 
   const header = (
-    <header className="flex min-h-[72px] flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-solid border-divider ps-5 pe-2 sm:ps-6 sm:pe-3">
-      <div className="flex min-w-0 items-center gap-3">
-        <div className="min-w-0">
+    <header className="flex min-h-16 flex-none items-center justify-between gap-x-3 border-b border-solid border-divider ps-4 pe-1 sm:pe-3">
+      <div className="flex min-w-0 items-center gap-3 max-sm:flex-col max-sm:items-start max-sm:gap-0.5">
+        <div className="min-w-0 max-sm:w-full">
           <p className="m-0 truncate font-display text-[19px] leading-[1.1] font-bold">
             {info?.branch.name}
           </p>
-          <p className="m-0 truncate text-[13px] text-text-tertiary">{info?.device.name}</p>
+          <p className="m-0 truncate text-[13px] text-text-tertiary max-sm:hidden">
+            {info?.device.name}
+          </p>
         </div>
         <ConnectionPill live={live} offline={offline} />
       </div>
-      <div className="flex items-center gap-1">
+      <div className="flex flex-none items-center">
+        <button
+          type="button"
+          className={`grid size-16 cursor-pointer place-items-center rounded-pill border-0 text-pearl hover:bg-surface ${
+            showHistory ? "bg-selected" : "bg-transparent"
+          }`}
+          aria-label={t("phone.history")}
+          aria-pressed={showHistory}
+          onClick={() => setShowHistory(!showHistory)}
+        >
+          <svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 7v5l3 2" />
+          </svg>
+        </button>
         <button
           type="button"
           className="grid size-16 cursor-pointer place-items-center rounded-pill border-0 bg-transparent text-pearl hover:bg-surface"
@@ -653,7 +737,7 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
     orderQr?.screen && orderQr.number !== null ? (
       <section
         aria-labelledby="order-qr-label"
-        className="flex items-center gap-4 rounded-card border-2 border-solid border-pearl bg-selected py-3.5 ps-5 pe-3.5 max-sm:flex-wrap lg:col-span-3 lg:col-start-1 lg:row-start-1"
+        className="flex items-center gap-4 rounded-card border-2 border-solid border-pearl bg-selected py-2 ps-5 pe-2 max-sm:flex-wrap"
       >
         <span className="font-display text-[48px] leading-none font-bold">{orderQr.number}</span>
         <p
@@ -683,7 +767,7 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
   const snackBar = snack ? (
     <div
       role="status"
-      className="sticky bottom-4 flex items-center justify-between gap-4 self-end rounded-pill bg-pearl py-1 ps-[22px] pe-1 text-[17px] font-semibold text-ink lg:col-span-3"
+      className="flex items-center justify-between gap-4 rounded-pill bg-pearl py-1 ps-[22px] pe-1 text-[17px] font-semibold text-ink"
     >
       <span>{t("snack.collected", { number: snack.order.number })}</span>
       <button
@@ -717,92 +801,14 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
     </p>
   );
 
-  if (phone) {
-    const shown =
-      tab === "ready"
-        ? [...cols.ready, ...cols.onTheWay]
-        : [...cols.waiting, ...cols.ready, ...cols.onTheWay];
-    const typed = displayNumber(digits, format ?? { kind: "range", min: 1, max: 999 });
-    const filtered = digits
-      ? shown.filter((o) => o.number.replace(/^[A-Z]*0*/, "").startsWith(digits.replace(/^0+/, "")))
-      : shown;
-    return (
-      <div className="flex min-h-dvh flex-col">
-        {header}
-        {banners}
-        <main id="main" className="flex flex-1 flex-col gap-3 px-4 pt-3 pb-4">
-          {tab !== "history" ? (
-            <>
-              {qrStrip}
-              <label className="flex h-16 items-center gap-2.5 rounded-input border-2 border-solid border-control-border bg-surface px-[18px] text-text-tertiary focus-within:outline-3 focus-within:outline-offset-3 focus-within:outline-pearl">
-                <svg
-                  width="22"
-                  height="22"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  aria-hidden="true"
-                >
-                  <circle cx="11" cy="11" r="7" />
-                  <path d="m20 20-3.5-3.5" />
-                </svg>
-                <span className="sr-only">{t("phone.search")}</span>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  autoComplete="off"
-                  placeholder={t("phone.search")}
-                  value={digits}
-                  maxLength={format ? maxDigits(format) : 3}
-                  onChange={(e) => setDigits(e.target.value.replace(/\D/g, ""))}
-                  className="h-full min-w-0 flex-1 border-0 bg-transparent font-display text-xl font-bold text-pearl outline-none placeholder:font-ui placeholder:text-lg placeholder:font-medium placeholder:text-text-tertiary"
-                />
-              </label>
-              {action.kind === "ready" && !action.order ? (
-                <div className="flex flex-col gap-3 rounded-card border-2 border-dashed border-control-border bg-surface py-3.5 ps-[18px] pe-4">
-                  <span className="font-display text-[48px] leading-none font-bold">{typed}</span>
-                  <span className="text-[15px] text-text-secondary">
-                    {showQr
-                      ? t("orderQr.newNumber", { number: action.number })
-                      : t("phone.newNumber", { number: action.number })}
-                  </span>
-                  {showQr ? (
-                    <button
-                      type="button"
-                      className={primaryButton}
-                      disabled={showQr.disabled}
-                      onClick={showQr.onShow}
-                    >
-                      {t("orderQr.show")}
-                    </button>
-                  ) : null}
-                  <button
-                    type="button"
-                    className={showQr ? outlineButton : primaryButton}
-                    disabled={busy.has("keypad")}
-                    onClick={() => void submitKeypad()}
-                  >
-                    {t("actions.ready")}
-                  </button>
-                </div>
-              ) : null}
-              {action.kind === "invalid" ? (
-                <p role="alert" className="m-0 text-[15px] font-medium text-coral-text">
-                  {format?.kind === "range"
-                    ? t("keypad.outOfRange", { min: format.min, max: format.max })
-                    : format
-                      ? t("keypad.outOfPrefix", { example: displayNumber("034", format) })
-                      : null}
-                </p>
-              ) : null}
-              {filtered.length === 0 && action.kind !== "ready" ? (
-                <p className="m-0 text-[15px] text-text-secondary">{t("phone.empty")}</p>
-              ) : null}
-              <ul className="m-0 flex list-none flex-col gap-3 p-0">{filtered.map(card)}</ul>
-            </>
-          ) : (
+  return (
+    <div className="staff-screen">
+      {header}
+      {banners}
+      <main id="main" tabIndex={-1} className="staff-main">
+        {showHistory ? (
+          <div className="staff-history">
+            <h1 className="m-0 mb-3 font-display text-[21px] font-bold">{t("phone.history")}</h1>
             <HistoryList
               orders={history}
               now={now}
@@ -810,100 +816,55 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
               busy={busy}
               onUndo={(o) => void undoCollected(o)}
             />
-          )}
-          {snackBar}
-        </main>
-        <nav
-          aria-label={t("phone.nav")}
-          className="sticky bottom-0 grid grid-cols-3 border-t border-solid border-divider bg-ink pb-[max(env(safe-area-inset-bottom),8px)]"
-        >
-          {(
-            [
-              ["orders", t("phone.orders"), orders.length],
-              ["ready", t("phone.ready"), cols.ready.length + cols.onTheWay.length],
-              ["history", t("phone.history"), null],
-            ] as const
-          ).map(([id, label, count]) => (
-            <button
-              key={id}
-              type="button"
-              aria-current={tab === id ? "page" : undefined}
-              onClick={() => setTab(id)}
-              className={`flex min-h-[72px] cursor-pointer flex-col items-center justify-center gap-1 border-0 bg-transparent text-[13px] font-semibold ${
-                tab === id ? "text-pearl" : "text-text-secondary"
-              }`}
-            >
-              <TabIcon id={id} />
-              {label}
-              {count !== null ? (
-                <span className="text-xs font-semibold text-text-tertiary">{count}</span>
-              ) : null}
-            </button>
-          ))}
-        </nav>
-        {dialog}
-        {announcer}
-      </div>
-    );
-  }
-
-  return (
-    <div className="flex min-h-dvh flex-col">
-      {header}
-      {banners}
-      <main
-        id="main"
-        tabIndex={-1}
-        className={`relative grid flex-1 grid-cols-1 gap-4 p-4 ps-6 outline-none lg:grid-cols-[repeat(3,minmax(0,1fr))_352px] ${
-          qrStrip ? "lg:grid-rows-[auto_1fr_auto]" : ""
-        }`}
-      >
-        <div
-          className={`lg:col-start-4 lg:row-start-1 ${qrStrip ? "lg:row-span-3" : "lg:row-span-2"}`}
-        >
-          <Keypad
+          </div>
+        ) : (
+          <>
+            {qrStrip}
+            <div className="staff-lists">
+              <section aria-labelledby="col-waiting">
+                <h2 id="col-waiting">
+                  {t("lists.preparing")} <span>{waiting.length}</span>
+                </h2>
+                <p>{cancelMode ? t("lists.cancelHint") : t("lists.preparingHint")}</p>
+                {waiting.length + readyOrders.length === 0 ? <p>{t("phone.empty")}</p> : null}
+                <ul data-dense={waitingPlaces.length > 24 || undefined}>
+                  {tiles(waiting, waitingPlaces)}
+                </ul>
+              </section>
+              <section aria-labelledby="col-ready">
+                <h2 id="col-ready">
+                  {t("lists.ready")} <span>{readyOrders.length}</span>
+                </h2>
+                <p>{cancelMode ? t("lists.notReadyHint") : t("lists.readyHint")}</p>
+                <ul>{tiles(readyOrders, readyPlaces)}</ul>
+              </section>
+            </div>
+          </>
+        )}
+        {snackBar}
+        {showHistory ? null : (
+          <NumberBar
             digits={digits}
             format={format ?? { kind: "range", min: 1, max: 999 }}
             action={action}
-            now={now}
-            busy={busy.has("keypad")}
+            next={
+              format && orderQr?.mode !== "auto" ? numberToAdd(format, lastNumber, orders) : null
+            }
+            busy={busy.has("bar")}
+            offline={offline}
+            cancelMode={cancelMode}
             qr={showQr}
             onDigits={setDigits}
-            onSubmit={() => void submitKeypad()}
+            onAdd={(number) => void add(number, false)}
+            onReady={() => {
+              if (action.kind === "ready" && !action.order) void add(action.number, true);
+              else onTyped(ready);
+            }}
+            onUndo={() => onTyped(undo)}
+            onCollected={() => onTyped(collected)}
+            onCancelMode={setCancelMode}
           />
-        </div>
-        {qrStrip}
-        <Column
-          id="col-waiting"
-          title={t("columns.waiting")}
-          count={cols.waiting.length}
-          icon={
-            <i
-              aria-hidden="true"
-              className="block size-3 flex-none amber-dot rounded-full bg-amber"
-            />
-          }
-          tone="text-amber-text"
-        >
-          {cols.waiting.map(card)}
-        </Column>
-        <Column
-          id="col-ready"
-          title={t("columns.ready")}
-          count={cols.ready.length}
-          icon={<i aria-hidden="true" className="ready-dot block size-3 flex-none rounded-full" />}
-        >
-          {cols.ready.map(card)}
-        </Column>
-        <Column
-          id="col-coming"
-          title={t("columns.onTheWay")}
-          count={cols.onTheWay.length}
-          icon={<Walker size={18} className="ready-mark flex-none" />}
-        >
-          {cols.onTheWay.map(card)}
-        </Column>
-        {snackBar}
+        )}
       </main>
       {dialog}
       {announcer}
@@ -917,7 +878,7 @@ function ConnectionPill({ live, offline }: { live: boolean; offline: boolean }) 
     return (
       <span
         role="status"
-        className="inline-flex items-center gap-2 rounded-pill bg-surface px-3 py-1.5 text-sm font-semibold text-coral-text"
+        className="inline-flex items-center gap-2 rounded-pill bg-surface px-3 py-1.5 text-sm font-semibold whitespace-nowrap max-sm:bg-transparent max-sm:p-0 text-coral-text"
       >
         <svg
           width="16"
@@ -938,7 +899,7 @@ function ConnectionPill({ live, offline }: { live: boolean; offline: boolean }) 
   return (
     <span
       role="status"
-      className={`inline-flex items-center gap-2 rounded-pill bg-surface px-3 py-1.5 text-sm font-semibold ${
+      className={`inline-flex items-center gap-2 rounded-pill bg-surface px-3 py-1.5 text-sm font-semibold whitespace-nowrap max-sm:bg-transparent max-sm:p-0 ${
         live ? "text-pearl" : "text-amber-text"
       }`}
     >
@@ -1016,68 +977,6 @@ function HistoryList({
         );
       })}
     </ul>
-  );
-}
-
-function TabIcon({ id }: { id: Tab }) {
-  const common = {
-    width: 24,
-    height: 24,
-    viewBox: "0 0 24 24",
-    fill: "none",
-    stroke: "currentColor",
-    strokeWidth: 2,
-    strokeLinecap: "round" as const,
-    strokeLinejoin: "round" as const,
-    "aria-hidden": true,
-  };
-  if (id === "orders")
-    return (
-      <svg {...common}>
-        <path d="M4 6h16M4 12h16M4 18h10" />
-      </svg>
-    );
-  if (id === "ready")
-    return (
-      <svg {...common}>
-        <path d="m5 12 5 5 9-10" />
-      </svg>
-    );
-  return (
-    <svg {...common}>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 7v5l3 2" />
-    </svg>
-  );
-}
-
-function Column({
-  id,
-  title,
-  count,
-  icon,
-  tone = "text-pearl",
-  children,
-}: {
-  id: string;
-  title: string;
-  count: number;
-  icon: React.ReactNode;
-  tone?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <section className="flex min-w-0 flex-col gap-3" aria-labelledby={id}>
-      <h2
-        id={id}
-        className={`m-0 flex h-9 items-center gap-2.5 font-display text-[17px] font-bold ${tone}`}
-      >
-        {icon}
-        {title}
-        <span className="font-ui text-sm font-semibold text-text-tertiary">{count}</span>
-      </h2>
-      <ul className="m-0 flex list-none flex-col gap-3 p-0">{children}</ul>
-    </section>
   );
 }
 

@@ -463,7 +463,7 @@ Decisions needed before or during the build. When one is answered, move it to
     times; check them in the first restaurants. The iPhone App Clip needs an update. Screens:
     `docs/design/counter-code.html`.
 64. **Counter, staff, team, order count and trials** (2026-12-24, approved by the founder;
-    the counter screen is built, the rest is not yet). An order waiting for more than 2 hours
+    the counter and staff screens are built, the rest is not yet). An order waiting for more than 2 hours
     leaves the counter screen, not the staff's list: made-up numbers can't hold places there. **Red only means cancelled or an error**: the counter screen is dark, with lime
     tiles for ready and amber for being prepared, in every restaurant's look. The newest ready
     number is the biggest and up to 19 stay visible. **Staff screen**: the whole tile is the READY

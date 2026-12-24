@@ -372,23 +372,29 @@
   "staff": {
     "live": "Live",
     "reconnecting": "Reconnecting",
-    "columns": {
-      "waiting": "Waiting",
+    "lists": {
+      "preparing": "Being prepared",
+      "preparingHint": "Tap a number when it’s ready",
       "ready": "Ready",
-      "onTheWay": "On the way"
+      "readyHint": "Tap when collected",
+      "cancelHint": "Tap the order to cancel",
+      "notReadyHint": "Tap a number that isn’t ready yet"
     },
-    "card": {
-      "label": "Order {number}",
-      "labelReady": "Order {number}, ready",
-      "labelOnTheWay": "Order {number}, customer on the way",
-      "labelPending": "Order {number}, READY in {seconds} seconds",
-      "waitingFor": "Waiting {minutes} min",
-      "readyFor": "Ready · {minutes} min",
-      "readySince": "Ready {minutes} min",
-      "coming": "Coming",
-      "recalled": "Recalled",
-      "readyIn": "READY in",
-      "seconds": "{seconds} s"
+    "tile": {
+      "minutes": "{minutes} min",
+      "waiting": "Order {number}, {minutes} min. Mark ready",
+      "recalled": "Order {number}, taken back, {minutes} min. Mark ready",
+      "pending": "Order {number}, about to be ready. Undo",
+      "ready": "Order {number}, ready. Mark collected",
+      "onTheWay": "Order {number}, ready, customer on the way. Mark collected",
+      "notReady": "Order {number}. Not ready yet",
+      "cancel": "Order {number}. Cancel it",
+      "saved": "Order {number}. {action} saved, sends when online. Undo"
+    },
+    "bar": {
+      "find": "Find or add a number",
+      "add": "Add {number}",
+      "cancelMode": "Cancel or take back an order"
     },
     "actions": {
       "ready": "READY",
@@ -397,16 +403,13 @@
       "notReady": "Not ready yet"
     },
     "keypad": {
-      "label": "Order number",
       "empty": "Type the number",
-      "clear": "Clear",
       "delete": "Delete last digit",
       "outOfRange": "Numbers here go from {min} to {max}.",
-      "outOfPrefix": "Numbers here look like {example}.",
-      "alreadyReady": "{number} is already ready, since {minutes} min.",
-      "pending": "{number} is about to be ready. Undo is on its card."
+      "outOfPrefix": "Numbers here look like {example}."
     },
     "announce": {
+      "added": "{number} added.",
       "readyPending": "{number}: READY in 3 seconds.",
       "undone": "{number}: READY undone.",
       "collected": "{number} collected.",
@@ -459,7 +462,6 @@
       "useOrderQr": "Order QR screen",
       "useOrderQrHint": "Faces the customer at the till and shows the code of their new order."
     },
-    "more": "More for order {number}",
     "cancel": {
       "pinTitle": "Enter your PIN",
       "pinLede": "Cancelling is recorded with your name.",
@@ -483,20 +485,13 @@
     "offline": {
       "pill": "Offline",
       "banner": "Offline. Keep working: {count, plural, =0 {taps are saved} one {# tap is saved} other {# taps are saved}} and will send when the connection is back.",
-      "saved": "{action} saved, sends when online",
       "savedAnnounce": "{number}: saved, sends when online.",
       "dropped": "{number} changed while offline. That tap was not sent."
     },
     "phone": {
-      "search": "Find a number",
-      "nav": "Staff",
-      "orders": "Orders",
-      "ready": "Ready",
       "history": "History",
-      "newNumber": "{number} isn't open yet",
       "empty": "No orders right now.",
       "historyEmpty": "Nothing closed yet today.",
-      "waitingState": "Waiting · {minutes} min",
       "collectedAt": "Collected · {time}",
       "cancelledAt": "Cancelled · {time}",
       "expiredAt": "Closed · {time}"
@@ -529,8 +524,7 @@
       "byItself": "Changes by itself after a scan",
       "hide": "Hide",
       "next": "Next number",
-      "shown": "{number} is on the customer's screen.",
-      "newNumber": "{number} is not in the queue. Show its QR code to the customer, or mark it ready."
+      "shown": "{number} is on the customer's screen."
     }
   },
   "counter": {

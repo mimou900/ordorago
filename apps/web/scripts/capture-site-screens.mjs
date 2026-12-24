@@ -203,9 +203,6 @@ try {
         await tablet.goto(`${WEB}/staff`);
         await tablet.getByText("035").first().waitFor();
         await tablet.waitForTimeout(400);
-        // On a phone the orders on their way live in the Ready tab
-        if (suffix && scene === "coming") await tablet.locator("nav button").nth(1).click();
-        await tablet.waitForTimeout(200);
         await save(
           tablet,
           `staff-${scene}${suffix}`,
