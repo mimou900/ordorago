@@ -69,8 +69,6 @@ export function CodeForm(props: {
   onSignedIn: () => void;
   /** Under the boxes: where the code went. */
   sentTo?: ReactNode;
-  /** Said once a new code may be asked for: where else to look. */
-  hint?: ReactNode;
   /** Next to "Send a new code": the way back. */
   back?: ReactNode;
 }) {
@@ -199,7 +197,7 @@ export function CodeForm(props: {
         {props.back}
       </div>
       <p role="status" className="m-0 text-[15px] text-text-secondary empty:hidden">
-        {resent ? t("resent") : waitLeft === 0 && !problem ? props.hint : ""}
+        {resent ? t("resent") : ""}
       </p>
     </form>
   );

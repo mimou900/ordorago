@@ -7,6 +7,7 @@
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { useSiteLinks } from "../links";
+import { PRO_FROM } from "../prices";
 
 const CARD: Record<Plan, string> = {
   starter: "site-white shadow-[0_30px_60px_-40px_rgb(20_22_31/0.35)]",
@@ -19,7 +20,7 @@ const PLANS: { id: Plan; month: number; year: number; features: string[]; soon: 
   { id: "starter", month: 0, year: 0, features: ["orders", "stand", "tablet", "brand"], soon: [] },
   {
     id: "pro",
-    month: 19,
+    month: PRO_FROM,
     year: 190,
     features: ["everything", "unlimited", "reports"],
     soon: ["reports"],

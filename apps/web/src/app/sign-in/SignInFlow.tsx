@@ -5,14 +5,31 @@
 import { SIGN_IN_LIMIT_WINDOW_MINUTES } from "@ordorago/shared/auth";
 import type { Locale } from "@ordorago/shared/locales";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import { CodeForm, sendSignInCode, type SendProblem } from "@/components/SignInCode";
 import { NightButton, NightPage } from "@/components/Night";
 import { ErrorText } from "@/components/ui";
 import { Wordmark } from "@/components/Wordmark";
+import { PRO_FROM } from "@/site/prices";
 
 const looksLikeEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value.trim());
+
+/** Kept on this device for the one reload that changes the language, then removed. */
+const KEPT = "ordorago:sign-in";
+interface Kept {
+  email: string;
+  sentTo: string | null;
+}
+function takeKept(): Kept | null {
+  try {
+    const kept = JSON.parse(sessionStorage.getItem(KEPT) ?? "null") as Kept | null;
+    sessionStorage.removeItem(KEPT);
+    return kept;
+  } catch {
+    return null;
+  }
+}
 
 /** Where a signed-in owner lands. */
 const AFTER_SIGN_IN = "/owner";
@@ -33,6 +50,26 @@ export function SignInFlow({
   const [pending, setPending] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const errorId = useId();
+
+  // After the first paint, so the server's page and the browser's first one agree
+  useEffect(() => {
+    const kept = takeKept();
+    if (!kept) return;
+    setEmail(kept.email);
+    setSentTo(kept.sentTo);
+  }, []);
+  const top = (
+    <Top
+      locales={locales}
+      beforeReload={() => {
+        try {
+          sessionStorage.setItem(KEPT, JSON.stringify({ email, sentTo }));
+        } catch {
+          // Private browsing without storage: the address is typed again
+        }
+      }}
+    />
+  );
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -55,7 +92,7 @@ export function SignInFlow({
     return (
       <EnterCode
         email={sentTo}
-        locales={locales}
+        top={top}
         onChange={() => {
           setSentTo(null);
           setProblem(null);
@@ -65,7 +102,7 @@ export function SignInFlow({
   }
 
   return (
-    <NightPage top={<Top locales={locales} />}>
+    <NightPage top={top}>
       <h1>{t("title")}</h1>
       {/* post: pressed before the script is ready, the address still stays out of the URL */}
       <form method="post" noValidate onSubmit={onSubmit} className="flex flex-col gap-3.5">
@@ -96,22 +133,27 @@ export function SignInFlow({
           {pending ? t("sending") : start ? t("startSubmit") : t("submit")}
         </NightButton>
       </form>
-      {start ? null : <p className="m-0 text-[15px] text-text-secondary">{t("newHere")}</p>}
+      {start ? (
+        // The website's own page and prices; its address moves there by itself (lib/origins.ts)
+        <a href={`/${locale}#pricing`} className="quiet-link night-plans">
+          {t("plans", { price: PRO_FROM })}
+        </a>
+      ) : null}
     </NightPage>
   );
 }
 
-function Top({ locales }: { locales: readonly Locale[] }) {
+function Top(props: { locales: readonly Locale[]; beforeReload: () => void }) {
   const t = useTranslations("common");
   return (
     <>
       <Wordmark label={t("logo")} />
-      {locales.length > 1 ? <LanguagePicker locales={locales} solid /> : null}
+      {props.locales.length > 1 ? <LanguagePicker {...props} solid /> : null}
     </>
   );
 }
 
-function EnterCode(props: { email: string; locales: readonly Locale[]; onChange: () => void }) {
+function EnterCode(props: { email: string; top: ReactNode; onChange: () => void }) {
   const t = useTranslations("checkEmail");
   const titles = useTranslations("titles");
   // A different step deserves its own tab title (WCAG 2.4.2), even within one page
@@ -123,7 +165,7 @@ function EnterCode(props: { email: string; locales: readonly Locale[]; onChange:
     };
   }, [titles]);
   return (
-    <NightPage top={<Top locales={props.locales} />}>
+    <NightPage top={props.top}>
       <h1 aria-live="polite">{t("title")}</h1>
       <CodeForm
         email={props.email}
@@ -136,7 +178,6 @@ function EnterCode(props: { email: string; locales: readonly Locale[]; onChange:
             })}
           </p>
         }
-        hint={t("deviceHint")}
         back={
           <button type="button" className="quiet-link" onClick={props.onChange}>
             {t("change")}
