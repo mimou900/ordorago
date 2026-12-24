@@ -437,6 +437,16 @@ Decisions needed before or during the build. When one is answered, move it to
     `docs/design/pricing-offer.html`. Replaces the 0 / 19 / 39 prices when it is built. Still
     needed first: Stripe and its data-model change, order limits, the personalised look, and a
     load test for restaurants with 800 or more orders a day.
+62. **The restaurant area looks like the owner's own shop** (2026-12-24, approved by the founder;
+    not built yet): the owner taps what they cook, and the whole area takes that look, with their
+    name on a drawn shop. Kinds: burgers, kebab, pizza, chicken, sushi, noodles, tacos, bakery,
+    donuts, coffee, ice cream, and "Something else", where they type their own dish and pick a
+    colour. We store the kind, the typed dish and the colour per restaurant (data-model change
+    approved with the screens). Pro is lime on the plan page, which extends decision 54 to that
+    page only. The dishes move one at a time. Every screen is checked in all 13 launch languages,
+    Arabic from right to left; only lt, fr and en go live until a native speaker has checked the
+    others (rule 5). Setting up without our manual check (decision 49) is a separate decision,
+    still open. Screens: `docs/design/restaurant-area.html`.
 
 ### Skills
 
