@@ -202,6 +202,20 @@ describe("what a queue device can do", () => {
     });
   });
 
+  it("tells the screen the restaurant's name and what it cooks, and nothing else about it", async () => {
+    const { key } = await setUpDevice();
+    const place = async () => (await call("GET", "/v1/device", { key })).json().restaurant;
+    const org = eq(schema.organizations.id, s.branchA.orgId);
+    const [row] = await ctx.db.select().from(schema.organizations).where(org);
+    expect(await place()).toEqual({ name: row?.name, look: null });
+    await ctx.db.update(schema.organizations).set({ foodKind: "pizza" }).where(org);
+    expect(await place()).toEqual({
+      name: row?.name,
+      look: { foodKind: "pizza", dish: null, tint: null },
+    });
+    await ctx.db.update(schema.organizations).set({ foodKind: null }).where(org);
+  });
+
   it("runs the whole flow on its branch, and the history names the device", async () => {
     const { device, key } = await setUpDevice();
     const created = await keypad(key, { ready: true });

@@ -17,6 +17,11 @@ import { toBranchDto } from "./branches.ts";
  */
 export const ORGANIZATIONS_PER_ACCOUNT = 3;
 
+/** What they cook, for the pictures (decision 62). */
+export const toLookDto = (
+  o: Pick<typeof schema.organizations.$inferSelect, "foodKind" | "dish" | "tint">,
+) => (o.foodKind ? { foodKind: o.foodKind, dish: o.dish, tint: o.tint } : null);
+
 /** What the owner pages read about an organization, including where its review stands. */
 const toOrganizationDto = (
   o: typeof schema.organizations.$inferSelect,
@@ -29,7 +34,7 @@ const toOrganizationDto = (
   reviewStatus: o.reviewStatus,
   submittedAt: o.submittedAt?.toISOString() ?? null,
   reviewedAt: o.reviewedAt?.toISOString() ?? null,
-  look: o.foodKind ? { foodKind: o.foodKind, dish: o.dish, tint: o.tint } : null,
+  look: toLookDto(o),
 });
 
 export function organizationRoutes(

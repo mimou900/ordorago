@@ -5,9 +5,12 @@
 // are being prepared. A number that becomes ready pops in (the one animation) and chimes.
 // Pending READYs never show as ready. Nothing can be tapped, except once to allow sound
 // (browsers only play sound after a tap) and the mute button (CLAUDE.md rule 7).
+import type { Look } from "@ordorago/shared/looks";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { API_URL, ApiError } from "@/lib/api";
+import { draw } from "@/owner/look";
+import { Dish } from "@/owner/Shop";
 import { counterLayout, newNumbers } from "@/staff/counter";
 import {
   deviceApi,
@@ -33,6 +36,8 @@ export interface CounterTexts {
 
 type CounterInfo = DeviceInfo & {
   counterCode: string;
+  /** Missing from an API older than this screen. */
+  restaurant?: { name: string; look: Look | null };
   branch: DeviceInfo["branch"] & { defaultLocale: string; logoUrl: string | null };
 };
 
@@ -203,11 +208,21 @@ export function CounterScreen({ texts }: { texts: Record<string, CounterTexts> }
       className="counter-qr"
     />
   );
+  const place = info.restaurant?.name ?? branch.name;
+  const dish = info.restaurant?.look ? draw(info.restaurant.look) : null;
   const logo = branch.logoUrl ? (
     <img src={branch.logoUrl} alt="" className="counter-logo" />
+  ) : dish ? (
+    <span
+      aria-hidden="true"
+      className="counter-logo counter-dish"
+      style={{ background: dish.plate }}
+    >
+      <Dish art={dish.art} />
+    </span>
   ) : (
     <span aria-hidden="true" className="counter-logo">
-      {branch.name.slice(0, 1).toUpperCase()}
+      {place.slice(0, 1).toUpperCase()}
     </span>
   );
   const idle = numbers.length === 0 && preparing.length === 0;
@@ -340,7 +355,7 @@ export function CounterScreen({ texts }: { texts: Record<string, CounterTexts> }
         </p>
         <div className="counter-place">
           {idle ? null : logo}
-          <span className="truncate">{branch.name}</span>
+          <span className="truncate">{place}</span>
         </div>
         <button
           type="button"
