@@ -1,6 +1,6 @@
 # Hosting, failures, admin and Stripe
 
-Proposed 2026-12-24 on the founder's request. **Not approved yet.** It adds to
+Approved by the founder on 2026-12-24 (decision 65). It adds to
 `2026-12-24-restaurant-area.md`.
 
 ## 1. Restaurants are still checked by us (decision 49 stays)

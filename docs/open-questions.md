@@ -476,6 +476,16 @@ Decisions needed before or during the build. When one is answered, move it to
     account, use Free or choose a plan; a new owner asks us. Screens:
     `docs/design/counter-and-team.html`. Build order for decisions 61 to 64:
     `docs/plans/2026-12-24-restaurant-area.md`.
+65. **Admin page, free server, failures and Stripe** (2026-12-24, approved by the founder; not
+    built yet). We keep checking every restaurant (decision 49), once all its details are filled
+    in, from our own **admin page**: approve, ask for a fix, refuse or pause, each with an undo,
+    and a health page. The 30 free days start on approval. **Hosting for the start**: one Oracle
+    Cloud Always Free server in Frankfurt for the API, worker, web app, Redis and Postgres, instead
+    of Fly.io, Neon and Vercel; a paid server once the first restaurants pay. The founder opens the
+    account, and the move of the live service needs their yes on the day. **Stripe** in test mode
+    first, with a `subscriptions` table and the ids of handled events (data-model change approved);
+    a failed payment never stops orders during service. Screens: `docs/design/admin.html`. Plan:
+    `docs/plans/2026-12-24-hosting-admin-stripe.md`.
 
 ### Skills
 
