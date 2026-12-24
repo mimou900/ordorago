@@ -102,6 +102,13 @@ jobs:
       # Dockerfile or a missing production dependency shows up here, not on deploy
       - name: Build
         run: docker build -t ordorago-api:ci .
+      # The free server's files (docs/server.md)
+      - name: Check the server's scripts and compose file
+        working-directory: infra/server
+        run: |
+          shellcheck -x -S warning ./*.sh
+          printf 'API_SITE=localhost\nPOSTGRES_PASSWORD=x\nREDIS_PASSWORD=x\n' > "$RUNNER_TEMP/env"
+          ENV_FILE="$RUNNER_TEMP/env" IMAGE_TAG=ci docker compose --env-file "$RUNNER_TEMP/env" -f compose.yml --profile tools config --quiet
       - name: Load the API and the worker
         run: |
           docker run --rm ordorago-api:ci node --input-type=module -e "await import('/app/apps/api/src/app.ts'); await import('/app/apps/worker/src/jobs.ts'); console.log('imports ok')"

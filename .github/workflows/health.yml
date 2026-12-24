@@ -1,0 +1,25 @@
+# Asks the live servers from outside if they answer (docs/server.md). When this fails, GitHub
+# emails the founder. It reads two public pages and has no secrets.
+name: Live health
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: health
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Four tries over about a minute: a release or one lost packet is not an alarm
+      - name: The API answers
+        run: curl --fail --silent --show-error --retry 3 --retry-delay 20 --retry-all-errors --max-time 10 https://api.app.ordorago.com/health
+      - name: The web app answers
+        if: always()
+        run: curl --fail --silent --show-error --output /dev/null --retry 3 --retry-delay 20 --retry-all-errors --max-time 10 https://app.ordorago.com/sign-in
