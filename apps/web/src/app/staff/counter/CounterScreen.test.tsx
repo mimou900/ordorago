@@ -37,13 +37,13 @@ const texts: Record<string, CounterTexts> = {
 };
 
 /** The API: device info, then a counter stream the test can push lists into. */
-function fakeApi(first: string[] = []) {
+function fakeApi(first: string[] = [], more: object = {}) {
   let push: (numbers: string[], preparing?: string[]) => void = () => {};
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string) => {
       const path = new URL(url).pathname;
-      if (path === "/v1/device") return Response.json(info);
+      if (path === "/v1/device") return Response.json({ ...info, ...more });
       if (path === "/v1/device/counter") {
         const stream = new ReadableStream<Uint8Array>({
           start(controller) {
@@ -73,6 +73,19 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("counter screen", () => {
+  it("shows the restaurant's own dish and name; the location's name with an older API", async () => {
+    fakeApi(["34"], {
+      restaurant: { name: "Kebabinė Užupis", look: { foodKind: "kebab", dish: null, tint: null } },
+    });
+    const { container, unmount } = renderWithIntl(<CounterScreen texts={texts} />);
+    expect(await screen.findByText("Kebabinė Užupis")).toBeTruthy();
+    expect(container.querySelector(".counter-dish svg")).toBeTruthy();
+    unmount();
+    fakeApi(["34"]);
+    renderWithIntl(<CounterScreen texts={texts} />);
+    expect(await screen.findByText("Kepykla")).toBeTruthy();
+  });
+
   it("speaks the location's languages, shows the QR, and asks once for sound", async () => {
     fakeApi();
     const { container } = renderWithIntl(<CounterScreen texts={texts} />);

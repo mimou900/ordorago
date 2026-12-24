@@ -25,6 +25,7 @@ import type { LiveSignal } from "../live/hub.ts";
 import type { Live } from "../live/index.ts";
 import type { OrderQr } from "../order-qr.ts";
 import { toBranchDto } from "./branches.ts";
+import { toLookDto } from "./organizations.ts";
 
 type DeviceRow = typeof schema.devices.$inferSelect;
 
@@ -112,14 +113,26 @@ export function deviceRoutes(
     const deviceId = request.device?.deviceId;
     if (!deviceId) throw new ApiError(401, "unauthorized", "Set up this device to continue.");
     const [row] = await db
-      .select({ device: schema.devices, branch: schema.branches })
+      .select({
+        device: schema.devices,
+        branch: schema.branches,
+        org: {
+          name: schema.organizations.name,
+          foodKind: schema.organizations.foodKind,
+          dish: schema.organizations.dish,
+          tint: schema.organizations.tint,
+        },
+      })
       .from(schema.devices)
       .innerJoin(schema.branches, eq(schema.branches.id, schema.devices.branchId))
+      .innerJoin(schema.organizations, eq(schema.organizations.id, schema.branches.orgId))
       .where(eq(schema.devices.id, deviceId));
     if (!row) throw new ApiError(401, "unauthorized", "Set up this device to continue.");
     return {
       device: toDeviceDto(row.device),
       branch: toBranchDto(row.branch),
+      // The name and picture customers know the place by
+      restaurant: { name: row.org.name, look: toLookDto(row.org) },
       // The counter screen shows the stand's QR code (/r/<code>)
       counterCode: await ensureCounterCode(db, row.branch.id),
     };

@@ -290,6 +290,10 @@ async function staffRoute(req: IncomingMessage, res: ServerResponse, path: strin
           ? { id: "d3", name: "Till", mode: "order_qr" }
           : { id: "d1", name: "Front counter", mode: "queue" },
       counterCode: "e2ecdunt",
+      restaurant: {
+        name: "Kebabinė Užupis",
+        look: { foodKind: "kebab", dish: null, tint: null },
+      },
       branch: {
         id: STAFF_BRANCH,
         name: "Test counter",

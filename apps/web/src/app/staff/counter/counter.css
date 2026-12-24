@@ -216,12 +216,16 @@
   margin-inline-start: auto;
   font: 700 calc(var(--u) * 2.7) / 1.1 var(--font-display);
 }
+.counter-dish svg {
+  width: 78%;
+  height: auto;
+}
 .counter-logo {
   display: grid;
   flex: none;
   place-items: center;
-  width: calc(var(--u) * 6.5);
-  height: calc(var(--u) * 6.5);
+  width: calc(var(--u) * 8.2);
+  height: calc(var(--u) * 8.2);
   border-radius: 50%;
   background: var(--color-raised);
   object-fit: cover;
