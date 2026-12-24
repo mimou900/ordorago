@@ -451,6 +451,28 @@ html:has(.site-theme[data-theme="light"]) {
   color-scheme: dark;
 }
 
+/* The screen's height, for the website's full-screen parts. On a phone it is never less than a
+   phone's shape: Chrome on an iPhone reports far too little when the page opens with the
+   keyboard up, and keeps saying so */
+.site-theme {
+  --screen: 100svh;
+}
+@media (max-width: 500px) {
+  .site-theme {
+    --screen: max(100svh, 145vw);
+  }
+}
+
+/* The first screen stays while the next one slides over it, where all of it fits on the screen */
+@media (min-height: 640px) and (max-width: 639px) and (max-aspect-ratio: 5/8),
+  (min-height: 850px) and (min-width: 640px) and (max-width: 1023px),
+  (min-height: 640px) and (min-width: 1024px) {
+  .site-hero {
+    position: sticky;
+    top: 0;
+  }
+}
+
 /* The hero film on a phone: no bottom edge, it melts into the page above the button. The steps
    follow an ease curve, so neither the start nor the end of the fade shows as a line */
 @media (max-width: 1023px) {

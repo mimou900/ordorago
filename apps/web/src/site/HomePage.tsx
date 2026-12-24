@@ -37,9 +37,9 @@ export function HomePage() {
       {/* The first screen stays behind while the first sheet slides over it */}
       <section
         aria-labelledby="hero-title"
-        className="top-0 h-[max(100svh,640px)] overflow-hidden [@media(min-height:640px)]:sticky"
+        className="site-hero overflow-hidden pb-14 md:pb-[72px] lg:h-[max(100svh,640px)] lg:pb-0"
       >
-        <div className="mx-auto flex h-full w-full max-w-[1180px] flex-col items-center gap-2.5 pt-16 lg:grid lg:grid-cols-[1fr_auto] lg:content-center lg:gap-x-14 lg:gap-y-9 lg:px-6 lg:pb-14">
+        <div className="mx-auto flex w-full max-w-[1180px] flex-col items-center gap-2.5 pt-16 lg:grid lg:h-full lg:grid-cols-[1fr_auto] lg:content-center lg:gap-x-14 lg:gap-y-9 lg:px-6 lg:pb-14">
           {/* The film says it in pictures and big titles: on a phone these words are for screen
               readers and search engines only, so the film gets the whole width */}
           <div className="max-lg:sr-only lg:self-end">
@@ -63,12 +63,13 @@ export function HomePage() {
               {t("lede")}
             </p>
           </div>
-          {/* Edge to edge on a phone, as tall as the screen allows on a computer */}
+          {/* A phone's width decides, never its height: Chrome on an iPhone reports a height far too
+              small when the page opens with the keyboard up. Tablets and computers fill the height */}
           <Parallax
             speed={0.12}
             className="flex w-full flex-none justify-center lg:row-span-2 lg:w-auto"
           >
-            <HeroFilm className="w-full max-w-[520px] lg:h-[clamp(460px,100svh-160px,860px)] lg:w-auto lg:max-w-none [@media(min-height:640px)]:max-lg:max-h-[calc(100svh-170px)] [@media(min-height:640px)]:max-lg:max-w-[calc((100svh-150px)*0.8)] [@media(min-height:640px)]:md:max-lg:max-w-[calc((100svh-200px)*0.8)]" />
+            <HeroFilm className="w-full sm:max-lg:max-w-[max(520px,calc((100svh-200px)*0.8))] lg:h-[clamp(460px,100svh-160px,860px)] lg:w-auto lg:max-w-none" />
           </Parallax>
           <div
             id="hero-cta"

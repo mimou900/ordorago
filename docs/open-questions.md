@@ -420,6 +420,8 @@ Decisions needed before or during the build. When one is answered, move it to
     Since the same day the browser picks the lightest of three equally sharp copies (AV1 about
     1 MB, HEVC 1.6 MB, H.264 3.2 MB), and only after the first picture is there. `film/render.sh`
     makes them all.
+    On a phone the film's size comes from the width only: Chrome on an iPhone, opened with the
+    keyboard up, reports a screen of about 430 points, and the film shrank with it.
 
 ### Skills
 

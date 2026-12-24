@@ -191,9 +191,13 @@ test("the hero film is the first screen: wide, whole, with its buttons in reach"
 }) => {
   await page.goto("/fr");
   for (const [width, height, wide] of [
-    [393, 659, 390],
+    [393, 659, 393],
+    // Chrome on an iPhone, opened with the keyboard up, says the screen is this short
+    [393, 431, 393],
+    [375, 553, 375],
     [320, 568, 320],
     [430, 739, 430],
+    [844, 390, 520],
     [820, 1106, 700],
     [1024, 768, 480],
     [1280, 720, 440],
@@ -212,4 +216,11 @@ test("the hero film is the first screen: wide, whole, with its buttons in reach"
       expect(box.y + box.height, size).toBeLessThanOrEqual(next.y);
     }
   }
+});
+
+test("the pinned phone keeps its size when the screen is reported too short", async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 431 });
+  await page.goto("/en");
+  const stage = await page.locator("#how [data-pinned] > div").boundingBox();
+  expect(stage?.height).toBeGreaterThanOrEqual(560);
 });
