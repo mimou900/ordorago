@@ -22,7 +22,8 @@ test.beforeEach(async ({ page }) => {
 });
 
 /** A fresh number for each test, so engines running in parallel never share an order. */
-const freshNumber = () => String(100 + Math.floor(Math.random() * 800));
+// Below 700: order-qr.spec.ts needs its 777 untouched, and the fake API is shared
+const freshNumber = () => String(100 + Math.floor(Math.random() * 600));
 
 const ORDERS = "http://127.0.0.1:4199/v1/branches/e2e00000-0000-4000-8000-000000000001/orders";
 const order = (page: Page, number: string, state = "") =>
