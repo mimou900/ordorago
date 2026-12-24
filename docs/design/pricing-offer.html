@@ -4,85 +4,146 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ORDORAGO prices and launch offer</title>
-<meta name="claude:search" content="Proposed ORDORAGO prices that rise with orders per day: Free, Pro from 39 euros a month, a multi-branch price with 10 percent off, and a personalised option with logo and colours. Slider, branch counter and monthly or yearly switch. A pricing page mockup.">
+<meta name="claude:search" content="Proposed ORDORAGO prices: Pro, Multi-branch and Personalised, by orders per day and by length (monthly, 1 year, 2 years with 3 extra months). Includes a live preview where an owner types a restaurant name and picks a colour. A pricing page mockup.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@500;700&display=swap" rel="stylesheet">
 <style>
-/* Lime on offers and prices is allowed on the website only (decision 54) */
+/* Lime on offers and prices is allowed on the website only (decision 54). READY stays lime in every personalised look. */
 :root{color-scheme:light dark;--bg:light-dark(#F6F4EE,#14161F);--fg:light-dark(#14161F,#F6F4EE);--sur:light-dark(#fff,#1E2130);--edge:light-dark(#DDD9CF,#2A2D3A);--ctl:light-dark(#8A8679,#737889);--t2:light-dark(#5A5D6B,#A3A6B4);--rai:light-dark(#E6E2D8,#2B2F40);--d:"Outfit",Inter,sans-serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.45 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3,p,ul,ol{margin:0;padding:0}ul,ol{list-style:none}h1,h2,h3{font-family:var(--d);line-height:1.05;text-wrap:balance}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.4 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul{margin:0;padding:0}ul{list-style:none}h1,h2,h3{font-family:var(--d);line-height:1.05;text-wrap:balance}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
 :focus-visible{outline:3px solid var(--fg);outline-offset:3px}
-.w{max-width:960px;margin:auto;padding:0 16px}
-.offer{background:#C8F031;color:#14161F;padding:44px 0}
-h1{font-size:clamp(42px,9.5vw,88px);letter-spacing:-.035em}
-.steps{display:grid;gap:8px;margin-top:28px}
-.steps li{display:grid;grid-template-columns:104px 1fr;align-items:center;gap:14px;background:#14161F;color:#F6F4EE;border-radius:18px;padding:14px 18px}
-.steps b{font:700 34px/1 var(--d)}
-.steps li:first-child{background:#fff;color:#14161F}
-.pick{margin-top:40px}
-.pick label{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font:700 clamp(23px,5vw,36px)/1.1 var(--d)}
-.pick output{font-size:52px}
-input[type=range]{width:100%;height:44px;accent-color:var(--fg);margin:6px 0 0}
-.seg{display:flex;width:fit-content;background:var(--rai);border-radius:99px;padding:5px;margin:18px 0}
-.seg button{min-height:44px;border:0;border-radius:99px;background:none;color:inherit;font:600 16px Inter;padding:0 22px;cursor:pointer}
-.seg [aria-pressed=true]{background:var(--fg);color:var(--bg)}
+.w{max-width:1120px;margin:auto;padding:0 16px}
+.offer{background:#C8F031;color:#14161F;padding:40px 0}
+h1{font-size:clamp(42px,8.6vw,92px);letter-spacing:-.035em}
+.gifts{display:grid;gap:8px;margin-top:26px}
+.gifts li{background:#14161F;color:#F6F4EE;border-radius:16px;padding:14px 18px;font-weight:600}
+.pick{margin-top:34px}
+.pick label{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font:700 clamp(23px,4vw,34px)/1.1 var(--d)}
+.pick output{font-size:48px}
+input[type=range]{width:100%;height:44px;accent-color:var(--fg);margin:4px 0 0}
+.terms{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0 18px}
+.terms button{border:2px solid var(--ctl);background:none;border-radius:18px;padding:12px 8px;min-height:92px;display:grid;align-content:center;gap:3px;text-align:center}
+.terms b{font:700 clamp(19px,4.6vw,26px)/1.1 var(--d)}.terms span{font-size:14px;font-weight:600}
+.terms [aria-pressed=true]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 .plans{display:grid;gap:14px}
-.plan{background:var(--sur);border:4px solid transparent;border-radius:28px;padding:22px;display:grid;gap:10px;align-content:start}
-.plan.on{border-color:var(--fg)}
-.pro{background:#C8F031;color:#14161F}.pro.on{border-color:#14161F;box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--fg)}
-h3{font-size:26px;display:flex;justify-content:space-between;align-items:center;min-height:30px}
-.fit{font:600 14px Inter;background:var(--fg);color:var(--bg);border-radius:99px;padding:5px 12px;visibility:hidden}.on .fit{visibility:visible}.pro .fit{background:#14161F;color:#F6F4EE}
-.price{font:700 60px/1 var(--d);letter-spacing:-.04em}.price small{font:500 17px Inter;letter-spacing:0}
-.then{font-weight:600;min-height:25px}
-.has{display:grid;gap:7px;border-top:2px solid color-mix(in srgb,currentColor 18%,transparent);padding-top:14px}
+.plan{background:var(--sur);border-radius:28px;padding:24px 22px;display:grid;gap:10px;align-content:start}
+.pro{background:#C8F031;color:#14161F}.own{background:#14161F;color:#F6F4EE;outline:1.5px solid var(--edge)}
+.plan h3{font-size:26px;display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:34px}
+.save{font:700 15px Inter;background:#14161F;color:#F6F4EE;border-radius:99px;padding:6px 12px;white-space:nowrap}.own .save{background:#F6F4EE;color:#14161F}.save:empty{display:none}
+.price{font:700 58px/1 var(--d);letter-spacing:-.04em;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px}.price small{font:500 16px Inter;letter-spacing:0}
+.price s{font:500 26px var(--d);letter-spacing:0;text-decoration-thickness:2px}
+.pay{font-weight:600;min-height:3.9em}.pay span{display:block;font-weight:400;font-size:15px}
+.has{display:grid;gap:7px;border-top:2px solid color-mix(in srgb,currentColor 20%,transparent);padding-top:14px}
 .has li{display:flex;gap:9px}.has li::before{content:"";flex:none;width:7px;height:12px;margin:4px 4px 0;border:solid currentColor;border-width:0 3px 3px 0;transform:rotate(45deg)}
-.deal{justify-self:start;background:#14161F;color:#F6F4EE;border-radius:12px;padding:8px 12px;font-weight:600}
-.free{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;justify-content:space-between;margin-bottom:14px}
-.free h3{gap:10px}
-.count{display:flex;align-items:center;gap:14px;font:700 24px var(--d)}
-.count button{width:48px;height:48px;border-radius:50%;border:2px solid var(--fg);background:none;color:inherit;font:600 24px/1 Inter;cursor:pointer}
+.count{display:flex;align-items:center;justify-content:space-between;font:700 22px var(--d);background:var(--rai);border-radius:99px;padding:4px}
+.count button{width:46px;height:46px;border-radius:50%;border:0;background:var(--fg);color:var(--bg);font:600 24px/1 Inter}
 .count button:disabled{opacity:.35;cursor:default}
-.count span{min-width:6.2em;text-align:center;white-space:nowrap}
-.fine{margin:22px 0 56px;color:var(--t2);font-size:15px}
-@media(min-width:760px){.steps{grid-template-columns:repeat(3,1fr)}.steps li{grid-template-columns:1fr;gap:6px;padding:20px}.steps b{font-size:46px}.plans{grid-template-columns:1fr 1fr}.pro{grid-column:1/-1}.plan{padding:30px}}
+.try{min-height:48px;display:grid;place-items:center;background:#F6F4EE;color:#14161F;border-radius:99px;font-weight:600;text-decoration:none;padding:0 18px}
+.freebar{margin-top:14px;border:2px dashed var(--ctl);border-radius:20px;padding:16px 20px;font-weight:600}
+.studio{display:grid;gap:26px;padding-top:56px}
+h2{font-size:clamp(34px,6vw,58px);letter-spacing:-.025em}
+.form{display:grid;gap:18px;align-content:start}
+.f{display:grid;gap:7px;font-weight:600}
+.f input{width:100%;min-height:52px;border:2px solid var(--ctl);border-radius:14px;background:var(--sur);padding:0 16px;font-weight:500}
+.sw{display:flex;flex-wrap:wrap;gap:8px}
+.sw button{width:46px;height:46px;border-radius:50%;border:2px solid var(--edge);background:var(--c)}
+.sw [aria-pressed=true]{outline:3px solid var(--fg);outline-offset:3px}
+.seg{display:flex;width:fit-content;background:var(--rai);border-radius:99px;padding:5px}
+.seg button{min-height:46px;border:0;border-radius:99px;background:none;font-weight:600;padding:0 20px}.seg [aria-pressed=true]{background:var(--fg);color:var(--bg)}
+.scene{display:flex;justify-content:center;align-items:flex-end;gap:18px;background:var(--rai);border-radius:32px;padding:26px 14px 0;overflow:hidden}
+.phone{width:236px;flex:none;border:9px solid #14161F;border-bottom:0;border-radius:38px 38px 0 0;background:var(--c);color:var(--i);height:432px;padding:22px 18px;display:grid;grid-template-rows:auto 1fr auto;gap:12px;text-align:center}
+.who{display:flex;align-items:center;gap:9px;font:700 17px/1.1 var(--d);text-align:start;overflow-wrap:anywhere}
+.mono{flex:none;width:40px;height:40px;border-radius:12px;background:var(--i);color:var(--c);display:grid;place-items:center;font:700 21px var(--d)}
+.num{align-self:center}.num b{display:block;font:700 92px/1 var(--d);letter-spacing:-.04em}.num span{font-weight:600;font-size:18px}
+.msg{background:color-mix(in srgb,var(--i) 14%,transparent);border-radius:16px;padding:12px;font-weight:600;font-size:15px;overflow-wrap:anywhere}
+.phone.ready{background:#C8F031;color:#14161F;--i:#14161F}.phone.ready .mono{color:#C8F031}
+.stand{width:128px;flex:none;background:var(--c);color:var(--i);border-radius:14px 14px 0 0;padding:14px 12px 20px;text-align:center;font:700 15px/1.15 var(--d);display:grid;gap:10px;overflow-wrap:anywhere}
+.stand svg{width:100%;background:#fff;border-radius:8px;padding:7px;display:block}
+.fine{margin:26px 0 56px;color:var(--t2);font-size:15px}
+@media(max-width:400px){.phone{width:212px}.stand{width:104px;font-size:13px;padding-inline:9px}.scene{gap:10px}}
+@media(min-width:640px){.gifts{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:960px){.plans{grid-template-columns:repeat(3,1fr)}.studio{grid-template-columns:1fr 1.05fr;align-items:center}}
 </style>
 </head>
 <body>
 <header class="offer"><div class="w">
-  <h1>30 days free. Then 3 months at half price.</h1>
+  <h1>Half price for 2&nbsp;years. Plus 3&nbsp;months free.</h1>
+  <ul class="gifts"><li>Try it free for 30 days, no card</li><li>QR stand sent to you, free</li><li>Money back for 30 days after you pay</li></ul>
 </div></header>
 <main class="w">
-  <div class="pick"><label for="n">Orders a day <output id="out" for="n"></output></label><input id="n" type="range" min="0" max="13" step="1" value="5"></div>
-  <div class="seg" role="group" aria-label="Billing period"><button type="button" aria-pressed="true" data-y="">Monthly</button><button type="button" aria-pressed="false" data-y="1">Yearly</button></div>
-  <div class="plan free" id="free"><h3>Free <span class="fit">Fits you</span></h3><p>Up to 10 orders a day. €0 forever.</p></div>
-  <div class="plans">
-    <div class="plan pro" id="pro"><h3>Pro <span class="fit">Fits you</span></h3><p class="price" id="price"></p><p class="deal" id="deal"></p><ul class="has"><li id="upto"></li><li>Phone alerts, staff tablet and counter screen</li><li>No ORDORAGO name shown</li></ul></div>
-    <div class="plan"><h3>Multi-branch</h3><div class="count" role="group" aria-label="Number of branches"><button type="button" id="less" aria-label="One branch fewer">−</button><span id="bn" aria-live="polite"></span><button type="button" id="more" aria-label="One branch more">+</button></div><p class="price" id="mp"></p><p class="then" id="each"></p><ul class="has"><li>10% off every branch</li><li>All branches in one account</li></ul></div>
-    <div class="plan"><h3>Personalised</h3><p class="price" id="cp"></p><p class="then">On top of Pro, for each branch</p><ul class="has"><li>Your logo and colours</li><li>We set it up with you, €490 once</li><li>Your questions answered first</li></ul></div>
+  <div class="pick"><label for="n">Orders a day <output id="out" for="n"></output></label><input id="n" type="range" min="0" max="11" step="1" value="3"></div>
+  <div class="terms" role="group" aria-label="How long">
+    <button type="button" data-t="0" aria-pressed="false"><b>Monthly</b><span>Stop any time</span></button>
+    <button type="button" data-t="1" aria-pressed="false"><b>1 year</b><span id="s1"></span></button>
+    <button type="button" data-t="2" aria-pressed="true"><b>2 years</b><span>+3 months free</span></button>
   </div>
-  <p class="fine">Launch offer for our first 100 restaurants. Prices without VAT. No card for the 30 free days; after that you move to Free unless you choose Pro.</p>
+  <div class="plans">
+    <div class="plan pro"><h3>Pro <span class="save" id="sv0"></span></h3><p class="price" id="p0"></p><p class="pay" id="y0"></p><ul class="has"><li id="upto"></li><li>Phone alerts, staff tablet and counter screen</li><li>No ORDORAGO name shown</li></ul></div>
+    <div class="plan own"><h3>Personalised <span class="save" id="sv1"></span></h3><p class="price" id="p1"></p><p class="pay" id="y1"></p><ul class="has"><li>Everything in Pro</li><li>Your logo, colours and message</li><li id="setup"></li></ul><a class="try" href="#studio">Try your colours</a></div>
+    <div class="plan"><h3>Multi-branch <span class="save" id="sv2"></span></h3><p class="price" id="p2"></p><p class="pay" id="y2"></p><div class="count" role="group" aria-label="Number of branches"><button type="button" id="less" aria-label="One branch fewer">−</button><span id="bn" aria-live="polite"></span><button type="button" id="more" aria-label="One branch more">+</button></div><ul class="has"><li>Everything in Pro, one account</li><li>10% off each branch, 20% from 5</li></ul></div>
+  </div>
+  <p class="freebar">10 orders a day or fewer? ORDORAGO is free for you, forever.</p>
+  <section class="studio" id="studio">
+    <div class="form">
+      <h2>Make it yours</h2>
+      <label class="f">Your restaurant <input id="name" maxlength="22" value="Luna Burger" autocomplete="off"></label>
+      <div class="f"><span id="cl">Your colour</span><div class="sw" id="sw" role="group" aria-labelledby="cl"></div></div>
+      <label class="f">Your message <input id="msg" maxlength="48" value="Free coffee with any dessert today" autocomplete="off"></label>
+      <div class="seg" id="view" role="group" aria-label="Screen"><button type="button" data-v="" aria-pressed="true">Waiting</button><button type="button" data-v="1" aria-pressed="false">Ready</button></div>
+    </div>
+    <div class="scene" id="scene">
+      <div class="stand"><span class="nm"></span><svg viewBox="0 0 21 21" aria-hidden="true" id="qr"></svg><span>Scan me</span></div>
+      <div class="phone" id="phone"><div class="who"><span class="mono" id="mono" aria-hidden="true"></span><span class="nm"></span></div><div class="num"><b>34</b><span id="st"></span></div><div class="msg" id="ms"></div></div>
+    </div>
+  </section>
+  <p class="fine">Launch offer for our first 100 restaurants. Prices for each branch, without VAT. Savings are compared with paying monthly. After 1 or 2 years, it renews yearly at the 1-year price; we email you before.</p>
 </main>
 <script>
 {
-const $=i=>document.getElementById(i),n=$("n"),seg=document.querySelector(".seg"),eu=v=>"€"+v.toLocaleString("en");
-const D=[5,10,20,30,40,60,80,100,150,200,300,500,800,1000];
-const L=[{to:100,m:39,h:19,y:390,f:290},{to:300,m:79,h:39,y:790,f:590},{to:1000,m:149,h:74,y:1490,f:1090}];
-let y="",b=3;
-function draw(){const d=D[n.value],l=L.find(x=>d<=x.to),per=y?" a year":" a month",e=Math.round((y?l.y:l.m)*.9);
+const $=i=>document.getElementById(i),eu=v=>"€"+v.toLocaleString("en"),n=$("n");
+const D=[15,20,30,40,60,80,100,150,200,300,500,1000];
+const L=[{to:100,p:[39,29,19]},{to:300,p:[79,59,39]},{to:1000,p:[149,109,74]}],OWN=[40,35,30],MO=[1,12,24];
+let k=2,b=3;
+function card(i,price,times,note){const f=v=>v*times,now=f(price[k]),m=f(price[0]);
+  $("p"+i).innerHTML=(k?`<s aria-label="Monthly price ${eu(m)}">${eu(m)}</s>`:"")+eu(now)+"<small>a month</small>";
+  $("sv"+i).textContent=k?"Save "+Math.floor((1-now/m)*100)+"%":"";
+  $("y"+i).innerHTML=k?`You pay ${eu(now*MO[k])} for ${k===2?"27":"12"} months<span>Then ${eu(f(price[1])*12)} a year</span>`:(note||"Paid each month")}
+function draw(){const d=D[n.value],l=L.find(x=>d<=x.to),off=b>4?.8:.9;
   $("out").textContent=d;n.setAttribute("aria-valuetext",d+" orders a day");
-  $("free").classList.toggle("on",d<=10);$("pro").classList.toggle("on",d>10);
-  $("price").innerHTML=eu(y?l.y:l.m)+"<small>"+per+"</small>";
-  $("deal").textContent=y?eu(l.f)+" for your first year":eu(l.h)+" a month for your first 3 months";
   $("upto").textContent="Up to "+l.to.toLocaleString("en")+" orders a day";
+  $("s1").textContent="Save "+Math.floor((1-l.p[1]/l.p[0])*100)+"%";
+  card(0,l.p,1);card(1,l.p.map((v,i)=>v+OWN[i]),1,"Paid each month, plus €190 once for setup");card(2,l.p.map(v=>Math.round(v*off)),b);
+  $("setup").textContent=k?"We design it for you, free":"We design it for you";
   $("bn").textContent=b+" branches";$("less").disabled=b<3;$("more").disabled=b>19;
-  $("mp").innerHTML=eu(e*b)+"<small>"+per+"</small>";$("each").textContent=eu(e)+" for each branch";
-  $("cp").innerHTML="+"+eu(y?400:40)+"<small>"+per+"</small>"}
-n.addEventListener("input",draw);$("less").addEventListener("click",()=>{b--;draw()});$("more").addEventListener("click",()=>{b++;draw()});
-seg.addEventListener("click",e=>{const t=e.target.closest("button");if(!t)return;y=t.dataset.y;for(const x of seg.children)x.setAttribute("aria-pressed",x===t);draw()});
+  for(const x of document.querySelectorAll(".terms button"))x.setAttribute("aria-pressed",+x.dataset.t===k)}
+n.addEventListener("input",draw);
+document.querySelector(".terms").addEventListener("click",e=>{const t=e.target.closest("button");if(t){k=+t.dataset.t;draw()}});
+$("less").addEventListener("click",()=>{b--;draw()});$("more").addEventListener("click",()=>{b++;draw()});
 draw();
+/* Personalised preview */
+const C=[["Tomato","#B3261E"],["Ocean","#0B5C8A"],["Forest","#1E5B3C"],["Plum","#5B2A6E"],["Sun","#F4B740"],["Rose","#F3B8C4"]];
+let c=C[0][1],ready="";
+const lum=h=>{const v=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);return .2126*v[0]+.7152*v[1]+.0722*v[2]};
+$("sw").innerHTML=C.map(([a,h])=>`<button type="button" style="--c:${h}" data-c="${h}" aria-label="${a}"></button>`).join("");
+function look(){const nm=$("name").value.trim()||"Your restaurant",s=$("scene").style;
+  s.setProperty("--c",c);s.setProperty("--i",lum(c)>.3?"#14161F":"#FFFFFF");
+  for(const x of document.querySelectorAll(".nm"))x.textContent=nm;
+  $("mono").textContent=nm[0].toUpperCase();$("ms").textContent=ready?"I'm coming":$("msg").value.trim()||"Your message";
+  $("st").textContent=ready?"Ready!":"Preparing";$("phone").classList.toggle("ready",!!ready);
+  for(const x of $("sw").children)x.setAttribute("aria-pressed",x.dataset.c===c);
+  for(const x of $("view").children)x.setAttribute("aria-pressed",x.dataset.v===ready)}
+$("sw").addEventListener("click",e=>{const t=e.target.closest("button");if(t){c=t.dataset.c;look()}});
+$("view").addEventListener("click",e=>{const t=e.target.closest("button");if(t){ready=t.dataset.v;look()}});
+$("name").addEventListener("input",look);$("msg").addEventListener("input",look);
+/* A drawing of a QR code, not a real one */
+let q="";const eye=(x,y)=>`M${x} ${y}h7v7h-7zM${x+1} ${y+1}v5h5v-5zM${x+2} ${y+2}h3v3h-3z`;
+for(let y=0;y<21;y++)for(let x=0;x<21;x++)if(!((x<8&&y<8)||(x>12&&y<8)||(x<8&&y>12))&&(x*7+y*13+x*y)%5<2)q+=`M${x} ${y}h1v1h-1z`;
+$("qr").innerHTML=`<path fill="#14161F" fill-rule="evenodd" d="${eye(0,0)+eye(14,0)+eye(0,14)+q}"/>`;
+look();
 }
 </script>
 </body>
