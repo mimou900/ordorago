@@ -2,9 +2,9 @@
 // owner sees 6 digits, the tablet types them, and nobody signs in on a shared device.
 //
 // Six digits are only a million values and the tablet is not signed in, so a code works once,
-// for 10 minutes, and guessing is capped twice: 10 tries per network address, and 200 wrong
+// for 10 minutes, and guessing is capped twice: 10 tries per network address, and 50 wrong
 // codes an hour from everywhere together. The QR code also carries a long secret no one can
-// guess: with it a tablet still connects when strangers have used up the shared 200. Making a
+// guess: with it a tablet still connects when strangers have used up the shared 50. Making a
 // new code ends the location's last one.
 import { randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import { eq, schema, type Database } from "@ordorago/db";
@@ -21,8 +21,11 @@ import type { ShortLived } from "../short-lived.ts";
 import { manageableBranch } from "./devices.ts";
 import { addressGroup } from "./public.ts";
 
+// Chance that guessing all hour hits something: 50 x codes waiting / 1,000,000, so 0.05 % with
+// ten restaurants connecting a tablet at that moment. A tablet joined that way shows in the
+// owner's list of screens, where it can be removed. Longer codes if this ever gets busy.
 export const TABLET_CODE_SECONDS = 600;
-export const WRONG_TABLET_CODES_PER_HOUR = 200;
+export const WRONG_TABLET_CODES_PER_HOUR = 50;
 const HOUR_MS = 60 * 60_000;
 
 const mode = z.enum(["queue", "counter", "order_qr"]);
