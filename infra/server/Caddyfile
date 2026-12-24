@@ -3,7 +3,7 @@
 # (text/event-stream) pass through at once.
 {
 	log default {
-		exclude http.log.error
+		exclude http.log.error http.handlers.reverse_proxy
 	}
 }
 

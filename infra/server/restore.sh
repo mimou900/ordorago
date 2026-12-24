@@ -31,9 +31,10 @@ compose run --rm -e DATABASE_URL migrate
 
 psql_db postgres --single-transaction -c "alter database ordorago rename to $kept" -c "alter database $new rename to ordorago"
 echo "The database from before is now called $kept."
+# The kept copy must not hold phone alerts or sign-ins any longer (CLAUDE.md rule 4)
+psql_db "$kept" -c "truncate subscriptions, notifications, session, verification" ||
+  echo "WARNING: $kept still holds phone alerts and sign-ins. Empty or delete it now." >&2
 # Queued jobs belong to the database that was replaced; the worker's sweep
 # finds READY orders that still have to go out
 compose exec -T redis redis-cli FLUSHALL
-# The kept copy must not hold phone alerts or sign-ins any longer (CLAUDE.md rule 4)
-psql_db "$kept" -c "truncate subscriptions, notifications, session, verification"
 echo "Done. Delete $kept by hand once all is well."
