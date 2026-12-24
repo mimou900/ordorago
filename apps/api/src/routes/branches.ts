@@ -1,6 +1,7 @@
 import {
   and,
   count,
+  desc,
   ensureCounterCode,
   eq,
   inArray,
@@ -12,6 +13,7 @@ import {
 } from "@ordorago/db";
 import type { BranchLinks, BranchLinksUpdate } from "@ordorago/shared/links";
 import { branchSettingsSchema, branchUpdateSchema } from "@ordorago/shared/schemas";
+import { serviceDateFor } from "@ordorago/shared/service-date";
 import type { FastifyInstance, onRequestHookHandler } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
@@ -66,6 +68,9 @@ const params = z.object({ branchId: z.uuid() });
 
 /** Customers' private star ratings over this many days, for the owner. */
 const RATINGS_DAYS = 30;
+
+/** Open orders the owner's home shows of each kind. */
+const OPEN_ON_HOME = 3;
 
 export function branchRoutes(
   app: FastifyInstance,
@@ -196,6 +201,46 @@ export function branchRoutes(
         tablets: tablets?.n ?? 0,
         testOrderReady: Boolean(ready),
         liveAt: branch.liveAt?.toISOString() ?? null,
+      };
+    },
+  );
+
+  /**
+   * The owner's home: the newest open orders, and how many orders came in today, hour by hour
+   * in the location's own time. Numbers only; nothing about customers.
+   */
+  r.get(
+    "/v1/branches/:branchId/today",
+    { onRequest: signedIn, schema: { params } },
+    async (request) => {
+      const branch = await editableBranch(callerOf(request).memberships, request.params.branchId);
+      const today = and(
+        eq(schema.orders.branchId, branch.id),
+        eq(schema.orders.serviceDate, serviceDateFor(branch.timezone, new Date())),
+      );
+      const newest = (status: "WAITING" | "READY") =>
+        db
+          .select({ number: schema.orders.number })
+          .from(schema.orders)
+          .where(and(today, eq(schema.orders.status, status)))
+          .orderBy(desc(status === "READY" ? schema.orders.readyAt : schema.orders.createdAt))
+          .limit(OPEN_ON_HOME);
+      const hour = sql<number>`extract(hour from ${schema.orders.createdAt} at time zone ${branch.timezone}::text)::int`;
+      const [waiting, ready, hours] = await Promise.all([
+        newest("WAITING"),
+        newest("READY"),
+        db
+          .select({ hour: hour.as("hour"), orders: count() })
+          .from(schema.orders)
+          .where(today)
+          .groupBy(sql`1`)
+          .orderBy(sql`1`),
+      ]);
+      return {
+        waiting: waiting.map((o) => o.number),
+        ready: ready.map((o) => o.number),
+        orders: hours.reduce((sum, h) => sum + h.orders, 0),
+        hours,
       };
     },
   );

@@ -15,7 +15,8 @@
     "./live": "./src/live.ts",
     "./push": "./src/push.ts",
     "./apple": "./src/apple.ts",
-    "./links": "./src/links.ts"
+    "./links": "./src/links.ts",
+    "./looks": "./src/looks.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

@@ -1,9 +1,10 @@
 import { and, count, ensureCounterCode, eq, inArray, schema, type Database } from "@ordorago/db";
+import { lookSchema } from "@ordorago/shared/looks";
 import { branchCreateSchema, organizationCreateSchema } from "@ordorago/shared/schemas";
 import type { FastifyInstance, onRequestHookHandler } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
-import { canCreateBranch } from "../authz.ts";
+import { canCreateBranch, canEditOrganization } from "../authz.ts";
 import { ApiError, forbidden, isUniqueViolation, notFound } from "../errors.ts";
 import type { Mailer } from "../mailer.ts";
 import { callerOf } from "../session.ts";
@@ -28,6 +29,7 @@ const toOrganizationDto = (
   reviewStatus: o.reviewStatus,
   submittedAt: o.submittedAt?.toISOString() ?? null,
   reviewedAt: o.reviewedAt?.toISOString() ?? null,
+  look: o.foodKind ? { foodKind: o.foodKind, dish: o.dish, tint: o.tint } : null,
 });
 
 export function organizationRoutes(
@@ -46,6 +48,7 @@ export function organizationRoutes(
     { onRequest: signedIn, schema: { body: organizationCreateSchema } },
     async (request, reply) => {
       const caller = callerOf(request);
+      const { look, ...details } = request.body;
       const org = await db.transaction(async (tx) => {
         // Lock the caller's user row first, so requests sent at the same moment are counted
         // one after another instead of all seeing the same count
@@ -70,8 +73,9 @@ export function organizationRoutes(
         const [created] = (await tx
           .insert(schema.organizations)
           .values({
-            ...request.body,
-            companyNumber: request.body.companyNumber ?? null,
+            ...details,
+            ...look,
+            companyNumber: details.companyNumber ?? null,
             reviewStatus: "pending",
             submittedAt: new Date(),
           })
@@ -116,6 +120,28 @@ export function organizationRoutes(
       toOrganizationDto(o, caller.memberships.find((m) => m.orgId === o.id)?.role),
     );
   });
+
+  /** What the restaurant cooks (decision 62). Owners only; outsiders learn nothing (404). */
+  r.patch(
+    "/v1/organizations/:orgId",
+    {
+      onRequest: signedIn,
+      schema: { params: z.object({ orgId: z.uuid() }), body: z.object({ look: lookSchema }) },
+    },
+    async (request) => {
+      const { memberships } = callerOf(request);
+      const { orgId } = request.params;
+      const role = memberships.find((m) => m.orgId === orgId)?.role;
+      if (!role) throw notFound("Organization not found.");
+      if (!canEditOrganization(memberships, orgId)) throw forbidden();
+      const [updated] = (await db
+        .update(schema.organizations)
+        .set({ ...request.body.look, updatedAt: new Date() })
+        .where(eq(schema.organizations.id, orgId))
+        .returning()) as [typeof schema.organizations.$inferSelect];
+      return toOrganizationDto(updated, role);
+    },
+  );
 
   /** Owners only. Someone outside the organization learns nothing about it (404). */
   r.post(
