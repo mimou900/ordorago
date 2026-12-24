@@ -32,11 +32,10 @@ import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { loadCustomerView, type CustomerViewResult } from "../customer-view.ts";
-import { countUp } from "../counter.ts";
+import type { Counters } from "../counter.ts";
 import { ApiError, notFound } from "../errors.ts";
 import { reviewStatusOfBranch } from "../review.ts";
 import { linksOf } from "./branches.ts";
-import type { Redis } from "ioredis";
 import type { Live } from "../live/index.ts";
 import type { OrderQr, Ticket } from "../order-qr.ts";
 
@@ -115,12 +114,11 @@ export function publicRoutes(
     pushKey: KeyObject | null;
     /** Defaults to NEW_ORDERS_PER_MINUTE. */
     newOrdersPerMinute?: number;
-    /** Counts new orders per client address and branch (the cap's soft part). */
-    redis: Redis;
-    prefix: string;
+    /** New orders (the cap's soft part) and ratings per client address and branch. */
+    counters: Counters;
   },
 ) {
-  const { db, live, orderQr, pushKey, redis, prefix } = deps;
+  const { db, live, orderQr, pushKey, counters } = deps;
   const newOrdersPerMinute = deps.newOrdersPerMinute ?? NEW_ORDERS_PER_MINUTE;
   const r = app.withTypeProvider<ZodTypeProvider>();
 
@@ -174,8 +172,7 @@ export function publicRoutes(
    * one person flooding can't lock everyone else out; past HARD_CAP_FACTOR times the cap,
    * every new number waits. Joining an open order is never limited, nor is the staff keypad.
    */
-  const openedBy = (branchId: string, ip: string) =>
-    `${prefix}:new-orders:${branchId}:${addressGroup(ip)}`;
+  const openedBy = (branchId: string, ip: string) => `new-orders:${branchId}:${addressGroup(ip)}`;
 
   /**
    * Counts this address's new number before anything is checked, so requests sent at the
@@ -183,11 +180,9 @@ export function publicRoutes(
    */
   async function reserveNewOrder(branchId: string, ip: string) {
     const key = openedBy(branchId, ip);
-    const mine = await countUp(redis, key, 60);
-    const release = async () => {
-      if ((await redis.decr(key)) <= 0) await redis.del(key);
-    };
-    return { mine, release };
+    const count = await counters.up(key, 60_000);
+    const release = () => counters.down(key, count);
+    return { mine: count.hits, release };
   }
 
   async function capNewOrders(
@@ -535,18 +530,20 @@ export function publicRoutes(
       if (order.status !== "COLLECTED" || now.getTime() - collectedAt > RATING_WINDOW_MS) {
         throw new ApiError(409, "not_ratable", "This order cannot be rated now.");
       }
-      const key = `${prefix}:rated:${order.branchId}:${addressGroup(request.ip)}`;
-      const results = await redis
-        .multi()
-        .sadd(key, order.id)
-        .expire(key, RATING_WINDOW_MS / 1000, "NX")
-        .scard(key)
-        .exec();
-      const added = Number(results?.[0]?.[1] ?? 0);
-      const rated = Number(results?.[2]?.[1] ?? 0);
-      if (added === 1 && rated > RATINGS_PER_ADDRESS) {
-        await redis.srem(key, order.id);
-        throw new ApiError(429, "rate_limited", "Too many ratings from here today.");
+      const key = `rated:${order.branchId}:${addressGroup(request.ip)}`;
+      // Orders are counted, not taps: rating the same order again is always fine
+      const thisOrder = `${key}:${order.id}`;
+      if ((await counters.read(thisOrder)).hits === 0) {
+        const count = await counters.up(key, RATING_WINDOW_MS);
+        if (count.hits > RATINGS_PER_ADDRESS) {
+          await counters.down(key, count);
+          throw new ApiError(429, "rate_limited", "Too many ratings from here today.");
+        }
+        // Marked only once it is allowed, so a refused order is never let through later. Two
+        // taps at once both get here: the second gives its count back
+        if ((await counters.up(thisOrder, RATING_WINDOW_MS)).hits > 1) {
+          await counters.down(key, count);
+        }
       }
       await db
         .update(schema.orders)

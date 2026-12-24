@@ -413,6 +413,10 @@ describe("the private star rating", () => {
     expect((await rateFrom(fourth.token, 1)).statusCode).toBe(429);
     expect((await stored(fourth.orderId)).rating).toBeNull();
     expect((await rateFrom((orders[0] as { token: string }).token, 4)).statusCode).toBe(204);
+    // Nor do several tries at once slip past, or leave the order open to a later one
+    const together = await Promise.all([1, 2, 3, 4].map((n) => rateFrom(fourth.token, n)));
+    expect(together.map((r) => r.statusCode)).toEqual([429, 429, 429, 429]);
+    expect((await rateFrom(fourth.token, 1)).statusCode).toBe(429);
     // Another address is not held back
     expect((await rate(fourth.token, { rating: 1 })).statusCode).toBe(204);
   });

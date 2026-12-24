@@ -1,4 +1,4 @@
-# Staging Redis on Fly.io (decision 37): live-update pub/sub, limits and QR tickets.
+# Staging Redis on Fly.io (decision 37): live-update pub/sub.
 # Private network only, password from the REDIS_PASSWORD secret, data on a volume.
 # Base image pinned by digest; update the tag and digest together.
 FROM redis:7.4.1-alpine@sha256:c1e88455c85225310bbea54816e9c3f4b5295815e6dbf80c34d40afc6df28275

@@ -49,6 +49,8 @@ export interface TestContext {
 export async function buildTestApp(
   options: {
     env?: Record<string, string>;
+    /** Another app's prefix, to act as that app after a restart. */
+    prefix?: string;
     live?: Omit<Partial<LiveOptions>, "prefix">;
     /** The per-branch cap on new customer orders; high by default, tested on its own. */
     newOrdersPerMinute?: number;
@@ -68,7 +70,7 @@ export async function buildTestApp(
   const { db, close } = connect(env.DATABASE_URL);
   // Each test app has its own key prefix, so parallel test files never share live updates
   const redis = new Redis(env.REDIS_URL, { maxRetriesPerRequest: null });
-  const prefix = `test-${randomBytes(6).toString("hex")}`;
+  const prefix = options.prefix ?? `test-${randomBytes(6).toString("hex")}`;
   const sent: SentEmail[] = [];
   const invitationsSent: InvitationEmail[] = [];
   const reviewRequests: ReviewRequestEmail[] = [];

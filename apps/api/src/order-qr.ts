@@ -1,16 +1,16 @@
 // What the order QR screen offers the next customer (decision 56,
 // docs/plans/2026-12-22-order-qr-screen.md): one number at a time per location, with a random
 // ticket the QR code carries. Scanning creates or joins the order; until then nothing exists
-// but this short-lived entry in Redis, so a typo or a customer who walks away leaves no trace
-// in the queue. Losing Redis loses only the code on screen: staff type the number again, or
-// the automatic count carries on from today's newest order.
+// but a short-lived entry (short-lived.ts), so a typo or a customer who walks away leaves no
+// trace in the queue. Losing it loses only the code on screen: staff type the number again,
+// or the automatic count carries on from today's newest order.
 import { randomInt } from "node:crypto";
 import { and, desc, eq, inArray, isNull, schema, type Database } from "@ordorago/db";
 import { nextOrderNumber, parseOrderNumber } from "@ordorago/shared/number-format";
 import { branchSettingsSchema, type OrderQrMode } from "@ordorago/shared/schemas";
 import { serviceDateFor } from "@ordorago/shared/service-date";
-import type { Redis } from "ioredis";
 import type { Live } from "./live/index.ts";
+import type { ShortLived } from "./short-lived.ts";
 
 type Branch = typeof schema.branches.$inferSelect;
 
@@ -75,22 +75,17 @@ export interface OrderQrScreenView {
   scanned: { id: number; number: string } | null;
 }
 
-/** Writes the state only if nobody changed it since it was read. */
-const SWAP = `
-if (redis.call('GET', KEYS[1]) or '') ~= ARGV[1] then return 0 end
-redis.call('SET', KEYS[1], ARGV[2], 'EX', ARGV[3])
-return 1`;
-
 export type OrderQr = ReturnType<typeof createOrderQr>;
 
-export function createOrderQr(deps: { db: Database; redis: Redis; live: Live; prefix: string }) {
-  const { db, redis, live, prefix } = deps;
-  const stateKey = (branchId: string) => `${prefix}:order-qr:${branchId}`;
-  const ticketKey = (ticket: string) => `${prefix}:order-qr-ticket:${ticket}`;
+export function createOrderQr(deps: { db: Database; live: Live; store: ShortLived }) {
+  const { db, live, store } = deps;
+  const stateKey = (branchId: string) => `order-qr:${branchId}`;
+  const ticketKey = (ticket: string) => `order-qr-ticket:${ticket}`;
 
   const modeOf = (branch: Branch) => branchSettingsSchema.parse(branch.settings).orderQr;
 
-  const parseState = (raw: string | null): State => (raw ? (JSON.parse(raw) as State) : EMPTY);
+  const readState = async (branchId: string) =>
+    (await store.get<State>(stateKey(branchId)))?.value ?? EMPTY;
 
   /** Applies `change` to the state, again if another request got there first. */
   async function update(
@@ -98,18 +93,10 @@ export function createOrderQr(deps: { db: Database; redis: Redis; live: Live; pr
     change: (state: State) => Promise<State | null> | State | null,
   ): Promise<boolean> {
     for (let attempt = 0; attempt < 8; attempt += 1) {
-      const raw = await redis.get(stateKey(branchId));
-      const next = await change(parseState(raw));
+      const seen = await store.get<State>(stateKey(branchId));
+      const next = await change(seen?.value ?? EMPTY);
       if (!next) return false;
-      const swapped = await redis.eval(
-        SWAP,
-        1,
-        stateKey(branchId),
-        raw ?? "",
-        JSON.stringify(next),
-        STATE_SECONDS,
-      );
-      if (swapped === 1) return true;
+      if (await store.swap(stateKey(branchId), seen, next, STATE_SECONDS)) return true;
     }
     throw new Error("the order QR state kept changing");
   }
@@ -117,8 +104,7 @@ export function createOrderQr(deps: { db: Database; redis: Redis; live: Live; pr
   /** The ticket's own record, or null when unknown or too old. */
   async function readTicket(ticket: string): Promise<Ticket | null> {
     if (!TICKET.test(ticket)) return null;
-    const raw = await redis.get(ticketKey(ticket));
-    return raw ? (JSON.parse(raw) as Ticket) : null;
+    return (await store.get<Ticket>(ticketKey(ticket)))?.value ?? null;
   }
 
   async function makeOffer(
@@ -130,7 +116,7 @@ export function createOrderQr(deps: { db: Database; redis: Redis; live: Live; pr
     const serviceDate = serviceDateFor(branch.timezone, now);
     const ticket = newTicket();
     const stored: Ticket = { branchId: branch.id, number, serviceDate, mode, orderId: null };
-    await redis.set(ticketKey(ticket), JSON.stringify(stored), "EX", TICKET_SECONDS);
+    await store.swap(ticketKey(ticket), null, stored, TICKET_SECONDS);
     return { number, ticket, serviceDate, mode, at: now.getTime() };
   }
 
@@ -250,8 +236,9 @@ export function createOrderQr(deps: { db: Database; redis: Redis; live: Live; pr
         return state.offer ? withOffer(state, null) : null;
       });
       if (!changed || !ticket) return;
-      const record = await readTicket(ticket);
-      if (record && !record.orderId) await redis.del(ticketKey(ticket));
+      const seen = await store.get<Ticket>(ticketKey(ticket));
+      // A scan at this very moment wins: its code stays, for a retry or a friend's phone
+      if (seen && !seen.value.orderId) await store.remove(ticketKey(ticket), seen);
       await live.publishOrderQr(branch.id);
     },
 
@@ -282,8 +269,7 @@ export function createOrderQr(deps: { db: Database; redis: Redis; live: Live; pr
     ) {
       if (scan) {
         const used: Ticket = { ...scan.record, orderId: order.id };
-        const key = ticketKey(scan.ticket);
-        await redis.set(key, JSON.stringify(used), "EX", USED_TICKET_SECONDS, "XX");
+        await store.replace(ticketKey(scan.ticket), used, USED_TICKET_SECONDS);
       }
       const changed = await update(branch.id, async (state) => {
         const now = new Date();
@@ -309,7 +295,7 @@ export function createOrderQr(deps: { db: Database; redis: Redis; live: Live; pr
 
     async staffView(branch: Branch): Promise<OrderQrStaffView> {
       const mode = modeOf(branch);
-      const { offer } = parseState(await redis.get(stateKey(branch.id)));
+      const { offer } = await readState(branch.id);
       const shown = offer && offer.mode === mode && isFresh(offer, new Date());
       return {
         screen: await hasScreen(branch.id),
@@ -321,7 +307,7 @@ export function createOrderQr(deps: { db: Database; redis: Redis; live: Live; pr
     async screenView(branch: Branch): Promise<OrderQrScreenView> {
       const mode = modeOf(branch);
       const now = new Date();
-      const { offer, scanned } = parseState(await redis.get(stateKey(branch.id)));
+      const { offer, scanned } = await readState(branch.id);
       return {
         mode,
         offer:

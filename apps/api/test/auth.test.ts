@@ -422,11 +422,44 @@ describe("rate limits", () => {
     expect(allowed).toBeLessThanOrEqual(30);
   });
 
-  it("limits survive a restart: they are kept in Redis, not in the API's memory", async () => {
+  it("limits survive a restart: they are kept in the database, not in the API's memory", async () => {
     const address = email();
     for (let i = 0; i < 3; i++) await requestCode(ctx, address);
-    const keys = await ctx.redis.keys(`${ctx.prefix}:rate-limit:*`);
-    expect(keys.length).toBeGreaterThan(0);
+    const before = await ctx.db.select().from(schema.rateLimits);
+    // A second app on the same database, as after a restart, goes on counting
+    const again = await buildTestApp({ prefix: ctx.prefix });
+    try {
+      expect((await requestCode(again, address)).res.statusCode).toBe(429);
+    } finally {
+      await again.close();
+    }
+    // And the table names nobody: only keyed hashes
+    expect(before.length).toBeGreaterThan(0);
+    for (const row of before) expect(row.key).toMatch(/^[\w-]{43}$/);
+  });
+
+  it("one address asking with made-up emails is stopped before they are counted", async () => {
+    const ip = freshIp();
+    const statuses: number[] = [];
+    for (let i = 0; i < 31; i++) {
+      statuses.push((await verifyCode(ctx, email(), "000000", { ip })).statusCode);
+    }
+    const rows = async () => (await ctx.db.select().from(schema.rateLimits)).length;
+    expect(statuses.at(-1)).toBe(429);
+    const before = await rows();
+    const more = await Promise.all(
+      Array.from({ length: 20 }, () => verifyCode(ctx, email(), "000000", { ip })),
+    );
+    expect(more.every((r) => r.statusCode === 429)).toBe(true);
+    // Other test files count too, but never two rows per refused try
+    expect((await rows()) - before).toBeLessThan(20);
+  });
+
+  it("tries over the hourly limit do not use up the owner's day", async () => {
+    const address = email();
+    const ip = freshIp();
+    await Promise.all(Array.from({ length: 25 }, () => verifyCode(ctx, address, "000000", { ip })));
+    await signIn(ctx, address);
   });
 
   it("allows 5 code checks per minute per IP", async () => {

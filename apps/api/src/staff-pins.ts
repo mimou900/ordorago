@@ -6,8 +6,7 @@
 //   Wrong tries are only forgotten with time: a right PIN doesn't wipe them.
 import { createHmac } from "node:crypto";
 import { and, eq, isNull, schema, type Database } from "@ordorago/db";
-import type { Redis } from "ioredis";
-import { countUp } from "./counter.ts";
+import type { Counters } from "./counter.ts";
 import { ApiError } from "./errors.ts";
 
 export const PIN = /^\d{4}$/;
@@ -24,18 +23,17 @@ export interface StaffPins {
 
 export function createStaffPins(deps: {
   db: Database;
-  redis: Redis;
+  counters: Counters;
   /** BETTER_AUTH_SECRET: a key is derived from it for this purpose only. */
   secret: string;
-  /** Redis key prefix (tests use their own). */
-  prefix: string;
 }): StaffPins {
-  const { db, redis, prefix } = deps;
+  const { db, counters } = deps;
   const key = createHmac("sha256", deps.secret).update("ordorago/staff-pin/v1").digest();
   const hash = (branchId: string, pin: string) =>
     createHmac("sha256", key).update(`${branchId}:${pin}`).digest("base64url");
-  const failuresKey = (deviceId: string) => `${prefix}:pin-failures:${deviceId}`;
+  const failuresKey = (deviceId: string) => `pin-failures:${deviceId}`;
 
+  const lockMs = PIN_LOCK_SECONDS * 1000;
   const lockedError = (ttl: number) =>
     new ApiError(429, "pin_locked", "Too many wrong PINs. Wait a few minutes.", {
       retryAfterSeconds: ttl > 0 ? ttl : PIN_LOCK_SECONDS,
@@ -47,14 +45,12 @@ export function createStaffPins(deps: {
       // Each try is counted before the PIN is checked, so tries sent at the same moment
       // can't slip past the limit; a right PIN only takes its own try back
       const counter = failuresKey(deviceId);
-      // Never leaves a key without its expiry behind (it could have expired meanwhile)
-      const giveBack = async () => {
-        if ((await redis.decr(counter)) <= 0) await redis.del(counter);
-      };
-      const tries = await countUp(redis, counter, PIN_LOCK_SECONDS);
+      const count = await counters.up(counter, lockMs);
+      const tries = count.hits;
+      const giveBack = () => counters.down(counter, count);
       if (tries > MAX_PIN_FAILURES) {
         await giveBack();
-        throw lockedError(await redis.ttl(counter));
+        throw lockedError(Math.ceil((await counters.read(counter)).msLeft / 1000));
       }
       const [row] = PIN.test(pin)
         ? await db
@@ -74,7 +70,7 @@ export function createStaffPins(deps: {
       }
       if (tries >= MAX_PIN_FAILURES) {
         // The 5th wrong PIN locks the device for the full 5 minutes from now
-        await redis.expire(counter, PIN_LOCK_SECONDS);
+        await counters.hold(counter, lockMs);
         throw lockedError(PIN_LOCK_SECONDS);
       }
       throw new ApiError(403, "pin_wrong", "That PIN isn't right.", {

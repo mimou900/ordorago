@@ -46,6 +46,9 @@ export function createAuth(options: { env: Env; db: Database; mailer: Mailer }) 
         verification: schema.verification,
       },
     }),
+    // By default every sign-in deletes everybody's expired codes, and an owner whose code just
+    // ran out would hear "wrong code" instead of "expired". The worker deletes them hourly.
+    verification: { disableCleanup: true },
     emailAndPassword: { enabled: false },
     rateLimit: { enabled: true, storage: "memory", window: 60, max: 100 },
     advanced: {
