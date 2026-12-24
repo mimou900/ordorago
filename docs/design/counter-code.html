@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One code on the counter: ORDORAGO mockup</title>
+<meta name="claude:search" content="Playable mockup: one printed QR code on the counter opens the customer's own order with nothing to type. Eleven counter situations to play step by step (two orders at once, scanning too early, wrong number, sharing with a friend, no internet), then every customer screen in 13 languages.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;700&family=Noto+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* Lime only on READY (rule 8). The phones show the product's dark look. */
+:root{--ink:#14161F;--sur:#1E2130;--rai:#2B2F40;--pearl:#F6F4EE;--t2:#A3A6B4;--amber:#F2B64D;--lime:#C8F031;--d:"Outfit",Inter,"Noto Sans Arabic",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:#F1C9A0;color:var(--ink);font:16px/1.4 Inter,"Noto Sans Arabic",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h1,h2,h3{font-family:var(--d);line-height:1.04;letter-spacing:-.025em;text-wrap:balance}
+button,select,input{font:inherit;color:inherit}button{border:0;background:none;padding:0;cursor:pointer}svg{display:block}:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+.wrap{max-width:1180px;margin:auto;padding:28px 16px 70px}
+header{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:end}h1{font-size:clamp(38px,6vw,68px)}
+select{min-height:48px;border:0;border-radius:99px;background:#fff;padding:0 16px;font-weight:600}
+.chips{display:flex;gap:8px;overflow-x:auto;margin:22px -16px 0;padding:4px 16px 12px;scrollbar-width:none}.chips button{flex:none;min-height:48px;border-radius:99px;padding:0 18px;background:#fff8;font-weight:600}.chips [aria-pressed=true]{background:var(--ink);color:#fff}
+.say{display:grid;grid-template-columns:1fr auto;gap:14px;align-items:center;background:#fff;border-radius:28px;padding:16px 16px 16px 22px;position:sticky;top:8px;z-index:5;box-shadow:0 14px 30px -18px #0007}
+.say p{font:700 clamp(20px,2.6vw,29px)/1.15 var(--d);letter-spacing:-.015em}.say button{min-height:60px;border-radius:99px;background:var(--ink);color:#fff;font-weight:700;font-size:18px;padding:0 28px}
+.counter{position:relative;margin-top:22px;display:grid;gap:22px 28px;justify-items:center;align-items:end;padding-bottom:34px;isolation:isolate}
+.counter::after{content:"";position:absolute;inset:auto 0 0;height:120px;background:#8C4A2B;z-index:-1;box-shadow:0 0 0 100vmax #8C4A2B;clip-path:inset(0 -100vmax)}
+/* cashier */
+.cash{width:min(100%,400px);background:var(--ink);color:var(--pearl);border:10px solid #050609;border-radius:30px;padding:16px;min-height:330px;display:flex;flex-direction:column;gap:10px}
+.cash h2{font-size:20px;display:flex;justify-content:space-between;align-items:center}.cash small{font:500 14px Inter;letter-spacing:0;color:var(--t2)}
+.add{min-height:68px;border-radius:22px;background:var(--pearl);color:var(--ink);font:700 23px/1.1 var(--d);padding:6px 12px}.ad{display:grid;grid-template-columns:1fr 72px;gap:8px;margin-top:auto}.add.k{background:var(--rai);color:var(--pearl);font-size:20px}.kf{display:grid;grid-template-columns:1fr auto;gap:8px}.kf input{min-height:58px;border-radius:18px;border:2px solid #737889;background:var(--sur);padding:0 16px;font:700 22px var(--d)}.kf button{border-radius:18px;background:var(--pearl);color:var(--ink);font-weight:700;padding:0 22px}
+.o{display:grid;grid-template-columns:1fr auto auto;gap:0 7px;align-items:center;background:var(--rai);border-radius:20px;padding:9px 9px 9px 15px}.o b{font:700 36px/1 var(--d);letter-spacing:-.03em}.o b{grid-column:1}.o>span:not(.bs){grid-column:1;font-size:14px;line-height:1.2;color:var(--t2)}.o>.i,.o>.bs{grid-row:1/3}.o>.i{grid-column:2}.o>.bs{grid-column:3}.o>span.y:not(.bs){color:var(--amber)}
+.o button{min-height:52px;border-radius:16px;background:var(--pearl);color:var(--ink);font-weight:700;padding:0 14px}.o button.i{background:none;color:var(--pearl);border:1.5px solid #737889;padding:0;width:52px;display:grid;place-items:center}.o button.i svg{width:24px}
+.o.w{background:var(--amber);color:var(--ink)}.o.w>span:not(.bs){color:var(--ink);font-weight:700;font-size:16px}.o.w .i{color:var(--ink);border-color:var(--ink)}.o.w .bs button:not(.i){background:var(--ink);color:var(--pearl)}.o .bs{display:flex;gap:7px}
+.o.r{background:var(--lime);color:var(--ink)}.o.r{grid-template-columns:auto 1fr;gap:12px;min-height:68px}.o.r>span:not(.bs){color:var(--ink);font-weight:700;grid-column:2;font-size:16px}
+.show{position:relative;background:var(--pearl);color:var(--ink);border-radius:20px;padding:12px;display:flex;gap:14px;align-items:center;font:700 40px var(--d)}.show svg{width:104px}
+/* printed stand */
+.stand{width:190px;text-align:center;background:#fff;border-radius:18px 18px 6px 6px;padding:16px 16px 12px;box-shadow:0 18px 0 -8px #D9D3C4,0 34px 30px -14px #0006;font:700 19px/1.1 var(--d)}.stand svg{width:100%;margin:8px 0}.stand small{font:500 13px Inter;color:#5A5D6B}
+.stand{transition:transform .15s ease-out}.stand:active{transform:scale(.97)}
+/* phones: every size follows the phone's width */
+.phones{display:flex;gap:16px;justify-content:center;width:100%}.pw{width:min(300px,100%);flex:0 1 300px}.pw>p{text-align:center;font:700 17px var(--d);margin-bottom:8px}
+.ph{container-type:inline-size;border-radius:40px;background:#050609;padding:9px;box-shadow:0 26px 40px -20px #000a}
+.in{--u:calc(100cqi/330);height:calc(var(--u)*640);border-radius:32px;overflow:hidden;background:var(--ink);color:var(--pearl);display:flex;flex-direction:column;align-items:center;text-align:center;padding:calc(var(--u)*20) calc(var(--u)*18);gap:calc(var(--u)*10);font-size:calc(var(--u)*16);line-height:1.3;position:relative}
+.in[dir=rtl] *{letter-spacing:0!important}
+.br{align-self:stretch;display:flex;align-items:center;gap:calc(var(--u)*10);font:700 calc(var(--u)*18)/1 var(--d)}.br i{width:calc(var(--u)*36);aspect-ratio:1;border-radius:50%;background:var(--rai);display:grid;place-items:center;font-style:normal}
+.num{font:700 calc(var(--u)*124)/.95 var(--d);letter-spacing:-.05em}.in h3{font-size:calc(var(--u)*29)}.sm{color:var(--t2)}.am{color:var(--amber);font:700 calc(var(--u)*23)/1.1 var(--d)}
+.grow{flex:1;display:grid;grid-template-columns:100%;place-content:center;justify-items:center;gap:calc(var(--u)*12);width:100%}
+.b1,.b2{width:100%;min-height:calc(var(--u)*56);border-radius:99px;font-weight:700;font-size:calc(var(--u)*17);line-height:1.15;padding:calc(var(--u)*6) calc(var(--u)*14);transition:transform .15s ease-out}.b1:active,.b2:active,.pk:active{transform:scale(.97)}
+.b1{background:var(--pearl);color:var(--ink)}.b2{border:1.5px solid #737889;display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*9)}.b2 svg{width:calc(var(--u)*22);flex:none}
+.l1{min-height:calc(var(--u)*44);font-weight:600;text-decoration:underline;text-underline-offset:4px}
+.pk{width:100%;border-radius:calc(var(--u)*26);background:var(--rai);font:700 calc(var(--u)*68)/1 var(--d);letter-spacing:-.04em;padding:calc(var(--u)*14);transition:transform .15s ease-out}.pk.f{background:var(--pearl);color:var(--ink)}
+.sc svg{height:calc(var(--u)*158);overflow:visible}.sc *{transform-box:fill-box;transform-origin:center}.sc .ln{fill:none;stroke:var(--pearl);stroke-width:7;stroke-linecap:round;stroke-linejoin:round}.sc .amf{fill:var(--amber)}.sc .so{fill:var(--pearl)}.sc .rg{fill:none;stroke:var(--pearl);stroke-width:7}
+.sc .pan{transform-origin:15% 50%;animation:pan 2.4s cubic-bezier(.45,0,.3,1) infinite}.sc .t1,.sc .t3{animation:toss 2.4s cubic-bezier(.3,0,.4,1) infinite}.sc .t2{animation:tossh 2.4s cubic-bezier(.3,0,.4,1) infinite}
+@keyframes pan{0%,28%,100%{transform:none}10%{transform:rotate(7deg)}18%{transform:rotate(-9deg)}}@keyframes toss{0%,14%{transform:none}38%{transform:translateY(-60px) rotate(180deg)}62%,100%{transform:rotate(360deg)}}@keyframes tossh{0%,14%{transform:none}40%{transform:translateY(-78px) rotate(-200deg)}64%,100%{transform:rotate(-360deg)}}
+.sq{width:calc(var(--u)*170);border-radius:calc(var(--u)*18);overflow:hidden}.sq svg{width:100%}
+.in.rdy{background:var(--lime);color:var(--ink)}.rdy .b1{background:var(--ink);color:var(--lime)}.rdy .br i{background:#14161F22}.ck{width:calc(var(--u)*84);aspect-ratio:1;border-radius:50%;background:var(--ink);color:var(--lime);display:grid;place-items:center}.ck svg{width:55%}
+.ban{align-self:stretch;background:#5B2B2B;border-radius:calc(var(--u)*16);padding:calc(var(--u)*10);font-weight:600}
+.ti{width:100%;border:2px solid #737889;border-radius:calc(var(--u)*22);background:var(--sur);text-align:center;font:700 calc(var(--u)*62)/1 var(--d);padding:calc(var(--u)*12)}
+.pill{display:inline-flex;gap:calc(var(--u)*8);align-items:center;background:var(--rai);border-radius:99px;padding:calc(var(--u)*8) calc(var(--u)*16);font-weight:600}.pill svg{width:calc(var(--u)*20)}
+.sec{font-size:34px;margin:60px 0 18px}.all{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:22px}.all h3{font-size:18px;margin-bottom:8px}
+.ph{transform-origin:50% 100%}@keyframes buzz{0%,100%{transform:none}20%,60%{transform:rotate(-2deg)}40%,80%{transform:rotate(2deg)}}.pw.bz .ph{animation:buzz .5s 2}
+@media(min-width:900px){.counter{grid-template-columns:auto auto 1fr}.stand{margin-bottom:26px}.pw{flex-basis:280px}}
+@media(max-width:480px){.o:not(.r)>span:not(.bs){grid-area:2/1/3/4}.o:not(.r)>.i,.o:not(.r)>.bs{grid-row:1}h1{font-size:33px}header{flex-wrap:nowrap}header select{max-width:120px}.chips{margin-top:10px}.two .pw>p{font-size:15px}.phones.two{gap:10px}.say{grid-template-columns:1fr;padding:14px 16px;gap:10px}.say button{min-height:52px}.counter{grid-template-columns:104px 1fr;gap:16px 14px}.cash{grid-column:1/-1;min-height:0;padding:12px;border-width:8px}.stand{width:104px;font-size:0;padding:9px;align-self:end}.stand small{font-size:10px}.stand svg{margin:0 0 6px}.counter:has(.two) .stand{display:none}.counter:has(.two) .phones{grid-column:1/-1}.all{grid-template-columns:1fr 1fr;gap:14px}.ph{border-radius:30px;padding:6px}.in{border-radius:25px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1>One code. Your own order.</h1><div id="lg"></div></header>
+<div class="chips" id="chips" role="group" aria-label="Situations"></div>
+<div class="say"><p id="cap" aria-live="polite"></p><button type="button" id="next">Next</button></div>
+<div class="counter"><section class="cash" id="cash" aria-label="Cashier's phone or tablet"></section><button class="stand" id="stand" type="button" aria-label="Scan the printed code"></button><div class="phones" id="phones"></div></div>
+<h2 class="sec">Every customer screen</h2><div class="all" id="all"></div>
+</div>
+<script>
+{
+const INK="#14161F",PEARL="#F6F4EE",TX={"en":{"your":"Your order","prep":"Being prepared","mine":"Yes, {n} is mine. Alert me","not":"Not my number","which":"Which one is yours?","whichS":"Look at your receipt","early":"Almost there","earlyS":"Your order opens here by itself","typeB":"Type my number","typeT":"Type your number","track":"Follow my order","on":"Alerts are on","share":"Share with a friend","shareT":"Follow together","shareS":"Your friend scans this and gets the same alert","send":"Send a link","readyT":"Your order is ready!","coming":"I’m coming","noNet":"No internet. We keep trying","point":"Scan the code on the counter"},"fr":{"your":"Votre commande","prep":"En préparation","mine":"Oui, la {n} est à moi. M’alerter","not":"Pas mon numéro","which":"Laquelle est la vôtre ?","whichS":"Regardez votre ticket","early":"Presque prêt","earlyS":"Votre commande s’ouvrira ici toute seule","typeB":"Taper mon numéro","typeT":"Tapez votre numéro","track":"Suivre ma commande","on":"Alertes activées","share":"Partager avec un ami","shareT":"Suivre ensemble","shareS":"Votre ami scanne ce code et reçoit la même alerte","send":"Envoyer un lien","readyT":"Votre commande est prête !","coming":"J’arrive","noNet":"Pas d’internet. Nous réessayons","point":"Scannez le code au comptoir"},"lt":{"your":"Jūsų užsakymas","prep":"Ruošiamas","mine":"Taip, {n} mano. Praneškite","not":"Ne mano numeris","which":"Kuris yra jūsų?","whichS":"Pažiūrėkite į kvitą","early":"Dar akimirka","earlyS":"Jūsų užsakymas čia atsidarys pats","typeB":"Įvesti numerį","typeT":"Įveskite numerį","track":"Sekti užsakymą","on":"Pranešimai įjungti","share":"Dalintis su draugu","shareT":"Sekite kartu","shareS":"Draugas nuskaito šį kodą ir gauna tą patį pranešimą","send":"Siųsti nuorodą","readyT":"Jūsų užsakymas paruoštas!","coming":"Ateinu","noNet":"Nėra interneto. Bandome toliau","point":"Nuskaitykite kodą ant prekystalio"},"de":{"your":"Ihre Bestellung","prep":"In Zubereitung","mine":"Ja, {n} ist meine. Alarm an","not":"Nicht meine Nummer","which":"Welche ist Ihre?","whichS":"Schauen Sie auf den Bon","early":"Gleich geht’s los","earlyS":"Ihre Bestellung öffnet sich hier von selbst","typeB":"Nummer eintippen","typeT":"Tippen Sie Ihre Nummer ein","track":"Bestellung verfolgen","on":"Alarm ist an","share":"Mit Freunden teilen","shareT":"Gemeinsam verfolgen","shareS":"Ihr Freund scannt das und bekommt denselben Alarm","send":"Link senden","readyT":"Ihre Bestellung ist fertig!","coming":"Ich komme","noNet":"Kein Internet. Wir versuchen es weiter","point":"Scannen Sie den Code an der Theke"},"es":{"your":"Su pedido","prep":"En preparación","mine":"Sí, el {n} es mío. Avísenme","not":"No es mi número","which":"¿Cuál es el suyo?","whichS":"Mire su recibo","early":"Ya casi está","earlyS":"Su pedido se abrirá aquí solo","typeB":"Escribir mi número","typeT":"Escriba su número","track":"Seguir mi pedido","on":"Avisos activados","share":"Compartir con un amigo","shareT":"Síganlo juntos","shareS":"Su amigo escanea esto y recibe el mismo aviso","send":"Enviar un enlace","readyT":"¡Su pedido está listo!","coming":"Ya voy","noNet":"Sin internet. Seguimos intentando","point":"Escanee el código del mostrador"},"pt":{"your":"O seu pedido","prep":"Em preparação","mine":"Sim, o {n} é meu. Avisem-me","not":"Não é o meu número","which":"Qual é o seu?","whichS":"Veja o seu recibo","early":"Quase lá","earlyS":"O seu pedido abre aqui sozinho","typeB":"Escrever o meu número","typeT":"Escreva o seu número","track":"Seguir o meu pedido","on":"Avisos ligados","share":"Partilhar com um amigo","shareT":"Sigam juntos","shareS":"O seu amigo lê este código e recebe o mesmo aviso","send":"Enviar ligação","readyT":"O seu pedido está pronto!","coming":"Estou a ir","noNet":"Sem internet. Continuamos a tentar","point":"Leia o código no balcão"},"it":{"your":"Il tuo ordine","prep":"In preparazione","mine":"Sì, il {n} è mio. Avvisami","not":"Non è il mio numero","which":"Qual è il tuo?","whichS":"Guarda lo scontrino","early":"Ci siamo quasi","earlyS":"Il tuo ordine si apre qui da solo","typeB":"Scrivi il mio numero","typeT":"Scrivi il tuo numero","track":"Segui il mio ordine","on":"Avvisi attivi","share":"Condividi con un amico","shareT":"Seguitelo insieme","shareS":"Il tuo amico scansiona questo e riceve lo stesso avviso","send":"Invia un link","readyT":"Il tuo ordine è pronto!","coming":"Arrivo","noNet":"Niente internet. Continuiamo a provare","point":"Scansiona il codice sul bancone"},"pl":{"your":"Twoje zamówienie","prep":"W przygotowaniu","mine":"Tak, {n} jest moje. Powiadom","not":"To nie mój numer","which":"Które jest Twoje?","whichS":"Spójrz na paragon","early":"Jeszcze chwila","earlyS":"Twoje zamówienie otworzy się tu samo","typeB":"Wpisz mój numer","typeT":"Wpisz swój numer","track":"Śledź zamówienie","on":"Alerty włączone","share":"Udostępnij znajomemu","shareT":"Śledźcie razem","shareS":"Znajomy skanuje ten kod i dostaje ten sam alert","send":"Wyślij link","readyT":"Twoje zamówienie jest gotowe!","coming":"Już idę","noNet":"Brak internetu. Próbujemy dalej","point":"Zeskanuj kod na ladzie"},"ru":{"your":"Ваш заказ","prep":"Готовится","mine":"Да, {n} мой. Сообщите мне","not":"Не мой номер","which":"Какой ваш?","whichS":"Посмотрите на чек","early":"Ещё немного","earlyS":"Ваш заказ откроется здесь сам","typeB":"Ввести номер","typeT":"Введите свой номер","track":"Следить за заказом","on":"Оповещения включены","share":"Поделиться с другом","shareT":"Следите вместе","shareS":"Друг сканирует этот код и получит такое же оповещение","send":"Отправить ссылку","readyT":"Ваш заказ готов!","coming":"Иду","noNet":"Нет интернета. Пробуем дальше","point":"Сканируйте код на стойке"},"uk":{"your":"Ваше замовлення","prep":"Готується","mine":"Так, {n} моє. Сповістіть мене","not":"Не мій номер","which":"Яке ваше?","whichS":"Подивіться на чек","early":"Ще трохи","earlyS":"Ваше замовлення відкриється тут саме","typeB":"Ввести номер","typeT":"Введіть свій номер","track":"Стежити за замовленням","on":"Сповіщення ввімкнено","share":"Поділитися з другом","shareT":"Стежте разом","shareS":"Друг сканує цей код і отримає таке саме сповіщення","send":"Надіслати посилання","readyT":"Ваше замовлення готове!","coming":"Іду","noNet":"Немає інтернету. Пробуємо далі","point":"Скануйте код на стійці"},"lv":{"your":"Jūsu pasūtījums","prep":"Tiek gatavots","mine":"Jā, {n} ir mans. Paziņojiet","not":"Nav mans numurs","which":"Kurš ir jūsu?","whichS":"Paskatieties čekā","early":"Vēl mirklis","earlyS":"Jūsu pasūtījums te atvērsies pats","typeB":"Ievadīt numuru","typeT":"Ievadiet savu numuru","track":"Sekot pasūtījumam","on":"Paziņojumi ieslēgti","share":"Dalīties ar draugu","shareT":"Sekojiet kopā","shareS":"Draugs noskenē šo un saņem to pašu paziņojumu","send":"Sūtīt saiti","readyT":"Jūsu pasūtījums ir gatavs!","coming":"Nāku","noNet":"Nav interneta. Mēģinām vēl","point":"Noskenējiet kodu uz letes"},"et":{"your":"Teie tellimus","prep":"Valmistamisel","mine":"Jah, {n} on minu. Teavita mind","not":"Pole minu number","which":"Milline on teie oma?","whichS":"Vaadake tšekki","early":"Kohe valmis","earlyS":"Teie tellimus avaneb siin ise","typeB":"Sisesta number","typeT":"Sisestage oma number","track":"Jälgi tellimust","on":"Teavitused on sees","share":"Jaga sõbraga","shareT":"Jälgige koos","shareS":"Sõber skannib selle ja saab sama teavituse","send":"Saada link","readyT":"Teie tellimus on valmis!","coming":"Tulen","noNet":"Internetti pole. Proovime edasi","point":"Skannige kood letilt"},"ar":{"your":"طلبك","prep":"قيد التحضير","mine":"نعم، {n} لي. نبّهني","not":"ليس رقمي","which":"أيها طلبك؟","whichS":"انظر إلى إيصالك","early":"لحظات قليلة","earlyS":"سيُفتح طلبك هنا تلقائيًا","typeB":"اكتب رقمي","typeT":"اكتب رقمك","track":"تابع طلبي","on":"التنبيهات مفعّلة","share":"شارك مع صديق","shareT":"تابعا معًا","shareS":"يمسح صديقك هذا الرمز ويصله التنبيه نفسه","send":"أرسل رابطًا","readyT":"طلبك جاهز!","coming":"أنا قادم","noNet":"لا يوجد إنترنت. نحاول مجددًا","point":"امسح الرمز على الطاولة"}};
+const LN={en:"English",fr:"Français",lt:"Lietuvių",ru:"Русский",pl:"Polski",uk:"Українська",ar:"العربية",es:"Español",pt:"Português",de:"Deutsch",it:"Italiano",lv:"Latviešu",et:"Eesti"};
+let lang="en";const t=(k,n)=>TX[lang][k].replace("{n}",`<bdi>${n}</bdi>`);
+// A picture of a QR code, not a real one
+const qr=(x,y,s,on="#fff")=>{const n=21,c=s/(n+2);let o=`<rect x="${x}" y="${y}" width="${s}" height="${s}" rx="${s*.06}" fill="${on}"/>`,d="",r=7;
+  for(let i=0;i<n;i++)for(let j=0;j<n;j++){r=(r*1103515245+12345)%2147483648;const f=(a,b)=>i>=a&&i<a+8&&j>=b&&j<b+8;if(f(0,0)||f(13,0)||f(0,13))continue;if(r/2147483648>.52)d+=`M${x+(i+1)*c} ${y+(j+1)*c}h${c}v${c}h-${c}z`}
+  for(const[a,b]of[[0,0],[14,0],[0,14]]){const X=x+(a+1)*c,Y=y+(b+1)*c;d+=`M${X} ${Y}h${7*c}v${7*c}h-${7*c}zM${X+c} ${Y+c}v${5*c}h${5*c}v-${5*c}zM${X+2*c} ${Y+2*c}h${3*c}v${3*c}h-${3*c}z`}
+  return o+`<path d="${d}" fill="${INK}"/>`};
+
+
+const code=`<svg viewBox="0 0 100 100" aria-hidden="true">${qr(0,0,100)}</svg>`;
+const ic=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const BELL=ic('<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/>'),SHARE=ic('<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M19 8v6M16 11h6"/>'),QRI=ic('<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2M20 14v6h-6"/>'),X=ic('<path d="M6 6l12 12M18 6 6 18"/>'),OK=ic('<path d="m5 12 5 5 9-10"/>');
+const pan=`<div class="sc" aria-hidden="true"><svg viewBox="0 0 240 190"><g class="pan"><g class="t1"><circle class="so" cx="84" cy="120" r="15"/></g><g class="t2"><circle class="amf" cx="120" cy="114" r="20"/></g><g class="t3"><circle class="rg" cx="157" cy="122" r="12"/></g><path class="ln" d="M44 132h152q-6 30-38 30h-76q-32 0-38-30zM196 138l40-10"/></g></svg></div>`;
+
+/* ---------- the rule the server would follow ---------- */
+const LIST=180; // seconds an unconfirmed order can still be offered
+let S;const reset=()=>{S={clock:0,orders:[],A:{v:"home",no:[]},B:null,next:34,show:null,net:true}};
+const age=o=>S.clock-o.at,find=n=>S.orders.find(o=>o.n===n&&!o.x),live=o=>!o.x&&!o.ok&&!o.ready&&age(o)<=LIST;
+/* One order at a time waits for its scan, so the printed code points at exactly that order. */
+const waitingScan=()=>S.orders.filter(o=>live(o)&&!o.seen&&!o.skip);
+const open=(p,n)=>{p.v="wait";p.n=n;find(n).seen=true};
+/* 1. the order waiting for its scan  2. a short list of unconfirmed ones  3. "almost there" */
+function resolve(p){const w=waitingScan().filter(o=>!p.no.includes(o.n)),c=S.orders.filter(o=>live(o)&&!p.no.includes(o.n)).sort((a,b)=>b.at-a.at);
+  if(!p.no.length&&w.length===1)open(p,w[0].n);else if(!p.no.length&&c.length===1)open(p,c[0].n);else if(c.length){p.v="pick";p.list=c.slice(0,3).map(o=>o.n)}else p.v=p.no.length||S.orders.some(o=>!o.x&&!o.ok&&!o.ready)?"type":"early"}
+const phones=()=>["A","B"].map(k=>S[k]).filter(Boolean);
+const A={
+  add(n,till){n??=S.next;if(!till)for(const o of waitingScan())o.skip=true;S.next=Math.max(S.next,n+1);S.orders.push({n,at:S.clock});S.show=null;for(const p of phones())if(p.v==="early")open(p,n)},
+  scan(k){const p=S[k]??={no:[]};p.no??=[];if(S.show){p.no=[];open(p,S.show);return}if(p.on&&find(p.n)){p.v="wait";return}p.no=[];resolve(p)},
+  yes(k){const p=S[k],o=find(p.n);p.on=true;p.v="wait";o.ok=true;S.show=null;for(const q of phones())if(q!==p&&!q.on&&q.n===p.n&&q.v==="wait"){q.n=null;resolve(q)}},
+  no(k){const p=S[k],o=find(p.n);p.no.push(p.n);p.on=false;if(!o.ok&&!phones().some(q=>q!==p&&q.n===o.n))o.seen=false;p.n=null;resolve(p)},
+  pick(k,n){open(S[k],n)},
+  type(k){S[k].v="type"},
+  typed(k,n){const p=S[k];let o=find(n);if(!o){A.add(n);o=find(n)}p.n=n;p.on=true;p.v="wait";o.ok=true},
+  share(k){S[k].v="share"},back(k){S[k].v="wait"},
+  friend(from="A"){const n=S[from].n;S[from].v="wait";const k=from==="A"?"B":"A";S[k]={no:[],v:"wait",n,on:false,friend:true}},
+  ready(n){const o=find(n);o.ready=true;S.show=null;for(const p of phones())if(p.n===n){p.v="ready"}},
+  cancel(n){find(n).x=true;S.show=S.show===n?null:S.show;for(const p of phones())if(p.n===n){p.n=null;p.on=false;p.no=[];p.v="early"}},
+  show(n){S.show=S.show===n?null:n},
+  key(){S.key=!S.key},later(s){S.clock+=s},net(v){S.net=v}};
+
+/* ---------- screens ---------- */
+function screen(p,net=true){const br=`<div class="br"><i>K</i>Kebab House</div>`,n=p.n,go=(a,c,s,x="")=>`<button type="button" class="${c}" data-a="${a}" ${x}>${s}</button>`;
+  const v={
+  home:()=>`${br}<div class="grow"><div class="sq" style="opacity:.9">${code}</div><h3>${t("point")}</h3></div>`,
+  wait:()=>p.on?`${br}${net?"":`<div class="ban">${t("noNet")}</div>`}<p class="sm">${t("your")}</p><div class="num">${n}</div>${pan}<p class="am">${t("prep")}</p><div class="grow"><span class="pill">${BELL}${t("on")}</span></div>${go("share","b2",SHARE+t("share"))}`
+    :`${br}<p class="sm">${t("your")}</p><div class="num">${n}</div>${pan}<p class="am">${t("prep")}</p><div class="grow"></div>${go("yes","b1",t("mine",n))}${go("no","l1",t("not"))}`,
+  pick:()=>`${br}<h3 style="margin-top:4%">${t("which")}</h3><p class="sm">${t("whichS")}</p><div class="grow">${p.list.map((x,i)=>go("pick","pk"+(i?"":" f"),x,`data-n="${x}"`)).join("")}</div>${go("type","l1",t("typeB"))}`,
+  early:()=>`${br}<div class="grow">${pan}<h3>${t("early")}</h3><p>${t("earlyS")}</p></div>${go("type","l1",t("typeB"))}`,
+  type:()=>`${br}<div class="grow"><h3>${t("typeT")}</h3><input class="ti" inputmode="numeric" maxlength="4" value="${p.typing??""}" aria-label="${t("typeT")}">${go("typed","b1",t("track"))}</div>`,
+  share:()=>`${br}<div class="grow"><h3>${t("shareT")}</h3><div class="sq">${code}</div><p>${t("shareS")}</p></div>${go("friend","b1",t("send"))}${go("back","l1",`${n}`,'aria-label="Back"')}`,
+  ready:()=>`${br}<div class="grow"><div class="ck">${OK}</div><h3>${t("readyT")}</h3><div class="num">${n}</div></div>${go("come","b1",t("coming"))}`}[p.v]();
+  return `<div class="ph"><div class="in ${p.v==="ready"?"rdy":""}" lang="${lang}" dir="${lang==="ar"?"rtl":"ltr"}">${v}</div></div>`}
+let was={};
+function draw(){
+  document.getElementById("cash").innerHTML=`<h2>Cashier <small>any phone, tablet or computer</small></h2>${S.show?`<div class="show"><svg viewBox="0 0 100 100">${qr(0,0,100,PEARL)}</svg>${S.show}</div>`:""}${S.orders.filter(o=>!o.x).slice(-3).map(o=>{const ph=phones().filter(p=>p.n===o.n&&p.on).length,w=waitingScan().includes(o),txt=ph?(ph>1?ph+" phones":"Phone connected"):w?"Not scanned yet":o.seen?"Scanned":"Skipped. No phone";
+    return o.ready?`<div class="o r"><b>${o.n}</b><span>${ph?`${ph>1?ph+" phones are":"Phone is"} ringing`:"No phone. Call the number"}</span></div>`:`<div class="o ${w?"w":""}"><b>${o.n}</b><span class="${ph?"y":""}">${txt}</span>${ph?"":`<button class="i" type="button" data-c="show" data-n="${o.n}" aria-label="Show the code for ${o.n}">${QRI}</button>`}<span class="bs"><button class="i" type="button" data-c="cancel" data-n="${o.n}" aria-label="Cancel ${o.n}">${X}</button><button type="button" data-c="ready" data-n="${o.n}">READY</button></span></div>`}).join("")}${S.key?`<form class="kf"><input inputmode="numeric" maxlength="4" aria-label="Number on the receipt" placeholder="Receipt number"><button type="submit">Add</button></form>`:""}<div class="ad"><button class="add" type="button" data-c="add">${waitingScan().length?`Skip ${waitingScan().map(o=>o.n).join(", ")}, add ${S.next}`:`+ Order ${S.next}`}</button><button class="add k" type="button" data-c="key" aria-label="Type the number on the receipt">123</button></div>`;
+  document.getElementById("phones").className="phones"+(S.B?" two":"");
+  document.getElementById("phones").innerHTML=["A","B"].filter(k=>S[k]).map(k=>`<div class="pw ${S[k].v==="ready"&&was[k]!=="ready"?"bz":""}" data-p="${k}"><p>${k==="A"?"Customer":S.B.friend?"Friend":"Next customer"}</p>${screen(S[k],S.net)}</div>`).join("");
+  was={A:S.A?.v,B:S.B?.v}}
+
+/* ---------- situations ---------- */
+const P=[
+["Normal order",["The cashier adds 34. The screen says “Not scanned yet”.",()=>A.add(34)],["The customer scans. Order 34 opens by itself.",()=>A.scan("A")],["One tap: the number is confirmed and the phone can ring.",()=>A.yes("A")],["The cashier presses READY. The phone rings.",()=>A.ready(34)]],
+["Doesn’t scan: skip",["34 is not scanned yet. The next customer is waiting.",()=>A.add(34)],["One tap skips 34 and adds 35.",()=>A.add(35)],["The next customer scans and gets 35, not 34.",()=>A.scan("B")],["They confirm.",()=>A.yes("B")],["34 is ready. No phone, so the cashier calls the number.",()=>A.ready(34)]],
+["Skipped, then scans",["34 was skipped. 35 is waiting for its scan.",()=>{A.add(34);A.later(20);A.add(35)}],["Customer 34 scans after all, and sees 35.",()=>A.scan("A")],["“Not my number”. 35 goes back to waiting, and 34 is offered.",()=>A.no("A")],["They tap 34.",()=>{A.pick("A",34);A.yes("A")}],["Customer 35 scans and gets 35. Nobody lost an order.",()=>A.scan("B")]],
+["Share with a friend",["Order 34 is open on the customer’s phone.",()=>{A.add(34);A.scan("A");A.yes("A")}],["They tap “Share with a friend”.",()=>A.share("A")],["The friend scans that phone, or gets the link. Same order, nothing to type.",()=>A.friend()],["The friend taps once for alerts.",()=>A.yes("B")],["READY: both phones ring.",()=>A.ready(34)]],
+["Two cashiers, one code",["Two cashiers add 34 and 35 at the same time.",()=>{A.add(34);A.add(35,true)}],["Now two orders wait for a scan, so we ask.",()=>A.scan("A")],["One tap on their number.",()=>{A.pick("A",34);A.yes("A")}],["Only 35 is left, so it opens directly.",()=>A.scan("B")]],
+["Scans too early",["The customer scans before the cashier is done.",()=>A.scan("A")],["The cashier adds 34. It opens on the phone by itself.",()=>A.add(34)],["One tap to confirm.",()=>A.yes("A")]],
+["Scans late",["34 was added five minutes ago.",()=>{A.add(34);A.later(300)}],["The customer scans now. An old order never opens by guessing.",()=>{A.scan("A");S.A.typing=34}],["They type their number, once.",()=>A.typed("A",34)]],
+["Cashier’s mistake",["The cashier adds 43 instead of 34. The customer scans.",()=>{A.add(43);A.scan("A")}],["The cashier cancels 43.",()=>A.cancel(43)],["And adds 34. The phone changes by itself.",()=>A.add(34)],["The customer confirms.",()=>A.yes("A")]],
+["Very busy",["The cashier added three orders fast.",()=>{A.add(32);A.add(33);A.add(34)}],["The cashier taps the code next to 34 and turns the phone around.",()=>A.show(34)],["That code belongs to 34 only, so it always opens the right order.",()=>A.scan("A")],["One tap for alerts.",()=>A.yes("A")]],
+["Scans again",["The customer already follows 34.",()=>{A.add(34);A.scan("A");A.yes("A")}],["A new order comes in, and they scan again by accident.",()=>{A.add(35);A.scan("A")}],["They keep their own order. 35 stays free for its customer.",()=>A.scan("B")]],
+["No internet",["The customer follows 34.",()=>{A.add(34);A.scan("A");A.yes("A")}],["Their internet drops. The number stays on the screen.",()=>A.net(false)],["It comes back, and so does the live order.",()=>A.net(true)]]];
+let sc=0,step=0;
+function play(i){sc=i;step=0;reset();was={};P[i][1][1]();step=1;ui();const b=document.querySelector(`#chips [aria-pressed=true]`);b.parentNode.scrollTo({left:b.offsetLeft-b.parentNode.offsetLeft-16})}
+function ui(){document.getElementById("chips").innerHTML=P.map((s,i)=>`<button type="button" data-i="${i}" aria-pressed="${i===sc}">${s[0]}</button>`).join("");document.getElementById("cap").textContent=P[sc][step][0];document.getElementById("next").textContent=step<P[sc].length-1?"Next":"Next situation";draw()}
+document.getElementById("next").onclick=()=>{const x=document.getElementById("chips").scrollLeft;if(step<P[sc].length-1){step++;P[sc][step][1]();ui();document.getElementById("chips").scrollLeft=x}else play((sc+1)%P.length)};
+document.getElementById("chips").onclick=e=>{const b=e.target.closest("[data-i]");if(b)play(+b.dataset.i)};
+const free=s=>{document.getElementById("cap").textContent=s;draw()};
+document.getElementById("cash").onclick=e=>{const b=e.target.closest("[data-c]");if(!b)return;A[b.dataset.c](b.dataset.n?+b.dataset.n:undefined);free("You are the cashier now. Try anything.");document.querySelector(".kf input")?.focus()};
+document.getElementById("cash").addEventListener("submit",e=>{e.preventDefault();const n=parseInt(e.target.querySelector("input").value,10);if(!n)return;S.key=false;if(find(n))free(n+" is already on the list.");else{A.add(n);free("Order "+n+" waits for its scan.")}});
+document.getElementById("stand").onclick=()=>{A.scan(S.A.on||S.A.v==="ready"?"B":"A");free("Scanned.")};
+document.getElementById("phones").onclick=e=>{const b=e.target.closest("[data-a]");if(!b)return;const k=b.closest("[data-p]").dataset.p,a=b.dataset.a;if(a==="come")return;
+  if(a==="typed"){const n=parseInt(b.parentNode.querySelector("input").value,10);if(!n)return;A.typed(k,n)}else if(a==="friend")A.friend(k);else A[a](k,+b.dataset.n);free("You are the customer now. Try anything.")};
+function still(){document.getElementById("stand").innerHTML=`${t("point")}${code}<small>ordorago.com</small>`;
+  document.getElementById("lg").innerHTML=`<select aria-label="Language">${Object.entries(LN).map(([k,n])=>`<option value="${k}"${k===lang?" selected":""}>${n}</option>`).join("")}</select>`;
+  document.getElementById("all").innerHTML=[["Opens directly",{v:"wait",n:34}],["Confirmed",{v:"wait",n:34,on:1}],["Share",{v:"share",n:34}],["Two at once",{v:"pick",list:[35,34]}],["Too early",{v:"early"}],["Type it",{v:"type",typing:34}],["No internet",{v:"wait",n:34,on:1},false],["Ready",{v:"ready",n:34}]].map(([h,p,n])=>`<div inert><h3>${h}</h3>${screen(p,n)}</div>`).join("")}
+document.getElementById("lg").onchange=e=>{lang=e.target.value;still();draw()};
+still();play(0);
+}
+</script>
+</body>
+</html>
