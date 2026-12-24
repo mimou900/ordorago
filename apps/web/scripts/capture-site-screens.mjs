@@ -106,7 +106,11 @@ const api = createServer((req, res) => {
     return stream("queue", {
       orders: narrow && scene === "coming" ? NARROW_COMING() : QUEUES[scene](),
     });
-  if (path === "/v1/device/counter") return stream("numbers", { numbers: ["029", "031", "034"] });
+  if (path === "/v1/device/counter")
+    return stream("numbers", {
+      numbers: ["029", "031", "034"],
+      preparing: ["035", "036", "037", "038", "039"],
+    });
   if (path.endsWith("/orders/closed")) return json(200, []);
   return json(404, { code: "not_found" });
 });

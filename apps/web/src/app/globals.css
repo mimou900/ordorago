@@ -116,10 +116,14 @@
   }
 }
 
-/* Counter screen (Task 18a, frames C1 to C3): the ready numbers are lime (CLAUDE.md rule 8) */
+/* Counter screen (docs/design/counter-and-team.html): ready numbers are Ink on lime tiles */
 @layer components {
-  .counter-number {
+  .ready-title {
     color: var(--color-signal-lime);
+  }
+  .counter-number,
+  .counter-more {
+    background: var(--color-signal-lime);
   }
 }
 
@@ -127,10 +131,11 @@
  * Light mode for the product's own pages (docs/design/light-mode.html; values are lightTheme in
  * packages/shared/src/tokens.ts). They follow the device's setting, with no switch. Ink and
  * Pearl trade places, as on the website below, which keeps its own palette and switch. Outside
- * any layer on purpose, so it wins over the utilities.
+ * any layer on purpose, so it wins over the utilities. The counter screen stays dark whatever the
+ * device says (.always-dark, decision 64).
  */
 @media (prefers-color-scheme: light) {
-  html:not(:has(.site-theme)) {
+  html:not(:has(.site-theme, .always-dark)) {
     --color-ink: #f6f4ee;
     --color-pearl: #14161f;
     --color-surface: #ffffff;
@@ -149,23 +154,21 @@
     color-scheme: light;
   }
   /* Lime on a light page is 1.2:1, so here READY is Ink on lime, or lime with an Ink edge */
-  html:not(:has(.site-theme)) :is(.ready-mark, .counter-number) {
+  html:not(:has(.site-theme, .always-dark)) .ready-mark {
     background: var(--color-signal-lime);
     color: var(--color-ink-fixed);
-  }
-  html:not(:has(.site-theme)) .ready-mark {
     border-radius: 999px;
     box-shadow: 0 0 0 3px var(--color-signal-lime);
   }
-  html:not(:has(.site-theme)) :is(.ready-dot, .amber-dot) {
+  html:not(:has(.site-theme, .always-dark)) :is(.ready-dot, .amber-dot) {
     box-shadow: 0 0 0 2px var(--color-ink-fixed);
   }
-  html:not(:has(.site-theme)) [data-o="ready"] {
+  html:not(:has(.site-theme, .always-dark)) [data-o="ready"] {
     border-color: var(--color-ink-fixed);
     box-shadow: none;
   }
   /* White cards on Pearl need an edge to stand out */
-  html:not(:has(.site-theme))
+  html:not(:has(.site-theme, .always-dark))
     :is(.rounded-card, .rounded-input, .card-edge).bg-surface:not(.border-solid, input, select) {
     box-shadow: inset 0 0 0 1.5px var(--color-card-edge);
   }

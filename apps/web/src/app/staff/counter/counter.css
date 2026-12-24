@@ -1,0 +1,265 @@
+/*
+ * The counter screen (docs/design/counter-and-team.html, decision 64). Every size is a share of
+ * the screen (--u), so a TV, a tablet and a phone show the same picture and nothing is cut off.
+ * Lime (set in globals.css) is ready, amber is being prepared; red
+ * never appears here.
+ */
+.counter {
+  --u: min(1vw, 1.78vh);
+  display: grid;
+  box-sizing: border-box;
+  height: 100dvh;
+  grid-template: minmax(0, 1fr) calc(var(--u) * 9.5) / minmax(0, 1.75fr) minmax(0, 1fr);
+  gap: calc(var(--u) * 1.6);
+  padding: calc(var(--u) * 2);
+  overflow: hidden;
+  background: var(--color-ink);
+}
+.counter-main {
+  display: contents;
+}
+.counter h1,
+.counter h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 calc(var(--u) * 1.1);
+  margin: 0;
+  font: 700 calc(var(--u) * 3.2) / 1.1 var(--font-display);
+}
+.counter h1 small,
+.counter h2 small {
+  font: 600 calc(var(--u) * 1.8) / 1.2 var(--font-ui);
+}
+.counter ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.counter-number,
+.counter-more,
+.counter-preparing li {
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+/* Ready */
+.counter-ready {
+  display: grid;
+  min-height: 0;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) calc(var(--u) * 17);
+  gap: calc(var(--u) * 1.3);
+}
+.counter-ready h1 {
+  grid-column: 1 / -1;
+}
+.counter-ready h1 svg {
+  width: 1.15em;
+}
+.counter-number,
+.counter-more {
+  display: grid;
+  place-items: center;
+  border-radius: calc(var(--u) * 1.6);
+  color: var(--color-ink-fixed);
+}
+.counter-newest {
+  min-height: 0;
+  border-radius: calc(var(--u) * 3);
+  font-size: calc(var(--u) * 22 * var(--fit));
+}
+.counter-others {
+  display: grid;
+  grid-auto-rows: calc(var(--u) * 8.2);
+  gap: calc(var(--u) * 0.9);
+  align-content: start;
+  font-size: calc(var(--u) * 6 * var(--fit));
+}
+.counter-ready[data-fill="one"] .counter-newest,
+.counter-ready[data-fill="none"] .counter-next {
+  grid-column: 1 / -1;
+}
+.counter-ready[data-fill="one"] .counter-newest {
+  font-size: calc(var(--u) * 27 * var(--fit));
+}
+.counter-ready[data-fill="many"] {
+  grid-template-columns: minmax(0, 27fr) minmax(0, 32fr);
+}
+.counter-ready[data-fill="many"] .counter-newest {
+  font-size: calc(var(--u) * 15 * var(--fit));
+}
+.counter-ready[data-fill="many"] .counter-others {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: calc(var(--u) * 5.2);
+  font-size: calc(var(--u) * 4 * var(--fit));
+}
+.counter-ready[data-fill="many"] .counter-others li {
+  border-radius: calc(var(--u) * 1.2);
+}
+/* Nothing ready yet, while orders are being prepared */
+.counter-next {
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: calc(var(--u) * 3);
+  border-radius: calc(var(--u) * 3);
+  background: var(--color-surface);
+  text-align: center;
+  font: 700 calc(var(--u) * 4) / 1.2 var(--font-display);
+}
+
+/* Being prepared */
+.counter-preparing {
+  display: grid;
+  min-height: 0;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: calc(var(--u) * 1.8);
+  padding: calc(var(--u) * 2) calc(var(--u) * 2.2);
+  border-radius: calc(var(--u) * 3);
+  background: var(--color-surface);
+  color: var(--color-amber);
+}
+.counter-preparing i {
+  width: calc(var(--u) * 1.5);
+  height: calc(var(--u) * 1.5);
+  border-radius: 50%;
+  background: var(--color-amber);
+}
+.counter-preparing ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: calc(var(--u) * 1.6);
+  align-content: start;
+  font-size: calc(var(--u) * 6 * var(--fit));
+}
+.counter-preparing[data-fill="many"] ul {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: calc(var(--u) * 1) calc(var(--u) * 0.8);
+  font-size: calc(var(--u) * 4.1 * var(--fit));
+}
+
+/* No orders at all: the code is the whole message */
+.counter-idle {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: calc(var(--u) * 1.6);
+  min-height: 0;
+}
+.counter-idle > div {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: calc(var(--u) * 1.6);
+  padding: calc(var(--u) * 2);
+  text-align: center;
+}
+.counter-idle > div:first-child {
+  border-radius: calc(var(--u) * 3);
+  background: var(--color-surface);
+}
+.counter-idle h2 {
+  display: block;
+  font-size: calc(var(--u) * 4);
+}
+.counter-idle p {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font: 500 calc(var(--u) * 2) / 1.35 var(--font-ui);
+}
+.counter-idle .counter-qr {
+  width: calc(var(--u) * 24);
+}
+.counter-idle .counter-logo {
+  width: calc(var(--u) * 16);
+  height: calc(var(--u) * 16);
+  font-size: calc(var(--u) * 8);
+}
+
+/* The restaurant, the code and the sound button */
+.counter-foot {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: calc(var(--u) * 2);
+  min-width: 0;
+}
+.counter-qr {
+  flex: none;
+  width: calc(var(--u) * 9.5);
+  height: auto;
+  border-radius: calc(var(--u) * 1.2);
+}
+.counter-foot p {
+  min-width: 0;
+  margin: 0;
+  font: 700 calc(var(--u) * 3) / 1.15 var(--font-display);
+}
+.counter-foot p small {
+  display: block;
+  overflow: hidden;
+  color: var(--color-text-secondary);
+  font: 500 calc(var(--u) * 1.8) / 1.4 var(--font-ui);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.counter-foot p small[role="status"] {
+  color: var(--color-amber);
+}
+.counter-place {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 1.2);
+  min-width: 0;
+  margin-inline-start: auto;
+  font: 700 calc(var(--u) * 2.7) / 1.1 var(--font-display);
+}
+.counter-logo {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: calc(var(--u) * 6.5);
+  height: calc(var(--u) * 6.5);
+  border-radius: 50%;
+  background: var(--color-raised);
+  object-fit: cover;
+  font: 700 calc(var(--u) * 3) / 1 var(--font-display);
+}
+
+@media (orientation: portrait) {
+  .counter {
+    --u: min(1.75vw, 0.98vh);
+    grid-template: minmax(0, 1.5fr) minmax(0, 1fr) calc(var(--u) * 9.5) / minmax(0, 1fr);
+  }
+  .counter-idle {
+    grid-row: 1 / 3;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+  }
+  .counter-ready,
+  .counter-ready[data-fill="many"] {
+    grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+  }
+  .counter-others {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .counter-ready[data-fill="many"] .counter-others {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-auto-rows: calc(var(--u) * 5.4);
+  }
+  .counter-preparing ul {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .counter-preparing[data-fill="many"] ul {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    font-size: calc(var(--u) * 3.6 * var(--fit));
+  }
+  .counter-place {
+    display: none;
+  }
+  .counter-foot .counter-sound {
+    margin-inline-start: auto;
+  }
+}

@@ -6,7 +6,7 @@ export async function generateMetadata() {
   return { title: (await getTranslations("titles"))("counter") };
 }
 
-// The counter screen (frames C1 to C3). It speaks to customers, so its title is in the
+// The counter screen (docs/design/counter-and-team.html). It speaks to customers, so its title is in the
 // location's languages, not the person who set it up: the texts of every live language
 // come along, and the screen picks the location's main and second language.
 export default async function CounterPage() {
@@ -15,6 +15,7 @@ export default async function CounterPage() {
     const t = await getTranslations({ locale, namespace: "counter" });
     texts[locale] = {
       title: t("title"),
+      preparing: t("preparing"),
       empty: t("empty"),
       emptyLede: t("emptyLede"),
       scan: t("scan"),

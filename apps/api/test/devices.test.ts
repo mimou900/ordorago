@@ -2,7 +2,7 @@
 // one branch with its own key. Covers who may set one up, what the key can and cannot do,
 // revoking it, and the order history naming the device.
 import type { AddressInfo } from "node:net";
-import { applyOrderTransition, eq, schema } from "@ordorago/db";
+import { applyOrderTransition, eq, inArray, schema } from "@ordorago/db";
 import { commitReady } from "@ordorago/shared/orders";
 import { createLivePublisher } from "@ordorago/worker/live";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -15,6 +15,7 @@ import {
   signIn,
   type TestContext,
 } from "./helpers.ts";
+import { PREPARING_SHOWN_MS } from "../src/routes/devices.ts";
 import { openSse, type SseClient } from "./sse.ts";
 
 let ctx: TestContext;
@@ -391,7 +392,7 @@ describe("the counter screen (frames C1 to C3)", () => {
     expect(res.json().counterCode).toMatch(/^[a-z0-9]{8}$/);
   });
 
-  it("shows only READY numbers, oldest first; never the pending window, never ids or tokens", async () => {
+  it("shows READY numbers, oldest first, and those being prepared; never the pending window, ids or tokens", async () => {
     const branch = (
       await call("POST", `/v1/organizations/${s.branchA.orgId}/branches`, {
         cookie: s.owner.cookie,
@@ -411,18 +412,32 @@ describe("the counter screen (frames C1 to C3)", () => {
       authorization: `Device ${counterKey}`,
     });
     open.push(screen);
-    expect(await screen.next(3_000)).toMatchObject({ event: "numbers", data: { numbers: [] } });
+    expect(await screen.next(3_000)).toMatchObject({
+      event: "numbers",
+      data: { numbers: [], preparing: [] },
+    });
 
     const first = (await keypad(queueKey, { branchId: branch.id, ready: true })).json();
     const second = (await keypad(queueKey, { branchId: branch.id, ready: true })).json();
-    // The pending window is staff-only: nothing new reaches the screen
+    // The pending window is staff-only: until it ends, both are only being prepared
+    type Lists = { numbers: string[]; preparing: string[] };
+    let seen: Lists = { numbers: [], preparing: [] };
+    while (seen.preparing.length < 2) {
+      const event = await screen.next(3_000);
+      expect(event).not.toBeNull();
+      seen = event?.data as Lists;
+      expect(seen.numbers).toEqual([]);
+    }
+    expect(seen.preparing).toEqual([first.number, second.number]);
     expect(await screen.next(400)).toBeNull();
     await commit(second.id);
-    expect(await screen.next(3_000)).toMatchObject({ data: { numbers: [second.number] } });
+    expect(await screen.next(3_000)).toMatchObject({
+      data: { numbers: [second.number], preparing: [first.number] },
+    });
     // READY time is the end of each tap's window: the earlier tap stays first
     await commit(first.id);
     const both = await screen.next(3_000);
-    expect(both).toMatchObject({ data: { numbers: [first.number, second.number] } });
+    expect(both).toMatchObject({ data: { numbers: [first.number, second.number], preparing: [] } });
     // Collected leaves the screen
     expect(
       (await call("POST", `/v1/orders/${second.id}/collected`, { key: queueKey })).statusCode,
@@ -438,6 +453,25 @@ describe("the counter screen (frames C1 to C3)", () => {
     const text = JSON.stringify(screen.events);
     expect(text).not.toContain(first.id);
     expect(text).not.toContain("publicToken");
+  });
+
+  it("leaves out numbers waiting for hours, but never a READY one", async () => {
+    const { key } = await setUpDevice({ mode: "counter" });
+    const queueKey = (await setUpDevice()).key;
+    const old = (await keypad(queueKey, { ready: false })).json();
+    const oldReady = (await keypad(queueKey, { ready: true })).json();
+    await commit(oldReady.id);
+    const recent = (await keypad(queueKey, { ready: false })).json();
+    await ctx.db
+      .update(schema.orders)
+      .set({ createdAt: new Date(Date.now() - PREPARING_SHOWN_MS - 1_000) })
+      .where(inArray(schema.orders.id, [old.id, oldReady.id]));
+    const screen = await openSse(`${base}/v1/device/counter`, { authorization: `Device ${key}` });
+    open.push(screen);
+    const lists = (await screen.next(3_000))?.data as { numbers: string[]; preparing: string[] };
+    expect(lists.preparing).toContain(recent.number);
+    expect(lists.preparing).not.toContain(old.number);
+    expect(lists.numbers).toContain(oldReady.number);
   });
 
   it("only a counter screen's key opens it", async () => {
