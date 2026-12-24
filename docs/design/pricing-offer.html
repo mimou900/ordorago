@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ORDORAGO prices and launch offer</title>
-<meta name="claude:search" content="Proposed ORDORAGO prices: one free plan and one Pro plan at 29 euros a month, with 30 free days and a launch price of 9 euros for three months or 199 euros for the first year. An orders slider shows which plan fits. A pricing page mockup.">
+<meta name="claude:search" content="Proposed ORDORAGO prices that rise with orders per day: Free, Pro from 39 euros a month, a multi-branch price with 10 percent off, and a personalised option with logo and colours. Slider, branch counter and monthly or yearly switch. A pricing page mockup.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -39,31 +39,49 @@ h3{font-size:26px;display:flex;justify-content:space-between;align-items:center;
 .then{font-weight:600;min-height:25px}
 .has{display:grid;gap:7px;border-top:2px solid color-mix(in srgb,currentColor 18%,transparent);padding-top:14px}
 .has li{display:flex;gap:9px}.has li::before{content:"";flex:none;width:7px;height:12px;margin:4px 4px 0;border:solid currentColor;border-width:0 3px 3px 0;transform:rotate(45deg)}
+.deal{justify-self:start;background:#14161F;color:#F6F4EE;border-radius:12px;padding:8px 12px;font-weight:600}
+.free{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.free h3{gap:10px}
+.count{display:flex;align-items:center;gap:14px;font:700 24px var(--d)}
+.count button{width:48px;height:48px;border-radius:50%;border:2px solid var(--fg);background:none;color:inherit;font:600 24px/1 Inter;cursor:pointer}
+.count button:disabled{opacity:.35;cursor:default}
+.count span{min-width:6.2em;text-align:center;white-space:nowrap}
 .fine{margin:22px 0 56px;color:var(--t2);font-size:15px}
-@media(min-width:760px){.steps{grid-template-columns:repeat(3,1fr)}.steps li{grid-template-columns:1fr;gap:6px;padding:20px}.steps b{font-size:46px}.plans{grid-template-columns:1fr 1fr}.plan{padding:30px}}
+@media(min-width:760px){.steps{grid-template-columns:repeat(3,1fr)}.steps li{grid-template-columns:1fr;gap:6px;padding:20px}.steps b{font-size:46px}.plans{grid-template-columns:1fr 1fr}.pro{grid-column:1/-1}.plan{padding:30px}}
 </style>
 </head>
 <body>
 <header class="offer"><div class="w">
-  <h1>Everything for less than €1 a day</h1>
-  <ol class="steps"><li><b>€0</b><span>First 30 days. No card.</span></li><li><b>€9</b><span>a month for the next 3 months</span></li><li><b>€29</b><span>a month after that</span></li></ol>
+  <h1>30 days free. Then 3 months at half price.</h1>
 </div></header>
 <main class="w">
-  <div class="pick"><label for="n">Orders a day <output id="out" for="n">40</output></label><input id="n" type="range" min="5" max="150" step="5" value="40"></div>
+  <div class="pick"><label for="n">Orders a day <output id="out" for="n"></output></label><input id="n" type="range" min="0" max="13" step="1" value="5"></div>
   <div class="seg" role="group" aria-label="Billing period"><button type="button" aria-pressed="true" data-y="">Monthly</button><button type="button" aria-pressed="false" data-y="1">Yearly</button></div>
+  <div class="plan free" id="free"><h3>Free <span class="fit">Fits you</span></h3><p>Up to 10 orders a day. €0 forever.</p></div>
   <div class="plans">
-    <div class="plan" id="free"><h3>Free <span class="fit">Fits you</span></h3><p class="price">€0</p><p class="then">Free forever</p><ul class="has"><li>300 orders a month, about 10 a day</li><li>Phone alerts, staff tablet and counter screen</li><li>“Powered by ORDORAGO” shown</li></ul></div>
-    <div class="plan pro" id="pro"><h3>Pro <span class="fit">Fits you</span></h3><p class="price" id="price"></p><p class="then" id="then"></p><ul class="has"><li>Unlimited orders</li><li>Phone alerts, staff tablet and counter screen</li><li>No ORDORAGO name shown</li></ul></div>
+    <div class="plan pro" id="pro"><h3>Pro <span class="fit">Fits you</span></h3><p class="price" id="price"></p><p class="deal" id="deal"></p><ul class="has"><li id="upto"></li><li>Phone alerts, staff tablet and counter screen</li><li>No ORDORAGO name shown</li></ul></div>
+    <div class="plan"><h3>Multi-branch</h3><div class="count" role="group" aria-label="Number of branches"><button type="button" id="less" aria-label="One branch fewer">−</button><span id="bn" aria-live="polite"></span><button type="button" id="more" aria-label="One branch more">+</button></div><p class="price" id="mp"></p><p class="then" id="each"></p><ul class="has"><li>10% off every branch</li><li>All branches in one account</li></ul></div>
+    <div class="plan"><h3>Personalised</h3><p class="price" id="cp"></p><p class="then">On top of Pro, for each branch</p><ul class="has"><li>Your logo and colours</li><li>We set it up with you, €490 once</li><li>Your questions answered first</li></ul></div>
   </div>
-  <p class="fine">Launch prices for our first 100 restaurants. Prices are per location, without VAT. After the 30 days you move to Free unless you choose Pro.</p>
+  <p class="fine">Launch offer for our first 100 restaurants. Prices without VAT. No card for the 30 free days; after that you move to Free unless you choose Pro.</p>
 </main>
 <script>
 {
-const $=i=>document.getElementById(i),n=$("n"),seg=document.querySelector(".seg");let y="";
-function draw(){$("out").textContent=n.value;const f=n.value*30<=300;$("free").classList.toggle("on",f);$("pro").classList.toggle("on",!f);
-  $("price").innerHTML=y?"€199<small> for the first year</small>":"€9<small> a month for 3 months</small>";$("then").textContent=y?"Then €290 a year":"Then €29 a month"}
-n.addEventListener("input",draw);
-seg.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;y=b.dataset.y;for(const x of seg.children)x.setAttribute("aria-pressed",x===b);draw()});
+const $=i=>document.getElementById(i),n=$("n"),seg=document.querySelector(".seg"),eu=v=>"€"+v.toLocaleString("en");
+const D=[5,10,20,30,40,60,80,100,150,200,300,500,800,1000];
+const L=[{to:100,m:39,h:19,y:390,f:290},{to:300,m:79,h:39,y:790,f:590},{to:1000,m:149,h:74,y:1490,f:1090}];
+let y="",b=3;
+function draw(){const d=D[n.value],l=L.find(x=>d<=x.to),per=y?" a year":" a month",e=Math.round((y?l.y:l.m)*.9);
+  $("out").textContent=d;n.setAttribute("aria-valuetext",d+" orders a day");
+  $("free").classList.toggle("on",d<=10);$("pro").classList.toggle("on",d>10);
+  $("price").innerHTML=eu(y?l.y:l.m)+"<small>"+per+"</small>";
+  $("deal").textContent=y?eu(l.f)+" for your first year":eu(l.h)+" a month for your first 3 months";
+  $("upto").textContent="Up to "+l.to.toLocaleString("en")+" orders a day";
+  $("bn").textContent=b+" branches";$("less").disabled=b<3;$("more").disabled=b>19;
+  $("mp").innerHTML=eu(e*b)+"<small>"+per+"</small>";$("each").textContent=eu(e)+" for each branch";
+  $("cp").innerHTML="+"+eu(y?400:40)+"<small>"+per+"</small>"}
+n.addEventListener("input",draw);$("less").addEventListener("click",()=>{b--;draw()});$("more").addEventListener("click",()=>{b++;draw()});
+seg.addEventListener("click",e=>{const t=e.target.closest("button");if(!t)return;y=t.dataset.y;for(const x of seg.children)x.setAttribute("aria-pressed",x===t);draw()});
 draw();
 }
 </script>
