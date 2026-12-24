@@ -116,6 +116,8 @@ describe("rule 5: every string goes through next-intl", () => {
       volume: "100 to 300",
       price: 19,
       average: "4.3",
+      now: 2,
+      total: 3,
     };
     for (const key of enKeys) {
       const text =

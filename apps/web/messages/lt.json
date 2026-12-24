@@ -6,7 +6,6 @@
   },
   "tracker": {
     "steps": "Prisijungta · įmonė · padalinys",
-    "signedIn": "Nustatymas: prisijungta. Toliau – jūsų įmonė.",
     "business": "Nustatymas: įmonė išsaugota. Toliau – pirmasis padalinys.",
     "done": "Nustatymas baigtas."
   },
@@ -47,7 +46,7 @@
     }
   },
   "business": {
-    "title": "Jūsų įmonė",
+    "title": "Iškabinkite savo vardą",
     "lede": "Prieš priimdami užsakymus patikriname kiekvieną restoraną. Taip saugome jūsų klientus.",
     "nameLabel": "Įmonės pavadinimas",
     "countryLabel": "Šalis",
@@ -130,11 +129,52 @@
   },
   "owner": {
     "title": "Jūsų padaliniai",
-    "lede": "Pasirinkite vietą, kad pakeistumėte jos nustatymus, planšetes ir darbuotojų PIN kodus.",
-    "signOut": "Atsijungti",
-    "setUpTablet": "Nustatyti planšetę užsakymams",
-    "settings": "Nustatymai",
-    "settingsFor": "{name} nustatymai"
+    "signOut": "Atsijungti"
+  },
+  "shop": {
+    "cook": "Ką gaminate?",
+    "kinds": {
+      "burger": "Burgeriai",
+      "kebab": "Kebabai",
+      "pizza": "Picos",
+      "chicken": "Vištiena",
+      "sushi": "Sušiai",
+      "noodles": "Makaronai",
+      "tacos": "Takai",
+      "bakery": "Kepykla",
+      "donut": "Spurgos",
+      "cafe": "Kava",
+      "ice": "Ledai",
+      "other": "Kažkas kita"
+    },
+    "make": "Ką jūs gaminate?",
+    "dish": "Jūsų patiekalas",
+    "colour": "Pasirinkite spalvą",
+    "tints": {
+      "other": "Violetinė",
+      "kebab": "Raudona",
+      "sushi": "Žalia",
+      "noodles": "Mėlyna",
+      "burger": "Geltona",
+      "donut": "Rožinė"
+    },
+    "next": "Toliau",
+    "allKinds": "Rodyti visus patiekalus",
+    "back": "Grįžti į mano restoraną",
+    "failed": "Išsaugoti nepavyko. Patikrinkite ryšį ir bandykite dar kartą.",
+    "yourName": "Jūsų pavadinimas",
+    "step": "{now} žingsnis iš {total}",
+    "changeLook": "Keisti išvaizdą",
+    "open": "Atidaryta",
+    "liveLabel": "Atviri užsakymai",
+    "waiting": "Laukia",
+    "ready": "Paruoštas",
+    "noneOpen": "Šiuo metu atvirų užsakymų nėra",
+    "today": "<b>{count, number}</b><small>{count, plural, one {užsakymas šiandien} few {užsakymai šiandien} many {užsakymo šiandien} other {užsakymų šiandien}}</small>",
+    "qr": "Mano QR kodas",
+    "screens": "Ekranai",
+    "team": "Komanda",
+    "mine": "Mano restoranas"
   },
   "review": {
     "rejectedTitle": "Nepavyko patikrinti jūsų restorano",

@@ -134,6 +134,13 @@
       "when": 1798128845454,
       "tag": "0018_helper_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798139550252,
+      "tag": "0019_restaurant_look",
+      "breakpoints": true
     }
   ]
 }

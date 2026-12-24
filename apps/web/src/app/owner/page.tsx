@@ -1,27 +1,77 @@
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
-import { Heading, Screen } from "@/components/ui";
-import { Wordmark } from "@/components/Wordmark";
+import type { CSSProperties, ReactNode } from "react";
 import { serverGet, type Branch, type Organization } from "@/lib/server-api";
 import { previewNumber } from "@/lib/setup";
+import { PALETTES } from "@/owner/dishes";
+import { draw, paletteStyle } from "@/owner/look";
+import { ShopPage } from "@/owner/ShopPage";
 import { ReviewStatus } from "./ReviewStatus";
 import { SetupGuide, type SetupState } from "./SetupGuide";
 import { SignOutButton } from "./SignOutButton";
+import { Today, type TodayState } from "./Today";
 
 export async function generateMetadata() {
   return { title: (await getTranslations("titles"))("owner") };
 }
 
+const TILE_ICONS = {
+  qr: <path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2M20 14v6h-6" />,
+  screens: (
+    <>
+      <rect x="3" y="4" width="18" height="13" rx="2" />
+      <path d="M8 21h8M12 17v4" />
+    </>
+  ),
+  team: (
+    <>
+      <circle cx="9" cy="8" r="4" />
+      <path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M19 15a7 7 0 0 1 3 6" />
+    </>
+  ),
+  mine: <path d="M4 10v10h16V10M3 10l2-6h14l2 6a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z" />,
+} as const;
+
+function Tile(props: {
+  href: string;
+  icon: keyof typeof TILE_ICONS;
+  colours: CSSProperties;
+  children: ReactNode;
+}) {
+  return (
+    <li>
+      <a href={props.href} className="shop-tile" style={props.colours}>
+        {props.children}
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          {TILE_ICONS[props.icon]}
+        </svg>
+      </a>
+    </li>
+  );
+}
+
 // Sends an owner to the first unfinished setup step, then the setup guide until the location
-// is live, then lists their locations
-export default async function OwnerHome() {
+// is live, then their shop: live orders, today, and the way to everything else (decision 62)
+export default async function OwnerHome({
+  searchParams,
+}: {
+  searchParams: Promise<{ location?: string }>;
+}) {
   const orgs = (await serverGet<Organization[]>("/v1/organizations")) ?? [];
   if (orgs.length === 0) redirect("/owner/setup");
   const branches = (await serverGet<Branch[]>("/v1/branches")) ?? [];
   if (branches.length === 0) redirect("/owner/setup/location");
 
   const t = await getTranslations("owner");
-  const tc = await getTranslations("common");
+  const ts = await getTranslations("shop");
   const signOut = <SignOutButton label={t("signOut")} />;
   const managing = orgs.filter((o) => o.role !== "staff");
 
@@ -31,49 +81,91 @@ export default async function OwnerHome() {
     return <ReviewStatus signOut={signOut} />;
   }
 
+  // An API from before the looks (decision 62) sends none, and can't save one either
+  const lookLink = (org: Organization) =>
+    org.role === "owner" && org.look !== undefined ? (
+      <a href={`/owner/look?restaurant=${org.id}`} className="shop-pill">
+        {ts(org.look ? "changeLook" : "cook")}
+      </a>
+    ) : null;
+
   // Decision 50: the setup guide, for the first location not live yet
-  const org = managing.find(
+  const starting = managing.find(
     (o) => o.reviewStatus !== "rejected" && branches.some((b) => b.orgId === o.id && !b.liveAt),
   );
-  const branch = org ? branches.find((b) => b.orgId === org.id && !b.liveAt) : undefined;
-  const setup = branch ? await serverGet<SetupState>(`/v1/branches/${branch.id}/setup`) : null;
-  if (org && branch && setup) {
+  const next = starting ? branches.find((b) => b.orgId === starting.id && !b.liveAt) : undefined;
+  const setup = next ? await serverGet<SetupState>(`/v1/branches/${next.id}/setup`) : null;
+  if (starting && next && setup) {
     return (
-      <Screen top={<Wordmark label={tc("logo")} />} foot={signOut} align="start">
+      <ShopPage
+        look={draw(starting.look)}
+        name={starting.name}
+        stage={
+          <div className="shop-stage-bar">
+            <span />
+            {lookLink(starting)}
+          </div>
+        }
+      >
         <SetupGuide
-          orgName={org.name}
-          branch={{ id: branch.id, name: branch.name }}
-          testNumber={previewNumber(branch.settings.numberFormat) ?? "1"}
+          orgName={starting.name}
+          branch={{ id: next.id, name: next.name }}
+          testNumber={previewNumber(next.settings.numberFormat) ?? "1"}
           initial={setup}
         />
-      </Screen>
+        {signOut}
+      </ShopPage>
     );
   }
 
+  const { location } = await searchParams;
+  const branch = branches.find((b) => b.id === location) ?? (branches[0] as Branch);
+  const org = orgs.find((o) => o.id === branch.orgId) ?? (orgs[0] as Organization);
+  const today = await serverGet<TodayState>(`/v1/branches/${branch.id}/today`).catch(() => null);
+  const colours = (kind: keyof typeof PALETTES) => paletteStyle(PALETTES[kind]);
+  const look = draw(org.look);
   return (
-    <Screen top={<Wordmark label={tc("logo")} />} foot={signOut}>
-      <Heading title={t("title")} lede={t("lede")} />
-      <ul className="m-0 flex list-none flex-col gap-3 p-0">
-        {branches.map((b) => (
-          <li key={b.id} className="rounded-card bg-surface px-5 py-4">
-            <p className="m-0 font-display text-xl font-bold">{b.name}</p>
-            <p className="m-0 text-sm text-text-tertiary">{b.pickupText}</p>
+    <ShopPage
+      look={look}
+      name={org.name}
+      {...(branch.liveAt ? { openWord: ts("open") } : {})}
+      stage={
+        <div className="shop-stage-bar">
+          <span />
+          {lookLink(org)}
+        </div>
+      }
+    >
+      <h1 className="sr-only">{org.name}</h1>
+      {branches.length > 1 ? (
+        <nav className="shop-places" aria-label={t("title")}>
+          {branches.map((b) => (
             <a
-              href={`/owner/locations/${b.id}`}
-              aria-label={t("settingsFor", { name: b.name })}
-              className="mt-2 inline-flex min-h-11 items-center text-[15px] font-semibold text-pearl underline underline-offset-4"
+              key={b.id}
+              href={`/owner?location=${b.id}`}
+              aria-current={b.id === branch.id ? "page" : undefined}
             >
-              {t("settings")}
+              <span>{b.name}</span>
             </a>
-          </li>
-        ))}
+          ))}
+        </nav>
+      ) : null}
+      {today ? <Today key={branch.id} branchId={branch.id} initial={today} /> : null}
+      <ul className="shop-tiles">
+        <Tile href={`/owner/locations/${branch.id}/stand`} icon="qr" colours={colours("cafe")}>
+          {ts("qr")}
+        </Tile>
+        <Tile href="/staff/setup" icon="screens" colours={colours("sushi")}>
+          {ts("screens")}
+        </Tile>
+        <Tile href={`/owner/pins/${branch.id}`} icon="team" colours={colours("burger")}>
+          {ts("team")}
+        </Tile>
+        <Tile href={`/owner/locations/${branch.id}`} icon="mine" colours={paletteStyle(look)}>
+          {ts("mine")}
+        </Tile>
       </ul>
-      <a
-        href="/staff/setup"
-        className="inline-flex min-h-[52px] items-center justify-center rounded-pill border-[1.5px] border-solid border-control-border px-5 text-base font-semibold text-pearl no-underline"
-      >
-        {t("setUpTablet")}
-      </a>
-    </Screen>
+      {signOut}
+    </ShopPage>
   );
 }

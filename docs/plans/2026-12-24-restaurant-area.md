@@ -15,6 +15,9 @@ its own tests. Strings go through next-intl; only lt, fr and en are live (rule 5
 | 8 | Paying: plans, invoices, changing or ending a plan | Stripe account and data model, founder's yes, security review |
 | 9 | Personalised look; iPhone App Clip opens the order directly | 3, 8 |
 
+Done: 1 and 2. From 5 and 6: what they cook, the name on the shop's sign and the new home (free days
+left join it with step 7). Still to do in 5 and 6: how busy, order numbers, pairing, the test order.
+
 New restaurants are still checked by us before they take orders (decisions 49 and 65).
 
 Before any API release: confirm with the founder that hosting is paid and running

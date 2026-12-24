@@ -1,6 +1,7 @@
 // Database schema (docs/blueprint.md §3). Change it only through drizzle-kit:
 // edit this file, run `pnpm --filter @ordorago/db db:generate`, commit the migration.
 import { ORDER_STATUSES } from "@ordorago/shared/orders";
+import type { FoodKind, Tint } from "@ordorago/shared/looks";
 import type { BranchSettings } from "@ordorago/shared/schemas";
 import { sql } from "drizzle-orm";
 import {
@@ -116,6 +117,13 @@ export const organizations = pgTable("organizations", {
   phone: text("phone"),
   /** VAT or company number, if the owner gave one. */
   companyNumber: text("company_number"),
+  /**
+   * What they cook, and with "other" the dish they typed and the colour they picked
+   * (decision 62; values in packages/shared/src/looks.ts). Null until chosen.
+   */
+  foodKind: text("food_kind").$type<FoodKind>(),
+  dish: text("dish"),
+  tint: text("tint").$type<Tint>(),
   reviewStatus: reviewStatus("review_status").notNull().default("pending"),
   submittedAt: at("submitted_at"),
   reviewedAt: at("reviewed_at"),
@@ -323,6 +331,8 @@ export const orders = pgTable(
       .on(t.branchId, t.number, t.serviceDate)
       .where(sql`${t.status} in ('WAITING', 'READY')`),
     index("orders_branch_status_idx").on(t.branchId, t.status),
+    // Today's orders on the owner's home
+    index("orders_branch_day_idx").on(t.branchId, t.serviceDate),
     index("orders_closed_at_idx").on(t.closedAt),
   ],
 );

@@ -33,6 +33,11 @@ export function canEditBranch(memberships: Membership[], branch: BranchRef): boo
   return m !== undefined && m.role !== "staff" && assigned(m, branch);
 }
 
+/** The restaurant's name and look: owners only. */
+export function canEditOrganization(memberships: Membership[], orgId: string): boolean {
+  return membershipFor(memberships, orgId)?.role === "owner";
+}
+
 export function canCreateBranch(memberships: Membership[], orgId: string): boolean {
   return membershipFor(memberships, orgId)?.role === "owner";
 }

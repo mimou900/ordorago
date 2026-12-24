@@ -5,10 +5,19 @@ import { expect, test, type Page } from "@playwright/test";
 
 const BRANCH = "b0000000-0000-4000-8000-0000000000e2";
 
-async function signInAs(page: Page, status: "pending" | "approved" | "rejected") {
+async function signInAs(
+  page: Page,
+  status: "pending" | "approved" | "rejected",
+  /** What a live restaurant cooks, or "new" for an owner without a restaurant yet. */
+  shop?: string,
+) {
+  const cookie = { domain: "127.0.0.1", path: "/" };
   await page
     .context()
-    .addCookies([{ name: "e2e-owner", value: status, domain: "127.0.0.1", path: "/" }]);
+    .addCookies([
+      { name: "e2e-owner", value: status, ...cookie },
+      ...(shop ? [{ name: "e2e-shop", value: shop, ...cookie }] : []),
+    ]);
 }
 
 /** True when nothing on the page is wider than the screen. */
@@ -40,6 +49,49 @@ for (const width of [360, 390]) {
       await signInAs(page, "rejected");
       await page.goto("/owner");
       await expect(page.getByRole("link", { name: "Write to support@ordorago.com" })).toBeVisible();
+      expect(await fitsWidth(page)).toBe(true);
+    });
+
+    for (const kind of ["kebab", "cafe", "other"]) {
+      test(`the home of a restaurant that cooks: ${kind}`, async ({ page }) => {
+        await signInAs(page, "approved", kind);
+        await page.goto("/owner");
+        await expect(page.getByRole("list", { name: "Open orders" })).toContainText("034Ready");
+        // Lime means ready (rule 8), and the panel never covers the shop
+        await expect(page.locator(".shop-ready")).toHaveCSS(
+          "background-color",
+          "rgb(200, 240, 49)",
+        );
+        const shop = await page.locator("svg.shop").boundingBox();
+        const panel = await page.locator(".shop-panel").boundingBox();
+        expect((shop?.y ?? 0) + (shop?.height ?? 0)).toBeLessThanOrEqual((panel?.y ?? 0) + 1);
+        await expect(page.getByText("orders today")).toBeVisible();
+        await expect(page.getByRole("link", { name: "My QR code" })).toBeVisible();
+        expect(await fitsWidth(page)).toBe(true);
+      });
+    }
+
+    test("changing the look opens the restaurant on screen, not another one", async ({ page }) => {
+      await signInAs(page, "approved", "other");
+      await page.goto("/owner");
+      await page.getByRole("link", { name: "Change the look" }).click();
+      await page.getByRole("button", { name: "Something else" }).click();
+      await expect(page.locator("svg.shop")).toContainText("Kepykla");
+      expect(await fitsWidth(page)).toBe(true);
+    });
+
+    test("a new restaurant: what they cook, then their name on the sign", async ({ page }) => {
+      await signInAs(page, "approved", "new");
+      await page.goto("/owner/setup");
+      expect(await fitsWidth(page)).toBe(true);
+      await page.getByRole("button", { name: "Something else" }).click();
+      await page.getByLabel("Your dish").fill("Falafel");
+      await page.getByRole("radio", { name: "Blue" }).check();
+      expect(await fitsWidth(page)).toBe(true);
+      await page.getByRole("button", { name: "Next" }).click();
+      await page.getByLabel("Business name").fill("Olive");
+      await expect(page.locator("svg.shop")).toContainText("Olive");
+      await expect(page.locator("svg.shop")).toContainText("Falafel");
       expect(await fitsWidth(page)).toBe(true);
     });
 

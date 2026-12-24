@@ -187,6 +187,7 @@ describe("branchCreateSchema", () => {
     ["slug with a double dash", { slug: "vilnius--old" }],
     ["slug too short", { slug: "ab" }],
     ["unknown time zone", { timezone: "Europe/Atlantis" }],
+    ["time zone given as an offset", { timezone: "+02:00" }],
     ["empty pickup text", { pickupText: "   " }],
   ])("rejects a %s", (_case, change) => {
     expect(branchCreateSchema.safeParse({ ...validBranch, ...change }).success).toBe(false);

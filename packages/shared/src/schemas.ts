@@ -1,5 +1,7 @@
 // Input schemas shared by the API (validation) and the web app (forms). Field names follow
 // docs/blueprint.md §3; settings live in branches.settings (jsonb).
+import { lookSchema } from "./looks.ts";
+import { plainLine } from "./plain-line.ts";
 import { z } from "zod";
 import { branchLinksUpdateSchema } from "./links.ts";
 import { LAUNCH_LOCALES } from "./locales.ts";
@@ -67,6 +69,8 @@ export const branchSettingsUpdateSchema = z.object(settingsFields).partial();
 
 const timeZone = z.string().refine(
   (tz) => {
+    // Names only: Postgres reads a bare offset like "+02:00" the other way round
+    if (!/^[A-Za-z]/.test(tz)) return false;
     try {
       new Intl.DateTimeFormat("en", { timeZone: tz });
       return true;
@@ -76,14 +80,6 @@ const timeZone = z.string().refine(
   },
   { message: "unknown time zone" },
 );
-
-/** One line of text typed by an owner: no line breaks or control characters (decision 49). */
-const plainLine = (max: number) =>
-  z
-    .string()
-    .trim()
-    .max(max)
-    .regex(/^[^\p{Cc}\p{Zl}\p{Zp}]*$/u);
 
 /** A business phone as people type it: digits with spaces, dashes, dots or brackets. */
 export const businessPhoneSchema = z
@@ -119,6 +115,8 @@ export const organizationCreateSchema = z.object({
   companyNumber: plainLine(40)
     .optional()
     .transform((v) => (v ? v : undefined)),
+  /** What they cook (decision 62). Older pages don't send it; the owner can choose later. */
+  look: lookSchema.optional(),
 });
 
 const branchFields = z.object({
