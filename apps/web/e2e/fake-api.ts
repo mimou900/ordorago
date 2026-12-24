@@ -92,6 +92,12 @@ const server = createServer(async (req, res) => {
     return;
   }
 
+  if (req.method === "POST" && path === "/v1/public/tablet-codes/use") {
+    const { code } = (await body(req)) as { code?: string };
+    if (code === "724186") ownerSend(req, res, 201, { key: "e".repeat(43), mode: "queue" });
+    else ownerSend(req, res, 404, { code: "code_unknown", message: "" });
+    return;
+  }
   if (req.method === "POST" && path === `/v1/public/branches/${BRANCH_CODE}/connect`) {
     const asked = await body(req);
     // Scanned from the order QR screen (decision 56): one known ticket, every other is old
@@ -529,6 +535,14 @@ async function ownerRoute(req: IncomingMessage, res: ServerResponse, path: strin
     });
   }
   if (shop === "new") answers["/v1/organizations"] = [];
+  if (req.method === "POST" && path === `/v1/branches/${OWNER_BRANCH}/tablet-codes`) {
+    ownerSend(req, res, 201, {
+      code: "724186",
+      secret: "s".repeat(16),
+      expiresAt: new Date(Date.now() + 600_000).toISOString(),
+    });
+    return true;
+  }
   if (req.method === "GET" && path in answers) {
     ownerSend(req, res, 200, answers[path]);
     return true;

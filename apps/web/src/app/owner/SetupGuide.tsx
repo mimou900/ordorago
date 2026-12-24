@@ -201,12 +201,9 @@ export function SetupGuide({
     ),
     tablet: (
       <>
-        <ol className="mt-2 mb-0 ps-[18px] text-[15px] text-text-secondary">
-          <li className="mb-1.5">{t("tablet.how1")}</li>
-          <li>{t("tablet.how2")}</li>
-        </ol>
+        <p className="mt-2 mb-0 text-[15px] text-text-secondary">{t("tablet.how")}</p>
         <div className="mt-3">
-          <a href="/staff/setup" className={linkButton}>
+          <a href={`/owner/tablet?location=${branch.id}`} className={linkButton}>
             {t("tablet.open")}
           </a>
         </div>

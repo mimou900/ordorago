@@ -99,6 +99,7 @@ for (const width of [360, 390]) {
     for (const [name, path] of [
       ["location settings", `/owner/locations/${BRANCH}`],
       ["staff PINs", `/owner/pins/${BRANCH}`],
+      ["connect a tablet", `/owner/tablet?location=${BRANCH}`],
       ["QR stand", `/owner/locations/${BRANCH}/stand`],
     ] as const) {
       test(name, async ({ page }) => {

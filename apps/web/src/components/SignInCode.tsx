@@ -11,6 +11,7 @@ import {
 } from "@ordorago/shared/auth";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { Digits } from "@/components/Digits";
 import { NightButton } from "@/components/Night";
 import { ErrorText } from "@/components/ui";
 import { ApiError, api } from "@/lib/api";
@@ -42,9 +43,6 @@ const problemFor = (error: unknown): CodeProblem => {
   if (error.code === "code_invalid") return "invalid";
   return "generic";
 };
-
-/** Keeps the digits of what was typed or pasted, up to the code's length. */
-export const codeDigits = (value: string) => value.replace(/\D/g, "").slice(0, SIGN_IN_CODE_LENGTH);
 
 /** Seconds left before another code may be asked for, counted down once a second. */
 function useCountdown(from: number, restartKey: number) {
@@ -126,8 +124,7 @@ export function CodeForm(props: {
     }
   }
 
-  function onChange(value: string) {
-    const digits = codeDigits(value);
+  function onChange(digits: string) {
     setCode(digits);
     if (problem === "invalid" || problem === "generic") setProblem(null);
     if (digits.length === SIGN_IN_CODE_LENGTH && !needsNewCode) void check(digits);
@@ -170,36 +167,17 @@ export function CodeForm(props: {
       <label htmlFor={inputId} className="sr-only">
         {t("codeLabel")}
       </label>
-      <div className="digits" dir="ltr">
-        <input
-          ref={inputRef}
-          id={inputId}
-          name="code"
-          type="text"
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          pattern="[0-9]*"
-          autoCapitalize="none"
-          autoCorrect="off"
-          spellCheck={false}
-          enterKeyHint="go"
-          value={code}
-          disabled={needsNewCode}
-          onChange={(e) => onChange(e.target.value)}
-          aria-invalid={problem === "invalid" || needsNewCode || undefined}
-          aria-describedby={problem ? errorId : undefined}
-        />
-        {Array.from({ length: SIGN_IN_CODE_LENGTH }, (_, i) => (
-          <b
-            key={i}
-            aria-hidden="true"
-            data-filled={code[i] ? "" : undefined}
-            data-now={i === Math.min(code.length, SIGN_IN_CODE_LENGTH - 1) ? "" : undefined}
-          >
-            {code[i]}
-          </b>
-        ))}
-      </div>
+      <Digits
+        inputRef={inputRef}
+        id={inputId}
+        name="code"
+        autoComplete="one-time-code"
+        value={code}
+        disabled={needsNewCode}
+        onDigits={onChange}
+        aria-invalid={problem === "invalid" || needsNewCode || undefined}
+        aria-describedby={problem ? errorId : undefined}
+      />
       {props.sentTo}
       {problemText ? (
         <ErrorText id={errorId} alert>

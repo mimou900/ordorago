@@ -36,6 +36,14 @@
   max-height: 100%;
   overflow: visible;
 }
+/* The code to type on the tablet */
+.shop-code {
+  margin: 0;
+  white-space: nowrap;
+  font: 700 min(62px, 16cqi)/1 var(--font-display);
+  letter-spacing: 0.02em;
+  min-height: 1em;
+}
 .shop-street {
   position: absolute;
   inset: auto 0 0;
@@ -515,6 +523,9 @@
 
 /* Tablets and computers: the work on one side, the shop on the other; at home the shop first */
 @container (min-width: 760px) {
+  .shop-code {
+    font-size: 62px;
+  }
   .shop-split {
     display: grid;
     grid-template-columns: 43fr 57fr;

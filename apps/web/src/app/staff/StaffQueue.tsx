@@ -596,7 +596,7 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
           {t(`${which}.title`)}
         </h1>
         <p className="m-0 max-w-[48ch] text-lg text-text-secondary">{t(`${which}.lede`)}</p>
-        <a href="/staff/setup" className={`${staffButton} bg-pearl text-ink no-underline`}>
+        <a href="/tablet" className={`${staffButton} bg-pearl text-ink no-underline`}>
           {t("notSetUp.action")}
         </a>
       </Centered>

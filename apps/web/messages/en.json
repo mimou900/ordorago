@@ -211,9 +211,8 @@
       "sub": "The tablet at your counter shows orders and the READY button.",
       "locked": "Opens once we've checked your restaurant.",
       "done": "{count, plural, one {# tablet} other {# tablets}}",
-      "how1": "On the tablet, sign in at ordorago.com with this email.",
-      "how2": "Open this page there and tap the button below.",
-      "open": "This device is the tablet"
+      "open": "Connect the tablet",
+      "how": "We show you a code. Type it on the tablet, or scan it."
     },
     "test": {
       "title": "Test order with your phone",
@@ -1220,5 +1219,24 @@
         }
       }
     }
+  },
+  "tablet": {
+    "title": "Type your code",
+    "next": "Next",
+    "checking": "Connecting…",
+    "signIn": "Sign in on this tablet instead",
+    "unknown": "That code doesn’t work. Check the 6 digits, or take the newest code.",
+    "tooMany": "Too many tries. Wait a few minutes, or sign in on this tablet.",
+    "storage": "This tablet can’t remember its setup. Turn off private browsing and try again.",
+    "connect": "Connect your tablet",
+    "how": "Scan with the tablet, or open <b>{address}</b> and type",
+    "connected": "Tablet connected",
+    "thisDevice": "Use this device instead",
+    "back": "Back",
+    "deviceName": "Tablet",
+    "wait": "Getting your code",
+    "notYet": "No tablet yet. Type the code on it first.",
+    "again": "Try again",
+    "failed": "That didn’t go through. Check your connection and try again."
   }
 }

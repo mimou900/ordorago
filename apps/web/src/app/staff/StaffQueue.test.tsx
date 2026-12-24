@@ -76,7 +76,7 @@ describe("staff queue", () => {
     renderWithIntl(<StaffQueue locales={["en"]} />);
     expect(await screen.findByRole("heading", { name: "This tablet isn't set up" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Set up this tablet" }).getAttribute("href")).toBe(
-      "/staff/setup",
+      "/tablet",
     );
   });
 
