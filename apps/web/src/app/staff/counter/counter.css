@@ -254,6 +254,7 @@
   }
   .counter-preparing[data-fill="many"] ul {
     grid-template-columns: repeat(5, minmax(0, 1fr));
+    font-size: calc(var(--u) * 3.6 * var(--fit));
   }
   .counter-place {
     display: none;
