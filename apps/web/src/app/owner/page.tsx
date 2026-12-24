@@ -84,7 +84,7 @@ export default async function OwnerHome({
   // An API from before the looks (decision 62) sends none, and can't save one either
   const lookLink = (org: Organization) =>
     org.role === "owner" && org.look !== undefined ? (
-      <a href="/owner/look" className="shop-pill">
+      <a href={`/owner/look?restaurant=${org.id}`} className="shop-pill">
         {ts(org.look ? "changeLook" : "cook")}
       </a>
     ) : null;

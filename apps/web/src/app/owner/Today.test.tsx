@@ -1,7 +1,7 @@
 import { act, screen } from "@testing-library/react";
 import { axe } from "vitest-axe";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { mockApi, renderWithIntl } from "../../../test/render";
+import { mockApi, refresh, renderWithIntl } from "../../../test/render";
 import { TODAY_MS, Today, hourBars, onScreen, type TodayState } from "./Today";
 
 afterEach(() => {
@@ -39,6 +39,15 @@ describe("today on the owner's home", () => {
     expect(screen.getByRole("listitem").textContent).toBe("007Waiting");
     await act(() => vi.advanceTimersByTimeAsync(TODAY_MS));
     expect(screen.getByRole("listitem").textContent).toBe("007Waiting");
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("asks the page again when the owner is signed out or no longer has access", async () => {
+    vi.useFakeTimers();
+    mockApi({ status: 401 });
+    renderWithIntl(<Today branchId="b1" initial={state({ waiting: ["007"] })} />);
+    await act(() => vi.advanceTimersByTimeAsync(TODAY_MS));
+    expect(refresh).toHaveBeenCalledTimes(1);
   });
 });
 

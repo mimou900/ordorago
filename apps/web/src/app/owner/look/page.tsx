@@ -8,9 +8,14 @@ export async function generateMetadata() {
 }
 
 // What the restaurant cooks, changed later. Owners only, as in the API.
-export default async function LookPage() {
+export default async function LookPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ restaurant?: string }>;
+}) {
+  const { restaurant } = await searchParams;
   const orgs = (await serverGet<Organization[]>("/v1/organizations")) ?? [];
-  const org = orgs.find((o) => o.role === "owner");
+  const org = orgs.find((o) => o.role === "owner" && o.id === restaurant);
   if (!org) redirect("/owner");
   return <ChangeLook org={{ id: org.id, name: org.name, look: org.look ?? null }} />;
 }

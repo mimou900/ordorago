@@ -57,11 +57,28 @@ for (const width of [360, 390]) {
         await signInAs(page, "approved", kind);
         await page.goto("/owner");
         await expect(page.getByRole("list", { name: "Open orders" })).toContainText("034Ready");
+        // Lime means ready (rule 8), and the panel never covers the shop
+        await expect(page.locator(".shop-ready")).toHaveCSS(
+          "background-color",
+          "rgb(200, 240, 49)",
+        );
+        const shop = await page.locator("svg.shop").boundingBox();
+        const panel = await page.locator(".shop-panel").boundingBox();
+        expect((shop?.y ?? 0) + (shop?.height ?? 0)).toBeLessThanOrEqual((panel?.y ?? 0) + 1);
         await expect(page.getByText("orders today")).toBeVisible();
         await expect(page.getByRole("link", { name: "My QR code" })).toBeVisible();
         expect(await fitsWidth(page)).toBe(true);
       });
     }
+
+    test("changing the look opens the restaurant on screen, not another one", async ({ page }) => {
+      await signInAs(page, "approved", "other");
+      await page.goto("/owner");
+      await page.getByRole("link", { name: "Change the look" }).click();
+      await page.getByRole("button", { name: "Something else" }).click();
+      await expect(page.locator("svg.shop")).toContainText("Kepykla");
+      expect(await fitsWidth(page)).toBe(true);
+    });
 
     test("a new restaurant: what they cook, then their name on the sign", async ({ page }) => {
       await signInAs(page, "approved", "new");

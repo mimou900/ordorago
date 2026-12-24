@@ -113,11 +113,12 @@
   .ready-mark {
     color: var(--color-signal-lime);
   }
-  /* A ready order on the owner's home */
-  .shop-live .shop-ready {
-    background: var(--color-signal-lime);
-    color: var(--color-ink-fixed);
-  }
+}
+
+/* A ready order on the owner's home; outside any layer, so it wins over the page's own styles */
+.shop-live li.shop-ready {
+  background: var(--color-signal-lime);
+  color: var(--color-ink-fixed);
 }
 
 /* Counter screen (docs/design/counter-and-team.html): ready numbers are Ink on lime tiles */

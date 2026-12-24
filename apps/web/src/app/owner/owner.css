@@ -17,11 +17,13 @@
 .shop-stage {
   position: relative;
   /* From the width, not the screen height: an open keyboard must not squeeze the shop */
-  height: clamp(270px, 86cqi, 360px);
+  height: clamp(300px, 92cqi, 400px);
   flex: none;
-  padding: 58px 0 30px;
+  padding: 62px 0 30px;
   overflow: hidden;
   display: grid;
+  /* The shop shrinks to the room there is, never under the panel */
+  grid-template-rows: minmax(0, 1fr);
   place-items: end center;
   background: var(--shop-card);
   color: var(--shop-ink);
@@ -266,8 +268,8 @@
 }
 .shop-today {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 18px;
+  grid-template-columns: minmax(0, auto) minmax(92px, 1fr);
+  gap: 14px;
   align-items: end;
   border-radius: 26px;
   padding: 16px 18px;
@@ -292,10 +294,11 @@
   display: flex;
   align-items: flex-end;
   justify-content: flex-end;
-  gap: 5px;
+  gap: 4px;
 }
 .shop-hours i {
-  flex: 0 1 18px;
+  flex: 1 1 0;
+  max-width: 18px;
   min-height: 5px;
   border-radius: 5px;
   background: currentColor;
@@ -465,7 +468,8 @@
   .shop-stage {
     position: sticky;
     top: 14px;
-    height: calc(100dvh - 28px);
+    /* Upright tablets: not taller than the shop needs */
+    height: min(100dvh - 28px, 76cqi);
     margin: 14px;
     border-radius: 32px;
     padding: 70px 0 0;
@@ -480,7 +484,7 @@
     margin: 0 auto;
     width: 100%;
     max-width: 620px;
-    min-height: 100dvh;
+    min-height: min(100dvh, 76cqi + 28px);
     padding: 40px 34px;
     justify-content: center;
     border-radius: 0;

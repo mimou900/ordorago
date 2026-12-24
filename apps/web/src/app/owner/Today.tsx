@@ -3,8 +3,9 @@
 // Live orders and today's count on the owner's home (docs/design/restaurant-area.html). Asks
 // again while the page is in front, and at once when it comes back. Real numbers only (rule 10).
 import { useTranslations } from "next-intl";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { api } from "@/lib/api";
+import { ApiError, api } from "@/lib/api";
 
 export interface TodayState {
   waiting: string[];
@@ -39,14 +40,17 @@ export function onScreen({ waiting, ready }: TodayState) {
 
 export function Today({ branchId, initial }: { branchId: string; initial: TodayState }) {
   const t = useTranslations("shop");
+  const router = useRouter();
   const [today, setToday] = useState(initial);
   const refresh = useCallback(async () => {
     try {
       setToday(await api<TodayState>(`/v1/branches/${branchId}/today`));
-    } catch {
-      // Keep what we know; the next try may work
+    } catch (error) {
+      // Signed out, or no longer theirs: the page itself decides where to go. Anything else is
+      // a bad moment: keep what we know; the next try may work
+      if (error instanceof ApiError && [401, 403, 404].includes(error.status)) router.refresh();
     }
-  }, [branchId]);
+  }, [branchId, router]);
 
   useEffect(() => {
     const ifInFront = () => {

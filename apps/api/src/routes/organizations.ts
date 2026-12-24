@@ -115,7 +115,8 @@ export function organizationRoutes(
     const orgs = await db
       .select()
       .from(schema.organizations)
-      .where(inArray(schema.organizations.id, orgIds));
+      .where(inArray(schema.organizations.id, orgIds))
+      .orderBy(schema.organizations.createdAt, schema.organizations.id);
     return orgs.map((o) =>
       toOrganizationDto(o, caller.memberships.find((m) => m.orgId === o.id)?.role),
     );

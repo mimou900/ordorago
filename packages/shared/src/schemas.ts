@@ -69,6 +69,8 @@ export const branchSettingsUpdateSchema = z.object(settingsFields).partial();
 
 const timeZone = z.string().refine(
   (tz) => {
+    // Names only: Postgres reads a bare offset like "+02:00" the other way round
+    if (!/^[A-Za-z]/.test(tz)) return false;
     try {
       new Intl.DateTimeFormat("en", { timeZone: tz });
       return true;

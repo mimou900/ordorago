@@ -438,7 +438,8 @@ Decisions needed before or during the build. When one is answered, move it to
     needed first: Stripe and its data-model change, order limits, the personalised look, and a
     load test for restaurants with 800 or more orders a day.
 62. **The restaurant area looks like the owner's own shop** (2026-12-24, approved by the founder;
-    not built yet): the owner taps what they cook, and the whole area takes that look, with their
+    built: what they cook, the name on the sign and the home; the rest of the setup and the plan
+    page are not yet): the owner taps what they cook, and the whole area takes that look, with their
     name on a drawn shop. Kinds: burgers, kebab, pizza, chicken, sushi, noodles, tacos, bakery,
     donuts, coffee, ice cream, and "Something else", where they type their own dish and pick a
     colour. We store the kind, the typed dish and the colour per restaurant (data-model change

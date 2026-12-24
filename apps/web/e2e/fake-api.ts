@@ -509,6 +509,14 @@ async function ownerRoute(req: IncomingMessage, res: ServerResponse, path: strin
     ],
     [`/v1/branches/${OWNER_BRANCH}/managers`]: { canInvite: true, managers: [], invitations: [] },
   };
+  if (shop) {
+    // A second restaurant of the same owner, listed first: "Change the look" must not pick it
+    (answers["/v1/organizations"] as object[]).unshift({
+      ...(answers["/v1/organizations"] as object[])[0],
+      id: "o0000000-0000-4000-8000-0000000000e9",
+      name: "Second restaurant",
+    });
+  }
   if (shop === "new") answers["/v1/organizations"] = [];
   if (req.method === "GET" && path in answers) {
     ownerSend(req, res, 200, answers[path]);
