@@ -4,145 +4,128 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ORDORAGO prices and launch offer</title>
-<meta name="claude:search" content="Proposed ORDORAGO prices: Pro, Multi-branch and Personalised, by orders per day and by length (monthly, 1 year, 2 years with 3 extra months). Includes a live preview where an owner types a restaurant name and picks a colour. A pricing page mockup.">
+<meta name="claude:search" content="Proposed ORDORAGO offer page: Pro up to 100 orders a day, Personalised with unlimited orders, and Multi-branch, each monthly, for 1 year or for 2 years with 3 months free. The Personalised card changes into three example restaurant brands. A pricing page mockup.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@500;700&display=swap" rel="stylesheet">
 <style>
-/* Lime on offers and prices is allowed on the website only (decision 54). READY stays lime in every personalised look. */
+/* Lime on offers and prices is allowed on the website only (decision 54) */
 :root{color-scheme:light dark;--bg:light-dark(#F6F4EE,#14161F);--fg:light-dark(#14161F,#F6F4EE);--sur:light-dark(#fff,#1E2130);--edge:light-dark(#DDD9CF,#2A2D3A);--ctl:light-dark(#8A8679,#737889);--t2:light-dark(#5A5D6B,#A3A6B4);--rai:light-dark(#E6E2D8,#2B2F40);--d:"Outfit",Inter,sans-serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.4 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3,p,ul{margin:0;padding:0}ul{list-style:none}h1,h2,h3{font-family:var(--d);line-height:1.05;text-wrap:balance}
-button,input{font:inherit;color:inherit}button{cursor:pointer}
-:focus-visible{outline:3px solid var(--fg);outline-offset:3px}
-.w{max-width:1120px;margin:auto;padding:0 16px}
-.offer{background:#C8F031;color:#14161F;padding:40px 0}
-h1{font-size:clamp(42px,8.6vw,92px);letter-spacing:-.035em}
-.gifts{display:grid;gap:8px;margin-top:26px}
-.gifts li{background:#14161F;color:#F6F4EE;border-radius:16px;padding:14px 18px;font-weight:600}
-.pick{margin-top:34px}
-.pick label{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font:700 clamp(23px,4vw,34px)/1.1 var(--d)}
-.pick output{font-size:48px}
-input[type=range]{width:100%;height:44px;accent-color:var(--fg);margin:4px 0 0}
-.terms{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0 18px}
-.terms button{border:2px solid var(--ctl);background:none;border-radius:18px;padding:12px 8px;min-height:92px;display:grid;align-content:center;gap:3px;text-align:center}
-.terms b{font:700 clamp(19px,4.6vw,26px)/1.1 var(--d)}.terms span{font-size:14px;font-weight:600}
-.terms [aria-pressed=true]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
-.plans{display:grid;gap:14px}
-.plan{background:var(--sur);border-radius:28px;padding:24px 22px;display:grid;gap:10px;align-content:start}
-.pro{background:#C8F031;color:#14161F}.own{background:#14161F;color:#F6F4EE;outline:1.5px solid var(--edge)}
-.plan h3{font-size:26px;display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:34px}
-.save{font:700 15px Inter;background:#14161F;color:#F6F4EE;border-radius:99px;padding:6px 12px;white-space:nowrap}.own .save{background:#F6F4EE;color:#14161F}.save:empty{display:none}
-.price{font:700 58px/1 var(--d);letter-spacing:-.04em;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px}.price small{font:500 16px Inter;letter-spacing:0}
-.price s{font:500 26px var(--d);letter-spacing:0;text-decoration-thickness:2px}
-.pay{font-weight:600;min-height:3.9em}.pay span{display:block;font-weight:400;font-size:15px}
-.has{display:grid;gap:7px;border-top:2px solid color-mix(in srgb,currentColor 20%,transparent);padding-top:14px}
-.has li{display:flex;gap:9px}.has li::before{content:"";flex:none;width:7px;height:12px;margin:4px 4px 0;border:solid currentColor;border-width:0 3px 3px 0;transform:rotate(45deg)}
-.count{display:flex;align-items:center;justify-content:space-between;font:700 22px var(--d);background:var(--rai);border-radius:99px;padding:4px}
-.count button{width:46px;height:46px;border-radius:50%;border:0;background:var(--fg);color:var(--bg);font:600 24px/1 Inter}
-.count button:disabled{opacity:.35;cursor:default}
-.try{min-height:48px;display:grid;place-items:center;background:#F6F4EE;color:#14161F;border-radius:99px;font-weight:600;text-decoration:none;padding:0 18px}
-.freebar{margin-top:14px;border:2px dashed var(--ctl);border-radius:20px;padding:16px 20px;font-weight:600}
-.studio{display:grid;gap:26px;padding-top:56px}
-h2{font-size:clamp(34px,6vw,58px);letter-spacing:-.025em}
-.form{display:grid;gap:18px;align-content:start}
-.f{display:grid;gap:7px;font-weight:600}
-.f input{width:100%;min-height:52px;border:2px solid var(--ctl);border-radius:14px;background:var(--sur);padding:0 16px;font-weight:500}
-.sw{display:flex;flex-wrap:wrap;gap:8px}
-.sw button{width:46px;height:46px;border-radius:50%;border:2px solid var(--edge);background:var(--c)}
-.sw [aria-pressed=true]{outline:3px solid var(--fg);outline-offset:3px}
-.seg{display:flex;width:fit-content;background:var(--rai);border-radius:99px;padding:5px}
-.seg button{min-height:46px;border:0;border-radius:99px;background:none;font-weight:600;padding:0 20px}.seg [aria-pressed=true]{background:var(--fg);color:var(--bg)}
-.scene{display:flex;justify-content:center;align-items:flex-end;gap:18px;background:var(--rai);border-radius:32px;padding:26px 14px 0;overflow:hidden}
-.phone{width:236px;flex:none;border:9px solid #14161F;border-bottom:0;border-radius:38px 38px 0 0;background:var(--c);color:var(--i);height:432px;padding:22px 18px;display:grid;grid-template-rows:auto 1fr auto;gap:12px;text-align:center}
-.who{display:flex;align-items:center;gap:9px;font:700 17px/1.1 var(--d);text-align:start;overflow-wrap:anywhere}
-.mono{flex:none;width:40px;height:40px;border-radius:12px;background:var(--i);color:var(--c);display:grid;place-items:center;font:700 21px var(--d)}
-.num{align-self:center}.num b{display:block;font:700 92px/1 var(--d);letter-spacing:-.04em}.num span{font-weight:600;font-size:18px}
-.msg{background:color-mix(in srgb,var(--i) 14%,transparent);border-radius:16px;padding:12px;font-weight:600;font-size:15px;overflow-wrap:anywhere}
-.phone.ready{background:#C8F031;color:#14161F;--i:#14161F}.phone.ready .mono{color:#C8F031}
-.stand{width:128px;flex:none;background:var(--c);color:var(--i);border-radius:14px 14px 0 0;padding:14px 12px 20px;text-align:center;font:700 15px/1.15 var(--d);display:grid;gap:10px;overflow-wrap:anywhere}
-.stand svg{width:100%;background:#fff;border-radius:8px;padding:7px;display:block}
-.fine{margin:26px 0 56px;color:var(--t2);font-size:15px}
-@media(max-width:400px){.phone{width:212px}.stand{width:104px;font-size:13px;padding-inline:9px}.scene{gap:10px}}
-@media(min-width:640px){.gifts{grid-template-columns:repeat(3,1fr)}}
-@media(min-width:960px){.plans{grid-template-columns:repeat(3,1fr)}.studio{grid-template-columns:1fr 1.05fr;align-items:center}}
+h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}h1,h2{font-family:var(--d);line-height:1;text-wrap:balance}
+button{font:inherit;color:inherit;cursor:pointer}img,svg{display:block}
+.w{max-width:1200px;margin:auto;padding:0 16px}
+.hero{position:relative;isolation:isolate;background:#14161F;color:#F6F4EE;overflow:hidden;padding:26px 0 190px}
+.hero>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 62%;z-index:-2}
+.hero::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#14161Fd9 0,#14161F80 45%,#14161Fe6 100%)}
+.logo{font:700 20px var(--d);letter-spacing:.02em}.logo i{display:inline-block;width:.72em;height:.72em;border-radius:50%;background:#C8F031;margin-left:1px}
+h1{font-size:clamp(46px,9.4vw,104px);letter-spacing:-.04em;margin-top:84px;max-width:9.5em;min-height:2em}
+.sub{font-size:clamp(19px,2.6vw,25px);font-weight:500;margin-top:14px}
+.terms{display:grid;grid-template-columns:repeat(3,1fr);width:100%;max-width:470px;margin-top:26px;background:#14161Fcc;border:1.5px solid #737889;border-radius:99px;padding:5px}
+.terms button{min-height:52px;border:0;border-radius:99px;background:none;font-weight:600}
+.terms [aria-pressed=true]{background:#F6F4EE;color:#14161F}
+:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+.plans{display:grid;gap:16px;margin-top:-150px;position:relative}
+.plan{border-radius:34px;overflow:hidden;display:grid;grid-template-rows:290px 1fr;box-shadow:0 24px 50px -24px #0009}
+.scene{position:relative;overflow:hidden}
+.body{padding:24px 24px 26px;display:grid;gap:12px;align-content:start;grid-template-rows:auto auto auto 1fr auto}
+h2{font-size:30px;letter-spacing:-.02em;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:36px}
+.save{font:700 15px Inter;letter-spacing:0;border-radius:99px;padding:6px 12px;background:var(--k);color:var(--p)}.save:empty{display:none}
+.price{display:flex;align-items:baseline;gap:9px;font:700 76px/.95 var(--d);letter-spacing:-.05em}
+.price s{font-size:28px;font-weight:500;letter-spacing:0;text-decoration-thickness:2px}.price small{font:500 16px Inter;letter-spacing:0}
+.pay{min-height:2.9em;font-size:16px}
+.main{font:700 23px/1.15 var(--d);align-self:start}.main span{display:block;font:500 16px/1.4 Inter;margin-top:6px}
+.go{min-height:56px;border:0;border-radius:99px;background:var(--k);color:var(--p);font-weight:700;font-size:18px}
+.pro{--k:#14161F;--p:#F6F4EE;background:#C8F031;color:#14161F}
+.own{--k:var(--ink);--p:var(--card);background:var(--card);color:var(--ink)}
+.multi{--k:#F6F4EE;--p:#14161F;background:#1E2130;color:#F6F4EE}
+.phone{position:absolute;left:50%;top:34px;width:226px;margin-left:-113px;border:8px solid #14161F;border-radius:38px;overflow:hidden;box-shadow:0 20px 40px -14px #000a}
+.phone img{width:100%}
+.own{grid-template-rows:440px 1fr}.own .phone{background:var(--scr);color:var(--on);height:470px;width:252px;margin-left:-126px;padding:20px 14px;text-align:center}
+.brand{display:flex;align-items:center;justify-content:center;gap:10px;font:700 23px/1 var(--d);letter-spacing:-.02em}
+.brand svg{width:46px;height:46px;padding:8px;border-radius:50%;background:var(--on);color:var(--scr)}
+.own .phone b{display:block;font:700 68px/1 var(--d);letter-spacing:-.05em}
+.art{width:190px;height:170px;margin:8px auto 2px;stroke:none;overflow:visible}
+.art *{transform-box:fill-box}
+@keyframes turn{50%{transform:scaleX(.86) skewY(-2deg)}}@keyframes lick{50%{transform:scaleY(.72)}}@keyframes rise{0%{transform:translateY(10px);opacity:0}40%{opacity:.9}100%{transform:translateY(-22px);opacity:0}}@keyframes place{0%,100%{transform:translateY(-26px)}45%,60%{transform:none}}
+.turn{transform-origin:50% 50%;animation:turn 1.8s ease-in-out infinite}.lick{transform-origin:50% 100%;animation:lick .9s ease-in-out infinite}.rise{animation:rise 2.6s ease-out infinite}.place{animation:place 2.8s cubic-bezier(.5,0,.2,1) infinite}.d1{animation-delay:-.45s}.d2{animation-delay:-.9s}.d3{animation-delay:-1.7s}
+@media(prefers-reduced-motion:reduce){.art *{animation:none!important}}
+.own .phone p{font-weight:600}
+.msg{margin-top:12px;background:var(--on);color:var(--scr);border-radius:14px;padding:11px 8px;font-size:15px}
+.looks{display:flex;gap:8px}.gets{display:grid;grid-template-columns:1fr 1fr;gap:7px 12px;font:500 16px/1.25 Inter;margin-top:9px}.gets li{display:flex;gap:8px;align-items:center}.gets svg{width:20px;height:20px;flex:none}
+.looks button{flex:1;min-height:52px;border-radius:16px;border:2px solid color-mix(in srgb,currentColor 45%,transparent);background:none;display:grid;place-items:center}
+.looks button{font-weight:600}.looks [aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.multi .scene img{position:absolute;left:50%;width:330px;border-radius:16px;border:6px solid #0B0C12;box-shadow:0 16px 34px -10px #000}
+.multi .scene img:nth-child(1){top:26px;transform:translateX(-50%) scale(.76)}.multi .scene img:nth-child(2){top:62px;transform:translateX(-50%) scale(.88)}.multi .scene img:nth-child(3){top:112px;transform:translateX(-50%)}
+.count{display:flex;align-items:center;justify-content:space-between;font:700 21px var(--d);border:2px solid #737889;border-radius:99px;padding:3px}
+.count button{width:46px;height:46px;border-radius:50%;border:0;background:#F6F4EE;color:#14161F;font:600 24px/1 Inter}.count button:disabled{opacity:.4;cursor:default}
+.sure{display:grid;gap:4px 26px;margin:34px 0 0}
+.sure li{display:flex;align-items:center;gap:14px;font:700 21px/1.15 var(--d);padding:10px 0}
+.sure svg{width:46px;height:46px;flex:none;padding:10px;border-radius:50%;background:var(--fg);color:var(--bg)}
+svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.small{margin:26px 0 8px;font-size:18px;font-weight:600}.fine{color:var(--t2);font-size:15px;margin-bottom:50px;max-width:78ch}
+@media(min-width:700px){.sure{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:1000px){.w{padding:0 28px}.hero{padding-bottom:300px}.hero>img{object-position:50% 58%}.hero::before{background:linear-gradient(90deg,#14161Ff2 0,#14161Fb3 48%,#14161F40 100%),linear-gradient(0deg,#14161F 0,transparent 40%)}h1{margin-top:70px}
+.plans{grid-template-columns:1fr 1.12fr 1fr;align-items:end;margin-top:-270px}}
 </style>
 </head>
 <body>
-<header class="offer"><div class="w">
-  <h1>Half price for 2&nbsp;years. Plus 3&nbsp;months free.</h1>
-  <ul class="gifts"><li>Try it free for 30 days, no card</li><li>QR stand sent to you, free</li><li>Money back for 30 days after you pay</li></ul>
+<header class="hero"><img src="../../apps/web/public/site/closing.webp" alt=""><div class="w">
+  <div class="logo">ORDORAG<i></i></div>
+  <h1 id="h"></h1><p class="sub" id="sub"></p>
+  <div class="terms" role="group" aria-label="How long"><button type="button" data-t="0">Monthly</button><button type="button" data-t="1">1 year</button><button type="button" data-t="2">2 years</button></div>
 </div></header>
 <main class="w">
-  <div class="pick"><label for="n">Orders a day <output id="out" for="n"></output></label><input id="n" type="range" min="0" max="11" step="1" value="3"></div>
-  <div class="terms" role="group" aria-label="How long">
-    <button type="button" data-t="0" aria-pressed="false"><b>Monthly</b><span>Stop any time</span></button>
-    <button type="button" data-t="1" aria-pressed="false"><b>1 year</b><span id="s1"></span></button>
-    <button type="button" data-t="2" aria-pressed="true"><b>2 years</b><span>+3 months free</span></button>
-  </div>
   <div class="plans">
-    <div class="plan pro"><h3>Pro <span class="save" id="sv0"></span></h3><p class="price" id="p0"></p><p class="pay" id="y0"></p><ul class="has"><li id="upto"></li><li>Phone alerts, staff tablet and counter screen</li><li>No ORDORAGO name shown</li></ul></div>
-    <div class="plan own"><h3>Personalised <span class="save" id="sv1"></span></h3><p class="price" id="p1"></p><p class="pay" id="y1"></p><ul class="has"><li>Everything in Pro</li><li>Your logo, colours and message</li><li id="setup"></li></ul><a class="try" href="#studio">Try your colours</a></div>
-    <div class="plan"><h3>Multi-branch <span class="save" id="sv2"></span></h3><p class="price" id="p2"></p><p class="pay" id="y2"></p><div class="count" role="group" aria-label="Number of branches"><button type="button" id="less" aria-label="One branch fewer">−</button><span id="bn" aria-live="polite"></span><button type="button" id="more" aria-label="One branch more">+</button></div><ul class="has"><li>Everything in Pro, one account</li><li>10% off each branch, 20% from 5</li></ul></div>
+    <section class="plan pro"><div class="scene"><div class="phone"><img src="../../apps/web/public/site/screens/en/phone-preparing.webp" alt="A customer’s phone following order 034"></div></div>
+      <div class="body"><h2>Pro <span class="save" id="v0"></span></h2><p class="price" id="p0"></p><p class="pay" id="y0"></p><p class="main">Up to 100 orders a day<span>Phone alerts, staff tablet and counter screen</span></p><button class="go" type="button">Start free</button></div></section>
+    <section class="plan own" id="own"><div class="scene"><div class="phone" id="ph"><div class="brand"><svg viewBox="0 0 24 24" aria-hidden="true" id="lg"></svg><span id="nm"></span></div><svg class="art" viewBox="0 0 190 170" aria-hidden="true" id="art"></svg><b>34</b><p>Preparing</p><p class="msg" id="ms"></p></div></div>
+      <div class="body"><h2>Personalised <span class="save" id="v1"></span></h2><p class="price" id="p1"></p><p class="pay" id="y1"></p><div class="main">Unlimited orders<ul class="gets"><li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.500 12.500l2.500 2.500 4.500-5.500"/></svg>Your logo</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.500v7l6-3.500z"/></svg>Your animation</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s7 7 7 11.500a7 7 0 0 1-14 0C5 10 12 3 12 3z"/></svg>Your colours</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H11l-5 4v-4H4z"/></svg>Your message</li></ul></div><div class="looks" id="looks" role="group" aria-label="See it for another restaurant"></div><button class="go" type="button">Start free</button></div></section>
+    <section class="plan multi"><div class="scene"><img src="../../apps/web/public/site/screens/en/counter.webp" alt=""><img src="../../apps/web/public/site/screens/en/counter.webp" alt=""><img src="../../apps/web/public/site/screens/en/counter.webp" alt="The counter screen with the numbers that are ready"></div>
+      <div class="body"><h2>Multi-branch <span class="save" id="v2"></span></h2><p class="price" id="p2"></p><p class="pay" id="y2"></p><div class="main">Pro in every branch<span>10% off each one, 20% from 5 branches</span></div><div class="count" role="group" aria-label="Number of branches"><button type="button" id="less" aria-label="One branch fewer">−</button><span id="bn" aria-live="polite"></span><button type="button" id="more" aria-label="One branch more">+</button></div><button class="go" type="button">Start free</button></div></section>
   </div>
-  <p class="freebar">10 orders a day or fewer? ORDORAGO is free for you, forever.</p>
-  <section class="studio" id="studio">
-    <div class="form">
-      <h2>Make it yours</h2>
-      <label class="f">Your restaurant <input id="name" maxlength="22" value="Luna Burger" autocomplete="off"></label>
-      <div class="f"><span id="cl">Your colour</span><div class="sw" id="sw" role="group" aria-labelledby="cl"></div></div>
-      <label class="f">Your message <input id="msg" maxlength="48" value="Free coffee with any dessert today" autocomplete="off"></label>
-      <div class="seg" id="view" role="group" aria-label="Screen"><button type="button" data-v="" aria-pressed="true">Waiting</button><button type="button" data-v="1" aria-pressed="false">Ready</button></div>
-    </div>
-    <div class="scene" id="scene">
-      <div class="stand"><span class="nm"></span><svg viewBox="0 0 21 21" aria-hidden="true" id="qr"></svg><span>Scan me</span></div>
-      <div class="phone" id="phone"><div class="who"><span class="mono" id="mono" aria-hidden="true"></span><span class="nm"></span></div><div class="num"><b>34</b><span id="st"></span></div><div class="msg" id="ms"></div></div>
-    </div>
-  </section>
-  <p class="fine">Launch offer for our first 100 restaurants. Prices for each branch, without VAT. Savings are compared with paying monthly. After 1 or 2 years, it renews yearly at the 1-year price; we email you before.</p>
+  <ul class="sure">
+    <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M8 14l3 3 5-6"/></svg>30 days free, no card</li>
+    <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2M20 14v6h-6"/></svg>Free QR stand by post</li>
+    <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4M15 9.5a3.5 3.5 0 1 0 0 5M9 12h4"/></svg>Money back for 30 days after you pay</li>
+  </ul>
+  <p class="small">10 orders a day or fewer? It’s free for you, forever.</p>
+  <p class="fine">Launch offer for our first 100 restaurants. Prices without VAT. Savings are compared with paying monthly. After 1 or 2 years it renews yearly at the 1-year price, and we email you before.</p>
 </main>
 <script>
 {
-const $=i=>document.getElementById(i),eu=v=>"€"+v.toLocaleString("en"),n=$("n");
-const D=[15,20,30,40,60,80,100,150,200,300,500,1000];
-const L=[{to:100,p:[39,29,19]},{to:300,p:[79,59,39]},{to:1000,p:[149,109,74]}],OWN=[40,35,30],MO=[1,12,24];
+const $=i=>document.getElementById(i),eu=v=>"€"+v.toLocaleString("en"),MO=[1,12,24];
+const PRO=[39,29,19],OWN=[99,79,59];
+const HEAD=[["Try it free for 30 days.","Then stop any time."],["Save 25% for a whole year.","From €29 a month."],["Your first 3 months are on us.","Then from €19 a month for 2 years."]];
 let k=2,b=3;
-function card(i,price,times,note){const f=v=>v*times,now=f(price[k]),m=f(price[0]);
+function card(i,pr,n,once){const now=pr[k]*n,m=pr[0]*n;
   $("p"+i).innerHTML=(k?`<s aria-label="Monthly price ${eu(m)}">${eu(m)}</s>`:"")+eu(now)+"<small>a month</small>";
-  $("sv"+i).textContent=k?"Save "+Math.floor((1-now/m)*100)+"%":"";
-  $("y"+i).innerHTML=k?`You pay ${eu(now*MO[k])} for ${k===2?"27":"12"} months<span>Then ${eu(f(price[1])*12)} a year</span>`:(note||"Paid each month")}
-function draw(){const d=D[n.value],l=L.find(x=>d<=x.to),off=b>4?.8:.9;
-  $("out").textContent=d;n.setAttribute("aria-valuetext",d+" orders a day");
-  $("upto").textContent="Up to "+l.to.toLocaleString("en")+" orders a day";
-  $("s1").textContent="Save "+Math.floor((1-l.p[1]/l.p[0])*100)+"%";
-  card(0,l.p,1);card(1,l.p.map((v,i)=>v+OWN[i]),1,"Paid each month, plus €190 once for setup");card(2,l.p.map(v=>Math.round(v*off)),b);
-  $("setup").textContent=k?"We design it for you, free":"We design it for you";
+  $("v"+i).textContent=k?"Save "+Math.floor((1-now/m)*100)+"%":"";
+  $("y"+i).innerHTML=k?`<strong>${eu(now*MO[k])} today for ${k===2?27:12} months.</strong><br>Then ${eu(pr[1]*n*12)} a year.`:once||"Paid each month."}
+function draw(){[$("h").textContent,$("sub").textContent]=HEAD[k];const off=b>4?.8:.9;
+  card(0,PRO,1);card(1,OWN,1,"Paid each month, plus €290 once for the design.");card(2,PRO.map(v=>Math.round(v*off)),b);
   $("bn").textContent=b+" branches";$("less").disabled=b<3;$("more").disabled=b>19;
   for(const x of document.querySelectorAll(".terms button"))x.setAttribute("aria-pressed",+x.dataset.t===k)}
-n.addEventListener("input",draw);
 document.querySelector(".terms").addEventListener("click",e=>{const t=e.target.closest("button");if(t){k=+t.dataset.t;draw()}});
 $("less").addEventListener("click",()=>{b--;draw()});$("more").addEventListener("click",()=>{b++;draw()});
 draw();
-/* Personalised preview */
-const C=[["Tomato","#B3261E"],["Ocean","#0B5C8A"],["Forest","#1E5B3C"],["Plum","#5B2A6E"],["Sun","#F4B740"],["Rose","#F3B8C4"]];
-let c=C[0][1],ready="";
-const lum=h=>{const v=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);return .2126*v[0]+.7152*v[1]+.0722*v[2]};
-$("sw").innerHTML=C.map(([a,h])=>`<button type="button" style="--c:${h}" data-c="${h}" aria-label="${a}"></button>`).join("");
-function look(){const nm=$("name").value.trim()||"Your restaurant",s=$("scene").style;
-  s.setProperty("--c",c);s.setProperty("--i",lum(c)>.3?"#14161F":"#FFFFFF");
-  for(const x of document.querySelectorAll(".nm"))x.textContent=nm;
-  $("mono").textContent=nm[0].toUpperCase();$("ms").textContent=ready?"I'm coming":$("msg").value.trim()||"Your message";
-  $("st").textContent=ready?"Ready!":"Preparing";$("phone").classList.toggle("ready",!!ready);
-  for(const x of $("sw").children)x.setAttribute("aria-pressed",x.dataset.c===c);
-  for(const x of $("view").children)x.setAttribute("aria-pressed",x.dataset.v===ready)}
-$("sw").addEventListener("click",e=>{const t=e.target.closest("button");if(t){c=t.dataset.c;look()}});
-$("view").addEventListener("click",e=>{const t=e.target.closest("button");if(t){ready=t.dataset.v;look()}});
-$("name").addEventListener("input",look);$("msg").addEventListener("input",look);
-/* A drawing of a QR code, not a real one */
-let q="";const eye=(x,y)=>`M${x} ${y}h7v7h-7zM${x+1} ${y+1}v5h5v-5zM${x+2} ${y+2}h3v3h-3z`;
-for(let y=0;y<21;y++)for(let x=0;x<21;x++)if(!((x<8&&y<8)||(x>12&&y<8)||(x<8&&y>12))&&(x*7+y*13+x*y)%5<2)q+=`M${x} ${y}h1v1h-1z`;
-$("qr").innerHTML=`<path fill="#14161F" fill-rule="evenodd" d="${eye(0,0)+eye(14,0)+eye(0,14)+q}"/>`;
+/* Three example restaurants; each has its own logo, colours, message and preparation animation */
+const flame=(x,c,d)=>`<g class="lick ${d}"><path d="M${x} 158c-9-8-7-19 0-30 7 11 9 22 0 30z" fill="${c}"/></g>`;
+const steam=(x,d)=>`<path class="rise ${d}" d="M${x} 56c-9-9 9-14 0-26" fill="none" stroke="#FBD3DB" stroke-width="6" stroke-linecap="round"/>`;
+const R=[
+ {t:"Kebab",n:"Kebab House",m:"Try our new garlic sauce",card:"#C22F1D",ink:"#FFFFFF",scr:"#FFF1DE",on:"#A3230F",g:'<path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-2 1-3 2-4 0 2 1 3 2 3 1-3 0-6 2-10z"/>',
+  a:`<rect x="92" y="2" width="6" height="150" rx="3" fill="#5B2A17"/><g class="turn"><path d="M46 24q49-16 98 0l-6 20q-43 14-86 0z" fill="#8A3B1C"/><path d="M52 46q43 13 86 0l-7 21q-36 12-72 0z" fill="#B4562A"/><path d="M59 69q36 11 72 0l-7 21q-29 10-58 0z" fill="#8A3B1C"/><path d="M66 92q29 9 58 0l-8 20q-21 8-42 0z" fill="#B4562A"/><path d="M62 30q14 5 30 5M70 53q12 4 24 4M74 76q9 3 18 3" fill="none" stroke="#F0A565" stroke-width="5" stroke-linecap="round"/></g><circle cx="95" cy="9" r="9" fill="#D93A22"/>${flame(62,"#F28C28","")}${flame(84,"#F6B93B","d1")}${flame(106,"#F28C28","d2")}${flame(128,"#F6B93B","d1")}<rect x="34" y="154" width="122" height="13" rx="6.5" fill="#5B2A17"/>`},
+ {t:"Café",n:"Café Lune",m:"Free cookie with a latte",card:"#F6B9C6",ink:"#3D1A33",scr:"#3D1A33",on:"#FBD3DB",g:'<path d="M20 14.500A8.500 8.500 0 1 1 9.500 4 7 7 0 0 0 20 14.500z"/>',
+  a:`${steam(66,"")}${steam(92,"d2")}${steam(118,"d3")}<path d="M136 84h12a19 19 0 0 1 0 38h-18" fill="none" stroke="#F6B9C6" stroke-width="11"/><path d="M40 72h104v30a46 46 0 0 1-46 46H86a46 46 0 0 1-46-46z" fill="#F6B9C6"/><ellipse cx="92" cy="73" rx="52" ry="13" fill="#FFE9EE"/><ellipse cx="92" cy="74" rx="43" ry="9" fill="#8B4A2B"/><path d="M92 81c-13-5-14-11-7-12 4 0 6 2 7 4 1-2 3-4 7-4 7 1 6 7-7 12z" fill="#FFE9EE"/><rect x="26" y="152" width="132" height="11" rx="5.5" fill="#FBD3DB"/>`},
+ {t:"Sushi",n:"Mori Sushi",m:"Miso soup is on us today",card:"#12604A",ink:"#FFFFFF",scr:"#F2F6E9",on:"#0E4C3A",g:'<path d="M3 12c4-6 10-6 14 0-4 6-10 6-14 0zM17 12l4-4v8zM8 11h.01"/>',
+  a:`<rect x="14" y="132" width="162" height="14" rx="5" fill="#8A5A34"/><rect x="34" y="146" width="16" height="16" rx="3" fill="#6B4325"/><rect x="140" y="146" width="16" height="16" rx="3" fill="#6B4325"/><g><rect x="22" y="104" width="38" height="28" rx="8" fill="#163D30"/><ellipse cx="41" cy="106" rx="17" ry="7" fill="#fff"/><ellipse cx="41" cy="106" rx="7" ry="3.500" fill="#F07B4F"/></g><g><rect x="130" y="104" width="38" height="28" rx="8" fill="#163D30"/><ellipse cx="149" cy="106" rx="17" ry="7" fill="#fff"/><ellipse cx="149" cy="106" rx="7" ry="3.500" fill="#7DB249"/></g><g class="place"><rect x="66" y="108" width="58" height="24" rx="12" fill="#fff" stroke="#CFD8C3" stroke-width="2"/><path d="M60 110q4-20 36-20t34 18q-10 8-35 6-24-1-35-4z" fill="#F07B4F"/><path d="M78 94l-5 15M94 91l-4 20M110 93l-3 18" stroke="#FFC7AE" stroke-width="4" stroke-linecap="round"/><path d="M70 98L128 6M122 100L146 10" stroke="#B3261E" stroke-width="6" stroke-linecap="round"/></g>`}];
+let r=0;
+$("looks").innerHTML=R.map((x,i)=>`<button type="button" data-i="${i}">${x.t}</button>`).join("");
+function look(){const x=R[r];for(const v of ["card","ink","scr","on"])$("own").style.setProperty("--"+v,x[v]);
+  $("nm").textContent=x.n;$("ms").textContent=x.m;$("lg").innerHTML=x.g;$("art").innerHTML=x.a;for(const y of $("looks").children)y.setAttribute("aria-pressed",+y.dataset.i===r)}
+$("looks").addEventListener("click",e=>{const t=e.target.closest("button");if(!t)return;r=+t.dataset.i;look();
+  if(!matchMedia("(prefers-reduced-motion: reduce)").matches)$("ph").animate([{transform:"translateY(26px) scale(.96)"},{transform:"none"}],{duration:320,easing:"cubic-bezier(.2,.9,.3,1)"})});
 look();
 }
 </script>
