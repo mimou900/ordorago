@@ -447,6 +447,35 @@ Decisions needed before or during the build. When one is answered, move it to
     Arabic from right to left; only lt, fr and en go live until a native speaker has checked the
     others (rule 5). Setting up without our manual check (decision 49) is a separate decision,
     still open. Screens: `docs/design/restaurant-area.html`.
+63. **One printed code opens the customer's own order** (2026-12-24, approved by the founder; not
+    built yet; changes decision 56): no second screen for customers and nothing to type. Staff add
+    each order, on any phone, tablet or computer. One order at a time waits for its scan, and the
+    printed code opens that one. Staff see "34 not scanned yet"; they add the next order after the
+    scan, or with one tap on "Skip 34, add 35". The customer confirms with one tap, "Yes, 34 is
+    mine. Alert me", which also allows the sound. "Not my number" puts the order back to waiting.
+    After a skip, or with two tills, the customer picks from the newest unconfirmed orders (3 at
+    most, added in the last 3 minutes), and typing the number always works. Scanning too early
+    shows "Almost there" and the order opens by itself. The waiting page has "Share with a
+    friend": a code on the phone or a link, with a ticket and never the order's private token. The
+    owner picks a setup by how busy the counter is: one printed code (up to about 40 orders an
+    hour), two codes, at the till and where people wait (40 to 100), or numbered paper tickets,
+    each with its own code (above 100). These limits come from a simulation with guessed scan
+    times; check them in the first restaurants. The iPhone App Clip needs an update. Screens:
+    `docs/design/counter-code.html`.
+64. **Counter, staff, team, order count and trials** (2026-12-24, approved by the founder; not
+    built yet). **Red only means cancelled or an error**: the counter screen is dark, with lime
+    tiles for ready and amber for being prepared, in every restaurant's look. The newest ready
+    number is the biggest and up to 19 stay visible. **Staff screen**: the whole tile is the READY
+    button, undo (rule 12) shows in the same place, and tiles close up only after a quiet moment,
+    so no number moves under a finger. The four oldest orders turn amber after 10 minutes. Typing a
+    number finds or adds it. **Team**: the system makes each 4-digit PIN and shows it once. **Order
+    count**: an order counts for the plan once, when the customer scans and confirms it; more
+    phones on the same order and test orders do not count. The team also sees restaurants with many
+    orders and few scans. **Free trial**: one per restaurant, recognised by company number and
+    address (data-model change approved with the screens). A returning restaurant can open its old
+    account, use Free or choose a plan; a new owner asks us. Screens:
+    `docs/design/counter-and-team.html`. Build order for decisions 61 to 64:
+    `docs/plans/2026-12-24-restaurant-area.md`.
 
 ### Skills
 

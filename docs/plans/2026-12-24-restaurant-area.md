@@ -1,0 +1,28 @@
+# Restaurant area: build order
+
+Decisions 61 to 64 in `docs/open-questions.md`. Each step is one branch and one pull request, with
+its own tests. Strings go through next-intl; only lt, fr and en are live (rule 5).
+
+| Step | What the owner gets | Needs first |
+| --- | --- | --- |
+| 1 | Counter screen: lime ready tiles, amber being prepared, readable with 60 orders | |
+| 2 | Staff screen for rush hour: tile is the button, undo in place, type to find | 1 |
+| 3 | One printed code: "not scanned yet", skip, confirm, pick, share with a friend | 2, security review |
+| 4 | Team: the system makes the PIN, new PIN, remove, who cancelled | security review |
+| 5 | Setup around their own shop: what they cook, colour, name, how busy, order numbers | data model (decision 62) |
+| 6 | Tablet pairing, a test order, the new home | 3, 5, security review |
+| 7 | Free trial, order count, plan limits, returning restaurants | data model (decision 64), security review |
+| 8 | Paying: plans, invoices, changing or ending a plan | Stripe account and data model, founder's yes, security review |
+| 9 | Personalised look; iPhone App Clip opens the order directly | 3, 8 |
+
+Still open before step 6: may a new restaurant take orders without our manual check (decision 49)?
+
+Before any API release: confirm with the founder that hosting is paid and running
+(`docs/production.md`). Before selling to restaurants with 800 or more orders a day: a load test.
+
+## Rules that must hold in every step
+
+- An older customer page, App Clip or tablet keeps working while a new version rolls out.
+- The scan rule lives in one module with unit tests for every situation in
+  `docs/design/counter-code.html`, including two tills and two phones scanning at the same moment.
+- Passing a plan limit never stops an order during service.
