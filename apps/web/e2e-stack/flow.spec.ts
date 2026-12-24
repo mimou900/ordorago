@@ -46,7 +46,7 @@ async function tablet(browser: Browser) {
 }
 
 const card = (staff: Page, number: string, state = "") =>
-  staff.getByRole("article", { name: new RegExp(`^Order ${padded(number)}${state}`) });
+  staff.getByRole("button", { name: new RegExp(`^Order ${padded(number)}${state}`) });
 
 test("connect, READY after the server's window, I'm coming, Collected; the counter follows", async ({
   browser,
@@ -60,8 +60,8 @@ test("connect, READY after the server's window, I'm coming, Collected; the count
   const tile = counter.locator(".counter-number", { hasText: padded(number) });
 
   // The customer's order is on the tablet, in Waiting
-  await card(staff, number).getByRole("button", { name: "READY" }).click();
-  await expect(card(staff, number, ", READY in")).toBeVisible();
+  await card(staff, number).click();
+  await expect(card(staff, number, ", about to be ready")).toBeVisible();
   // Inside the window nobody but staff knows
   await expect(phone.locator(".screen.ready")).toHaveCount(0);
   await expect(tile).toHaveCount(0);
@@ -74,11 +74,9 @@ test("connect, READY after the server's window, I'm coming, Collected; the count
 
   await phone.getByRole("button", { name: "I'm coming" }).click();
   await expect(phone.getByText("You're on your way!")).toBeVisible();
-  await expect(card(staff, number, ", customer on the way")).toBeVisible();
+  await expect(card(staff, number, ", ready, customer on the way")).toBeVisible();
 
-  await card(staff, number, ", customer on the way")
-    .getByRole("button", { name: "Collected" })
-    .click();
+  await card(staff, number, ", ready, customer on the way").click();
   await expect(phone.getByRole("heading", { name: "Collected." })).toBeVisible();
   await expect(tile).toHaveCount(0);
   await expect(card(staff, number)).toHaveCount(0);
@@ -95,18 +93,19 @@ test("Not ready yet takes READY back; the customer is told, then READY comes aga
   const number = freshNumber();
   const phone = await customer(browser, number);
   const staff = await tablet(browser);
-  await card(staff, number).getByRole("button", { name: "READY" }).click();
+  await card(staff, number).click();
   await expect(phone.getByRole("heading", { name: "Your order is ready!" })).toBeVisible({
     timeout: 20_000,
   });
-  await card(staff, number, ", ready").getByRole("button", { name: "Not ready yet" }).click();
+  await staff.getByRole("button", { name: "Cancel or take back an order" }).click();
+  await staff.getByRole("button", { name: `Order ${padded(number)}. Not ready yet` }).click();
   // Back to Being prepared, with the recall message
   await expect(phone.getByRole("heading", { name: "Being prepared" })).toBeVisible();
   await expect(
     phone.getByRole("paragraph").filter({ hasText: "Your order needs a little more time" }),
   ).toBeVisible();
-  await expect(card(staff, number).getByText("Recalled")).toBeVisible();
-  await card(staff, number).getByRole("button", { name: "READY" }).click();
+  await expect(card(staff, number, ", taken back")).toBeVisible();
+  await card(staff, number).click();
   await expect(phone.getByRole("heading", { name: "Your order is ready!" })).toBeVisible({
     timeout: 20_000,
   });
@@ -118,7 +117,8 @@ test("cancelling on the tablet needs a staff PIN; the customer sees the reason",
   const number = freshNumber();
   const phone = await customer(browser, number);
   const staff = await tablet(browser);
-  await staff.getByRole("button", { name: `More for order ${padded(number)}` }).click();
+  await staff.getByRole("button", { name: "Cancel or take back an order" }).click();
+  await staff.getByRole("button", { name: `Order ${padded(number)}. Cancel it` }).click();
   const pin = staff.getByRole("dialog", { name: "Enter your PIN" });
   // A wrong PIN first
   for (const d of "0000") await pin.getByRole("button", { name: d, exact: true }).click();
@@ -145,15 +145,13 @@ test("cancelling on the tablet needs a staff PIN; the customer sees the reason",
   await expect(card(staff, number)).toHaveCount(0);
 });
 
-test("the keypad: a number nobody connected to, READY, then the customer joins it already ready", async ({
+test("the number bar: a number nobody connected to, READY, then the customer joins it already ready", async ({
   browser,
 }) => {
   const number = freshNumber();
   const staff = await tablet(browser);
-  const keypad = staff.getByRole("complementary", { name: "Order number" });
-  await keypad.getByRole("button", { name: "Clear" }).click();
-  for (const d of number) await keypad.getByRole("button", { name: d, exact: true }).click();
-  await keypad.getByRole("button", { name: "READY" }).click();
+  await staff.getByRole("textbox", { name: "Find or add a number" }).fill(number);
+  await staff.getByRole("button", { name: "READY", exact: true }).click();
   await expect(card(staff, number, ", ready")).toBeVisible({ timeout: 20_000 });
 
   // One shared order: the customer who types the number later sees it ready at once
@@ -197,9 +195,8 @@ test("the order QR screen: staff type the number, one scan opens the order, then
   await till.goto("/staff/order-qr");
   await expect(till.getByRole("img", { name: /QR code/ })).toHaveCount(0);
 
-  const keypad = staff.getByRole("complementary", { name: "Order number" });
-  for (const d of number) await keypad.getByRole("button", { name: d, exact: true }).click();
-  await keypad.getByRole("button", { name: "Show QR code" }).click();
+  await staff.getByRole("textbox", { name: "Find or add a number" }).fill(number);
+  await staff.getByRole("button", { name: "Show QR code" }).click();
   const strip = staff.getByRole("region", { name: /On the customer's screen/ });
   await expect(strip.getByText(padded(number))).toBeVisible();
   const code = till.getByRole("img", { name: `QR code for order ${padded(number)}` });
@@ -226,7 +223,7 @@ test("the order QR screen: staff type the number, one scan opens the order, then
   await expect(till.getByText(`Užsakymas ${padded(number)} jau jūsų telefone`)).toBeVisible();
   await expect(code).toHaveCount(0);
   await expect(strip).toHaveCount(0);
-  await card(staff, number).getByRole("button", { name: "READY" }).click();
+  await card(staff, number).click();
   await expect(phone.getByRole("heading", { name: "Your order is ready!" })).toBeVisible({
     timeout: 20_000,
   });

@@ -288,7 +288,7 @@ The READY pipeline:
   (status change + `order_events` row + outbox row), only if the pending field is still set.
 - Undo is `POST /v1/orders/{id}/undo`, which clears the field. If it arrives after the
   commit, it is rejected and the staff screen shows "Already sent".
-- Every staff screen and tablet shows the pending countdown from the server's timestamp.
+- Every staff screen and tablet shows Undo on the number until the server's window is over.
   Customer endpoints and the counter screen never see the pending state.
 - Offline tablet: the tap is queued on the device, and the window starts when the server
   receives it.

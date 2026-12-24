@@ -11,7 +11,7 @@ import { LanguagePicker } from "@/components/LanguagePicker";
 import { Wordmark } from "@/components/Wordmark";
 import { api, ApiError } from "@/lib/api";
 import { saveKey, screenPath, type DeviceMode } from "@/staff/device";
-import { primaryButton } from "../OrderCard";
+import { primaryButton } from "../parts";
 
 const field =
   "h-16 w-full rounded-input border-2 border-solid border-control-border bg-surface px-[18px] text-lg font-medium text-pearl aria-invalid:border-coral-text";

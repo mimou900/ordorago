@@ -89,13 +89,19 @@ function pressPin(dialog: HTMLElement, pin: string) {
   for (const d of pin) fireEvent.click(within(dialog).getByRole("button", { name: d }));
 }
 
+/** Cancel mode on, then the order. */
+function startCancel() {
+  fireEvent.click(screen.getByRole("button", { name: "Cancel or take back an order" }));
+  fireEvent.click(screen.getByRole("button", { name: "Order 043. Cancel it" }));
+}
+
 describe("cancel with a staff PIN (S4)", () => {
   it("both dialog steps have no accessibility violations", async () => {
     // The dialog itself: the queue page around it has its own scan
     fakeApi([order({ number: "043" })]);
     renderWithIntl(<StaffQueue locales={["en"]} />);
-    await screen.findByRole("article", { name: "Order 043" });
-    fireEvent.click(screen.getByRole("button", { name: "More for order 043" }));
+    await screen.findByRole("button", { name: /^Order 043/ });
+    startCancel();
     const pin = screen.getByRole("dialog", { name: "Enter your PIN" });
     expect((await axe(pin)).violations).toEqual([]);
     pressPin(pin, "4821");
@@ -103,7 +109,7 @@ describe("cancel with a staff PIN (S4)", () => {
     expect((await axe(reasons)).violations).toEqual([]);
   });
 
-  it("More, PIN, reason, Cancel order: sends the PIN and reason, then the card leaves", async () => {
+  it("Cancel mode, PIN, reason, Cancel order: sends the PIN and reason, then the order leaves", async () => {
     const waiting = order({ number: "043" });
     let sent: unknown;
     const calls = fakeApi([waiting], {
@@ -113,8 +119,8 @@ describe("cancel with a staff PIN (S4)", () => {
       },
     });
     renderWithIntl(<StaffQueue locales={["en"]} />);
-    await screen.findByRole("article", { name: "Order 043" });
-    fireEvent.click(screen.getByRole("button", { name: "More for order 043" }));
+    await screen.findByRole("button", { name: /^Order 043/ });
+    startCancel();
     const pinDialog = screen.getByRole("dialog", { name: "Enter your PIN" });
     expect(document.activeElement?.textContent).toBe("1");
     pressPin(pinDialog, "4821");
@@ -125,7 +131,7 @@ describe("cancel with a staff PIN (S4)", () => {
     fireEvent.click(within(confirm).getByRole("button", { name: "Cancel order" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(sent).toEqual({ confirmed: true, reason: "kitchen_closed", pin: "4821" });
-    expect(screen.queryByRole("article", { name: "Order 043" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Order 043/ })).toBeNull();
     expect(screen.getByText("043 cancelled.")).toBeTruthy();
     expect(calls.filter((c) => c.method === "POST")).toHaveLength(1);
   });
@@ -138,8 +144,8 @@ describe("cancel with a staff PIN (S4)", () => {
     ];
     fakeApi([waiting], { "POST /v1/orders/id-043/cancel": () => answers.shift() as Response });
     renderWithIntl(<StaffQueue locales={["en"]} />);
-    await screen.findByRole("article", { name: "Order 043" });
-    fireEvent.click(screen.getByRole("button", { name: "More for order 043" }));
+    await screen.findByRole("button", { name: /^Order 043/ });
+    startCancel();
     pressPin(screen.getByRole("dialog"), "1111");
     fireEvent.click(await screen.findByRole("button", { name: "Cancel order" }));
     const pinDialog = await screen.findByRole("dialog", { name: "Enter your PIN" });
@@ -155,12 +161,12 @@ describe("cancel with a staff PIN (S4)", () => {
     );
   });
 
-  it("Close or Escape closes without cancelling and gives focus back to More", async () => {
+  it("Close or Escape closes without cancelling and gives focus back to the order", async () => {
     const calls = fakeApi([order({ number: "043" })]);
     renderWithIntl(<StaffQueue locales={["en"]} />);
-    await screen.findByRole("article", { name: "Order 043" });
-    const more = screen.getByRole("button", { name: "More for order 043" });
-    fireEvent.click(more);
+    await screen.findByRole("button", { name: /^Order 043/ });
+    startCancel();
+    const more = screen.getByRole("button", { name: "Order 043. Cancel it" });
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
     await waitFor(() => expect(document.activeElement).toBe(more));
@@ -175,9 +181,8 @@ describe("offline taps (S3)", () => {
   it("a tap that can't reach the API is saved on the tablet, shown, and can be undone", async () => {
     fakeApi([order({ number: "043" })], { "POST /v1/orders/id-043/ready": offlineFetch });
     renderWithIntl(<StaffQueue locales={["en"]} />);
-    const card = await screen.findByRole("article", { name: "Order 043" });
-    fireEvent.click(within(card).getByRole("button", { name: "READY" }));
-    const saved = await screen.findByRole("article", { name: /READY saved, sends when online/ });
+    fireEvent.click(await screen.findByRole("button", { name: /^Order 043/ }));
+    const saved = await screen.findByRole("button", { name: /READY saved, sends when online/ });
     expect(screen.getByText(/Offline\. Keep working: 1 tap is saved/)).toBeTruthy();
     expect(screen.getAllByText("Offline").length).toBeGreaterThan(0);
     // Saved on the device: a reload keeps it
@@ -185,10 +190,13 @@ describe("offline taps (S3)", () => {
     expect(stored).toMatchObject([
       { kind: "ready", number: "043", path: "/v1/orders/id-043/ready" },
     ]);
-    // Cancelling needs the connection: no More while offline
-    expect(screen.queryByRole("button", { name: "More for order 043" })).toBeNull();
-    fireEvent.click(within(saved).getByRole("button", { name: "Undo" }));
-    await screen.findByRole("article", { name: "Order 043" });
+    // Cancelling needs the connection
+    expect(screen.getByRole("button", { name: "Cancel or take back an order" })).toHaveProperty(
+      "disabled",
+      true,
+    );
+    fireEvent.click(saved);
+    await screen.findByRole("button", { name: "Order 043, 1 min. Mark ready" });
     expect(window.localStorage.getItem("ordorago:staff-taps")).toBeNull();
   });
 
@@ -215,7 +223,7 @@ describe("offline taps (S3)", () => {
         }),
     });
     renderWithIntl(<StaffQueue locales={["en"]} />);
-    await screen.findByRole("article", { name: /Order 043, READY in/ });
+    await screen.findByRole("button", { name: /^Order 043, about to be ready/ });
     expect(calls.filter((c) => c.method === "POST").map((c) => c.path)).toEqual([
       "/v1/orders/id-043/ready",
     ]);
@@ -223,58 +231,8 @@ describe("offline taps (S3)", () => {
   });
 });
 
-describe("phone layout (S6)", () => {
-  beforeEach(() => {
-    vi.stubGlobal(
-      "matchMedia",
-      (query: string) =>
-        ({
-          matches: query.includes("max-width"),
-          addEventListener() {},
-          removeEventListener() {},
-        }) as unknown as MediaQueryList,
-    );
-  });
-
-  it("one column, search by number, an unknown number offers READY, and tabs", async () => {
-    const calls = fakeApi(
-      [
-        order({ number: "043" }),
-        order({ number: "036", status: "READY", readyAt: new Date().toISOString() }),
-      ],
-      {
-        [`POST /v1/branches/${BRANCH}/orders`]: () =>
-          Response.json(
-            order({ number: "077", readyPendingUntil: new Date(Date.now() + 3_000).toISOString() }),
-          ),
-      },
-    );
-    const { container } = renderWithIntl(<StaffQueue locales={["en"]} />);
-    await screen.findByRole("article", { name: "Order 043" });
-    expect(screen.getByText("Waiting · 1 min")).toBeTruthy();
-    expect(screen.queryByRole("complementary", { name: "Order number" })).toBeNull();
-    expect((await axe(container)).violations).toEqual([]);
-
-    const search = screen.getByRole("textbox", { name: "Find a number" });
-    fireEvent.change(search, { target: { value: "36" } });
-    expect(screen.queryByRole("article", { name: "Order 043" })).toBeNull();
-    expect(screen.getByRole("article", { name: "Order 036, ready" })).toBeTruthy();
-
-    fireEvent.change(search, { target: { value: "77" } });
-    expect(screen.getByText("077 isn't open yet")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "READY" }));
-    await screen.findByRole("article", { name: /Order 077, READY in/ });
-    expect(calls.find((c) => c.method === "POST")?.body).toEqual({ number: "077", ready: true });
-
-    const nav = screen.getByRole("navigation", { name: "Staff" });
-    fireEvent.click(within(nav).getByRole("button", { name: /Ready/ }));
-    expect(within(nav).getByRole("button", { name: /Ready/ }).getAttribute("aria-current")).toBe(
-      "page",
-    );
-    expect(screen.queryByRole("article", { name: "Order 043" })).toBeNull();
-  });
-
-  it("History lists today's closed orders, with Undo while Collected can still be undone", async () => {
+describe("History", () => {
+  it("lists today's closed orders, with Undo while Collected can still be undone", async () => {
     const collected = order({
       number: "031",
       status: "COLLECTED",
@@ -304,21 +262,20 @@ describe("phone layout (S6)", () => {
 });
 
 describe("the customer's order QR screen (decision 56)", () => {
-  const type = (digits: string) => {
-    for (const d of digits) fireEvent.click(screen.getByRole("button", { name: d }));
-  };
+  const input = () => screen.getByRole("textbox", { name: "Find or add a number" });
+  const type = (value: string) => fireEvent.change(input(), { target: { value } });
   const start = async (
     orderQr: { screen: boolean; mode: "staff" | "auto"; number: string | null },
     actions: Record<string, Handler> = {},
   ) => {
     const calls = fakeApi([order({ number: "043" })], actions, orderQr);
     const view = renderWithIntl(<StaffQueue locales={["en"]} />);
-    await screen.findByRole("article", { name: "Order 043" });
+    await screen.findByRole("button", { name: /^Order 043/ });
     return { calls, view };
   };
   const PATH = `POST /v1/branches/${BRANCH}/order-qr`;
 
-  it("without such a screen, the keypad is as it always was", async () => {
+  it("without such a screen, nothing about it shows", async () => {
     await start({ screen: false, mode: "staff", number: null });
     type("34");
     expect(screen.queryByRole("button", { name: "Show QR code" })).toBeNull();
@@ -333,16 +290,15 @@ describe("the customer's order QR screen (decision 56)", () => {
         [`${PATH}/hide`]: () => Response.json({ screen: true, mode: "staff", number: null }),
       },
     );
-    const show = await screen.findByRole("button", { name: "Show QR code" });
-    expect(show).toHaveProperty("disabled", true);
+    expect(screen.queryByRole("button", { name: "Show QR code" })).toBeNull();
     type("34");
-    fireEvent.click(show);
+    fireEvent.click(await screen.findByRole("button", { name: "Show QR code" }));
     expect(await screen.findByText("On the customer's screen")).toBeTruthy();
     expect(screen.getByText("Not scanned yet")).toBeTruthy();
     expect(calls.find((c) => c.path.endsWith("/order-qr"))?.body).toEqual({ number: "034" });
     expect(screen.getByText("034 is on the customer's screen.")).toBeTruthy();
     // Ready for the next number
-    expect(screen.getByText("Type the number")).toBeTruthy();
+    expect(input()).toHaveProperty("value", "");
     expect((await axe(view.container)).violations).toEqual([]);
     fireEvent.click(screen.getByRole("button", { name: "Hide" }));
     await waitFor(() => expect(screen.queryByText("On the customer's screen")).toBeNull());
@@ -350,17 +306,15 @@ describe("the customer's order QR screen (decision 56)", () => {
 
   it("the filled button is the next step: the code for a new number, READY for a waiting one", async () => {
     await start({ screen: true, mode: "staff", number: null });
-    const show = await screen.findByRole("button", { name: "Show QR code" });
-    // The card has a READY of its own; the keypad's is the last one after "Show QR code"
-    const ready = show.nextElementSibling as HTMLElement;
-    expect(ready.textContent).toBe("READY");
+    const filled = (name: string) =>
+      screen.getByRole("button", { name }).className.includes("bg-pearl");
     type("34");
-    expect(show.className).toContain("bg-pearl");
-    expect(ready.className).not.toContain("bg-pearl");
-    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    await screen.findByRole("button", { name: "Show QR code" });
+    expect(filled("Show QR code")).toBe(true);
+    expect(filled("READY")).toBe(false);
     type("43");
-    expect(show.className).not.toContain("bg-pearl");
-    expect(ready.className).toContain("bg-pearl");
+    expect(filled("Show QR code")).toBe(false);
+    expect(filled("READY")).toBe(true);
   });
 
   it("ORDORAGO gives the number: no code button, and Next number names the one on screen", async () => {
@@ -390,13 +344,13 @@ describe("the customer's order QR screen (decision 56)", () => {
 
   it("offline, a code is never saved for later", async () => {
     await start({ screen: true, mode: "staff", number: null }, { [PATH]: offlineFetch });
-    const show = await screen.findByRole("button", { name: "Show QR code" });
     type("34");
+    const show = await screen.findByRole("button", { name: "Show QR code" });
     fireEvent.click(show);
     await screen.findByRole("alert");
     await waitFor(() => expect(show).toHaveProperty("disabled", true));
     expect(window.localStorage.getItem("ordorago:staff-taps") ?? "[]").toBe("[]");
     // What was typed is still there to try again
-    expect(screen.getByText("34")).toBeTruthy();
+    expect(input()).toHaveProperty("value", "34");
   });
 });

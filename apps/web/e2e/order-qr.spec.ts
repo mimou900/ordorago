@@ -66,8 +66,7 @@ for (const [what, width, height] of [
     await page.setViewportSize({ width, height });
     await as(page, "s");
     await page.goto("/staff");
-    if (width < 768) await page.getByRole("textbox").fill("777");
-    else for (const d of "777") await page.getByRole("button", { name: d, exact: true }).click();
+    await page.getByRole("textbox", { name: "Find or add a number" }).fill("777");
     await page.getByRole("button", { name: "Show QR code" }).click();
     const strip = page.getByRole("region", { name: /On the customer's screen/ });
     await expect(strip.getByText("777")).toBeVisible();

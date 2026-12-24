@@ -3,10 +3,12 @@ import {
   applyOrder,
   columns,
   displayNumber,
+  keepPlaces,
   keypadAction,
+  lateOrders,
   maxDigits,
   minutesSince,
-  pendingLeft,
+  numberToAdd,
   type StaffOrder,
 } from "./queue";
 
@@ -65,13 +67,37 @@ describe("columns", () => {
   });
 });
 
-describe("pendingLeft", () => {
-  it("is the server's time left, never above 3 s, never below 0", () => {
-    const o = order({ number: "001", readyPendingUntil: iso(3000) });
-    expect(pendingLeft(o, T0 + 1000)).toBe(2000);
-    expect(pendingLeft(o, T0 - 60_000)).toBe(3000); // tablet clock behind the server's
-    expect(pendingLeft(o, T0 + 9000)).toBe(0);
-    expect(pendingLeft(order({ number: "002" }), T0)).toBeNull();
+describe("places on the staff screen", () => {
+  it("keeps what left as an empty place and puts new orders at the end", () => {
+    expect(keepPlaces([], ["a", "b"])).toEqual(["a", "b"]);
+    expect(keepPlaces(["a", "b", "c"], ["a", "c", "d"])).toEqual(["a", "b", "c", "d"]);
+    // Taken back while its place is still there: it returns to it
+    expect(keepPlaces(["a", "b"], ["b", "a"])).toEqual(["a", "b"]);
+  });
+});
+
+describe("late orders", () => {
+  const waitingSince = (minutes: number, number: string) =>
+    order({ number, createdAt: iso(-minutes * 60_000) });
+
+  it("are the four oldest that wait 10 minutes or more", () => {
+    const orders = [30, 25, 20, 15, 12, 9].map((m, i) => waitingSince(m, `10${i}`));
+    expect([...lateOrders(orders, T0)]).toEqual(["id-100", "id-101", "id-102", "id-103"]);
+    expect([...lateOrders([waitingSince(10, "1"), waitingSince(9, "2")], T0)]).toEqual(["id-1"]);
+  });
+
+  it("never count one that is about to be ready", () => {
+    const pending = { ...waitingSince(20, "1"), readyPendingUntil: iso(3_000) };
+    expect(lateOrders([pending], T0).size).toBe(0);
+  });
+});
+
+describe("the number to add", () => {
+  it("follows the last one, skipping open ones; none before the first", () => {
+    expect(numberToAdd(range, null, [])).toBeNull();
+    expect(numberToAdd(range, "034", [order({ number: "035" })])).toBe("036");
+    // Closed orders give their number back
+    expect(numberToAdd(range, "034", [order({ number: "035", status: "COLLECTED" })])).toBe("035");
   });
 });
 

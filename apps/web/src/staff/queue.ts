@@ -1,6 +1,10 @@
 // The staff queue's rules, free of React and the network so they can be tested alone
 // (docs/design/staff-and-counter.html frames S1 and S2).
-import { parseOrderNumber, type NumberFormat } from "@ordorago/shared/number-format";
+import {
+  nextOrderNumber,
+  parseOrderNumber,
+  type NumberFormat,
+} from "@ordorago/shared/number-format";
 
 /** An order as the API's staff endpoints send it (toStaffOrderDto). */
 export interface StaffOrder {
@@ -20,8 +24,6 @@ export interface StaffOrder {
 
 export const isOpen = (o: StaffOrder) => o.status === "WAITING" || o.status === "READY";
 
-/** The server's 3-second READY window, as the API defines it (READY_UNDO_WINDOW_MS). */
-export const READY_WINDOW_MS = 3_000;
 /** Collected can be undone for 2 minutes (COLLECTED_UNDO_WINDOW_MS). */
 export const COLLECTED_UNDO_MS = 120_000;
 
@@ -51,16 +53,6 @@ export function columns(orders: readonly StaffOrder[]): Columns {
     else if (o.status === "READY") (o.onTheWay ? result.onTheWay : result.ready).push(o);
   }
   return result;
-}
-
-/**
- * Milliseconds left in a pending READY, never more than the window itself (a tablet whose
- * clock runs behind the server's would otherwise show "READY in 9 s"). Null if not pending.
- */
-export function pendingLeft(order: StaffOrder, now: number): number | null {
-  if (order.status !== "WAITING" || !order.readyPendingUntil) return null;
-  const left = Date.parse(order.readyPendingUntil) - now;
-  return Math.min(READY_WINDOW_MS, Math.max(0, left));
 }
 
 /** Whole minutes since `iso`, never negative. Real times only (CLAUDE.md rule 10). */
@@ -101,3 +93,40 @@ export function keypadAction(
   if (order && order.readyPendingUntil) return { kind: "pending", number: parsed.number, order };
   return { kind: "ready", number: parsed.number, order };
 }
+
+/** How long the screen must be left alone before empty places close up. */
+export const QUIET_MS = 1_500;
+
+/**
+ * No number moves under a finger (decision 64): a tile keeps its place while others come and
+ * go. What left stays as an empty place (its id is no longer in `ids`), what is new goes to the
+ * end. After a quiet moment the caller starts again from `ids`, which closes the empty places.
+ */
+export function keepPlaces(places: readonly string[], ids: readonly string[]): string[] {
+  const known = new Set(places);
+  return [...places, ...ids.filter((id) => !known.has(id))];
+}
+
+/** After this long an order is late, and the oldest late ones stand out. */
+const LATE_MINUTES = 10;
+const LATE_SHOWN = 4;
+
+/** The late orders to point out: at most the four oldest, so amber keeps meaning something. */
+export const lateOrders = (waiting: readonly StaffOrder[], now: number): ReadonlySet<string> =>
+  new Set(
+    waiting
+      .filter((o) => o.readyPendingUntil === null)
+      .slice(0, LATE_SHOWN)
+      .filter((o) => minutesSince(o.createdAt, now) >= LATE_MINUTES)
+      .map((o) => o.id),
+  );
+
+/** The number after the last one opened here; null before the first, or when all are taken. */
+export const numberToAdd = (
+  format: NumberFormat,
+  last: string | null,
+  orders: readonly StaffOrder[],
+): string | null =>
+  last === null
+    ? null
+    : nextOrderNumber(format, last, new Set(orders.filter(isOpen).map((o) => o.number)));

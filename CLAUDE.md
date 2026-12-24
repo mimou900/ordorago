@@ -54,7 +54,8 @@ This project does not use Lovable. Ignore the Lovable note in the parent folder'
    always with a visible mute button.
 8. Brand tokens: Ink #14161F, Pearl #F6F4EE, Signal Lime #C8F031, Amber #F2B64D
    (preparing), Coral #FF5A4E (errors). Lime only ever means READY: the READY
-   screen, its "I'm coming" button, counter-screen numbers and the logo's last O.
+   screen, its "I'm coming" button, the ready numbers on the counter and staff screens
+   (decision 64) and the logo's last O.
    One exception, on the public website only: the offers and prices use it as their accent
    (decision 54).
    Never use it for decoration or other buttons; primary buttons elsewhere are
@@ -168,6 +169,7 @@ Roadmap and gates: `docs/blueprint.md` §14.
 - [ ] Phase 1 MVP (weeks 3–8): customer app, staff queue, SSE, worker + web push, pager mode, counter screen
   - [x] Restaurant accounts (2026-12-15): sign-in with a 6-digit email code (#86), restaurants checked by ORDORAGO before they take orders (#89), setup guide on `/owner` and owner pages checked on phones (#90)
   - [x] Order QR screen (2026-12-22, decision 56): a tablet facing the customer shows the code of their own order; staff type the number or ORDORAGO gives it, as the owner chooses. The iPhone app and App Clip read the code from version 1.1 (not in the App Store yet; 1.0 asks for the number)
+  - [ ] New restaurant area (decisions 61 to 65, `docs/plans/2026-12-24-restaurant-area.md`): counter screen (#119) and staff screen built; next is one printed code
 - [ ] Gate "pilot-ready": full flow works on every device in the test matrix
 - [ ] Phase 2 Pilot (weeks 9–12): 3–5 restaurants in LT and FR, before/after data, Stripe
 - [ ] Gate "real usage": 3 restaurants use it every service for 2 weeks

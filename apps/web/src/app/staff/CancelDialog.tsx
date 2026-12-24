@@ -9,7 +9,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { ApiError } from "@/lib/api";
 import type { StaffOrder } from "@/staff/queue";
-import { outlineButton, staffButton } from "./OrderCard";
+import { outlineButton, staffButton } from "./parts";
 
 const key =
   "h-[72px] cursor-pointer rounded-[18px] border-0 bg-raised transition-transform duration-150 ease-out active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50";

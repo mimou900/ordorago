@@ -74,7 +74,7 @@ describe("sign in", () => {
     const field = screen.getByLabelText("6-digit code");
     expect(field.getAttribute("autocomplete")).toBe("one-time-code");
     expect(field.getAttribute("inputmode")).toBe("numeric");
-    expect(document.activeElement).toBe(field);
+    await waitFor(() => expect(document.activeElement).toBe(field));
     expect((await axe(container)).violations).toEqual([]);
   });
 

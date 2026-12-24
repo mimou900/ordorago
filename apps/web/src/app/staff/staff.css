@@ -1,0 +1,242 @@
+/*
+ * The staff screen (docs/design/counter-and-team.html, decision 64): big numbers in a grid that
+ * fills the screen, READY orders beside it (below it on a phone), and the number bar at the
+ * bottom. Amber is late, lime (set in globals.css) is ready, red is only for cancelling.
+ */
+.staff-screen {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+.staff-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  padding: 14px;
+  outline: none;
+}
+.staff-lists {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 2.3fr) minmax(0, 1fr);
+  gap: 14px;
+  min-height: 0;
+}
+.staff-lists section {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.staff-lists h2 {
+  margin: 0;
+  font: 700 21px/1.2 var(--font-display);
+}
+.staff-lists h2 span {
+  color: var(--color-text-secondary);
+}
+.staff-lists p {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font: 500 14px/1.4 var(--font-ui);
+}
+.staff-lists ul {
+  display: grid;
+  flex: 1;
+  grid-auto-rows: 86px;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 9px;
+  align-content: start;
+  margin: 5px -5px 0;
+  padding: 5px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+.staff-lists li {
+  display: grid;
+  min-width: 0;
+}
+.staff-lists section + section ul {
+  grid-auto-rows: 72px;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+}
+
+.staff-lists li button {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 3px;
+  padding: 4px;
+  border: 0;
+  border-radius: 20px;
+  color: var(--color-pearl);
+  cursor: pointer;
+  font: 700 38px/1 var(--font-display);
+  letter-spacing: -0.03em;
+  touch-action: manipulation;
+  transition: transform 0.15s ease-out;
+}
+.staff-lists li button:active {
+  transform: scale(0.97);
+}
+.staff-lists li small {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  font: 600 14px/1 var(--font-ui);
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.staff-lists li button[data-state="waiting"] {
+  background: var(--color-raised);
+}
+.staff-lists li button[data-state="late"] {
+  background: var(--color-amber);
+  color: var(--color-ink-fixed);
+}
+.staff-lists li button[data-state="pending"] {
+  background: var(--color-pearl);
+  color: var(--color-ink);
+  font-size: 26px;
+}
+.staff-lists li button[data-state="saved"] {
+  border: 2px dashed var(--color-control-border);
+  background: var(--color-surface);
+  font-size: 26px;
+}
+.staff-lists li button:is([data-state="pending"], [data-state="saved"]) small {
+  font-size: 15px;
+  text-decoration: underline;
+}
+.staff-lists li button[data-state="ready"] {
+  color: var(--color-ink-fixed);
+  font-size: 32px;
+}
+.staff-lists li button[data-state="cancel"] {
+  background: #5b2b2b;
+  color: #fff;
+}
+.staff-lists li button[data-found] {
+  outline: 4px solid var(--color-pearl);
+  outline-offset: 0;
+}
+.staff-lists ul[data-dense] {
+  grid-auto-rows: 66px;
+  grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+  gap: 7px;
+}
+.staff-lists ul[data-dense] li button {
+  border-radius: 16px;
+  font-size: 30px;
+}
+.staff-lists ul[data-dense] li button:is([data-state="pending"], [data-state="saved"]) {
+  font-size: 22px;
+}
+
+.staff-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.3fr) auto;
+  gap: 10px;
+  align-items: center;
+}
+.staff-bar input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 66px;
+  padding: 0 16px;
+  border: 2px solid var(--color-control-border);
+  border-radius: 20px;
+  background: var(--color-surface);
+  color: var(--color-pearl);
+  font: 700 24px/1 var(--font-display);
+}
+.staff-bar input::placeholder {
+  color: var(--color-text-secondary);
+  font-size: 16px;
+  opacity: 1;
+}
+.staff-bar-steps {
+  display: flex;
+  gap: 10px;
+}
+.staff-bar-steps button {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 12px;
+}
+.staff-bar-error {
+  grid-column: 1 / -1;
+  margin: 0;
+  font: 600 15px/1.3 var(--font-ui);
+}
+.staff-cancel-mode {
+  display: grid;
+  place-items: center;
+  width: 66px;
+  height: 66px;
+  border: 2px solid var(--color-control-border);
+  border-radius: 20px;
+  background: transparent;
+  color: var(--color-pearl);
+  cursor: pointer;
+}
+.staff-cancel-mode:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.staff-cancel-mode[aria-pressed="true"] {
+  border-color: var(--color-coral);
+  background: var(--color-coral);
+  color: var(--color-ink-fixed);
+}
+.staff-history {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+@media (max-width: 767px) {
+  .staff-main {
+    gap: 10px;
+    padding: 12px 10px max(env(safe-area-inset-bottom), 12px);
+  }
+  .staff-lists {
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .staff-lists ul {
+    grid-auto-rows: 78px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .staff-lists ul[data-dense] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .staff-lists ul[data-dense] li button {
+    padding: 2px;
+    font-size: 27px;
+  }
+  /* Ready orders slide sideways in one row, so the ones being prepared keep the room */
+  .staff-lists section + section ul {
+    display: flex;
+    flex: none;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+  .staff-lists section + section li {
+    flex: none;
+    width: 84px;
+    height: 72px;
+  }
+  .staff-bar {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .staff-bar-steps {
+    grid-row: 1;
+    grid-column: 1 / -1;
+  }
+  .staff-bar-error {
+    grid-row: 3;
+  }
+}
