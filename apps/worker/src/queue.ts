@@ -23,7 +23,7 @@ export const JOB = {
   purgeEvents: "purge-events",
   /** Every 5 seconds: READY on its own at the App Store review counter (decision 51). */
   reviewCounter: "review-counter",
-  /** Hourly: deletes finished jobs after 24 hours and failed ones after 7 days. */
+  /** Hourly: deletes old jobs, ended limits and expired short-lived values. */
   purgeJobs: "purge-jobs",
 } as const;
 

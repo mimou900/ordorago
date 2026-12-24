@@ -38,6 +38,20 @@ afterAll(async () => {
   await ctx.close();
 });
 
+/** The stored code or screen state behind a key (short-lived.ts), as another moment would leave it. */
+const storedKey = (key: string) => eq(schema.shortLived.key, `${ctx.prefix}:${key}`);
+async function secondsLeft(key: string) {
+  const [row] = await ctx.db.select().from(schema.shortLived).where(storedKey(key));
+  return ((row?.expiresAt.getTime() ?? 0) - Date.now()) / 1000;
+}
+async function rewrite<T>(key: string, change: (value: T) => object) {
+  const [row] = await ctx.db.select().from(schema.shortLived).where(storedKey(key));
+  await ctx.db
+    .update(schema.shortLived)
+    .set({ value: change(row?.value as T), version: (row?.version ?? 0) + 1 })
+    .where(storedKey(key));
+}
+
 const unique = () => Math.random().toString(36).slice(2, 10);
 
 function call(
@@ -245,7 +259,9 @@ describe("staff type the number", () => {
     await l.show("34");
     const ticket = (await screen.until(offering("034"))).offer?.ticket;
     await l.connect({ ticket });
-    expect(await ctx.redis.ttl(`${ctx.prefix}:order-qr-ticket:${ticket}`)).toBeLessThanOrEqual(180);
+    const left = await secondsLeft(`order-qr-ticket:${ticket}`);
+    expect(left).toBeGreaterThan(0);
+    expect(left).toBeLessThanOrEqual(180);
   });
 
   it("hides the code, and refuses numbers outside the format", async () => {
@@ -266,10 +282,10 @@ describe("staff type the number", () => {
     const screen = await screenOf(l);
     await l.show("34");
     await screen.until(offering("034"));
-    const key = `${ctx.prefix}:order-qr:${l.id}`;
-    const state = JSON.parse((await ctx.redis.get(key)) ?? "");
-    state.offer.at -= 3 * 60_000;
-    await ctx.redis.set(key, JSON.stringify(state));
+    await rewrite(`order-qr:${l.id}`, (state: { offer: { at: number } }) => ({
+      ...state,
+      offer: { ...state.offer, at: state.offer.at - 3 * 60_000 },
+    }));
     const after = await screen.until((s) => s.offer === null);
     expect(after.scanned).toBeNull();
   });
@@ -282,8 +298,8 @@ describe("ORDORAGO gives the number", () => {
     const first = await screen.until((s) => s.offer !== null);
     expect(first.offer?.number).toBe("001");
     await l.connect({ ticket: first.offer?.ticket });
-    const second = await screen.until(offering("002"));
-    expect(second.scanned?.number).toBe("001");
+    // The screen's own refresh may show the next number a moment before the scan is confirmed
+    const second = await screen.until((s) => offering("002")(s) && s.scanned?.number === "001");
     // Even when the count moved on before the scan arrived, the customer sees it worked
     await l.next("002");
     await screen.until(offering("003"));
@@ -346,10 +362,11 @@ describe("tickets", () => {
       expect(res.statusCode).toBe(410);
       expect(res.json().code).toBe("ticket_expired");
     }
-    const key = `${ctx.prefix}:order-qr-ticket:${ticket}`;
-    expect(await ctx.redis.ttl(key)).toBeGreaterThan(800);
-    const record = JSON.parse((await ctx.redis.get(key)) ?? "");
-    await ctx.redis.set(key, JSON.stringify({ ...record, serviceDate: "2020-01-01" }));
+    expect(await secondsLeft(`order-qr-ticket:${ticket}`)).toBeGreaterThan(800);
+    await rewrite(`order-qr-ticket:${ticket}`, (record: object) => ({
+      ...record,
+      serviceDate: "2020-01-01",
+    }));
     expect((await l.connect({ ticket })).statusCode).toBe(410);
     expect(await l.orders()).toEqual([]);
   });

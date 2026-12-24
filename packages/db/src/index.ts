@@ -6,6 +6,7 @@ export {
   ENDPOINT_RETENTION_HOURS,
   ORDER_EVENTS_RETENTION_MONTHS,
   purgeClosedOrderEndpoints,
+  purgeExpiredHelpers,
   purgeExpiredOrderEvents,
 } from "./retention.ts";
 export { endpointHash, openSecret, sealSecret, secretKey } from "./secret-box.ts";

@@ -28,6 +28,19 @@ export async function purgeClosedOrderEndpoints(db: Database): Promise<number> {
   return result.count;
 }
 
+/**
+ * Deletes limits whose window ended, short-lived values past their time, and sign-in codes an
+ * hour after they expired. Run hourly.
+ */
+export async function purgeExpiredHelpers(db: Database): Promise<number> {
+  const limits = await db.execute(sql`delete from rate_limits where resets_at <= now()`);
+  const values = await db.execute(sql`delete from short_lived where expires_at <= now()`);
+  const codes = await db.execute(
+    sql`delete from verification where expires_at < now() - interval '1 hour'`,
+  );
+  return limits.count + values.count + codes.count;
+}
+
 export async function purgeExpiredOrderEvents(db: Database) {
   return db.transaction(async (tx) => {
     // Transaction-local: the flag disappears at commit or rollback

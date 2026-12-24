@@ -35,9 +35,11 @@ import { deviceRoutes } from "./routes/devices.ts";
 import { invitationRoutes } from "./routes/invitations.ts";
 import { staffPinRoutes } from "./routes/staff-pins.ts";
 import { orderRoutes } from "./routes/orders.ts";
-import { publicRoutes } from "./routes/public.ts";
+import { addressGroup, publicRoutes } from "./routes/public.ts";
 import { organizationRoutes } from "./routes/organizations.ts";
 import { requireDevice, requireSignIn, requireStaff } from "./session.ts";
+import { createCounters, rateLimitStore, type Count } from "./counter.ts";
+import { createShortLived } from "./short-lived.ts";
 import { createStaffPins } from "./staff-pins.ts";
 
 /** Trimmed and lower-cased, so spelling variants of one address share a limit. */
@@ -97,6 +99,7 @@ export async function buildApp(options: {
   const mailer = options.mailer ?? createMailer(env, app.log);
   const livePrefix = options.live?.prefix ?? DEFAULT_LIVE_PREFIX;
   const auth = createAuth({ env, db, mailer });
+  const counters = createCounters({ db, secret: env.BETTER_AUTH_SECRET, prefix: livePrefix });
 
   await app.register(cors, {
     // A list, so the header is sent only when the request comes from the web app
@@ -107,9 +110,8 @@ export async function buildApp(options: {
   await app.register(rateLimit, {
     max: 120,
     timeWindow: "1 minute",
-    // In Redis, so a restart or a second API instance does not hand out a fresh budget
-    redis: options.redis,
-    nameSpace: `${livePrefix}:rate-limit:`,
+    // In the database, so a restart or a second API instance hands out no fresh budget
+    store: rateLimitStore(counters),
     errorResponseBuilder: (_request, context) =>
       new ApiError(context.statusCode, "rate_limited", "Too many requests. Try again in a minute."),
   });
@@ -138,7 +140,8 @@ export async function buildApp(options: {
     reply.status(404).send({ code: "not_found", message: "Not found." }),
   );
 
-  app.get("/health", async () => ({ status: "ok" }));
+  // Unlimited: the outside alarm asks often, and an answer costs nothing
+  app.get("/health", { config: { rateLimit: false } }, async () => ({ status: "ok" }));
 
   // Better Auth serves only the endpoints the product uses. Everything else it offers
   // (update-user, list-sessions, revoke-sessions, the one-step verify URL, …) is 404.
@@ -174,10 +177,11 @@ export async function buildApp(options: {
   });
   const authUrl = (path: string) => new URL(path, env.BETTER_AUTH_URL);
   const WRONG_CODES_PER_DAY = 30;
+  /** Codes asked for and checked per network address; a team may share one. */
+  const SIGN_IN_REQUESTS_PER_MINUTE = 30;
   /** Requests holding a slot of the daily cap, and whether a wrong code used it up. */
-  const reserved = new WeakMap<FastifyRequest, { wrong: boolean }>();
-  const dailyFailuresKey = (request: FastifyRequest) =>
-    `${livePrefix}:sign-in-wrong-codes:${addressOf(request)}`;
+  const reserved = new WeakMap<FastifyRequest, { wrong: boolean; count: Count }>();
+  const dailyFailuresKey = (request: FastifyRequest) => `sign-in-wrong-codes:${addressOf(request)}`;
   // Only the web app may ask for or send a code. Browsers already need a CORS preflight for
   // these JSON posts; this also stops a signed-in-as-someone-else (login CSRF) attempt from
   // any other client that sets an Origin.
@@ -187,12 +191,23 @@ export async function buildApp(options: {
       throw new ApiError(403, "forbidden", "Sign in from the ORDORAGO web app.");
     }
   };
+  // Before the limits below, whose keys hold an email the caller makes up: without this, one
+  // address could fill the table with counts for emails that don't exist
+  const signInPerAddress = async (request: FastifyRequest) => {
+    const key = `sign-in-from:${addressGroup(request.ip)}`;
+    if (
+      (await counters.upTo(key, 60_000, SIGN_IN_REQUESTS_PER_MINUTE)).hits >
+      SIGN_IN_REQUESTS_PER_MINUTE
+    ) {
+      throw new ApiError(429, "rate_limited", "Too many requests. Try again in a minute.");
+    }
+  };
   const r = app.withTypeProvider<ZodTypeProvider>();
 
   r.post(
     "/v1/auth/sign-in/send-code",
     {
-      onRequest: fromWebApp,
+      onRequest: [fromWebApp, signInPerAddress],
       schema: { body: emailBody },
       config: {
         rateLimit: limit(
@@ -221,7 +236,7 @@ export async function buildApp(options: {
   r.post(
     "/v1/auth/sign-in/verify-code",
     {
-      onRequest: fromWebApp,
+      onRequest: [fromWebApp, signInPerAddress],
       schema: { body: codeBody },
       config: {
         rateLimit: limit(
@@ -230,31 +245,25 @@ export async function buildApp(options: {
           (request) => `sign-in-verify:${addressOf(request)}:${request.ip}`,
         ),
       },
-      // The plugin applies one limit per request, so the daily cap is a counter of its own.
-      // It counts wrong codes only: each check reserves a slot atomically before the code is
-      // tried (so parallel requests cannot slip past the cap) and gives it back unless the
-      // code was wrong. It is never cleared early, so a sign-in does not reset it.
-      preHandler: async (request: FastifyRequest) => {
-        const key = dailyFailuresKey(request);
-        const [[, used]] = (await options.redis
-          .multi()
-          .incr(key)
-          .expire(key, 24 * 60 * 60, "NX")
-          .exec()) as [[unknown, number], [unknown, number]];
-        if (used > WRONG_CODES_PER_DAY) {
-          await options.redis.decr(key);
-          throw new ApiError(429, "rate_limited", "Too many wrong codes. Try again tomorrow.");
-        }
-        reserved.set(request, { wrong: false });
-      },
-      // After every answer, including the hourly limiter's 429: a slot not used up by a
-      // wrong code goes back
+      // After every answer, including the cap's own 429: a slot not used up by a wrong code
+      // goes back
       onResponse: async (request: FastifyRequest) => {
         const slot = reserved.get(request);
-        if (slot && !slot.wrong) await options.redis.decr(dailyFailuresKey(request));
+        if (slot && !slot.wrong) await counters.down(dailyFailuresKey(request), slot.count);
       },
     },
     async (request, reply) => {
+      // The plugin applies one limit per request, so the daily cap is a counter of its own.
+      // It counts wrong codes only: each check reserves a slot atomically before the code is
+      // tried (so parallel requests cannot slip past the cap) and gives it back unless the
+      // code was wrong. It is never cleared early, so a sign-in does not reset it. Requests
+      // over the hourly limit never get here, so they can't use up the owner's day.
+      const key = dailyFailuresKey(request);
+      const count = await counters.up(key, 24 * 60 * 60_000);
+      reserved.set(request, { wrong: false, count });
+      if (count.hits > WRONG_CODES_PER_DAY) {
+        throw new ApiError(429, "rate_limited", "Too many wrong codes. Try again tomorrow.");
+      }
       await forwardToAuth({
         auth,
         request,
@@ -291,15 +300,18 @@ export async function buildApp(options: {
   app.addHook("preClose", async () => live.endStreams());
   app.addHook("onClose", async () => live.close());
 
-  const orderQr = createOrderQr({ db, redis: options.redis, live, prefix: livePrefix });
+  const orderQr = createOrderQr({
+    db,
+    live,
+    store: createShortLived({ db, prefix: livePrefix }),
+  });
   organizationRoutes(app, { db, signedIn, mailer });
   branchRoutes(app, { db, signedIn, orderQr });
   invitationRoutes(app, { db, signedIn, mailer, webUrl: env.WEB_URL });
   const pins = createStaffPins({
     db,
-    redis: options.redis,
+    counters,
     secret: env.BETTER_AUTH_SECRET,
-    prefix: options.live?.prefix ?? DEFAULT_LIVE_PREFIX,
   });
   staffPinRoutes(app, {
     db,
@@ -330,8 +342,7 @@ export async function buildApp(options: {
     live,
     orderQr,
     pushKey: env.PUSH_ENCRYPTION_KEY ? secretKey(env.PUSH_ENCRYPTION_KEY) : null,
-    redis: options.redis,
-    prefix: options.live?.prefix ?? DEFAULT_LIVE_PREFIX,
+    counters,
     ...(options.newOrdersPerMinute ? { newOrdersPerMinute: options.newOrdersPerMinute } : {}),
   });
 

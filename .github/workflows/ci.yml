@@ -33,7 +33,7 @@ jobs:
           --health-interval 5s
           --health-timeout 3s
           --health-retries 10
-      # Same Redis major as docker-compose.yml; live updates, limits and QR tickets use it
+      # Same Redis major as docker-compose.yml; live updates use it
       redis:
         image: redis:7-alpine
         ports:

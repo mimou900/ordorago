@@ -1,6 +1,11 @@
 // Runs the jobs in the `jobs` table: READY commits, the pending sweep, web push
 // re-alerts, the hourly purge of push endpoints, order expiry and the history clean-up.
-import { purgeClosedOrderEndpoints, purgeExpiredOrderEvents, type Database } from "@ordorago/db";
+import {
+  purgeClosedOrderEndpoints,
+  purgeExpiredHelpers,
+  purgeExpiredOrderEvents,
+  type Database,
+} from "@ordorago/db";
 import { ZodError } from "zod";
 import { runCommitReady, sweepPendingReady } from "./commit-ready.ts";
 import { expireDueOrders } from "./expire.ts";
@@ -140,8 +145,8 @@ export function createJobRunner(db: Database, options: OrdersWorkerOptions) {
       return run;
     }
     if (job.name === JOB.purgeJobs) {
-      const deleted = await purgeOldJobs(db);
-      if (deleted > 0) options.log.info("purged old jobs", { deleted });
+      const deleted = (await purgeOldJobs(db)) + (await purgeExpiredHelpers(db));
+      if (deleted > 0) options.log.info("purged old jobs, limits and tickets", { deleted });
       return deleted;
     }
     throw new Error(`unknown job ${job.name}`);
