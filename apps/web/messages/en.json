@@ -6,7 +6,6 @@
   },
   "tracker": {
     "steps": "Signed in · business · location",
-    "signedIn": "Setup: signed in. Next, your business.",
     "business": "Setup: business done. Next, your first location.",
     "done": "Setup complete."
   },
@@ -47,7 +46,7 @@
     }
   },
   "business": {
-    "title": "Your business",
+    "title": "Put your name up",
     "lede": "We check every restaurant before it takes orders. It keeps ORDORAGO safe for your customers.",
     "nameLabel": "Business name",
     "countryLabel": "Country",
@@ -130,11 +129,52 @@
   },
   "owner": {
     "title": "Your locations",
-    "lede": "Choose a location to change its settings, tablets and staff PINs.",
-    "signOut": "Sign out",
-    "setUpTablet": "Set up a tablet for orders",
-    "settings": "Settings",
-    "settingsFor": "Settings for {name}"
+    "signOut": "Sign out"
+  },
+  "shop": {
+    "cook": "What do you cook?",
+    "kinds": {
+      "burger": "Burgers",
+      "kebab": "Kebab",
+      "pizza": "Pizza",
+      "chicken": "Chicken",
+      "sushi": "Sushi",
+      "noodles": "Noodles",
+      "tacos": "Tacos",
+      "bakery": "Bakery",
+      "donut": "Donuts",
+      "cafe": "Coffee",
+      "ice": "Ice cream",
+      "other": "Something else"
+    },
+    "make": "What do you make?",
+    "dish": "Your dish",
+    "colour": "Pick your colour",
+    "tints": {
+      "other": "Purple",
+      "kebab": "Red",
+      "sushi": "Green",
+      "noodles": "Blue",
+      "burger": "Yellow",
+      "donut": "Pink"
+    },
+    "next": "Next",
+    "allKinds": "See all the dishes",
+    "back": "Back to my restaurant",
+    "failed": "That didn't save. Check your connection and try again.",
+    "yourName": "Your name here",
+    "step": "Step {now} of {total}",
+    "changeLook": "Change the look",
+    "open": "Open",
+    "liveLabel": "Open orders",
+    "waiting": "Waiting",
+    "ready": "Ready",
+    "noneOpen": "No open orders right now",
+    "today": "<b>{count, number}</b><small>{count, plural, one {order today} other {orders today}}</small>",
+    "qr": "My QR code",
+    "screens": "Screens",
+    "team": "Team",
+    "mine": "My restaurant"
   },
   "review": {
     "rejectedTitle": "We couldn't check your restaurant",

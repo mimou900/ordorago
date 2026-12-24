@@ -8,7 +8,8 @@
 // set-up tablet of one branch, with the live queue, the keypad and the 3-second READY window.
 // A key of 43 "c" is that branch's counter screen (Task 18a): GET /v1/device/counter.
 // And the owner pages (decisions 49 and 50): a cookie `e2e-owner=<review status>` is a
-// signed-in owner of one restaurant with one location, not live yet.
+// signed-in owner of one restaurant with one location, not live yet. With `e2e-shop=<what
+// they cook>` it is live, has two locations and orders; `e2e-shop=new` has no restaurant yet.
 import { randomBytes } from "node:crypto";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 
@@ -446,7 +447,7 @@ async function ownerRoute(req: IncomingMessage, res: ServerResponse, path: strin
   )?.[1];
   const ownerPath =
     path === "/v1/auth/get-session" ||
-    path === "/v1/organizations" ||
+    path.startsWith("/v1/organizations") ||
     path === "/v1/branches" ||
     path.startsWith(`/v1/branches/${OWNER_BRANCH}`);
   if (!ownerPath) return false;
@@ -454,6 +455,12 @@ async function ownerRoute(req: IncomingMessage, res: ServerResponse, path: strin
     ownerSend(req, res, 401, { code: "unauthorized" });
     return true;
   }
+  const shop = /(?:^|;\s*)e2e-shop=([a-z]+)/.exec(req.headers.cookie ?? "")?.[1];
+  if (req.method === "PATCH" && path === `/v1/organizations/${ownerBranch.orgId}`) {
+    ownerSend(req, res, 200, {});
+    return true;
+  }
+  const liveAt = shop ? "2026-12-15T08:00:00Z" : null;
   const answers: Record<string, unknown> = {
     "/v1/auth/get-session": { user: { id: "u1", email: "anna@kepykla.lt" } },
     "/v1/organizations": [
@@ -465,9 +472,27 @@ async function ownerRoute(req: IncomingMessage, res: ServerResponse, path: strin
         reviewStatus: status,
         submittedAt: "2026-12-14T10:42:00Z",
         reviewedAt: null,
+        look: shop
+          ? {
+              foodKind: shop,
+              dish: shop === "other" ? "Falafel" : null,
+              tint: shop === "other" ? "noodles" : null,
+            }
+          : null,
       },
     ],
-    "/v1/branches": [ownerBranch],
+    "/v1/branches": shop
+      ? [
+          { ...ownerBranch, liveAt },
+          { ...ownerBranch, id: ownerBranch.id.replace(/e2$/, "e3"), name: "Žvėrynas", liveAt },
+        ]
+      : [ownerBranch],
+    [`/v1/branches/${OWNER_BRANCH}/today`]: {
+      waiting: ["036", "035", "033"],
+      ready: ["034"],
+      orders: 42,
+      hours: [3, 5, 9, 12, 7, 2, 4].map((orders, i) => ({ hour: 9 + i, orders })),
+    },
     [`/v1/branches/${OWNER_BRANCH}`]: { ...ownerBranch, counterCode: "e2eowner" },
     [`/v1/branches/${OWNER_BRANCH}/setup`]: {
       reviewStatus: status,
@@ -484,6 +509,7 @@ async function ownerRoute(req: IncomingMessage, res: ServerResponse, path: strin
     ],
     [`/v1/branches/${OWNER_BRANCH}/managers`]: { canInvite: true, managers: [], invitations: [] },
   };
+  if (shop === "new") answers["/v1/organizations"] = [];
   if (req.method === "GET" && path in answers) {
     ownerSend(req, res, 200, answers[path]);
     return true;

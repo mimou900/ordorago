@@ -1,4 +1,5 @@
 // Server components only: next/headers cannot be imported into the browser bundle.
+import type { Look } from "@ordorago/shared/looks";
 import { cookies } from "next/headers";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
@@ -27,6 +28,8 @@ export interface Organization {
   reviewStatus: "pending" | "approved" | "rejected";
   submittedAt: string | null;
   reviewedAt: string | null;
+  /** What they cook (decision 62): null until chosen; absent on older answers. */
+  look?: Look | null;
 }
 
 export interface Branch {

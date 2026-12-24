@@ -6,7 +6,6 @@
   },
   "tracker": {
     "steps": "Connecté · entreprise · établissement",
-    "signedIn": "Configuration : connecté. Ensuite, votre entreprise.",
     "business": "Configuration : entreprise enregistrée. Ensuite, votre premier établissement.",
     "done": "Configuration terminée."
   },
@@ -47,7 +46,7 @@
     }
   },
   "business": {
-    "title": "Votre entreprise",
+    "title": "Affichez votre nom",
     "lede": "Nous vérifions chaque restaurant avant qu'il prenne des commandes. Cela protège vos clients.",
     "nameLabel": "Nom de l'entreprise",
     "countryLabel": "Pays",
@@ -130,11 +129,52 @@
   },
   "owner": {
     "title": "Vos établissements",
-    "lede": "Choisissez un établissement pour modifier ses réglages, ses tablettes et les codes du personnel.",
-    "signOut": "Se déconnecter",
-    "setUpTablet": "Configurer une tablette pour les commandes",
-    "settings": "Réglages",
-    "settingsFor": "Réglages de {name}"
+    "signOut": "Se déconnecter"
+  },
+  "shop": {
+    "cook": "Que cuisinez-vous ?",
+    "kinds": {
+      "burger": "Burgers",
+      "kebab": "Kebab",
+      "pizza": "Pizza",
+      "chicken": "Poulet",
+      "sushi": "Sushi",
+      "noodles": "Nouilles",
+      "tacos": "Tacos",
+      "bakery": "Boulangerie",
+      "donut": "Donuts",
+      "cafe": "Café",
+      "ice": "Glaces",
+      "other": "Autre chose"
+    },
+    "make": "Que préparez-vous ?",
+    "dish": "Votre plat",
+    "colour": "Choisissez votre couleur",
+    "tints": {
+      "other": "Violet",
+      "kebab": "Rouge",
+      "sushi": "Vert",
+      "noodles": "Bleu",
+      "burger": "Jaune",
+      "donut": "Rose"
+    },
+    "next": "Suivant",
+    "allKinds": "Voir tous les plats",
+    "back": "Retour à mon restaurant",
+    "failed": "L’enregistrement a échoué. Vérifiez votre connexion et réessayez.",
+    "yourName": "Votre nom ici",
+    "step": "Étape {now} sur {total}",
+    "changeLook": "Changer le style",
+    "open": "Ouvert",
+    "liveLabel": "Commandes en cours",
+    "waiting": "En attente",
+    "ready": "Prête",
+    "noneOpen": "Aucune commande en cours",
+    "today": "<b>{count, number}</b><small>{count, plural, one {commande aujourd’hui} other {commandes aujourd’hui}}</small>",
+    "qr": "Mon QR code",
+    "screens": "Écrans",
+    "team": "Équipe",
+    "mine": "Mon restaurant"
   },
   "review": {
     "rejectedTitle": "Nous n'avons pas pu vérifier votre restaurant",

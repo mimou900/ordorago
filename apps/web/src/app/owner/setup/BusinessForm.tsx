@@ -1,21 +1,15 @@
 "use client";
 
+import type { Look } from "@ordorago/shared/looks";
 import { businessLinkSchema, businessPhoneSchema } from "@ordorago/shared/schemas";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useId, useRef, useState, type FormEvent } from "react";
-import {
-  ErrorText,
-  Heading,
-  Hint,
-  PrimaryButton,
-  Screen,
-  inputClass,
-  labelClass,
-} from "@/components/ui";
-import { Wordmark } from "@/components/Wordmark";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { ErrorText, Hint, PrimaryButton, SecondaryButton } from "@/components/ui";
 import { api } from "@/lib/api";
 import { COUNTRIES, type Country } from "@/lib/setup";
+import { draw } from "@/owner/look";
+import { ShopPage, Steps } from "@/owner/ShopPage";
 
 type Field = "name" | "address" | "websiteUrl" | "phone";
 const FIELDS: readonly Field[] = ["name", "address", "websiteUrl", "phone"];
@@ -40,10 +34,18 @@ export function businessProblems(values: Record<Field, string>) {
 }
 
 // Decision 49: the business details ORDORAGO checks before a restaurant can take orders.
-// Frame 1 of docs/design/owner-setup-guide.html.
-export function BusinessForm({ defaultCountry }: { defaultCountry: Country }) {
+// The name goes up on the shop's sign as it is typed (docs/design/restaurant-area.html).
+export function BusinessForm({
+  defaultCountry,
+  look,
+  onBack,
+}: {
+  defaultCountry: Country;
+  look: Look;
+  onBack: () => void;
+}) {
   const t = useTranslations("business");
-  const tt = useTranslations("tracker");
+  const ts = useTranslations("shop");
   const router = useRouter();
   const [values, setValues] = useState<Record<Field, string>>({
     name: "",
@@ -63,6 +65,8 @@ export function BusinessForm({ defaultCountry }: { defaultCountry: Country }) {
     phone: useRef<HTMLInputElement>(null),
   };
   const base = useId();
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => heading.current?.focus(), []);
   const errorId = (field: Field) => `${base}-${field}-error`;
   const hintId = (field: string) => `${base}-${field}-hint`;
 
@@ -81,6 +85,7 @@ export function BusinessForm({ defaultCountry }: { defaultCountry: Country }) {
       await api("/v1/organizations", {
         method: "POST",
         body: {
+          look,
           name: values.name.trim(),
           country,
           address: values.address.trim(),
@@ -113,59 +118,55 @@ export function BusinessForm({ defaultCountry }: { defaultCountry: Country }) {
     },
   ) => (
     <div className="flex flex-col gap-2">
-      <label htmlFor={`${base}-${field}`} className={labelClass}>
-        {t(`${field}Label`)}
+      <label className="shop-field">
+        <span>{t(`${field}Label`)}</span>
+        <input
+          ref={refs[field]}
+          type={props.type ?? "text"}
+          inputMode={props.inputMode}
+          autoComplete={props.autoComplete}
+          placeholder={props.placeholder}
+          value={values[field]}
+          onChange={(e) => setValues((v) => ({ ...v, [field]: e.target.value }))}
+          maxLength={props.maxLength}
+          aria-invalid={problems[field] || undefined}
+          aria-describedby={describedBy(field, props.hint)}
+        />
       </label>
-      <input
-        ref={refs[field]}
-        id={`${base}-${field}`}
-        type={props.type ?? "text"}
-        inputMode={props.inputMode}
-        autoComplete={props.autoComplete}
-        placeholder={props.placeholder}
-        value={values[field]}
-        onChange={(e) => setValues((v) => ({ ...v, [field]: e.target.value }))}
-        maxLength={props.maxLength}
-        aria-invalid={problems[field] || undefined}
-        aria-describedby={describedBy(field, props.hint)}
-        className={inputClass}
-      />
       {props.hint ? <Hint id={hintId(field)}>{t(`${field}Hint`)}</Hint> : null}
       {problems[field] ? <ErrorText id={errorId(field)}>{t(`errors.${field}`)}</ErrorText> : null}
     </div>
   );
 
   return (
-    <Screen
-      top={
-        <div className="flex flex-col gap-1.5">
-          <Wordmark os={["done", "ring", "ring"]} label={tt("signedIn")} />
-          <small className="text-[13px] text-text-tertiary" aria-hidden="true">
-            {tt("steps")}
-          </small>
-        </div>
-      }
+    <ShopPage
+      look={draw(look)}
+      name={values.name.trim() || ts("yourName")}
+      stage={<Steps now={2} total={3} label={ts("step", { now: 2, total: 3 })} />}
     >
-      <Heading title={t("title")} lede={t("lede")} />
+      <div>
+        <h1 ref={heading} tabIndex={-1} className="outline-none">
+          {t("title")}
+        </h1>
+        <p className="mt-2.5 mb-0 text-[17px] text-text-secondary">{t("lede")}</p>
+      </div>
       <form noValidate onSubmit={onSubmit} className="flex flex-col gap-5">
         {textField("name", { autoComplete: "organization", maxLength: 120 })}
         <div className="flex flex-col gap-2">
-          <label htmlFor={`${base}-country`} className={labelClass}>
-            {t("countryLabel")}
+          <label className="shop-field">
+            <span>{t("countryLabel")}</span>
+            <select
+              value={country}
+              onChange={(e) => setCountry(e.target.value as Country)}
+              aria-describedby={hintId("country")}
+            >
+              {COUNTRIES.map((c) => (
+                <option key={c} value={c}>
+                  {t(`countries.${c}`)}
+                </option>
+              ))}
+            </select>
           </label>
-          <select
-            id={`${base}-country`}
-            value={country}
-            onChange={(e) => setCountry(e.target.value as Country)}
-            aria-describedby={hintId("country")}
-            className={inputClass}
-          >
-            {COUNTRIES.map((c) => (
-              <option key={c} value={c}>
-                {t(`countries.${c}`)}
-              </option>
-            ))}
-          </select>
           <Hint id={hintId("country")}>{t("countryHint")}</Hint>
         </div>
         {textField("address", { autoComplete: "street-address", maxLength: 300, hint: true })}
@@ -178,31 +179,30 @@ export function BusinessForm({ defaultCountry }: { defaultCountry: Country }) {
           placeholder: "https://",
         })}
         {textField("phone", { autoComplete: "tel", type: "tel", inputMode: "tel", maxLength: 30 })}
-        <div className="flex flex-col gap-2">
-          <label htmlFor={`${base}-company`} className={labelClass}>
+        <label className="shop-field">
+          <span>
             {t.rich("companyLabel", {
-              optional: (chunks) => (
-                <span className="font-normal text-text-tertiary">{chunks}</span>
-              ),
+              optional: (chunks) => <i className="not-italic">{chunks}</i>,
             })}
-          </label>
+          </span>
           <input
-            id={`${base}-company`}
             autoComplete="off"
             value={companyNumber}
             onChange={(e) => setCompanyNumber(e.target.value)}
             maxLength={40}
-            className={inputClass}
           />
-        </div>
+        </label>
         <p className="m-0 rounded-card bg-surface px-4 py-3 text-[15px] text-text-secondary">
           {t("why")}
         </p>
         <PrimaryButton type="submit" disabled={pending}>
           {pending ? t("saving") : t("submit")}
         </PrimaryButton>
+        <SecondaryButton type="button" onClick={onBack}>
+          {ts("changeLook")}
+        </SecondaryButton>
         {failed ? <ErrorText alert>{t("errors.generic")}</ErrorText> : null}
       </form>
-    </Screen>
+    </ShopPage>
   );
 }

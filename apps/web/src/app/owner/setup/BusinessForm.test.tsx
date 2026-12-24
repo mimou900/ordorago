@@ -9,12 +9,24 @@ afterEach(() => {
   push.mockClear();
 });
 
+const props = {
+  defaultCountry: "LT" as const,
+  look: { foodKind: "pizza", dish: null, tint: null } as const,
+  onBack: vi.fn(),
+};
+
 describe("your business", () => {
-  it("has no accessibility violations and shows the tracker at step one", async () => {
-    const { container } = renderWithIntl(<BusinessForm defaultCountry="LT" />);
-    expect(
-      screen.getByRole("img", { name: "Setup: signed in. Next, your business." }),
-    ).toBeTruthy();
+  it("puts the name on the shop's sign as it is typed", () => {
+    const { container } = renderWithIntl(<BusinessForm {...props} />);
+    const sign = () => container.querySelector("svg.shop text")?.textContent;
+    expect(sign()).toBe("Your name here");
+    fireEvent.change(screen.getByLabelText("Business name"), { target: { value: "Bella Napoli" } });
+    expect(sign()).toBe("Bella Napoli");
+  });
+
+  it("has no accessibility violations and shows step two of three", async () => {
+    const { container } = renderWithIntl(<BusinessForm {...props} />);
+    expect(screen.getByRole("img", { name: "Step 2 of 3" })).toBeTruthy();
     expect((await axe(container)).violations).toEqual([]);
   });
 
@@ -33,7 +45,7 @@ describe("your business", () => {
 
   it("sends the details for review and moves on to the location", async () => {
     const fetchMock = mockApi({ status: 201, body: { id: "x" } });
-    renderWithIntl(<BusinessForm defaultCountry="LT" />);
+    renderWithIntl(<BusinessForm {...props} />);
     fill();
     fireEvent.change(screen.getByLabelText("Country"), { target: { value: "FR" } });
     fireEvent.change(screen.getByLabelText(/VAT or company number/), {
@@ -42,6 +54,7 @@ describe("your business", () => {
     fireEvent.click(screen.getByRole("button", { name: "Send for review" }));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/owner/setup/location"));
     expect(bodyOf(fetchMock.mock.calls[0] as unknown[])).toEqual({
+      look: props.look,
       name: "Kepykla UAB",
       country: "FR",
       address: "Pilies g. 12, Vilnius",
@@ -53,7 +66,7 @@ describe("your business", () => {
 
   it("leaves the company number out when it is empty", async () => {
     const fetchMock = mockApi({ status: 201, body: { id: "x" } });
-    renderWithIntl(<BusinessForm defaultCountry="LT" />);
+    renderWithIntl(<BusinessForm {...props} />);
     fill();
     fireEvent.click(screen.getByRole("button", { name: "Send for review" }));
     await waitFor(() => expect(push).toHaveBeenCalled());
@@ -62,7 +75,7 @@ describe("your business", () => {
 
   it("requires a name and moves focus to it", () => {
     const fetchMock = mockApi();
-    renderWithIntl(<BusinessForm defaultCountry="LT" />);
+    renderWithIntl(<BusinessForm {...props} />);
     fill({ "Business name": "" });
     fireEvent.click(screen.getByRole("button", { name: "Send for review" }));
     expect(screen.getByText("Enter your business name.")).toBeTruthy();
@@ -72,7 +85,7 @@ describe("your business", () => {
 
   it("names every field that is wrong and links each error to its field", async () => {
     const fetchMock = mockApi();
-    const { container } = renderWithIntl(<BusinessForm defaultCountry="LT" />);
+    const { container } = renderWithIntl(<BusinessForm {...props} />);
     fill({
       Address: "",
       "Website or Google Maps link": "http://kepykla.lt",
@@ -95,7 +108,7 @@ describe("your business", () => {
 
   it("says when it could not save", async () => {
     mockApi({ status: 500, body: {} });
-    renderWithIntl(<BusinessForm defaultCountry="LT" />);
+    renderWithIntl(<BusinessForm {...props} />);
     fill();
     fireEvent.click(screen.getByRole("button", { name: "Send for review" }));
     expect(
