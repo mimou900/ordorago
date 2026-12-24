@@ -68,6 +68,16 @@ test("the QR code is a real image the stand can be scanned from", async ({ page 
   expect(await res.text()).toMatch(/^<svg[^>]+viewBox/);
 });
 
+test("with reduced motion, sizes change at once, not a frame after their parent", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/staff/counter");
+  expect(await page.evaluate(() => getComputedStyle(document.body).transitionProperty)).toBe(
+    "none",
+  );
+});
+
 /** Anything outside the screen, wider or taller than its box, or on top of a neighbour. */
 const layoutProblems = (page: Page) =>
   page.evaluate(() => {

@@ -167,9 +167,9 @@ test("Start free opens the restaurant's sign-up, with the founding offer", async
   await page.locator("#hero-cta").getByRole("link", { name: "Start free" }).click();
   await expect(page).toHaveURL(/\/sign-in\?start/);
   await expect(
-    page.getByRole("heading", { name: "Create your restaurant's account" }),
+    page.getByRole("heading", { name: "Let’s get your counter ringing." }),
   ).toBeVisible();
-  await expect(page.getByText(/Your first 30 days of Pro are free/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Start free for 30 days" })).toBeVisible();
 });
 
 for (const path of ["/support", "/privacy", "/terms", "/legal", "/sign-in?start"]) {

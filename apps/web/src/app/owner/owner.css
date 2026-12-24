@@ -17,8 +17,9 @@
 .shop-stage {
   position: relative;
   /* From the width, not the screen height: an open keyboard must not squeeze the shop */
-  height: clamp(300px, 92cqi, 400px);
-  flex: none;
+  min-height: clamp(300px, 92cqi, 400px);
+  /* On a tall phone the shop takes the room the form leaves */
+  flex: 1 0 auto;
   padding: 62px 0 30px;
   overflow: hidden;
   display: grid;
@@ -52,7 +53,7 @@
   gap: 8px;
 }
 .shop-pill {
-  min-height: 44px;
+  min-height: 46px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -72,7 +73,7 @@
 }
 .shop-panel {
   position: relative;
-  flex: 1;
+  flex: none;
   background: var(--own-page);
   border-radius: 32px 32px 0 0;
   margin-top: -30px;
@@ -84,10 +85,52 @@
 .shop-panel h1,
 .shop-title {
   margin: 0;
-  font: 700 33px/1.06 var(--font-display);
+  font: 700 29px/1.04 var(--font-display);
   letter-spacing: -0.025em;
   text-wrap: balance;
   overflow-wrap: anywhere;
+}
+.shop-title {
+  font-size: 36px;
+}
+.shop-panel h1:lang(en) {
+  font-size: 33px;
+}
+.shop-title:lang(en) {
+  font-size: 42px;
+}
+.shop-cook {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 28px 20px 18px;
+}
+.shop-go {
+  min-height: 60px;
+  width: 100%;
+  border: 0;
+  border-radius: 99px;
+  padding: 6px 20px;
+  background: var(--shop-go, var(--color-pearl));
+  color: var(--shop-go-ink, var(--color-ink));
+  font: 700 18px/1.2 var(--font-ui);
+  cursor: pointer;
+  transition: transform 150ms ease-out;
+}
+.shop-go:active {
+  transform: scale(0.97);
+}
+.shop-go:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+.shop-page .shop-go:focus-visible {
+  outline-color: var(--color-pearl);
+}
+.shop-end {
+  margin-top: 6px;
+  display: grid;
+  gap: 8px;
 }
 :is([lang="ar"]) :is(.shop-panel h1, .shop-title) {
   letter-spacing: 0;
@@ -136,7 +179,7 @@
   padding: 24px 18px 4px;
   background-color: var(--own-soft);
   color: var(--color-pearl);
-  font: 700 19px var(--font-display);
+  font: 700 20px var(--font-display);
 }
 .shop-field > :is(input, select):focus-visible {
   border-color: var(--color-pearl);
@@ -169,10 +212,13 @@
   cursor: pointer;
   background: var(--shop-card);
   color: var(--shop-ink);
-  font: 700 16px/1.1 var(--font-display);
+  font: 700 15px/1.1 var(--font-display);
   overflow-wrap: anywhere;
   hyphens: auto;
   transition: transform 150ms ease-out;
+}
+.shop-kind:lang(en) {
+  font-size: 17px;
 }
 .shop-kind:active,
 .shop-tile:active {
@@ -233,6 +279,14 @@
   outline-offset: 5px;
 }
 
+.shop-home .shop-stage {
+  min-height: clamp(270px, 80cqi, 340px);
+}
+.shop-home .shop-panel {
+  padding: 20px 16px max(20px, env(safe-area-inset-bottom));
+  gap: 12px;
+}
+
 /* The home: live orders, today, four ways on */
 .shop-live {
   margin: 0;
@@ -278,8 +332,8 @@
 }
 .shop-today b {
   display: block;
-  font: 700 62px/0.9 var(--font-display);
-  letter-spacing: -0.045em;
+  font: 700 66px/0.85 var(--font-display);
+  letter-spacing: -0.05em;
 }
 .shop-today p {
   margin: 0;
@@ -290,7 +344,7 @@
   margin-top: 8px;
 }
 .shop-hours {
-  height: 84px;
+  height: 78px;
   display: flex;
   align-items: flex-end;
   justify-content: flex-end;
@@ -298,7 +352,8 @@
 }
 .shop-hours i {
   flex: 1 1 0;
-  max-width: 18px;
+  /* Eight hours fill the width, as drawn; fewer never turn into blocks */
+  max-width: 11%;
   min-height: 5px;
   border-radius: 5px;
   background: currentColor;
@@ -319,7 +374,7 @@
   position: relative;
   overflow: hidden;
   width: 100%;
-  min-height: 100px;
+  min-height: 88px;
   border-radius: 24px;
   padding: 14px;
   display: flex;
@@ -334,10 +389,10 @@
 }
 .shop-tile svg {
   position: absolute;
-  inset-inline-end: -4px;
-  bottom: -6px;
-  width: 54px;
-  height: 54px;
+  inset-inline-end: -6px;
+  bottom: -8px;
+  width: 58px;
+  height: 58px;
 }
 .shop-places {
   display: flex;
@@ -458,23 +513,35 @@
   }
 }
 
-/* Tablets and computers: the shop on one side, the work on the other */
+/* Tablets and computers: the work on one side, the shop on the other; at home the shop first */
 @container (min-width: 760px) {
   .shop-split {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 43fr 57fr;
     align-items: start;
   }
+  .shop-home .shop-split {
+    grid-template-columns: 1.08fr 1fr;
+  }
   .shop-stage {
+    order: 2;
     position: sticky;
     top: 14px;
     /* Upright tablets: not taller than the shop needs */
+    min-height: 0;
     height: min(100dvh - 28px, 76cqi);
     margin: 14px;
+    margin-inline-start: 0;
     border-radius: 32px;
     padding: 70px 0 0;
   }
-  .shop-stage-bar {
+  .shop-home .shop-stage {
+    min-height: 0;
+    order: 0;
+    margin-inline: 14px 0;
+  }
+  .shop-stage-bar,
+  .shop-steps {
     inset: 18px 20px auto;
   }
   .shop {
@@ -485,45 +552,63 @@
     width: 100%;
     max-width: 620px;
     min-height: min(100dvh, 76cqi + 28px);
-    padding: 40px 34px;
+    padding: 48px clamp(24px, 4.6cqi, 54px);
     justify-content: center;
     border-radius: 0;
-    gap: 20px;
+    gap: 22px;
+  }
+  .shop-home .shop-panel {
+    max-width: 760px;
+    padding: 26px 30px;
+    gap: 16px;
   }
   .shop-panel h1 {
-    font-size: 46px;
+    font-size: clamp(34px, 3.9cqi, 46px);
+  }
+  .shop-panel h1:lang(en) {
+    font-size: clamp(36px, 4.6cqi, 54px);
   }
   .shop-title {
-    font-size: 58px;
+    font-size: 60px;
+  }
+  .shop-title:lang(en) {
+    font-size: 64px;
+  }
+  .shop-cook {
+    padding: 44px 48px 26px;
   }
   .shop-kinds {
     grid-template-columns: repeat(4, 1fr);
-    gap: 16px;
+    padding: 0 44px 44px;
+    gap: 18px;
   }
   .shop-kind {
     min-height: 200px;
-    font-size: 20px;
     border-radius: 32px;
+    font-size: 20px;
+  }
+  .shop-kind:lang(en) {
+    font-size: 22px;
   }
   .shop-plate {
-    width: 124px;
+    width: 134px;
   }
   .shop-tile {
-    min-height: 128px;
-    font-size: 23px;
+    min-height: 132px;
+    font-size: 24px;
   }
   .shop-tile svg {
-    width: 80px;
-    height: 80px;
+    width: 86px;
+    height: 86px;
   }
   .shop-live b {
-    font-size: 50px;
+    font-size: 52px;
   }
   .shop-today b {
-    font-size: 86px;
+    font-size: 92px;
   }
   .shop-hours {
-    height: 108px;
+    height: 104px;
   }
 }
 @container (min-width: 1100px) {

@@ -63,6 +63,17 @@ const render = (allowed = true) =>
   );
 
 describe("location settings (O1, O2)", () => {
+  it("offers the restaurant's look only where it can be changed", () => {
+    base();
+    const { unmount } = render();
+    expect(screen.queryByRole("link", { name: "Change the look" })).toBeNull();
+    unmount();
+    renderWithIntl(<LocationSettings branch={BRANCH} allowed locales={["en"]} lookOf="o1" />);
+    expect(screen.getByRole("link", { name: "Change the look" }).getAttribute("href")).toBe(
+      "/owner/look?restaurant=o1",
+    );
+  });
+
   it("has no accessibility violations", async () => {
     base();
     const { container } = render();

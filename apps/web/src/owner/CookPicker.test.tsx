@@ -20,7 +20,9 @@ describe("what do you cook?", () => {
     fireEvent.click(screen.getByRole("button", { name: "Something else" }));
     expect(onChoose).not.toHaveBeenCalled();
     expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1 }));
-    fireEvent.change(screen.getByLabelText("Your dish"), { target: { value: " Falafel " } });
+    fireEvent.change(screen.getByLabelText("What do you make?"), {
+      target: { value: " Falafel " },
+    });
     fireEvent.click(screen.getByRole("radio", { name: "Blue" }));
     expect(container.querySelector("svg.shop")?.textContent).toContain("Falafel");
     expect((await axe(container)).violations).toEqual([]);

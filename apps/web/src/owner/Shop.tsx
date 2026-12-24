@@ -80,7 +80,7 @@ export function Shop({
   look: Drawn;
   /** On the sign; the sign is a picture, so pages also say the name in words. */
   name: string;
-  /** On the door, only for a restaurant that is open for orders. */
+  /** On the door: as drawn while setting up, then only while it is open for orders. */
   openWord?: string;
 }) {
   const dark = look.kind === "cafe";

@@ -20,6 +20,21 @@ left join it with step 7). Still to do in 5 and 6: how busy, order numbers, pair
 
 New restaurants are still checked by us before they take orders (decisions 49 and 65).
 
+## Every designed screen (2026-12-24)
+
+| Design | Screen | State |
+| --- | --- | --- |
+| restaurant-area | Start (login), email code | matches; "See plans" joins with the plan page |
+| restaurant-area | What do you cook, something else, name on the sign | matches |
+| restaurant-area | How busy, order numbers, connect the tablet, code on the tablet, test order | not built |
+| restaurant-area | Owner home | matches; "free days left" joins with the trial |
+| restaurant-area | Plans, after the free days | not built |
+| counter-and-team | Counter screen, staff screen | built; staff follows light mode, the drawing is dark |
+| counter-and-team | Team and PINs | works, still the old look |
+| counter-and-team | Order count, returning restaurant | not built |
+| counter-code | One printed code and its customer screens | not built |
+| admin | To check, restaurants, health | not built |
+
 Before any API release: confirm with the founder that hosting is paid and running
 (`docs/production.md`). Before selling to restaurants with 800 or more orders a day: a load test.
 

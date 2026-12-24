@@ -10,10 +10,8 @@
     "done": "Nustatymas baigtas."
   },
   "signIn": {
-    "title": "Prisijungimas",
-    "lede": "Atsiųsime 6 skaitmenų kodą el. paštu. Jokio slaptažodžio.",
-    "emailLabel": "El. pašto adresas",
-    "emailPlaceholder": "jus@restoranas.lt",
+    "title": "Tegul jūsų užsakymai skamba.",
+    "emailLabel": "Jūsų el. paštas",
     "submit": "Atsiųsti kodą el. paštu",
     "sending": "Siunčiama…",
     "newHere": "Naujas ORDORAGO naudotojas? Tas pats kodas sukuria paskyrą.",
@@ -22,14 +20,12 @@
       "rateLimited": "Šiuo adresu išsiųsta per daug kodų. Naudokite naujausią laišką arba bandykite po {minutes} min.",
       "generic": "Kodas neišsiųstas. Patikrinkite ryšį ir bandykite dar kartą."
     },
-    "startTitle": "Sukurkite restorano paskyrą",
-    "startLede": "Pirmos 30 Pro dienų nemokamai. Be kortelės ir slaptažodžio: atsiųsime kodą el. paštu."
+    "startSubmit": "30 dienų nemokamai"
   },
   "checkEmail": {
-    "title": "Patikrinkite el. paštą",
-    "lede": "Įveskite 6 skaitmenų kodą, kurį išsiuntėme adresu <strong>{email}</strong>.",
+    "title": "Patikrinkite el. paštą.",
+    "lede": "Išsiųsta <strong>{email}</strong>",
     "codeLabel": "6 skaitmenų kodas",
-    "validFor": "Kodas veikia vieną kartą, {minutes} min.",
     "checking": "Tikriname kodą…",
     "deviceHint": "Nieko negavote? Patikrinkite šlamšto aplanką arba grįžkite ir pataisykite adresą.",
     "change": "Keisti adresą",
@@ -43,12 +39,13 @@
       "rateLimited": "Per daug bandymų. Palaukite kelias minutes ir bandykite dar kartą.",
       "sendLimited": "Šiuo adresu išsiųsta per daug kodų. Naudokite naujausią laišką arba bandykite po {minutes} min.",
       "generic": "Nepavyko. Patikrinkite ryšį ir bandykite dar kartą."
-    }
+    },
+    "next": "Toliau"
   },
   "business": {
     "title": "Iškabinkite savo vardą",
     "lede": "Prieš priimdami užsakymus patikriname kiekvieną restoraną. Taip saugome jūsų klientus.",
-    "nameLabel": "Įmonės pavadinimas",
+    "nameLabel": "Restorano pavadinimas",
     "countryLabel": "Šalis",
     "countryHint": "Nustato kalbas ir laiko juostą. Kiekvienam padaliniui jas galėsite pakeisti.",
     "countries": {
@@ -58,7 +55,6 @@
       "EE": "Estija"
     },
     "addressLabel": "Adresas",
-    "addressHint": "Kur klientai atsiima užsakymus.",
     "websiteUrlLabel": "Svetainė arba „Google Maps“ nuoroda",
     "websiteUrlHint": "Bet kuris viešas puslapis, kuriame matyti jūsų restoranas.",
     "phoneLabel": "Įmonės telefonas",
@@ -72,7 +68,9 @@
       "websiteUrl": "Įveskite nuorodą, prasidedančią https://, pvz., „Google Maps“ puslapį.",
       "phone": "Įveskite telefono numerį, kuriuo galime paskambinti (bent 6 skaitmenys).",
       "generic": "Įmonė neišsaugota. Patikrinkite ryšį ir bandykite dar kartą."
-    }
+    },
+    "thatsUs": "Tai mes",
+    "checkTitle": "Padėkite jus patikrinti"
   },
   "location": {
     "title": "Jūsų pirmasis padalinys",
@@ -148,7 +146,6 @@
       "other": "Kažkas kita"
     },
     "make": "Ką jūs gaminate?",
-    "dish": "Jūsų patiekalas",
     "colour": "Pasirinkite spalvą",
     "tints": {
       "other": "Violetinė",

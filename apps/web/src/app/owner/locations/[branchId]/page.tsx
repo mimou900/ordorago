@@ -21,12 +21,15 @@ export default async function LocationSettingsPage({
   const branch = await serverGet<Branch & { timezone: string }>(`/v1/branches/${branchId}`);
   if (!branch) notFound();
   const orgs = (await serverGet<Organization[]>("/v1/organizations")) ?? [];
-  const role = orgs.find((o) => o.id === branch.orgId)?.role;
+  const org = orgs.find((o) => o.id === branch.orgId);
+  const role = org?.role;
   return (
     <LocationSettings
       branch={branch}
       allowed={role === "owner" || role === "manager"}
       locales={enabledLocales()}
+      // An API from before the looks (decision 62) sends none, and can't save one either
+      lookOf={role === "owner" && org?.look !== undefined ? org.id : null}
     />
   );
 }

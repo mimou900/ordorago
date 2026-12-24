@@ -12,8 +12,19 @@ import { setLocale } from "@/i18n/actions";
 import { NATIVE_NAMES } from "@/i18n/locales";
 import { localePath, splitLocalePath } from "@/site/paths";
 
-/** `tall`: the 64 px staff size (CLAUDE.md rule 6); otherwise 44 px. */
-export function LanguagePicker({ locales, tall }: { locales: readonly Locale[]; tall?: boolean }) {
+/**
+ * `tall`: the 64 px staff size (CLAUDE.md rule 6); otherwise 44 px. `solid`: a filled pill with the
+ * language's own name, on the photo screens.
+ */
+export function LanguagePicker({
+  locales,
+  tall,
+  solid,
+}: {
+  locales: readonly Locale[];
+  tall?: boolean;
+  solid?: boolean;
+}) {
   const t = useTranslations("common");
   const current = useLocale() as Locale;
   const [pending, startTransition] = useTransition();
@@ -86,7 +97,7 @@ export function LanguagePicker({ locales, tall }: { locales: readonly Locale[]; 
         aria-controls={menuId}
         disabled={pending}
         onClick={() => setOpen((o) => !o)}
-        className={`inline-flex ${tall ? "h-16" : "h-11"} cursor-pointer items-center gap-1.5 rounded-pill border-[1.5px] border-control-border bg-transparent ps-2.5 pe-2.5 text-[13px] leading-none font-semibold tracking-[0.04em] text-pearl transition-colors duration-150 hover:border-text-tertiary aria-expanded:border-pearl`}
+        className={`inline-flex cursor-pointer items-center gap-1.5 rounded-pill leading-none font-semibold ${solid ? "h-[46px] border-0 bg-pearl px-3.5 text-base text-ink" : `${tall ? "h-16" : "h-11"} border-[1.5px] border-control-border bg-transparent px-2.5 text-[13px] tracking-[0.04em] text-pearl transition-colors duration-150 hover:border-text-tertiary aria-expanded:border-pearl`}`}
       >
         <svg
           width="18"
@@ -101,7 +112,7 @@ export function LanguagePicker({ locales, tall }: { locales: readonly Locale[]; 
           <circle cx="12" cy="12" r="9" />
           <path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z" />
         </svg>
-        <span aria-hidden="true">{current.toUpperCase()}</span>
+        <span aria-hidden="true">{solid ? NATIVE_NAMES[current] : current.toUpperCase()}</span>
         <svg
           width="12"
           height="12"
@@ -112,7 +123,7 @@ export function LanguagePicker({ locales, tall }: { locales: readonly Locale[]; 
           strokeLinecap="round"
           strokeLinejoin="round"
           aria-hidden="true"
-          className={`text-text-tertiary transition-transform duration-200 ${open ? "rotate-180" : ""}`}
+          className={`${solid ? "" : "text-text-tertiary"} transition-transform duration-200 ${open ? "rotate-180" : ""}`}
         >
           <path d="M6 9l6 6 6-6" />
         </svg>

@@ -128,13 +128,17 @@ export default async function OwnerHome({
     <ShopPage
       look={look}
       name={org.name}
-      {...(branch.liveAt ? { openWord: ts("open") } : {})}
-      stage={
-        <div className="shop-stage-bar">
-          <span />
-          {lookLink(org)}
-        </div>
-      }
+      home
+      {...(branch.liveAt
+        ? {
+            openWord: ts("open"),
+            stage: (
+              <div className="shop-stage-bar">
+                <span className="shop-pill">{ts("open")}</span>
+              </div>
+            ),
+          }
+        : {})}
     >
       <h1 className="sr-only">{org.name}</h1>
       {branches.length > 1 ? (

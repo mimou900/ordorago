@@ -46,12 +46,16 @@ export function LocationSettings({
   branch,
   allowed,
   locales,
+  lookOf = null,
 }: {
   branch: Branch & { timezone: string };
   allowed: boolean;
   locales: readonly Locale[];
+  /** The restaurant whose look may be changed from here. */
+  lookOf?: string | null;
 }) {
   const t = useTranslations("settings");
+  const ts = useTranslations("shop");
   const locale = useLocale();
   const [name, setName] = useState(branch.name);
   const [pickup, setPickup] = useState(branch.pickupText);
@@ -206,6 +210,14 @@ export function LocationSettings({
         </h1>
         {allowed ? (
           <p className="mt-2.5 mb-0 text-[17px] text-text-secondary">{t("lede")}</p>
+        ) : null}
+        {lookOf ? (
+          <a
+            href={`/owner/look?restaurant=${lookOf}`}
+            className="mt-3 inline-flex min-h-11 items-center font-semibold text-pearl underline underline-offset-4"
+          >
+            {ts("changeLook")}
+          </a>
         ) : null}
       </div>
       {!allowed ? (

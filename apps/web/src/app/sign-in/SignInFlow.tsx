@@ -8,7 +8,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import { CodeForm, sendSignInCode, type SendProblem } from "@/components/SignInCode";
-import { ErrorText, Heading, PrimaryButton, Screen, inputClass, labelClass } from "@/components/ui";
+import { NightButton, NightPage } from "@/components/Night";
+import { ErrorText } from "@/components/ui";
 import { Wordmark } from "@/components/Wordmark";
 
 const looksLikeEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value.trim());
@@ -25,7 +26,6 @@ export function SignInFlow({
   start?: boolean;
 }) {
   const t = useTranslations("signIn");
-  const tc = useTranslations("common");
   const locale = useLocale();
   const [email, setEmail] = useState("");
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -55,6 +55,7 @@ export function SignInFlow({
     return (
       <EnterCode
         email={sentTo}
+        locales={locales}
         onChange={() => {
           setSentTo(null);
           setProblem(null);
@@ -64,57 +65,53 @@ export function SignInFlow({
   }
 
   return (
-    <Screen
-      top={
-        <>
-          <Wordmark label={tc("logo")} />
-          {locales.length > 1 ? <LanguagePicker locales={locales} /> : null}
-        </>
-      }
-      foot={<p className="m-0 text-[13.5px] text-text-tertiary">{t("newHere")}</p>}
-    >
-      <Heading
-        title={start ? t("startTitle") : t("title")}
-        lede={start ? t("startLede") : t("lede")}
-      />
-      <form noValidate onSubmit={onSubmit} className="flex flex-col gap-5">
-        <div className="flex flex-col gap-2">
-          <label htmlFor="email" className={labelClass}>
-            {t("emailLabel")}
-          </label>
+    <NightPage top={<Top locales={locales} />}>
+      <h1>{t("title")}</h1>
+      {/* post: pressed before the script is ready, the address still stays out of the URL */}
+      <form method="post" noValidate onSubmit={onSubmit} className="flex flex-col gap-3.5">
+        <label className="night-field">
+          <span>{t("emailLabel")}</span>
           <input
             ref={inputRef}
-            id="email"
             type="email"
             name="email"
             autoComplete="email"
             inputMode="email"
             autoCapitalize="none"
             spellCheck={false}
+            dir="auto"
             required
-            placeholder={t("emailPlaceholder")}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             aria-invalid={problem === "invalidEmail" || undefined}
             aria-describedby={problem ? errorId : undefined}
-            className={inputClass}
           />
-          {problem === "invalidEmail" ? <ErrorText id={errorId}>{problemText}</ErrorText> : null}
-        </div>
-        <PrimaryButton type="submit" disabled={pending}>
-          {pending ? t("sending") : t("submit")}
-        </PrimaryButton>
-        {problem && problem !== "invalidEmail" ? (
-          <ErrorText id={errorId} alert>
+        </label>
+        {problem ? (
+          <ErrorText id={errorId} alert={problem !== "invalidEmail"}>
             {problemText}
           </ErrorText>
         ) : null}
+        <NightButton type="submit" disabled={pending}>
+          {pending ? t("sending") : start ? t("startSubmit") : t("submit")}
+        </NightButton>
       </form>
-    </Screen>
+      {start ? null : <p className="m-0 text-[15px] text-text-secondary">{t("newHere")}</p>}
+    </NightPage>
   );
 }
 
-function EnterCode(props: { email: string; onChange: () => void }) {
+function Top({ locales }: { locales: readonly Locale[] }) {
+  const t = useTranslations("common");
+  return (
+    <>
+      <Wordmark label={t("logo")} />
+      {locales.length > 1 ? <LanguagePicker locales={locales} solid /> : null}
+    </>
+  );
+}
+
+function EnterCode(props: { email: string; locales: readonly Locale[]; onChange: () => void }) {
   const t = useTranslations("checkEmail");
   const titles = useTranslations("titles");
   // A different step deserves its own tab title (WCAG 2.4.2), even within one page
@@ -126,34 +123,26 @@ function EnterCode(props: { email: string; onChange: () => void }) {
     };
   }, [titles]);
   return (
-    <Screen
-      top={
-        <button
-          type="button"
-          onClick={props.onChange}
-          className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 border-0 bg-transparent p-0 text-[15px] font-medium text-text-secondary"
-        >
-          <span aria-hidden="true" className="rtl:-scale-x-100">
-            ←
-          </span>
-          {t("change")}
-        </button>
-      }
-    >
-      <Heading
-        title={<span aria-live="polite">{t("title")}</span>}
-        lede={t.rich("lede", {
-          email: props.email,
-          strong: (chunks) => (
-            <strong className="font-semibold text-pearl [overflow-wrap:anywhere]">{chunks}</strong>
-          ),
-        })}
-      />
+    <NightPage top={<Top locales={props.locales} />}>
+      <h1 aria-live="polite">{t("title")}</h1>
       <CodeForm
         email={props.email}
         onSignedIn={() => window.location.assign(AFTER_SIGN_IN)}
-        hint={<p className="m-0 text-[13.5px] text-text-tertiary">{t("deviceHint")}</p>}
+        sentTo={
+          <p className="night-text">
+            {t.rich("lede", {
+              email: props.email,
+              strong: (chunks) => <bdi>{chunks}</bdi>,
+            })}
+          </p>
+        }
+        hint={t("deviceHint")}
+        back={
+          <button type="button" className="quiet-link" onClick={props.onChange}>
+            {t("change")}
+          </button>
+        }
       />
-    </Screen>
+    </NightPage>
   );
 }

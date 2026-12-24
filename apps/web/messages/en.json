@@ -10,10 +10,8 @@
     "done": "Setup complete."
   },
   "signIn": {
-    "title": "Sign in",
-    "lede": "We'll email you a 6-digit code. No password to remember.",
-    "emailLabel": "Email address",
-    "emailPlaceholder": "you@restaurant.com",
+    "title": "Let’s get your counter ringing.",
+    "emailLabel": "Your email",
     "submit": "Email me a code",
     "sending": "Sending…",
     "newHere": "New to ORDORAGO? The same code creates your account.",
@@ -22,14 +20,12 @@
       "rateLimited": "Too many codes sent to this address. Use the latest email, or try again in {minutes} minutes.",
       "generic": "The code wasn't sent. Check your connection and try again."
     },
-    "startTitle": "Create your restaurant's account",
-    "startLede": "Your first 30 days of Pro are free. No card, no password: we email you a code."
+    "startSubmit": "Start free for 30 days"
   },
   "checkEmail": {
-    "title": "Check your email",
-    "lede": "Enter the 6-digit code we sent to <strong>{email}</strong>.",
+    "title": "Check your email.",
+    "lede": "Sent to <strong>{email}</strong>",
     "codeLabel": "6-digit code",
-    "validFor": "The code works once, for {minutes} minutes.",
     "checking": "Checking the code…",
     "deviceHint": "Nothing there? Check your spam folder, or go back to fix the address.",
     "change": "Change address",
@@ -43,12 +39,13 @@
       "rateLimited": "Too many tries. Wait a few minutes, then try again.",
       "sendLimited": "Too many codes sent to this address. Use the latest email, or try again in {minutes} minutes.",
       "generic": "That didn't go through. Check your connection and try again."
-    }
+    },
+    "next": "Next"
   },
   "business": {
     "title": "Put your name up",
     "lede": "We check every restaurant before it takes orders. It keeps ORDORAGO safe for your customers.",
-    "nameLabel": "Business name",
+    "nameLabel": "Restaurant name",
     "countryLabel": "Country",
     "countryHint": "Sets your languages and time zone. You can change them for each location.",
     "countries": {
@@ -58,7 +55,6 @@
       "EE": "Estonia"
     },
     "addressLabel": "Address",
-    "addressHint": "Where customers pick up their orders.",
     "websiteUrlLabel": "Website or Google Maps link",
     "websiteUrlHint": "Any public page that shows your restaurant.",
     "phoneLabel": "Business phone",
@@ -72,7 +68,9 @@
       "websiteUrl": "Enter a link that starts with https://, like your Google Maps page.",
       "phone": "Enter a phone number we can call, with at least 6 digits.",
       "generic": "Your business wasn't saved. Check your connection and try again."
-    }
+    },
+    "thatsUs": "That’s us",
+    "checkTitle": "Help us check it’s you"
   },
   "location": {
     "title": "Your first location",
@@ -148,7 +146,6 @@
       "other": "Something else"
     },
     "make": "What do you make?",
-    "dish": "Your dish",
     "colour": "Pick your colour",
     "tints": {
       "other": "Purple",
