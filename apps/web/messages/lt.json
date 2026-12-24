@@ -211,9 +211,8 @@
       "sub": "Prie prekystalio esanti planšetė rodo užsakymus ir mygtuką PARUOŠTA.",
       "locked": "Atsivers, kai patikrinsime jūsų restoraną.",
       "done": "{count, plural, one {# planšetė} few {# planšetės} other {# planšečių}}",
-      "how1": "Planšetėje prisijunkite ordorago.com su šiuo el. paštu.",
-      "how2": "Atidarykite šį puslapį planšetėje ir palieskite mygtuką žemiau.",
-      "open": "Šis įrenginys yra planšetė"
+      "open": "Prijungti planšetę",
+      "how": "Parodysime kodą. Įveskite jį planšetėje arba nuskaitykite."
     },
     "test": {
       "title": "Bandomasis užsakymas savo telefonu",
@@ -1220,5 +1219,24 @@
         }
       }
     }
+  },
+  "tablet": {
+    "title": "Įveskite kodą",
+    "next": "Toliau",
+    "checking": "Jungiama…",
+    "signIn": "Prisijungti šioje planšetėje",
+    "unknown": "Kodas netinka. Patikrinkite 6 skaitmenis arba imkite naujausią kodą.",
+    "tooMany": "Per daug bandymų. Palaukite kelias minutes arba prisijunkite šioje planšetėje.",
+    "storage": "Planšetė negali įsiminti nustatymų. Išjunkite privatų naršymą ir bandykite dar kartą.",
+    "connect": "Prijunkite planšetę",
+    "how": "Nuskaitykite planšete arba atverkite <b>{address}</b> ir įveskite",
+    "connected": "Planšetė prijungta",
+    "thisDevice": "Naudoti šį įrenginį",
+    "back": "Atgal",
+    "deviceName": "Planšetė",
+    "wait": "Gauname kodą",
+    "notYet": "Planšetės dar nėra. Pirmiausia įveskite joje kodą.",
+    "again": "Bandyti dar kartą",
+    "failed": "Nepavyko. Patikrinkite ryšį ir bandykite dar kartą."
   }
 }

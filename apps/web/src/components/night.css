@@ -196,3 +196,17 @@
     width: min(480px, 100%);
   }
 }
+
+.tablet-code {
+  display: grid;
+  gap: 14px;
+}
+@container (min-width: 760px) {
+  .night .night-wide {
+    width: min(100%, 600px);
+  }
+  .night .night-wide h1 {
+    max-width: none;
+    font-size: 58px;
+  }
+}

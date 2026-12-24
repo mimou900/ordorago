@@ -69,6 +69,12 @@ export function createShortLived(deps: { db: Database; prefix: string }) {
         .where(alive(key));
     },
 
+    /** Reads and removes in one go: of two that ask at the same moment, only one gets it. */
+    async take<T>(key: string): Promise<T | null> {
+      const [row] = await db.delete(s).where(alive(key)).returning({ value: s.value });
+      return row ? (row.value as T) : null;
+    },
+
     /** Removes the value that was read; one written since then stays. */
     async remove(key: string, seen: Stored<unknown>) {
       await db.delete(s).where(sql`${s.key} = ${full(key)} and ${s.version} = ${seen.version}`);

@@ -159,7 +159,11 @@ export default async function OwnerHome({
         <Tile href={`/owner/locations/${branch.id}/stand`} icon="qr" colours={colours("cafe")}>
           {ts("qr")}
         </Tile>
-        <Tile href="/staff/setup" icon="screens" colours={colours("sushi")}>
+        <Tile
+          href={`/owner/tablet?location=${branch.id}`}
+          icon="screens"
+          colours={colours("sushi")}
+        >
           {ts("screens")}
         </Tile>
         <Tile href={`/owner/pins/${branch.id}`} icon="team" colours={colours("burger")}>

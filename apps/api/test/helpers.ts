@@ -56,6 +56,7 @@ export async function buildTestApp(
     newOrdersPerMinute?: number;
     /** New staff PINs per person per 10 minutes; high by default, tested on its own. */
     pinsPerWindow?: number;
+    wrongTabletCodesPerHour?: number;
   } = {},
 ): Promise<TestContext> {
   const env = parseEnv({
@@ -96,6 +97,7 @@ export async function buildTestApp(
     redis,
     newOrdersPerMinute: options.newOrdersPerMinute ?? 10_000,
     pinsPerWindow: options.pinsPerWindow ?? 10_000,
+    wrongTabletCodesPerHour: options.wrongTabletCodesPerHour ?? 10_000,
     // The same prefix for live channels: tests publish as the worker would
     live: { ...options.live, prefix },
     mailer,

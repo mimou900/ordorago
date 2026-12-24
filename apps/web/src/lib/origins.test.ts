@@ -29,7 +29,7 @@ describe("the live site's two addresses", () => {
   it("move pages that need the API to the app, and its bare address to the website", () => {
     const redirects = originRedirects(originsFrom(live));
     const site = [{ type: "host", value: "ordorago\\.com" }];
-    for (const path of ["/r", "/sign-in", "/owner", "/staff", "/invite"]) {
+    for (const path of ["/r", "/sign-in", "/owner", "/staff", "/tablet", "/invite"]) {
       expect(redirects).toContainEqual({
         source: `${path}/:path*`,
         has: site,

@@ -211,9 +211,8 @@
       "sub": "La tablette du comptoir affiche les commandes et le bouton PRÊTE.",
       "locked": "Disponible une fois votre restaurant vérifié.",
       "done": "{count, plural, one {# tablette} other {# tablettes}}",
-      "how1": "Sur la tablette, connectez-vous sur ordorago.com avec cette adresse e‑mail.",
-      "how2": "Ouvrez cette page sur la tablette et touchez le bouton ci-dessous.",
-      "open": "Cet appareil est la tablette"
+      "open": "Connecter la tablette",
+      "how": "Nous vous montrons un code. Tapez-le sur la tablette ou scannez-le."
     },
     "test": {
       "title": "Commande test avec votre téléphone",
@@ -1220,5 +1219,24 @@
         }
       }
     }
+  },
+  "tablet": {
+    "title": "Tapez votre code",
+    "next": "Suivant",
+    "checking": "Connexion…",
+    "signIn": "Se connecter sur cette tablette",
+    "unknown": "Ce code ne marche pas. Vérifiez les 6 chiffres ou prenez le dernier code.",
+    "tooMany": "Trop d’essais. Attendez quelques minutes ou connectez-vous sur cette tablette.",
+    "storage": "Cette tablette ne peut pas garder ses réglages. Quittez la navigation privée et réessayez.",
+    "connect": "Connectez votre tablette",
+    "how": "Scannez avec la tablette, ou ouvrez <b>{address}</b> et tapez",
+    "connected": "Tablette connectée",
+    "thisDevice": "Utiliser cet appareil",
+    "back": "Retour",
+    "deviceName": "Tablette",
+    "wait": "Votre code arrive",
+    "notYet": "Pas encore de tablette. Tapez d’abord le code dessus.",
+    "again": "Réessayer",
+    "failed": "Ça n’a pas marché. Vérifiez la connexion et réessayez."
   }
 }

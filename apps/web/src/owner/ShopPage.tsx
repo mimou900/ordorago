@@ -8,6 +8,7 @@ export function ShopPage({
   name,
   openWord,
   stage,
+  scene,
   home,
   children,
 }: {
@@ -16,6 +17,8 @@ export function ShopPage({
   openWord?: string;
   /** Over the shop: progress, or what can be done with it. */
   stage?: ReactNode;
+  /** Drawn in place of the shop, in its colours. */
+  scene?: ReactNode;
   /** The home: the shop comes first on a computer. While setting up, the work does. */
   home?: boolean;
   children: ReactNode;
@@ -25,7 +28,7 @@ export function ShopPage({
       <div className="shop-split">
         <div className="shop-stage">
           {stage}
-          <Shop look={look} name={name} {...(openWord ? { openWord } : {})} />
+          {scene ?? <Shop look={look} name={name} {...(openWord ? { openWord } : {})} />}
         </div>
         <main id="main" className="shop-panel">
           {children}

@@ -46,6 +46,7 @@ const APP_PATHS = [
   "/sign-in/:path*",
   "/owner/:path*",
   "/staff/:path*",
+  "/tablet/:path*",
   "/invite/:path*",
 ];
 

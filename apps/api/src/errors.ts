@@ -22,6 +22,8 @@ export type ErrorCode =
   | "pin_wrong"
   | "pin_locked"
   | "pin_taken"
+  | "code_unknown"
+  | "try_again"
   // Too many new customer orders on one branch in a minute (decision 39)
   | "branch_busy"
   // Manager invitations (Task 18c)

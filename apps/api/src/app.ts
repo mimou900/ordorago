@@ -34,6 +34,7 @@ import { branchRoutes } from "./routes/branches.ts";
 import { deviceRoutes } from "./routes/devices.ts";
 import { invitationRoutes } from "./routes/invitations.ts";
 import { staffPinRoutes } from "./routes/staff-pins.ts";
+import { tabletCodeRoutes } from "./routes/tablet-codes.ts";
 import { orderRoutes } from "./routes/orders.ts";
 import { addressGroup, publicRoutes } from "./routes/public.ts";
 import { organizationRoutes } from "./routes/organizations.ts";
@@ -79,6 +80,8 @@ export async function buildApp(options: {
   newOrdersPerMinute?: number;
   /** New staff PINs one person may add per 10 minutes; tests raise it. */
   pinsPerWindow?: number;
+  /** Wrong tablet codes per hour, from everywhere together; tests lower it. */
+  wrongTabletCodesPerHour?: number;
 }) {
   const { env, db } = options;
   const hops = env.TRUST_PROXY;
@@ -300,11 +303,8 @@ export async function buildApp(options: {
   app.addHook("preClose", async () => live.endStreams());
   app.addHook("onClose", async () => live.close());
 
-  const orderQr = createOrderQr({
-    db,
-    live,
-    store: createShortLived({ db, prefix: livePrefix }),
-  });
+  const store = createShortLived({ db, prefix: livePrefix });
+  const orderQr = createOrderQr({ db, live, store });
   organizationRoutes(app, { db, signedIn, mailer });
   branchRoutes(app, { db, signedIn, orderQr });
   invitationRoutes(app, { db, signedIn, mailer, webUrl: env.WEB_URL });
@@ -326,6 +326,15 @@ export async function buildApp(options: {
     live,
     orderQr,
     ...(options.live?.heartbeatMs ? { revokeCheckMs: options.live.heartbeatMs } : {}),
+  });
+  tabletCodeRoutes(app, {
+    db,
+    signedIn,
+    counters,
+    store,
+    live,
+    fromWebApp,
+    ...(options.wrongTabletCodesPerHour ? { wrongPerHour: options.wrongTabletCodesPerHour } : {}),
   });
 
   orderRoutes(app, {

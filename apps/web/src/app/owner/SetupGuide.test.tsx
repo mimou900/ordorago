@@ -84,7 +84,7 @@ describe("the setup guide", () => {
       "/owner/locations/b1/stand",
     );
     // No tablet link while we check
-    expect(screen.queryByRole("link", { name: "This device is the tablet" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Connect the tablet" })).toBeNull();
     expect((await axe(container)).violations).toEqual([]);
   });
 
@@ -100,9 +100,9 @@ describe("the setup guide", () => {
       "/v1/branches/b1/stand-printed",
     );
     expect(step("Set up the staff tablet").getAttribute("aria-current")).toBe("step");
-    expect(
-      screen.getByRole("link", { name: "This device is the tablet" }).getAttribute("href"),
-    ).toBe("/staff/setup");
+    expect(screen.getByRole("link", { name: "Connect the tablet" }).getAttribute("href")).toBe(
+      "/owner/tablet?location=b1",
+    );
   });
 
   it("waits for the test order by asking again every 10 s, and when the page comes back", async () => {
