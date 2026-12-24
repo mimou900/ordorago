@@ -27,7 +27,7 @@ import {
 } from "@ordorago/shared/orders";
 import { branchSettingsSchema, type OrderQrMode } from "@ordorago/shared/schemas";
 import { serviceDateFor } from "@ordorago/shared/service-date";
-import { scheduleReadyCommit, type OrdersQueue } from "@ordorago/worker/queue";
+import { scheduleReadyCommit } from "@ordorago/worker/queue";
 import type {
   FastifyBaseLogger,
   FastifyInstance,
@@ -125,7 +125,6 @@ export function orderRoutes(
   deps: {
     db: Database;
     staff: onRequestHookHandler;
-    queue: OrdersQueue;
     live: Live;
     pins: StaffPins;
     orderQr: OrderQr;
@@ -133,7 +132,7 @@ export function orderRoutes(
     revokeCheckMs?: number;
   },
 ) {
-  const { db, staff, queue, live, pins, orderQr } = deps;
+  const { db, staff, live, pins, orderQr } = deps;
   const revokeCheckMs = deps.revokeCheckMs ?? REVOKE_CHECK_MS;
   const r = app.withTypeProvider<ZodTypeProvider>();
 
@@ -183,13 +182,13 @@ export function orderRoutes(
   }
 
   /**
-   * Schedules the commit at the end of the window. If Redis is unreachable the tap still
+   * Schedules the commit at the end of the window. If that fails, the tap still
    * stands: the worker's sweep commits it a few seconds late (Blueprint §6, safety net).
    */
   async function schedule(order: OrderRow, log: FastifyBaseLogger) {
     if (!order.readyPendingUntil) return;
     try {
-      await scheduleReadyCommit(queue, {
+      await scheduleReadyCommit(db, {
         orderId: order.id,
         pendingUntil: order.readyPendingUntil.getTime(),
       });

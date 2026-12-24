@@ -494,3 +494,60 @@ export const qrCodes = pgTable("qr_codes", {
   shortCode: text("short_code").notNull().unique(),
   createdAt: createdAt(),
 });
+
+// ---------------------------------------------------------------- work that waits, limits and
+// short memories (docs/plans/2026-12-24-supabase.md). They replace Redis. No names, phone
+// numbers or push addresses go in them. Row-level security is on with no policy: only the
+// server's own role, which owns the tables, can read them.
+
+/** The worker's to-do list: READY commits, alerts, repeating clean-ups. */
+export const jobs = pgTable(
+  "jobs",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    /** Names the work (order, window, alert number): the same job twice adds nothing. */
+    key: text("key").notNull().unique(),
+    name: text("name").notNull(),
+    /** Ids and counters only. */
+    data: jsonb("data").$type<Record<string, unknown>>().notNull().default({}),
+    runAt: at("run_at").notNull().defaultNow(),
+    /** How often it was started, counting this time. */
+    attempts: integer("attempts").notNull().default(0),
+    /** Taken by a worker until then; past it (a crash) another worker may take it. */
+    lockedUntil: at("locked_until"),
+    doneAt: at("done_at"),
+    failedAt: at("failed_at"),
+    error: text("error"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("jobs_open_idx")
+      .on(t.runAt)
+      .where(sql`${t.doneAt} is null and ${t.failedAt} is null`),
+  ],
+).enableRLS();
+
+/** How often someone tried something in the current window. */
+export const rateLimits = pgTable(
+  "rate_limits",
+  {
+    /** A keyed hash of the route and the caller, never the plain internet address. */
+    key: text("key").primaryKey(),
+    hits: integer("hits").notNull().default(0),
+    resetsAt: at("resets_at").notNull(),
+  },
+  (t) => [index("rate_limits_resets_at_idx").on(t.resetsAt)],
+).enableRLS();
+
+/** Small values that expire by themselves: QR tickets and the order QR screen's state. */
+export const shortLived = pgTable(
+  "short_lived",
+  {
+    key: text("key").primaryKey(),
+    value: jsonb("value").notNull(),
+    /** Goes up with every write, so a write on top of an unseen one can be refused. */
+    version: integer("version").notNull().default(1),
+    expiresAt: at("expires_at").notNull(),
+  },
+  (t) => [index("short_lived_expires_at_idx").on(t.expiresAt)],
+).enableRLS();

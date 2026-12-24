@@ -36,6 +36,9 @@ vercel link --project ordorago --yes && vercel deploy --prod
 Then delete the folder (the link writes a token to `.env.local`). Migrations run once as
 Fly's release step; a failed one stops the deploy and the old version keeps running.
 
+Release the API when no restaurant is open: the first release with the `jobs` table (decision 66),
+and going back from it, leaves alerts already waiting in Redis unsent. READY itself is not lost.
+
 Redis changes only with `infra/redis/`: `fly deploy --config fly.production-redis.toml --ha=false`.
 
 ## Settings

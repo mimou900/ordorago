@@ -56,7 +56,7 @@ alerts to the push services. (No SMS, ever: decision 34.)
 | Repo | pnpm + Turborepo monorepo, TypeScript strict |
 | Web apps (customer, staff, owner) | Next.js App Router, Tailwind, next-intl, hosted in an EU region |
 | API | Fastify + Zod, REST and Server-Sent Events |
-| Worker | BullMQ jobs for alerts and reminders |
+| Worker | Jobs for alerts and reminders, kept in Postgres (decision 66) |
 | Database | PostgreSQL (managed, EU region) with Drizzle ORM |
 | Queue and pub/sub | Redis (managed, EU region) |
 | iOS | Swift, SwiftUI, ActivityKit (App Clip phase) |
@@ -284,7 +284,7 @@ The READY pipeline:
 - The staff tap calls `POST /v1/orders/{id}/ready`. The server stores
   `ready_pending_until = now + 3 s` on the order. This is a field, not a status: the order
   stays WAITING.
-- A delayed BullMQ job scheduled for `ready_pending_until` commits READY in one transaction
+- A delayed job (a row in `jobs`) scheduled for `ready_pending_until` commits READY in one transaction
   (status change + `order_events` row + outbox row), only if the pending field is still set.
 - Undo is `POST /v1/orders/{id}/undo`, which clears the field. If it arrives after the
   commit, it is rejected and the staff screen shows "Already sent".

@@ -86,7 +86,7 @@ Decisions needed before or during the build. When one is answered, move it to
 
 19. **Where the READY undo window lives** (2026-11-02): on the server. `POST
     /v1/orders/{id}/ready` sets `ready_pending_until = now + 3 s` (a field; the order stays
-    WAITING). A delayed BullMQ job commits READY in one transaction only if the field is
+    WAITING). A delayed job commits READY in one transaction only if the field is
     still set. `POST /v1/orders/{id}/undo` clears it; an undo after the commit is rejected
     and staff see "Already sent". Staff screens show the countdown from the server's
     timestamp; customer endpoints and the counter screen never see the pending state.
@@ -487,6 +487,12 @@ Decisions needed before or during the build. When one is answered, move it to
     first, with a `subscriptions` table and the ids of handled events (data-model change approved);
     a failed payment never stops orders during service. Screens: `docs/design/admin.html`. Plan:
     `docs/plans/2026-12-24-hosting-admin-stripe.md`.
+66. **Supabase instead of Fly.io** (2026-12-24, chosen by the founder; replaces the Oracle server
+    of decision 65, whose files wait in pull request 121 as plan B): the database, the API and the
+    jobs move to one Supabase project in Frankfurt (`eu-central-1`); the web app stays on Vercel.
+    Redis and BullMQ go. Three helper tables were approved: `jobs`, `rate_limits` and
+    `short_lived`. The move of the live service needs the founder's yes on the day. Plan and test
+    results: `docs/plans/2026-12-24-supabase.md`.
 
 ### Skills
 

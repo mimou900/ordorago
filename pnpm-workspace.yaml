@@ -13,15 +13,11 @@ onlyBuiltDependencies: []
 # @parcel/watcher, @swc/core: pulled in by next-intl's tooling; their scripts only build
 #   or fetch a native binary when the prebuilt one (@parcel/watcher-<platform>,
 #   @swc/core-<platform>) is missing, and pnpm installs that as an optional dependency.
-# msgpackr-extract: optional native speed-up for msgpackr (pulled in by BullMQ); its script
-#   only loads the prebuilt @msgpackr-extract/<platform> binary, and msgpackr falls back to
-#   plain JavaScript without it.
 ignoredBuiltDependencies:
   - "@parcel/watcher"
   - "@swc/core"
   - esbuild
   - fsevents
-  - msgpackr-extract
 
 # Fail the install when a new dependency wants to run a script that is in neither list.
 strictDepBuilds: true
