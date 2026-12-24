@@ -5,6 +5,7 @@
 // It loops and can always be paused (WCAG 2.2.2); with reduced motion it waits for the button.
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
+import { preload } from "react-dom";
 import { shotLocale } from "./screens";
 
 /** Browsers may refuse (battery saver), and very old ones return nothing: the poster stays. */
@@ -12,9 +13,21 @@ const start = (el: HTMLVideoElement) => {
   Promise.resolve(el.play()).catch(() => undefined);
 };
 
+/** Lightest first (about 1, 1.6 and 3.2 MB, equally sharp); every browser plays the last one. */
+const FORMATS = [
+  ['video/mp4; codecs="av01.0.08M.10"', ".av1.mp4"],
+  ['video/mp4; codecs="hvc1.1.6.L120.90"', ".hevc.mp4"],
+] as const;
+
+export const filmUrl = (el: HTMLVideoElement, locale: string) =>
+  `/site/film/${locale}${FORMATS.find(([type]) => el.canPlayType(type) === "probably")?.[1] ?? ".mp4"}`;
+
 export function HeroFilm({ className = "" }: { className?: string }) {
   const t = useTranslations("site.home.film");
   const locale = shotLocale(useLocale());
+  const poster = `/site/film/${locale}.webp`;
+  // The first thing to see, so it goes ahead of the scripts and of the film itself
+  preload(poster, { as: "image", fetchPriority: "high" });
   const video = useRef<HTMLVideoElement>(null);
   /** What the visitor wants; the film also rests by itself once the page has scrolled past it. */
   const wanted = useRef(true);
@@ -30,9 +43,21 @@ export function HeroFilm({ className = "" }: { className?: string }) {
       if (!wanted.current || covered) el.pause();
       else if (el.paused) start(el);
     };
-    sync();
+    // On a slow connection the film would hold up the first picture: it loads right after it
+    const picture = new Image();
+    const load = () => {
+      el.src = filmUrl(el, locale);
+      sync();
+    };
+    picture.onload = load;
+    picture.onerror = load;
+    picture.src = `/site/film/${locale}.webp`;
     window.addEventListener("scroll", sync, { passive: true });
-    return () => window.removeEventListener("scroll", sync);
+    return () => {
+      picture.onload = null;
+      picture.onerror = null;
+      window.removeEventListener("scroll", sync);
+    };
   }, [locale]);
 
   const toggle = () => {
@@ -52,8 +77,7 @@ export function HeroFilm({ className = "" }: { className?: string }) {
         key={locale}
         ref={video}
         aria-label={t("label")}
-        src={`/site/film/${locale}.mp4`}
-        poster={`/site/film/${locale}.webp`}
+        poster={poster}
         width={1080}
         height={1350}
         muted
@@ -61,6 +85,13 @@ export function HeroFilm({ className = "" }: { className?: string }) {
         playsInline
         preload="metadata"
         disablePictureInPicture
+        // A phone that promised a format and cannot play it still gets the one that always works
+        onError={({ currentTarget: el }) => {
+          const always = `/site/film/${locale}.mp4`;
+          if (!el.getAttribute("src") || el.getAttribute("src") === always) return;
+          el.src = always;
+          if (wanted.current) start(el);
+        }}
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
         className="site-film size-full object-cover sm:max-lg:rounded-t-[28px]"

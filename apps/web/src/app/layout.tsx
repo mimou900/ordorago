@@ -9,8 +9,9 @@ import { directionOf } from "@/i18n/locales";
 import "./globals.css";
 
 // Self-hosted at build time by next/font: no request to Google from the visitor's browser
+// `subsets` are the letters fetched ahead; the others (Cyrillic, Greek) still load when a page has them
 const inter = Inter({
-  subsets: ["latin", "latin-ext", "cyrillic", "greek"],
+  subsets: ["latin", "latin-ext"],
   variable: "--font-inter",
 });
 const outfit = Outfit({

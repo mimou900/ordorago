@@ -417,6 +417,9 @@ Decisions needed before or during the build. When one is answered, move it to
     for screen readers and search engines, because the film says them in pictures. On a computer
     it is as tall as the first screen allows. The files are 1080x1350 at a higher quality (about
     3.2 MB each instead of 1.8 MB).
+    Since the same day the browser picks the lightest of three equally sharp copies (AV1 about
+    1 MB, HEVC 1.6 MB, H.264 3.2 MB), and only after the first picture is there. `film/render.sh`
+    makes them all.
 
 ### Skills
 

@@ -14,7 +14,7 @@ test("the home page fits a phone and its demo runs by touch", async ({ page }, i
 
   // The film loads, plays by itself in the page's language, and can be paused
   const film = page.locator("video");
-  await expect(film).toHaveAttribute("src", "/site/film/en.mp4");
+  await expect(film).toHaveAttribute("src", /^\/site\/film\/en(\.av1|\.hevc)?\.mp4$/);
   await expect
     .poll(() => film.evaluate((el: HTMLVideoElement) => el.currentTime), { timeout: 15_000 })
     .toBeGreaterThan(0.5);
@@ -128,7 +128,10 @@ test.describe("a phone in French", () => {
     await page.goto("/");
     await expect(page).toHaveURL(/\/fr$/);
     await expect(page.locator("html")).toHaveAttribute("lang", "fr");
-    await expect(page.locator("video")).toHaveAttribute("src", "/site/film/fr.mp4");
+    await expect(page.locator("video")).toHaveAttribute(
+      "src",
+      /^\/site\/film\/fr(\.av1|\.hevc)?\.mp4$/,
+    );
     await page.locator("#hero-cta a").first().click();
     await expect(page).toHaveURL(/\/sign-in\?start/);
     await expect(page.locator("html")).toHaveAttribute("lang", "fr");

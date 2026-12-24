@@ -21,6 +21,17 @@ describe("the film on the first screen", () => {
   });
   beforeEach(() => {
     vi.spyOn(HTMLMediaElement.prototype, "play").mockImplementation(play);
+    vi.spyOn(HTMLMediaElement.prototype, "canPlayType").mockReturnValue("");
+    // Every picture is already on this phone
+    vi.stubGlobal(
+      "Image",
+      class {
+        onload?: () => void;
+        set src(_url: string) {
+          this.onload?.();
+        }
+      },
+    );
     vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(function (
       this: HTMLMediaElement,
     ) {
@@ -47,11 +58,45 @@ describe("the film on the first screen", () => {
     if (!film) throw new Error("no film");
     expect(film.getAttribute("src")).toBe(`/site/film/${locale}.mp4`);
     expect(film.getAttribute("poster")).toBe(`/site/film/${locale}.webp`);
-    expect(existsSync(`public/site/film/${locale}.mp4`)).toBe(true);
+    for (const format of ["", ".av1", ".hevc"]) {
+      expect(existsSync(`public/site/film/${locale}${format}.mp4`)).toBe(true);
+    }
     expect(existsSync(`public/site/film/${locale}.webp`)).toBe(true);
     expect(film.muted).toBe(true);
     expect(play).toHaveBeenCalled();
     expect(screen.getByRole("button", { name: messages.site.home.film.pause })).toBeTruthy();
+  });
+
+  it("loads after its first picture, in the lightest format the browser plays", () => {
+    const pictures: { onload?: () => void }[] = [];
+    vi.stubGlobal(
+      "Image",
+      class {
+        onload?: () => void;
+        constructor() {
+          pictures.push(this);
+        }
+      },
+    );
+    const plays = (codec: string) =>
+      vi
+        .spyOn(HTMLMediaElement.prototype, "canPlayType")
+        .mockImplementation((type) => (type.includes(codec) ? "probably" : ""));
+    const src = (codec: string) => {
+      plays(codec);
+      const { container, unmount } = renderWithIntl(<HeroFilm />);
+      const film = container.querySelector("video");
+      expect(film?.getAttribute("src")).toBeNull();
+      pictures.at(-1)?.onload?.();
+      const chosen = film?.getAttribute("src");
+      if (film) fireEvent.error(film);
+      expect(film?.getAttribute("src")).toBe("/site/film/en.mp4");
+      unmount();
+      return chosen;
+    };
+    expect(src("av01")).toBe("/site/film/en.av1.mp4");
+    expect(src("hvc1")).toBe("/site/film/en.hevc.mp4");
+    expect(src("none")).toBe("/site/film/en.mp4");
   });
 
   it("waits for the button with reduced motion", () => {
