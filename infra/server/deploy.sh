@@ -9,7 +9,9 @@ worker_start() {
 }
 
 start() {
-  IMAGE_TAG="$1" compose up -d --wait --wait-timeout 120 api worker caddy || return 1
+  IMAGE_TAG="$1" compose up -d --wait --wait-timeout 120 api worker || return 1
+  # Always a new Caddy: it reads its settings file only when it starts
+  IMAGE_TAG="$1" compose up -d --wait --no-deps --force-recreate caddy || return 1
   # The worker has no address to ask: one that keeps crashing shows by starting again
   local first
   sleep 5
