@@ -1,212 +1,315 @@
 "use client";
 
-// Frame S7: who has a staff PIN at this location, and adding or removing one. A PIN is only
-// ever visible while it is typed here; the list says "PIN set". Remove has no dialog: no
-// order changes, and the person can be added again.
-import { useTranslations } from "next-intl";
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
-import { ErrorText, Hint, PrimaryButton, Screen, inputClass, labelClass } from "@/components/ui";
+// My team (docs/design/counter-and-team.html, decision 64). The system makes each PIN and shows
+// it once, before Save. Removing has no dialog but an Undo. Owners and managers are listed too:
+// they sign in with their email, so they have no PIN here.
+import { useFormatter, useTranslations } from "next-intl";
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { ErrorText } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
+import { PALETTES } from "@/owner/dishes";
+import { paletteStyle } from "@/owner/look";
+import { GoButton } from "@/owner/ShopPage";
+import { newPin } from "./pin";
 
-interface Pin {
+interface Person {
   id: string;
   displayName: string;
 }
+interface Team {
+  people: { id: string; name: string | null; role: "owner" | "manager" }[];
+  staff: Person[];
+  lastCancelled: { name: string; number: string; at: string } | null;
+}
+/** Adding someone, or a new PIN for someone already here. */
+type Form = { pin: string; person: Person | null };
+type Problem = "nameRequired" | "taken" | "limit" | "failed";
 
-type Problem = "nameRequired" | "pinFormat" | "taken" | "failed";
+/** Never red: that means cancelled or an error (decision 64). */
+const COLOURS = ["cafe", "sushi", "burger", "noodles", "donut", "tacos", "other", "ice"] as const;
 
-export function StaffPins({ branchId, branchName }: { branchId: string; branchName: string }) {
+const problemOf = (e: unknown): Problem =>
+  e instanceof ApiError && e.code === "pin_taken"
+    ? "taken"
+    : e instanceof ApiError && e.status === 429
+      ? "limit"
+      : "failed";
+
+export function StaffPins({ branchId, timeZone }: { branchId: string; timeZone: string }) {
   const t = useTranslations("staff.pins");
-  const [pins, setPins] = useState<Pin[] | null>(null);
+  const format = useFormatter();
+  const [team, setTeam] = useState<Team | null>(null);
   const [allowed, setAllowed] = useState(true);
+  const [form, setForm] = useState<Form | null>(null);
   const [name, setName] = useState("");
-  const [pin, setPin] = useState("");
   const [problem, setProblem] = useState<Problem | null>(null);
   const [pending, setPending] = useState(false);
+  const [gone, setGone] = useState<Person[]>([]);
   const [status, setStatus] = useState("");
-  const [listError, setListError] = useState(false);
-  const nameRef = useRef<HTMLInputElement>(null);
-  const pinRef = useRef<HTMLInputElement>(null);
+  /** A list action that failed, in words. */
+  const [listError, setListError] = useState("");
   const heading = useRef<HTMLHeadingElement>(null);
-  const ids = { nameHint: useId(), nameError: useId(), pinError: useId() };
+  const nameRef = useRef<HTMLInputElement>(null);
+  const saveRef = useRef<HTMLFormElement>(null);
+  const colourOf = useRef(new Map<string, (typeof COLOURS)[number]>());
+  const ids = { error: useId() };
 
+  const load = useCallback(
+    () =>
+      api<Team>(`/v1/branches/${branchId}/team`).then(setTeam, (e: unknown) => {
+        if (e instanceof ApiError && e.status === 403) setAllowed(false);
+        else setProblem("failed");
+      }),
+    [branchId],
+  );
   useEffect(() => {
-    api<Pin[]>(`/v1/branches/${branchId}/staff-pins`).then(setPins, (e: unknown) => {
-      if (e instanceof ApiError && e.status === 403) setAllowed(false);
-      else setListError(true);
+    void load();
+    // On a computer the form stands beside the list, as drawn
+    if (window.matchMedia?.("(min-width: 760px)").matches) setForm({ pin: newPin(), person: null });
+  }, [load]);
+
+  /** Everyone keeps their colour while the page is open, whoever comes or goes. */
+  const colour = (id: string) => {
+    const known = colourOf.current;
+    if (!known.has(id)) known.set(id, COLOURS[known.size % COLOURS.length] ?? "cafe");
+    return paletteStyle(PALETTES[known.get(id) ?? "cafe"]);
+  };
+
+  function open(person: Person | null) {
+    setForm({ pin: newPin(), person });
+    setName(person?.displayName ?? "");
+    setProblem(null);
+    setStatus("");
+    // After the form is drawn
+    setTimeout(() => {
+      if (person) saveRef.current?.querySelector("button")?.focus();
+      else nameRef.current?.focus();
     });
-  }, [branchId]);
+  }
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
-    if (!name.trim()) {
+    if (!form || pending) return;
+    const { pin, person } = form;
+    if (!person && !name.trim()) {
       setProblem("nameRequired");
       nameRef.current?.focus();
-      return;
-    }
-    if (!/^\d{4}$/.test(pin)) {
-      setProblem("pinFormat");
-      pinRef.current?.focus();
       return;
     }
     setPending(true);
     setProblem(null);
     try {
-      const added = await api<Pin>(`/v1/branches/${branchId}/staff-pins`, {
-        method: "POST",
-        body: { displayName: name.trim(), pin },
-      });
-      setPins((list) =>
-        [...(list ?? []), added].sort((a, b) => a.displayName.localeCompare(b.displayName)),
+      const saved = person
+        ? await api<Person>(`/v1/staff-pins/${person.id}/pin`, { method: "POST", body: { pin } })
+        : await api<Person>(`/v1/branches/${branchId}/staff-pins`, {
+            method: "POST",
+            body: { displayName: name.trim(), pin },
+          });
+      setTeam(
+        (now) =>
+          now && {
+            ...now,
+            staff: person
+              ? now.staff.map((p) => (p.id === person.id ? saved : p))
+              : [...now.staff, saved],
+          },
       );
-      setStatus(t("added", { name: added.displayName }));
+      // A new PIN is a new entry for the same person: same colour
+      const same = person && colourOf.current.get(person.id);
+      if (same) colourOf.current.set(saved.id, same);
+      setStatus(t("saved", { name: saved.displayName }));
+      setForm(null);
       setName("");
-      setPin("");
-      nameRef.current?.focus();
+      heading.current?.focus();
     } catch (e) {
-      const taken = e instanceof ApiError && e.code === "pin_taken";
-      setProblem(taken ? "taken" : "failed");
-      if (taken) pinRef.current?.focus();
+      const what = problemOf(e);
+      setProblem(what);
+      if (what === "taken") setForm({ pin: newPin(), person });
     } finally {
       setPending(false);
     }
   }
 
-  async function remove(p: Pin) {
+  async function remove(person: Person) {
+    setListError("");
     try {
-      await api(`/v1/staff-pins/${p.id}/remove`, { method: "POST" });
-      setPins((list) => list?.filter((x) => x.id !== p.id) ?? null);
-      setStatus(t("removed", { name: p.displayName }));
+      await api(`/v1/staff-pins/${person.id}/remove`, { method: "POST" });
+      setTeam((now) => now && { ...now, staff: now.staff.filter((p) => p.id !== person.id) });
+      setGone((list) => [...list, person]);
+      if (form?.person?.id === person.id) setForm(null);
+      setStatus(t("removed", { name: person.displayName }));
       // The row is gone: keep focus on the page instead of losing it
       heading.current?.focus();
     } catch {
-      setStatus(t("failed"));
+      setListError(t("failed"));
     }
   }
 
-  const pinProblem = problem === "pinFormat" || problem === "taken" ? problem : null;
+  const last = gone.at(-1);
+  async function undo(person: Person) {
+    setListError("");
+    try {
+      await api(`/v1/staff-pins/${person.id}/restore`, { method: "POST" });
+      setGone((list) => list.filter((p) => p.id !== person.id));
+      setStatus(t("restored", { name: person.displayName }));
+      heading.current?.focus();
+      await load();
+    } catch (e) {
+      const lost = e instanceof ApiError && (e.status === 409 || e.status === 404);
+      if (lost) setGone((list) => list.filter((p) => p.id !== person.id));
+      setListError(lost ? t("undoTaken", { name: person.displayName }) : t("failed"));
+    }
+  }
+
+  const row = (id: string, who: string, role: "owner" | "manager" | "staff", person?: Person) => (
+    <li key={id} className="team-person" style={colour(id)}>
+      <span className="team-letter" aria-hidden="true">
+        {([...who][0] ?? "?").toLocaleUpperCase()}
+      </span>
+      <span className="min-w-0">
+        <b data-long={[...who].length > 16 || undefined}>{who}</b>
+        <small>{t(role)}</small>
+      </span>
+      {person ? (
+        <span className="team-acts">
+          <button
+            type="button"
+            aria-label={t("newPinLabel", { name: who })}
+            onClick={() => open(person)}
+          >
+            {t("newPin")}
+          </button>
+          <button
+            type="button"
+            className="team-remove"
+            aria-label={t("removeLabel", { name: who })}
+            onClick={() => void remove(person)}
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M6 6l12 12M18 6 6 18"
+                stroke="currentColor"
+                strokeWidth="2.6"
+                strokeLinecap="round"
+              />
+            </svg>
+          </button>
+        </span>
+      ) : null}
+    </li>
+  );
 
   return (
-    <Screen
-      top={
-        <a
-          href="/owner"
-          className="-ms-2 inline-flex min-h-11 items-center gap-1.5 rounded-pill px-2 text-[15px] font-semibold text-pearl no-underline"
-        >
-          <svg
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-            className="rtl:-scale-x-100"
-          >
-            <path d="m15 18-6-6 6-6" />
-          </svg>
-          {t("back")}
-        </a>
-      }
-    >
-      <div>
-        <h1
-          ref={heading}
-          tabIndex={-1}
-          className="m-0 font-display text-[34px] leading-[1.08] font-bold tracking-[-0.01em] outline-none"
-        >
+    <div className="shop-page team-page">
+      <main id="main" className="team">
+        <h1 ref={heading} tabIndex={-1}>
           {t("title")}
         </h1>
-        <p className="mt-2.5 mb-0 text-[17px] text-text-secondary">{branchName}</p>
-        <p className="mt-3 mb-0 text-[15px] text-text-secondary">{t("lede")}</p>
-      </div>
-      <p role="status" className="sr-only">
-        {status}
-      </p>
-      {!allowed ? (
-        <ErrorText alert>{t("notAllowed")}</ErrorText>
-      ) : (
-        <>
-          {listError ? <ErrorText alert>{t("failed")}</ErrorText> : null}
-          {pins && pins.length === 0 ? <Hint>{t("none")}</Hint> : null}
-          {pins && pins.length > 0 ? (
-            <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
-              {pins.map((p) => (
-                <li
-                  key={p.id}
-                  className="flex items-center justify-between gap-3 rounded-card bg-surface py-2.5 ps-[18px] pe-2.5"
-                >
-                  <div className="min-w-0">
-                    <p className="m-0 truncate text-lg font-semibold">{p.displayName}</p>
-                    <p className="m-0 text-sm text-text-tertiary">{t("set")}</p>
-                  </div>
-                  <button
-                    type="button"
-                    aria-label={t("removeLabel", { name: p.displayName })}
-                    onClick={() => void remove(p)}
-                    className="min-h-[52px] cursor-pointer rounded-pill border-2 border-solid border-control-border bg-transparent px-[18px] text-base font-semibold text-pearl"
-                  >
-                    {t("remove")}
-                  </button>
-                </li>
-              ))}
+        <p className="team-lede">{t("lede")}</p>
+        <p role="status" className="sr-only">
+          {status}
+        </p>
+        {!allowed ? (
+          <ErrorText alert>{t("notAllowed")}</ErrorText>
+        ) : !team ? (
+          problem ? (
+            <ErrorText alert>{t("failed")}</ErrorText>
+          ) : null
+        ) : (
+          <div className="team-two">
+            <ul className="team-people">
+              {team.people.map((p) => row(p.id, p.name ?? t(p.role), p.role))}
+              {team.staff.map((p) => row(p.id, p.displayName, "staff", p))}
             </ul>
-          ) : null}
-          <form
-            noValidate
-            onSubmit={onSubmit}
-            className="flex flex-col gap-[18px] border-t border-solid border-divider pt-6"
-          >
-            <h2 className="m-0 font-display text-[22px] font-bold">{t("add")}</h2>
-            <div className="flex flex-col gap-2">
-              <label htmlFor="pin-name" className={labelClass}>
-                {t("name")}
-              </label>
-              <input
-                ref={nameRef}
-                id="pin-name"
-                value={name}
-                maxLength={40}
-                autoComplete="off"
-                onChange={(e) => setName(e.target.value)}
-                aria-invalid={problem === "nameRequired" || undefined}
-                aria-describedby={
-                  problem === "nameRequired" ? `${ids.nameError} ${ids.nameHint}` : ids.nameHint
-                }
-                className={inputClass}
-              />
-              {problem === "nameRequired" ? (
-                <ErrorText id={ids.nameError}>{t("nameRequired")}</ErrorText>
+            <div className="team-side">
+              {form ? (
+                <form
+                  ref={saveRef}
+                  method="post"
+                  noValidate
+                  className="team-form"
+                  onSubmit={onSubmit}
+                >
+                  <label>
+                    {t("name")}
+                    <input
+                      ref={nameRef}
+                      value={name}
+                      readOnly={form.person !== null}
+                      maxLength={40}
+                      autoComplete="off"
+                      onChange={(e) => setName(e.target.value)}
+                      aria-invalid={problem === "nameRequired" || undefined}
+                      aria-describedby={problem === "nameRequired" ? ids.error : undefined}
+                    />
+                  </label>
+                  {problem === "nameRequired" ? (
+                    <ErrorText id={ids.error}>{t("nameRequired")}</ErrorText>
+                  ) : null}
+                  <span className="sr-only">{t("pin", { digits: [...form.pin].join(" ") })}</span>
+                  <div className="team-pin" dir="ltr" aria-hidden="true">
+                    {[...form.pin].map((d, i) => (
+                      <b key={i}>{d}</b>
+                    ))}
+                  </div>
+                  {problem && problem !== "nameRequired" ? (
+                    <ErrorText alert>{t(problem)}</ErrorText>
+                  ) : null}
+                  <p>{t("once")}</p>
+                  <GoButton type="submit" disabled={pending}>
+                    {t("submit")}
+                  </GoButton>
+                </form>
+              ) : (
+                <GoButton type="button" onClick={() => open(null)}>
+                  {t("add")}
+                </GoButton>
+              )}
+              {listError ? <ErrorText alert>{listError}</ErrorText> : null}
+              {last ? (
+                <button type="button" className="team-undo" onClick={() => void undo(last)}>
+                  {t("undo", { name: last.displayName })}
+                </button>
               ) : null}
-              <Hint id={ids.nameHint}>{t("nameHint")}</Hint>
+              {team.lastCancelled ? (
+                <p className="team-log">
+                  <svg
+                    width="22"
+                    height="22"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    aria-hidden="true"
+                  >
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M12 7v5l3 2" />
+                  </svg>
+                  <span>
+                    {t("cancelled", {
+                      name: team.lastCancelled.name,
+                      number: team.lastCancelled.number,
+                    })}
+                    {" · "}
+                    {format.dateTime(new Date(team.lastCancelled.at), {
+                      hourCycle: "h23",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                      timeZone,
+                    })}
+                  </span>
+                </p>
+              ) : null}
             </div>
-            <div className="flex flex-col gap-2">
-              <label htmlFor="pin-value" className={labelClass}>
-                {t("pin")}
-              </label>
-              <input
-                ref={pinRef}
-                id="pin-value"
-                value={pin}
-                inputMode="numeric"
-                autoComplete="off"
-                maxLength={4}
-                onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))}
-                aria-invalid={pinProblem !== null || undefined}
-                aria-describedby={pinProblem ? ids.pinError : undefined}
-                className={`${inputClass} font-display font-bold tracking-[0.3em]`}
-              />
-              {pinProblem ? <ErrorText id={ids.pinError}>{t(pinProblem)}</ErrorText> : null}
-            </div>
-            {problem === "failed" ? <ErrorText alert>{t("failed")}</ErrorText> : null}
-            <PrimaryButton type="submit" disabled={pending}>
-              {t("submit")}
-            </PrimaryButton>
-          </form>
-        </>
-      )}
-    </Screen>
+          </div>
+        )}
+        <div className="quiet-links">
+          <a href="/owner" className="quiet-link">
+            {t("back")}
+          </a>
+        </div>
+      </main>
+    </div>
   );
 }

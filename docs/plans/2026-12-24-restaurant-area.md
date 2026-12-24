@@ -30,7 +30,7 @@ New restaurants are still checked by us before they take orders (decisions 49 an
 | restaurant-area | Owner home | matches; "free days left" joins with the trial |
 | restaurant-area | Plans, after the free days | not built |
 | counter-and-team | Counter screen, staff screen | built; staff follows light mode, the drawing is dark |
-| counter-and-team | Team and PINs | works, still the old look |
+| counter-and-team | Team and PINs | matches; owners and managers have no PIN buttons, as they sign in with their email |
 | counter-and-team | Order count, returning restaurant | not built |
 | counter-code | One printed code and its customer screens | not built |
 | admin | To check, restaurants, health | not built |

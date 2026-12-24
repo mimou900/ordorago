@@ -34,6 +34,7 @@ export interface Organization {
 
 export interface Branch {
   id: string;
+  timezone: string;
   orgId: string;
   name: string;
   slug: string;

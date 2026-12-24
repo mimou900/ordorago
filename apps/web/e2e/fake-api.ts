@@ -507,6 +507,17 @@ async function ownerRoute(req: IncomingMessage, res: ServerResponse, path: strin
     [`/v1/branches/${OWNER_BRANCH}/staff-pins`]: [
       { id: "p1", name: "Ona", createdAt: "2026-12-14T10:42:00Z" },
     ],
+    [`/v1/branches/${OWNER_BRANCH}/team`]: {
+      people: [
+        { id: "u1", name: "Ona", role: "owner" },
+        { id: "u2", name: "Tomas", role: "manager" },
+      ],
+      staff: [
+        { id: "p1", displayName: "Ieva" },
+        { id: "p2", displayName: "Lukas" },
+      ],
+      lastCancelled: { name: "Ieva", number: "31", at: "2026-12-24T10:42:00Z" },
+    },
     [`/v1/branches/${OWNER_BRANCH}/managers`]: { canInvite: true, managers: [], invitations: [] },
   };
   if (shop) {

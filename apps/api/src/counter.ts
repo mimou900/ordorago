@@ -144,7 +144,7 @@ export function createCounters(deps: {
   };
 }
 
-/** Where @fastify/rate-limit keeps its counts: one count per route and caller. */
+/** Where @fastify/rate-limit keeps its counts: per route (or group of routes) and caller. */
 export function rateLimitStore(counters: Counters): FastifyRateLimitStoreCtor {
   return class Store implements FastifyRateLimitStore {
     readonly #scope: string;
@@ -163,9 +163,12 @@ export function rateLimitStore(counters: Counters): FastifyRateLimitStoreCtor {
       );
     }
     child(route: Parameters<FastifyRateLimitStore["child"]>[0]) {
-      const { method, url } = (route as unknown as { routeInfo: { method: string; url: string } })
-        .routeInfo;
-      return new Store({}, `rate-limit:${method}${url}-`);
+      const { routeInfo, groupId } = route as unknown as {
+        routeInfo: { method: string; url: string };
+        groupId?: string;
+      };
+      const { method, url } = routeInfo;
+      return new Store({}, `rate-limit:${groupId ?? `${method}${url}`}-`);
     }
   };
 }
