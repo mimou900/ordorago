@@ -324,9 +324,9 @@ export function publicRoutes(
         // The customer has their order; the code leaves the screen by itself later
         request.log.error({ err: error }, "could not take an opened code off the screen");
       }
-      if (created) await live.publishStaff(order, "created");
-      // They typed it or scanned its own code: it is theirs
-      await confirmOrder(db, live, order);
+      // They typed it or scanned its own code: it is theirs. A new order appears on the staff
+      // queue with this, once
+      await confirmOrder(db, live, order, created ? "created" : "confirmed");
       return reply
         .status(created ? 201 : 200)
         .send({ token: order.publicToken, order: await viewOf(order.id) });

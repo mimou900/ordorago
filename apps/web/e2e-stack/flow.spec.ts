@@ -165,7 +165,9 @@ test("the number bar: a number nobody connected to, READY, then the customer joi
   const staff = await tablet(browser);
   await staff.getByRole("textbox", { name: "Find or add a number" }).fill(number);
   await staff.getByRole("button", { name: "READY", exact: true }).click();
-  await expect(card(staff, number, ", ready")).toBeVisible({ timeout: 20_000 });
+  // No phone follows it, so the screen tells staff to call the number
+  const noPhone = `${padded(number)} is ready. No phone: call the number.`;
+  await expect(staff.getByRole("button", { name: noPhone })).toBeVisible({ timeout: 20_000 });
 
   // One shared order: the customer who types the number later sees it ready at once
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
@@ -244,10 +246,11 @@ test("the order QR screen: staff type the number, one scan opens the order, then
 test("one printed code: staff add the order, the scan opens it, one yes, then READY", async ({
   browser,
 }) => {
-  const number = freshNumber();
   const staff = await tablet(browser);
-  await staff.getByRole("textbox", { name: "Find or add a number" }).fill(number);
-  await staff.getByRole("button", { name: `Add ${padded(number)}` }).click();
+  // One tap adds the next number of the day
+  const add = staff.getByRole("button", { name: /^Add \d+$/ });
+  const number = /\d+/.exec((await add.textContent()) ?? "")?.[0] ?? "";
+  await add.click();
   const strip = staff.getByRole("region", { name: "Not scanned yet" });
   await expect(strip.getByText(padded(number))).toBeVisible();
 

@@ -47,12 +47,22 @@ export type Scans = ReturnType<typeof createScans>;
  * The customer's yes (or their typed number): counted once per order. Tells staff screens the
  * first time.
  */
-export async function confirmOrder(db: Database, live: Live, order: Order): Promise<Order> {
-  return (await confirmFirst(db, live, order)) ?? order;
+export async function confirmOrder(
+  db: Database,
+  live: Live,
+  order: Order,
+  news: "created" | "confirmed" = "confirmed",
+): Promise<Order> {
+  return (await confirmFirst(db, live, order, news)) ?? order;
 }
 
 /** The same, for a yes that only one phone may give: null when the order was taken or closed. */
-async function confirmFirst(db: Database, live: Live, order: Order): Promise<Order | null> {
+async function confirmFirst(
+  db: Database,
+  live: Live,
+  order: Order,
+  news: "created" | "confirmed" = "confirmed",
+): Promise<Order | null> {
   if (order.confirmedAt) return null;
   const [saved] = await db
     .update(schema.orders)
@@ -68,7 +78,7 @@ async function confirmFirst(db: Database, live: Live, order: Order): Promise<Ord
       ),
     )
     .returning();
-  if (saved) await live.publishStaff(saved, "confirmed");
+  if (saved) await live.publishStaff(saved, news);
   return saved ?? null;
 }
 
