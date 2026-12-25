@@ -506,6 +506,109 @@ const PLAN_STATES = {
   pro: { daysLeft: null, trialOver: false, limit: { orders: 100, per: "day" } },
 };
 
+/** Our admin (decision 65), with made-up restaurants: cookie `e2e-admin`. */
+const ADMIN_ANSWERS = () => {
+  const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+  const look = (foodKind: string) => ({ foodKind, dish: null, tint: null });
+  const waiting = {
+    country: "LT",
+    address: "Laisvės al. 40, Kaunas",
+    websiteUrl: "https://bella.example",
+    phone: "+370 600 11111",
+    companyNumber: "LT 123456789",
+    submittedAt: ago(120),
+    owners: ["owner@bella.example"],
+    earlier: null,
+    similar: null,
+    newOwner: false,
+  };
+  const open = {
+    country: "LT",
+    phone: "+370 600 22222",
+    owners: ["owner@kebab.example"],
+    daysLeft: null,
+    paused: false,
+    branches: 1,
+    scanned: 50,
+    fewScans: false,
+    tablets: 1,
+  };
+  return {
+    "/v1/admin/to-check": [
+      { ...waiting, id: "a1", name: "Bella Napoli", look: look("pizza") },
+      {
+        ...waiting,
+        id: "a2",
+        name: "Mori Sushi",
+        country: "FR",
+        look: look("sushi"),
+        address: "12 rue Mercière, Lyon",
+        companyNumber: "732 829 320",
+        websiteUrl: "https://maps.app.goo.gl/abc",
+        phone: "+33 6 12 34 56 78",
+      },
+      {
+        ...waiting,
+        id: "a3",
+        name: "Smash Brothers",
+        look: look("burger"),
+        earlier: "Smash Bros",
+        newOwner: true,
+      },
+    ],
+    "/v1/admin/restaurants": [
+      { ...open, id: "b1", name: "Kebabinė Užupis", look: look("kebab"), plan: "pro", orders: 62 },
+      {
+        ...open,
+        id: "b2",
+        name: "Café Lune",
+        country: "FR",
+        look: look("cafe"),
+        plan: "trial",
+        daysLeft: 12,
+        orders: 34,
+        scanned: 30,
+      },
+      {
+        ...open,
+        id: "b3",
+        name: "Noodle Box",
+        look: look("noodles"),
+        plan: "pro",
+        orders: 140,
+        scanned: 6,
+        fewScans: true,
+      },
+      {
+        ...open,
+        id: "b4",
+        name: "Kepykla Rugelis",
+        look: look("bakery"),
+        plan: "free",
+        orders: 18,
+        scanned: 12,
+      },
+      {
+        ...open,
+        id: "b5",
+        name: "Donut Club",
+        look: look("donut"),
+        plan: "free",
+        orders: 0,
+        scanned: 0,
+        tablets: 0,
+        paused: true,
+      },
+    ],
+    "/v1/admin/health": {
+      databaseMs: 4,
+      lastOrderAt: ago(0.5),
+      lastAlertAt: ago(1),
+      alertsOnTime: true,
+    },
+  };
+};
+
 function ownerSend(req: IncomingMessage, res: ServerResponse, status: number, data: unknown) {
   res.writeHead(status, {
     "content-type": "application/json",
@@ -521,6 +624,7 @@ async function ownerRoute(req: IncomingMessage, res: ServerResponse, path: strin
   )?.[1];
   const ownerPath =
     path === "/v1/auth/get-session" ||
+    path.startsWith("/v1/admin/") ||
     path.startsWith("/v1/organizations") ||
     path === "/v1/branches" ||
     path.startsWith(`/v1/branches/${OWNER_BRANCH}`);
@@ -532,6 +636,12 @@ async function ownerRoute(req: IncomingMessage, res: ServerResponse, path: strin
   const shop = /(?:^|;\s*)e2e-shop=([a-z]+)/.exec(req.headers.cookie ?? "")?.[1];
   const counter = /(?:^|;\s*)e2e-counter=([a-z]+)/.exec(req.headers.cookie ?? "")?.[1];
   if (req.method === "PATCH" && path === `/v1/organizations/${ownerBranch.orgId}`) {
+    ownerSend(req, res, 200, {});
+    return true;
+  }
+  // What we asked the owner to correct (decision 65): cookie `e2e-fix`
+  const fix = /(?:^|;\s*)e2e-fix=1/.test(req.headers.cookie ?? "") ? ["address", "phone"] : [];
+  if (req.method === "POST" && path === `/v1/organizations/${ownerBranch.orgId}/fix`) {
     ownerSend(req, res, 200, {});
     return true;
   }
@@ -562,6 +672,7 @@ async function ownerRoute(req: IncomingMessage, res: ServerResponse, path: strin
               tint: shop === "other" ? "noodles" : null,
             }
           : null,
+        fix,
         ...(plan
           ? {
               plan: { ...PLAN_STATES[plan], plan: plan === "over" ? "free" : plan },
@@ -570,6 +681,7 @@ async function ownerRoute(req: IncomingMessage, res: ServerResponse, path: strin
           : {}),
       },
     ],
+    ...(/(?:^|;\s*)e2e-admin=1/.test(req.headers.cookie ?? "") ? ADMIN_ANSWERS() : {}),
     [`/v1/branches/${OWNER_BRANCH}/count`]: {
       orders: 62,
       ...PLAN_STATES[plan ?? "trial"],

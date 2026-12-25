@@ -90,6 +90,9 @@ function usePlaces(ids: readonly string[], lastTouch: React.RefObject<number>): 
   return kept;
 }
 
+/** ORDORAGO paused this restaurant (decision 65): no new orders, open ones can be finished. */
+const isPaused = (e: unknown) => e instanceof ApiError && e.code === "restaurant_paused";
+
 export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
   const t = useTranslations("staff");
   const locale = useLocale();
@@ -373,7 +376,7 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
           setError(t("errors.alreadySent", { number: order.number }));
         else if (e instanceof ApiError && e.status === 409)
           setError(t("errors.changed", { number: order.number }));
-        else setError(t("errors.generic"));
+        else setError(t(isPaused(e) ? "errors.paused" : "errors.generic"));
         return null;
       } finally {
         setBusy((b) => {
@@ -555,7 +558,7 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
         else if (isNetworkError(e)) setOffline(true);
         // The screen was signed out, or the owner changed how numbers arrive
         else if (e instanceof ApiError && e.code === "order_qr_unavailable") setOrderQr(null);
-        setError(t("errors.generic"));
+        setError(t(isPaused(e) ? "errors.paused" : "errors.generic"));
         return false;
       } finally {
         setBusy((b) => {
