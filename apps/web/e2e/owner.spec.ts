@@ -179,10 +179,14 @@ test("how busy the counter is and the order numbers, also with the keyboard open
     const field = page.getByLabel("A number from your receipts");
     await field.fill("B-120");
     // With a phone's keyboard open the drawing keeps its size, and field and button are reachable
-    const paper = page.locator(".receipts svg").first();
-    const before = (await paper.boundingBox())?.width;
+    const paper = () =>
+      page
+        .locator(".receipts button")
+        .first()
+        .evaluate((el) => (el as HTMLElement).offsetWidth);
+    const before = await paper();
     if (width < 760) await page.setViewportSize({ width, height: Math.round(height * 0.55) });
-    expect((await paper.boundingBox())?.width).toBeCloseTo(before ?? 0, 1);
+    expect(await paper()).toBe(before);
     for (const part of [field, page.getByRole("button", { name: "Next" })]) {
       await part.scrollIntoViewIfNeeded();
       await expect(part).toBeInViewport({ ratio: 0.98 });
