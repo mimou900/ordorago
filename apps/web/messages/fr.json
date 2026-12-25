@@ -4,11 +4,6 @@
     "logo": "ORDORAGO",
     "skipToContent": "Aller au contenu"
   },
-  "tracker": {
-    "steps": "Connecté · entreprise · établissement",
-    "business": "Configuration : entreprise enregistrée. Ensuite, votre premier établissement.",
-    "done": "Configuration terminée."
-  },
   "signIn": {
     "title": "Faites sonner votre comptoir.",
     "emailLabel": "Votre e-mail",
@@ -70,59 +65,6 @@
     },
     "thatsUs": "C’est nous",
     "checkTitle": "Aidez-nous à vous vérifier"
-  },
-  "location": {
-    "title": "Votre premier établissement",
-    "lede": "L'endroit où les clients attendent leur commande.",
-    "nameLabel": "Nom de l'établissement",
-    "nameHint": "Les clients le voient en haut de leur écran.",
-    "pickupLabel": "Instructions de retrait",
-    "pickupHint": "Affichées aux clients quand leur commande est prête.",
-    "pickupDefault": "Récupérez-la au comptoir",
-    "numbers": {
-      "legend": "Numéros de commande sur vos tickets",
-      "rangeTitle": "Chiffres uniquement",
-      "rangeExample": "Par exemple 34 ou 034",
-      "from": "De",
-      "to": "À",
-      "prefixTitle": "Une lettre, puis des chiffres",
-      "prefixExample": "Par exemple A034",
-      "prefixLabel": "Lettre",
-      "digitsLabel": "Chiffres",
-      "previewLabel": "Un client saisit",
-      "previewInvalid": "Vérifiez les numéros ci-dessus."
-    },
-    "languages": {
-      "legend": "Langues pour les clients",
-      "listLabel": "Langues choisies",
-      "main": "principale",
-      "remove": "Retirer",
-      "removeLabel": "Retirer {language}",
-      "add": "Ajouter une langue",
-      "choose": "Choisir une langue",
-      "hint": "Les clients peuvent changer à tout moment. Les nouvelles langues apparaissent dans cette liste une fois relues.",
-      "mainLabel": "Langue principale",
-      "mainHint": "Affichée en premier. Choisissez parmi les langues ci-dessus."
-    },
-    "timezone": {
-      "label": "Fuseau horaire",
-      "hint": "Les numéros de commande repartent de zéro chaque jour à minuit, heure locale."
-    },
-    "submit": "Créer l'établissement",
-    "saving": "Création…",
-    "later": "Tout peut être modifié plus tard dans les paramètres.",
-    "errors": {
-      "nameRequired": "Saisissez un nom pour cet établissement.",
-      "pickupRequired": "Indiquez ce que les clients doivent faire quand leur commande est prête.",
-      "numbers": "Vérifiez les numéros de commande : « De » doit être inférieur à « À », et les lettres vont de A à Z.",
-      "generic": "L'établissement n'a pas été créé. Vérifiez votre connexion et réessayez."
-    }
-  },
-  "ready": {
-    "title": "{name} est prêt",
-    "lede": "Ensuite, imprimez le présentoir QR pour votre comptoir et faites une commande test avec votre téléphone.",
-    "numbersLike": "Les clients saisissent des numéros comme",
-    "settings": "Aller aux paramètres"
   },
   "owner": {
     "title": "Vos établissements",
@@ -231,7 +173,6 @@
     "checkEmail": "Consultez vos e‑mails",
     "business": "Votre entreprise",
     "location": "Votre premier établissement",
-    "ready": "Établissement prêt",
     "owner": "Vos établissements",
     "staff": "File des commandes",
     "staffSetup": "Configurer une tablette",
@@ -1254,5 +1195,36 @@
     "done": "Fait",
     "here": "Essayer ici",
     "open": "Ouvrir mon restaurant"
+  },
+  "counterSetup": {
+    "busy": "Votre comptoir est-il très occupé ?",
+    "one": {
+      "when": "Jusqu’à 40 commandes par heure",
+      "what": "Un code imprimé"
+    },
+    "two": {
+      "when": "40 à 100 par heure",
+      "what": "Deux codes imprimés"
+    },
+    "tickets": {
+      "when": "Idéal au-delà de 100 par heure",
+      "what": "Tickets numérotés"
+    },
+    "scanMe": "Scannez-moi",
+    "receipt": "Touchez le ticket qui ressemble au vôtre",
+    "kinds": {
+      "digits": "Un numéro",
+      "letter": "Une lettre et un numéro",
+      "none": "Pas de numéro"
+    },
+    "yours": "Un numéro de vos tickets",
+    "same": "Nous garderons les mêmes numéros.",
+    "weGive": "Pas de souci. Nous donnons un numéro à chaque commande.",
+    "wrong": {
+      "digits": "Tapez seulement le numéro, comme 34.",
+      "letter": "Tapez la lettre et le numéro, comme A34."
+    },
+    "back": "Retour",
+    "pickup": "Récupérez-la au comptoir"
   }
 }

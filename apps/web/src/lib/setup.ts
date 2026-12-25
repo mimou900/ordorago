@@ -79,3 +79,21 @@ export function previewNumber(format: NumberFormat): string | null {
   });
   return parsed.ok ? parsed.number : null;
 }
+
+/**
+ * The order numbers of a restaurant, from one number on its receipts: "34" and "1234" are
+ * numbers up to 999 or 9999, "B-034" is the letter B and three digits. Null when it is not a
+ * number we can use.
+ */
+export function formatFromReceipt(typed: string, kind: "digits" | "letter"): NumberFormat | null {
+  const text = typed
+    .normalize("NFKC")
+    .replace(/[\s#-]/g, "")
+    .toUpperCase();
+  if (kind === "digits") {
+    if (!/^\d{1,6}$/.test(text)) return null;
+    return { kind: "range", min: 1, max: 10 ** Math.max(3, text.length) - 1 };
+  }
+  const [, prefix, digits] = /^([A-Z]{1,3})(\d{1,6})$/.exec(text) ?? [];
+  return prefix && digits ? { kind: "prefix", prefix, digits: Math.max(3, digits.length) } : null;
+}

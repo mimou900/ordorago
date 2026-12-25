@@ -147,3 +147,55 @@ test("the test order, from the scan to the ring", async ({ page }) => {
     expect(await fitsWidth(page)).toBe(true);
   }
 });
+
+test("how busy the counter is and the order numbers, also with the keyboard open", async ({
+  page,
+}) => {
+  await signInAs(page, "approved", "first");
+  let sent: unknown;
+  await page.route("**/v1/organizations/*/branches", (route) => {
+    const headers = {
+      "access-control-allow-origin": new URL(page.url()).origin,
+      "access-control-allow-credentials": "true",
+      "access-control-allow-headers": "content-type",
+    };
+    if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers });
+    sent = route.request().postDataJSON();
+    return route.fulfill({ status: 201, json: { id: "b1" }, headers });
+  });
+  for (const [width, height] of [
+    [320, 568],
+    [393, 852],
+    [820, 1180],
+    [1280, 800],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/owner/setup/location");
+    await page.getByRole("button", { name: /Numbered tickets/ }).click();
+    expect(await fitsWidth(page)).toBe(true);
+    await page.getByRole("button", { name: "Next" }).click();
+    await page.getByRole("button", { name: "A letter and a number" }).click();
+    expect(await fitsWidth(page)).toBe(true);
+    const field = page.getByLabel("A number from your receipts");
+    await field.fill("B-120");
+    // With a phone's keyboard open the drawing keeps its size, and field and button are reachable
+    const paper = () =>
+      page
+        .locator(".receipts button")
+        .first()
+        .evaluate((el) => (el as HTMLElement).offsetWidth);
+    const before = await paper();
+    if (width < 760) await page.setViewportSize({ width, height: Math.round(height * 0.55) });
+    expect(await paper()).toBe(before);
+    for (const part of [field, page.getByRole("button", { name: "Next" })]) {
+      await part.scrollIntoViewIfNeeded();
+      await expect(part).toBeInViewport({ ratio: 0.98 });
+    }
+  }
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect
+    .poll(() => sent)
+    .toMatchObject({
+      settings: { counter: "tickets", numberFormat: { kind: "prefix", prefix: "B", digits: 3 } },
+    });
+});

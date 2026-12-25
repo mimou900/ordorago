@@ -4,11 +4,6 @@
     "logo": "ORDORAGO",
     "skipToContent": "Pereiti prie turinio"
   },
-  "tracker": {
-    "steps": "Prisijungta · įmonė · padalinys",
-    "business": "Nustatymas: įmonė išsaugota. Toliau – pirmasis padalinys.",
-    "done": "Nustatymas baigtas."
-  },
   "signIn": {
     "title": "Tegul jūsų užsakymai skamba.",
     "emailLabel": "Jūsų el. paštas",
@@ -70,59 +65,6 @@
     },
     "thatsUs": "Tai mes",
     "checkTitle": "Padėkite jus patikrinti"
-  },
-  "location": {
-    "title": "Jūsų pirmasis padalinys",
-    "lede": "Vieta, kur klientai laukia užsakymo.",
-    "nameLabel": "Padalinio pavadinimas",
-    "nameHint": "Klientai jį mato ekrano viršuje.",
-    "pickupLabel": "Atsiėmimo nurodymai",
-    "pickupHint": "Rodoma klientams, kai užsakymas paruoštas.",
-    "pickupDefault": "Atsiimkite prie prekystalio",
-    "numbers": {
-      "legend": "Užsakymų numeriai čekiuose",
-      "rangeTitle": "Tik skaičiai",
-      "rangeExample": "Pvz., 34 arba 034",
-      "from": "Nuo",
-      "to": "Iki",
-      "prefixTitle": "Raidė ir skaičiai",
-      "prefixExample": "Pvz., A034",
-      "prefixLabel": "Raidė",
-      "digitsLabel": "Skaitmenys",
-      "previewLabel": "Klientas įveda",
-      "previewInvalid": "Patikrinkite aukščiau esančius numerius."
-    },
-    "languages": {
-      "legend": "Kalbos klientams",
-      "listLabel": "Pasirinktos kalbos",
-      "main": "pagrindinė",
-      "remove": "Pašalinti",
-      "removeLabel": "Pašalinti: {language}",
-      "add": "Pridėti kalbą",
-      "choose": "Pasirinkite kalbą",
-      "hint": "Klientai gali bet kada pakeisti kalbą. Naujos kalbos atsiras sąraše, kai bus patikrintos.",
-      "mainLabel": "Pagrindinė kalba",
-      "mainHint": "Rodoma pirmiausia. Pasirinkite iš aukščiau esančių kalbų."
-    },
-    "timezone": {
-      "label": "Laiko juosta",
-      "hint": "Užsakymų numeracija kasdien prasideda iš naujo vidurnaktį pagal šią laiko juostą."
-    },
-    "submit": "Sukurti padalinį",
-    "saving": "Kuriama…",
-    "later": "Viską vėliau galėsite pakeisti nustatymuose.",
-    "errors": {
-      "nameRequired": "Įveskite padalinio pavadinimą.",
-      "pickupRequired": "Įrašykite, ką klientai turi daryti, kai užsakymas paruoštas.",
-      "numbers": "Patikrinkite užsakymų numerius: „Nuo“ turi būti mažesnis už „Iki“, o raidės – nuo A iki Z.",
-      "generic": "Padalinys nesukurtas. Patikrinkite ryšį ir bandykite dar kartą."
-    }
-  },
-  "ready": {
-    "title": "„{name}“ paruoštas",
-    "lede": "Toliau atsispausdinkite QR stovelį prekystaliui ir išbandykite užsakymą savo telefonu.",
-    "numbersLike": "Klientai įveda tokius užsakymų numerius kaip",
-    "settings": "Eiti į nustatymus"
   },
   "owner": {
     "title": "Jūsų padaliniai",
@@ -231,7 +173,6 @@
     "checkEmail": "Patikrinkite el. paštą",
     "business": "Jūsų įmonė",
     "location": "Jūsų pirmasis padalinys",
-    "ready": "Padalinys paruoštas",
     "owner": "Jūsų padaliniai",
     "staff": "Užsakymų eilė",
     "staffSetup": "Nustatyti planšetę",
@@ -1254,5 +1195,36 @@
     "done": "Atlikta",
     "here": "Bandyti čia",
     "open": "Atidaryti mano restoraną"
+  },
+  "counterSetup": {
+    "busy": "Ar daug užsakymų prie prekystalio?",
+    "one": {
+      "when": "Iki 40 užsakymų per valandą",
+      "what": "Vienas spausdintas kodas"
+    },
+    "two": {
+      "when": "40–100 per valandą",
+      "what": "Du spausdinti kodai"
+    },
+    "tickets": {
+      "when": "Geriausia virš 100 per valandą",
+      "what": "Bilietėliai su numeriais"
+    },
+    "scanMe": "Nuskaitykite",
+    "receipt": "Palieskite kvitą, panašų į jūsų",
+    "kinds": {
+      "digits": "Numeris",
+      "letter": "Raidė ir numeris",
+      "none": "Be numerio"
+    },
+    "yours": "Numeris iš jūsų kvito",
+    "same": "Naudosime tuos pačius numerius.",
+    "weGive": "Nieko tokio. Numerį kiekvienam užsakymui duosime mes.",
+    "wrong": {
+      "digits": "Įveskite tik numerį, pvz., 34.",
+      "letter": "Įveskite raidę ir numerį, pvz., A34."
+    },
+    "back": "Atgal",
+    "pickup": "Atsiimkite prie prekystalio"
   }
 }

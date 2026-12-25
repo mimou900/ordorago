@@ -16,7 +16,7 @@ its own tests. Strings go through next-intl; only lt, fr and en are live (rule 5
 | 9 | Personalised look; iPhone App Clip opens the order directly | 3, 8 |
 
 Done: 1 and 2. From 5 and 6: what they cook, the name on the shop's sign and the new home (free days
-left join it with step 7). Still to do in 5 and 6: how busy, order numbers, pairing, the test order.
+left join it with step 7). 5 and 6 are done.
 
 New restaurants are still checked by us before they take orders (decisions 49 and 65).
 
@@ -28,7 +28,7 @@ New restaurants are still checked by us before they take orders (decisions 49 an
 | restaurant-area | What do you cook, something else, name on the sign | matches |
 | restaurant-area | Connect the tablet, code on the tablet | matches (a scanned code still needs one press on Next, so a link can never join a tablet to someone else's restaurant) |
 | restaurant-area | Test order | matches, with a real order; one line says which number to type, and "Try it here" for an owner with only one device |
-| restaurant-area | How busy, order numbers | not built |
+| restaurant-area | How busy, order numbers | matches; one field takes a number from a receipt, so B-120 or 1234 work too |
 | restaurant-area | Owner home | matches; "free days left" joins with the trial |
 | restaurant-area | Plans, after the free days | not built |
 | counter-and-team | Counter screen | matches, with the restaurant's dish and name; a second language and the sound button are added |

@@ -33,6 +33,10 @@ export const numberFormatSchema = z.discriminatedUnion("kind", [
 export const ORDER_QR_MODES = ["staff", "auto"] as const;
 export type OrderQrMode = (typeof ORDER_QR_MODES)[number];
 
+/** How customers join at the counter (decision 63), by how busy it is. */
+export const COUNTER_MODES = ["one", "two", "tickets"] as const;
+export type CounterMode = (typeof COUNTER_MODES)[number];
+
 const settingsFields = {
   /** First READY reminder after this many seconds (Blueprint §6: about 2 minutes). */
   reminderDelaySeconds: z.int().min(30).max(1800),
@@ -51,6 +55,8 @@ const settingsFields = {
    * receipt's number, or ORDORAGO gives the next one.
    */
   orderQr: z.enum(ORDER_QR_MODES),
+  /** One printed code, two of them, or a numbered ticket for each customer. */
+  counter: z.enum(COUNTER_MODES),
 };
 
 /** For creating a branch: anything not sent gets the Blueprint default. */
@@ -62,6 +68,7 @@ export const branchSettingsSchema = z.object({
   languages: settingsFields.languages.default(["en"]),
   // Staff typing it always matches the receipt
   orderQr: settingsFields.orderQr.default("staff"),
+  counter: settingsFields.counter.default("one"),
 });
 
 /** For updates: only what is sent, no defaults, so stored settings are never reset. */

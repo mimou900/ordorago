@@ -53,6 +53,7 @@ describe("branchSettingsSchema", () => {
       numberFormat: { kind: "range", min: 1, max: 999 },
       languages: ["en"],
       orderQr: "staff",
+      counter: "one",
     });
   });
 

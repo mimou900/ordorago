@@ -433,6 +433,87 @@
   color: var(--own-page);
 }
 
+/* How busy the counter is: one big card each */
+.counter-ways {
+  display: grid;
+  gap: 9px;
+}
+.counter-way {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 104px;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  border-radius: 28px;
+  padding: 8px 16px;
+  background: var(--own-soft);
+  color: var(--color-pearl);
+  font: inherit;
+  text-align: start;
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 150ms ease-out;
+}
+.counter-way:active {
+  transform: scale(0.97);
+}
+.counter-way b {
+  display: block;
+  font: 700 20px/1.05 var(--font-display);
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.counter-way small {
+  display: block;
+  margin-top: 7px;
+  font-size: 15px;
+}
+.counter-way svg {
+  display: block;
+  width: 104px;
+}
+.counter-way[aria-pressed="true"] {
+  background: var(--shop-card);
+  color: var(--shop-ink);
+}
+.shop-page :is(.counter-way, .receipts button):focus-visible {
+  outline-color: var(--color-pearl);
+  box-shadow: 0 0 0 3px var(--own-page);
+}
+/* The receipt like theirs: three papers to tap */
+.receipts {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  align-self: center;
+  gap: min(12px, 3cqi);
+  width: 100%;
+  padding: 0 14px;
+}
+.receipts button {
+  flex: 0 1 102px;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+  transition: transform 200ms ease-out;
+}
+.receipts svg {
+  display: block;
+  width: 100%;
+  filter: drop-shadow(0 14px 16px #0005);
+}
+.receipts button[aria-pressed="true"] {
+  transform: scale(1.16) rotate(-3deg);
+}
+.receipt-kind {
+  margin: 0;
+  font: 700 28px/1.1 var(--font-display);
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
 /* The test order: the owner's phone, and the three things that happen */
 a.shop-go {
   display: grid;
@@ -638,6 +719,13 @@ a.shop-go {
 
 /* Tablets and computers: the work on one side, the shop on the other; at home the shop first */
 @container (min-width: 760px) {
+  .receipts {
+    gap: min(26px, 2cqi);
+    padding: 0 30px;
+  }
+  .receipts button {
+    flex-basis: 170px;
+  }
   .try-phone {
     width: 330px;
     height: 470px;
