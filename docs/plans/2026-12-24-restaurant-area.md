@@ -36,7 +36,7 @@ New restaurants are still checked by us before they take orders (decisions 49 an
 | counter-and-team | Team and PINs | matches; owners and managers have no PIN buttons, as they sign in with their email |
 | counter-and-team | Order count, returning restaurant | matches, in the shop's own frame; on Free the count is for the month |
 | counter-code | One printed code and its customer screens | matches; numbers are shown as on the receipt (034), a friend's scan opens the order directly, and staff see an amber strip and phone signs instead of a list row |
-| admin | To check, restaurants, health | not built |
+| admin | To check, restaurants, health | matches; payments, backups and email lines are left out until they are measured, and each check says what looks right instead of "found" |
 
 Before any API release: confirm with the founder that hosting is paid and running
 (`docs/production.md`). Before selling to restaurants with 800 or more orders a day: a load test.
