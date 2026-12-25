@@ -1,0 +1,81 @@
+/* The drawn dishes: still, or moving once and then resting (under five seconds) */
+.dish {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.dish * {
+  transform-box: fill-box;
+}
+.dish-turn {
+  transform-origin: 50% 50%;
+}
+.dish-lick {
+  transform-origin: 50% 100%;
+}
+.dish-spin {
+  transform-origin: 50% 50%;
+}
+.dish-moving .dish-turn {
+  animation: dish-turn 1.8s ease-in-out 2;
+}
+.dish-moving .dish-lick {
+  animation: dish-lick 0.9s ease-in-out 4;
+}
+.dish-moving .dish-rise {
+  animation: dish-rise 2.4s ease-out 1;
+}
+.dish-moving .dish-place {
+  animation: dish-place 1.6s cubic-bezier(0.5, 0, 0.2, 1) 1;
+}
+.dish-moving .dish-spin {
+  animation: dish-spin 4s ease-in-out 1;
+}
+.dish-moving .dish-d1 {
+  animation-delay: 0.15s;
+}
+.dish-moving .dish-d2 {
+  animation-delay: 0.3s;
+}
+.dish-moving .dish-d3 {
+  animation-delay: 0.45s;
+}
+@keyframes dish-turn {
+  50% {
+    transform: scaleX(0.86) skewY(-2deg);
+  }
+}
+@keyframes dish-lick {
+  50% {
+    transform: scaleY(0.72);
+  }
+}
+@keyframes dish-rise {
+  50% {
+    transform: translateY(-14px);
+    opacity: 0;
+  }
+  51% {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+}
+@keyframes dish-place {
+  35% {
+    transform: translateY(-22px);
+  }
+  75% {
+    transform: none;
+  }
+}
+@keyframes dish-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dish * {
+    animation: none !important;
+  }
+}

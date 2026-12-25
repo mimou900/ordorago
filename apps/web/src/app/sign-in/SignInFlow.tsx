@@ -11,7 +11,7 @@ import { CodeForm, sendSignInCode, type SendProblem } from "@/components/SignInC
 import { NightButton, NightPage } from "@/components/Night";
 import { ErrorText } from "@/components/ui";
 import { Wordmark } from "@/components/Wordmark";
-import { PRO_FROM } from "@/site/prices";
+import { PRICES } from "@ordorago/shared/plan";
 
 const looksLikeEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value.trim());
 
@@ -136,7 +136,7 @@ export function SignInFlow({
       {start ? (
         // The website's own page and prices; its address moves there by itself (lib/origins.ts)
         <a href={`/${locale}#pricing`} className="quiet-link night-plans">
-          {t("plans", { price: PRO_FROM })}
+          {t("plans", { price: PRICES.pro["two-years"] })}
         </a>
       ) : null}
     </NightPage>

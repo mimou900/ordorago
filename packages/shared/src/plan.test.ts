@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { addressKey, companyKey, planState, priceOf, sameRestaurant, trialEnd } from "./plan.ts";
+import {
+  addressKey,
+  branchPrice,
+  companyKey,
+  planState,
+  priceOf,
+  PRICES,
+  sameRestaurant,
+  TERMS,
+  trialEnd,
+} from "./plan.ts";
 
 const now = new Date("2026-12-25T12:00:00Z");
 const days = (n: number) => new Date(now.getTime() + n * 24 * 60 * 60 * 1000);
@@ -65,6 +75,20 @@ describe("the same restaurant", () => {
     expect(companyKey("LT", "\uFF11\uFF12\uFF13\uFF14\uFF15\uFF16\uFF17\uFF18\uFF19")).toBe(real);
     expect(companyKey("LT", "L\u200BT123\u200D456789")).toBe(real);
     expect(addressKey("Pil\u00ADies g. 3, Vilnius")).toBe(addressKey("Pilies g. 3, Vilnius"));
+  });
+
+  it("takes 10% off for branches, and 20% from five", () => {
+    for (const term of TERMS) {
+      expect(branchPrice(term, 4)).toBe(PRICES.multi[term]);
+      expect(PRICES.multi[term]).toBe(Math.round(PRICES.pro[term] * 0.9));
+    }
+    expect(branchPrice("month", 5)).toBe(31);
+    expect(priceOf("multi", "two-years", 3)).toEqual({
+      first: 1224,
+      months: 27,
+      thenYear: 936,
+      once: 0,
+    });
   });
 
   it("knows an address written another way", () => {

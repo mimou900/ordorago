@@ -899,7 +899,7 @@
         },
         "after": {
           "q": "Que se passe-t-il après les 30 jours offerts ?",
-          "a": "Vous choisissez : garder Pro, ou passer à Starter et continuer gratuitement. Nous ne vous facturons jamais sans votre accord."
+          "a": "Vous choisissez : garder une offre, ou passer à la version gratuite, jusqu’à 300 commandes par mois. Nous ne vous facturons jamais sans votre accord."
         }
       },
       "book": {
@@ -945,47 +945,65 @@
       "offerBadge": "Offre de lancement : 30 jours de Pro offerts",
       "ctaStart": "Commencer gratuitement",
       "pricing": {
-        "title": "Moins cher qu'un café par jour.",
-        "sub": "Commencez par 30 jours de Pro offerts. Ensuite, gardez Pro ou restez sur Starter, gratuitement.",
-        "offer": "30 jours de Pro offerts. Sans carte.",
-        "offerFine": "Les jours offerts valent pour les restaurants qui nous rejoignent pendant notre lancement en Lituanie et en France.",
-        "billingLabel": "Période de facturation",
-        "monthly": "Mensuel",
-        "yearly": "Annuel",
-        "yearlySave": "2 mois offerts",
-        "free": "Gratuit",
-        "perMonth": "{price, number, ::currency/EUR precision-integer} / mois",
-        "perYear": "{price, number, ::currency/EUR precision-integer} / an",
-        "recommended": "Recommandé",
+        "monthTitle": "Essayez 30 jours gratuits.",
+        "monthSub": "Puis arrêtez quand vous voulez.",
+        "yearTitle": "Une année entière pour moins cher.",
+        "yearSub": "Dès {price} par mois.",
+        "twoTitle": "Vos 3 premiers mois sont offerts.",
+        "twoSub": "Puis dès {price} par mois pendant 2 ans.",
+        "length": "Durée",
+        "month": "Mensuel",
+        "year": "1 an",
+        "two": "2 ans",
+        "names": {
+          "pro": "Pro",
+          "own": "Personnalisé",
+          "multi": "Multi-restaurants"
+        },
+        "save": "−{share, number, percent}",
+        "before": "Prix au mois : {price}",
+        "aMonth": "par mois",
+        "total": "{price} en une fois, pour {count, plural, one {# mois} other {# mois}}.",
+        "thenYear": "Puis {price} par an.",
+        "eachMonth": "Payé chaque mois.",
+        "monthlyDesign": "Payé chaque mois, plus {price} une fois pour le design.",
+        "proWhat": "Jusqu’à 100 commandes par jour",
+        "proMore": "Alertes sur téléphone, tablette équipe et écran comptoir",
+        "ownWhat": "Commandes illimitées",
+        "ownMore": "Votre logo, votre animation, vos couleurs et votre message",
         "soon": "Bientôt",
-        "fine": "Prix hors TVA. Aucune carte pour commencer.",
-        "starter": {
-          "name": "Starter",
-          "for": "Food trucks, pop-up et petits cafés",
-          "cta": "Commencer gratuitement",
-          "orders": "Jusqu'à 300 commandes par mois",
-          "stand": "Présentoir QR à imprimer",
-          "tablet": "Tablette équipe et écran comptoir",
-          "brand": "« Propulsé par ORDORAGO » sur la page de commande"
+        "multiWhat": "Pro dans chaque restaurant",
+        "multiMore": "10 % de remise chacun, 20 % dès {count, number} restaurants",
+        "branchesLabel": "Nombre de restaurants",
+        "branches": "{count, plural, one {# restaurant} other {# restaurants}}",
+        "fewer": "Un restaurant de moins",
+        "more": "Un restaurant de plus",
+        "another": "Voir pour un autre restaurant",
+        "preparing": "En préparation",
+        "counterAlt": "L’écran comptoir avec les numéros prêts",
+        "examples": {
+          "kebab": {
+            "kind": "Kebab",
+            "name": "Kebab House",
+            "message": "Goûtez notre nouvelle sauce à l’ail"
+          },
+          "cafe": {
+            "kind": "Café",
+            "name": "Café Lune",
+            "message": "Un cookie offert avec un latte"
+          },
+          "sushi": {
+            "kind": "Sushi",
+            "name": "Mori Sushi",
+            "message": "Soupe miso offerte aujourd’hui"
+          }
         },
-        "pro": {
-          "name": "Pro",
-          "for": "Cafés animés, kebabs, burgers, boulangeries",
-          "cta": "Essayer Pro 30 jours gratuits",
-          "everything": "Tout Starter",
-          "unlimited": "Commandes illimitées",
-          "reports": "Rapports de temps d'attente"
-        },
-        "multi": {
-          "name": "Multi-site",
-          "for": "Chaînes, stands de food hall, plusieurs comptoirs",
-          "cta": "Commencer gratuitement",
-          "everything": "Tout Pro",
-          "sites": "Plusieurs comptoirs ou adresses",
-          "account": "Toutes vos adresses dans un seul compte",
-          "support": "Support prioritaire",
-          "logo": "Écrans personnalisés à votre logo et vos couleurs"
-        }
+        "start": "Commencer gratuitement",
+        "sureFree": "30 jours gratuits, sans carte",
+        "sureStand": "Présentoir QR offert, envoyé par la poste",
+        "sureBack": "Remboursé pendant 30 jours après le paiement",
+        "small": "10 commandes par jour ou moins ? C’est gratuit pour vous, pour toujours.",
+        "fine": "Offre de lancement pour nos 100 premiers restaurants. Vous commencez par 30 jours gratuits et ne payez rien avant de choisir une offre. Prix hors TVA. Les économies sont comparées au paiement mensuel. Après 1 ou 2 ans, l’offre se renouvelle chaque année au prix 1 an, et nous vous écrivons avant."
       },
       "marquee": {
         "a": "Aucune appli à installer",

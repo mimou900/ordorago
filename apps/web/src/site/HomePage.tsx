@@ -7,6 +7,8 @@
 // offers (rule 8).
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
+import { draw } from "@/owner/look";
+import { Dish } from "@/owner/Shop";
 import { BookForm } from "./home/BookForm";
 import { Compare } from "./home/Compare";
 import { Dashboard } from "./home/Dashboard";
@@ -14,7 +16,7 @@ import { DemoSimulator } from "./home/DemoSimulator";
 import { HeroFilm } from "./home/HeroFilm";
 import { Journey } from "./home/Journey";
 import { LanguageDemo } from "./home/LanguageDemo";
-import { Pricing } from "./home/Pricing";
+import { Pricing, type Example } from "./home/Pricing";
 import { Problems } from "./home/Problems";
 import { PrivacyShowcase } from "./home/PrivacyShowcase";
 import { Parallax, Reveal, ScrollMarquee } from "./home/Scroll";
@@ -24,6 +26,11 @@ import { useSiteLinks } from "./links";
 import { SiteFrame } from "./SiteFrame";
 
 const FAQ = ["after", "app", "noPhone", "locked", "pos", "languages"] as const;
+
+const EXAMPLES: Example[] = (["kebab", "cafe", "sushi"] as const).map((id) => {
+  const { card, ink, plate, sign, art } = draw({ foodKind: id, dish: null, tint: null });
+  return { id, colours: { card, ink, plate, sign }, dish: <Dish art={art} moving /> };
+});
 
 const h2Class =
   "m-0 font-display text-[40px] leading-[1.02] font-bold tracking-[-0.03em] text-balance md:text-[64px]";
@@ -179,12 +186,7 @@ export function HomePage() {
       </Sheet>
 
       <Sheet light id="pricing">
-        <div className={`${inner} py-20 text-center md:py-36`}>
-          <h2 id="pricing-title" className={h2Class}>
-            {t("pricing.title")}
-          </h2>
-          <Pricing />
-        </div>
+        <Pricing examples={EXAMPLES} />
       </Sheet>
 
       <Sheet light id="faq">
