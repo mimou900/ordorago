@@ -24,6 +24,9 @@ export function SetupForm({
   noLook,
   locales,
   orderQr,
+  own = false,
+  first,
+  thenOwner = false,
 }: {
   email: string;
   allowed: boolean;
@@ -33,15 +36,23 @@ export function SetupForm({
   locales: readonly Locale[];
   /** Whether the server knows the order QR screen (decision 56). */
   orderQr: boolean;
+  /** They came from their own pages: this is their own device, and they stay signed in. */
+  own?: boolean;
+  /** The location they came from. */
+  first?: string | undefined;
+  /** Still setting up: the next step is on their own pages. */
+  thenOwner?: boolean;
 }) {
   const t = useTranslations("staff.setup");
-  const [branchId, setBranchId] = useState(locations[0]?.id ?? "");
+  const [branchId, setBranchId] = useState(
+    (locations.find((l) => l.id === first) ?? locations[0])?.id ?? "",
+  );
   const [name, setName] = useState(() => t("defaultName"));
   const [mode, setMode] = useState<DeviceMode>("queue");
   const [problem, setProblem] = useState<Problem | null>(null);
   const [pending, setPending] = useState(false);
   /** The owner's own device: they stay signed in. A shared tablet must not. */
-  const [mine, setMine] = useState(false);
+  const [mine, setMine] = useState(own);
   /** The key is on this tablet: a second try only signs out, it adds no second tablet. */
   const keyed = useRef(false);
   const nameRef = useRef<HTMLInputElement>(null);
@@ -72,7 +83,7 @@ export function SetupForm({
       // Whoever stands at the counter must not find the owner's account open
       if (!mine) await api("/v1/auth/sign-out", { method: "POST", body: {} });
       // A full load: the screen starts fresh with the device's key
-      window.location.assign(screenPath(mode));
+      window.location.assign(mine && thenOwner ? "/owner" : screenPath(mode));
     } catch (e) {
       setProblem(
         keyed.current

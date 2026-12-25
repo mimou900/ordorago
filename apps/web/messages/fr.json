@@ -149,19 +149,18 @@
       "title": "Établissement"
     },
     "stand": {
-      "title": "Imprimer le présentoir QR",
+      "title": "Imprimer votre code QR",
       "sub": "Les clients le scannent pour suivre leur commande.",
       "done": "Imprimé",
-      "open": "Ouvrir le présentoir QR",
+      "open": "Ouvrir mon code QR",
       "printed": "Je l'ai imprimé"
     },
     "tablet": {
-      "title": "Installer la tablette de l'équipe",
-      "sub": "La tablette du comptoir affiche les commandes et le bouton PRÊTE.",
+      "title": "Connecter l’écran de l’équipe",
+      "sub": "Une tablette, un téléphone ou un ordinateur au comptoir. Votre équipe y appuie sur PRÊTE.",
       "locked": "Disponible une fois votre restaurant vérifié.",
-      "done": "{count, plural, one {# tablette} other {# tablettes}}",
-      "open": "Connecter la tablette",
-      "how": "Nous vous montrons un code. Tapez-le sur la tablette ou scannez-le."
+      "done": "{count, plural, one {# écran} other {# écrans}}",
+      "open": "Connecter un écran"
     },
     "test": {
       "title": "Commande test avec votre téléphone",
@@ -172,7 +171,7 @@
     },
     "live": {
       "title": "Passer en service",
-      "sub": "Posez le présentoir QR sur le comptoir et prévenez l'équipe. C'est tout.",
+      "sub": "Posez votre code QR sur le comptoir et prévenez l'équipe. C'est tout.",
       "go": "Nous sommes en service"
     }
   },
@@ -442,11 +441,11 @@
       "lede": "Un propriétaire ou un responsable peut la configurer à nouveau."
     },
     "setup": {
-      "title": "Utiliser cette tablette pour les commandes",
+      "title": "À quoi sert cet écran ?",
       "location": "Établissement",
-      "name": "Nommez cette tablette",
+      "name": "Nom de cet écran",
       "defaultName": "Comptoir",
-      "nameRequired": "Donnez un nom à cette tablette.",
+      "nameRequired": "Donnez un nom à cet écran.",
       "start": "Commencer",
       "signedInAs": "Connecté en tant que {email}",
       "notAllowed": "Seul un propriétaire ou un responsable peut configurer une tablette.",
@@ -454,13 +453,13 @@
       "failed": "La tablette n'a pas pu être configurée. Réessayez.",
       "storage": "Ce navigateur ne peut pas garder la tablette connectée. Désactivez la navigation privée et réessayez.",
       "use": "À quoi sert cet écran ?",
-      "useQueue": "File des commandes",
-      "useQueueHint": "Pour l'équipe : clavier, PRÊTE et Récupérée.",
+      "useQueue": "Écran de l’équipe",
+      "useQueueHint": "Pour votre équipe : les commandes et le bouton PRÊTE.",
       "useCounter": "Écran du comptoir",
-      "useCounterHint": "Pour les clients : affiche les numéros prêts. Rien à toucher.",
+      "useCounterHint": "Pour les clients : montre les numéros prêts.",
       "useOrderQr": "Écran QR de commande",
-      "useOrderQrHint": "Face au client, à la caisse : affiche le code de sa nouvelle commande.",
-      "mine": "C’est mon propre appareil : me garder connecté",
+      "useOrderQrHint": "Pour les clients à la caisse : montre le code QR de leur nouvelle commande.",
+      "mine": "C’est mon appareil : rester connecté",
       "stillSignedIn": "La tablette est prête, mais vous y êtes encore connecté. Appuyez encore sur Commencer."
     },
     "cancel": {
@@ -632,19 +631,19 @@
         "website": "Cette adresse web n’est pas utilisable."
       }
     },
-    "devices": "Tablettes et écrans",
-    "queue": "File des commandes",
+    "devices": "Écrans",
+    "queue": "Écran de l’équipe",
     "counter": "Écran du comptoir",
     "usedAgo": "{mode} · utilisée {when}",
     "neverUsed": "{mode} · pas encore utilisée",
     "signOut": "Déconnecter",
     "signOutLabel": "Déconnecter {name}",
     "signedOut": "{name} est déconnectée. Elle peut être configurée à nouveau à tout moment.",
-    "noDevices": "Aucune tablette ni écran pour l'instant.",
-    "devicesHint": "Pour en ajouter une, ouvrez ORDORAGO sur cette tablette et choisissez « Configurer une tablette ». Une tablette déconnectée s'arrête aussitôt et indique comment la configurer à nouveau.",
-    "pins": "Codes du personnel",
+    "noDevices": "Pas encore d’écran.",
+    "devicesHint": "Pour en ajouter un, touchez Écrans sur la page d’accueil de votre restaurant. Un écran déconnecté s’arrête aussitôt.",
+    "pins": "Équipe",
     "pinsCount": "{count, plural, =0 {aucun pour l'instant} one {# personne} other {# personnes}}",
-    "stand": "Imprimer le présentoir QR",
+    "stand": "Mon code QR",
     "notAllowed": "Seul un propriétaire ou le responsable de l'établissement peut modifier ses réglages.",
     "team": {
       "title": "Responsables",
@@ -676,14 +675,13 @@
     "orderQrStaffHint": "Pour les tickets avec un numéro. L'équipe le saisit et le code s'affiche sur la tablette du client.",
     "orderQrAuto": "ORDORAGO donne le numéro",
     "orderQrAutoHint": "Pour les tickets sans numéro. Le numéro suivant s'affiche tout seul après chaque scan. Si un client ne scanne pas, l'équipe appuie sur « Numéro suivant ».",
-    "orderQrDevices": "Pas encore de tablette pour vos clients ? Configurez-en une depuis « Tablettes et écrans ». Le QR code de votre comptoir continue de fonctionner.",
+    "orderQrDevices": "Pas encore d’écran pour vos clients ? Touchez Écrans sur la page d’accueil de votre restaurant. Votre code QR imprimé continue de fonctionner.",
     "orderQrScreen": "Écran QR de commande",
     "recommended": "Recommandé"
   },
   "stand": {
     "print": "Imprimer",
-    "back": "Retour",
-    "hint": "S'imprime en A6, ou enregistrez-le en PDF depuis la fenêtre d'impression.",
+    "hint": "Imprimez-le et posez-le sur votre comptoir. Pas d’imprimante ? Enregistrez-le en PDF et apportez-le chez un imprimeur.",
     "scan": "Scannez pour suivre votre commande",
     "noApp": "Sans application",
     "qr": "QR code pour {url}",
@@ -1219,24 +1217,28 @@
     "unknown": "Ce code ne marche pas. Vérifiez les 6 chiffres ou prenez le dernier code.",
     "tooMany": "Trop d’essais. Attendez quelques minutes ou connectez-vous sur cette tablette.",
     "storage": "Cette tablette ne peut pas garder ses réglages. Quittez la navigation privée et réessayez.",
-    "connect": "Connectez votre tablette",
-    "how": "Scannez avec la tablette, ou ouvrez <b>{address}</b> et tapez",
-    "connected": "Tablette connectée",
-    "thisDevice": "Utiliser cet appareil",
+    "connect": "Connectez l’écran de l’équipe",
+    "connected": "Écran connecté",
+    "thisDevice": "Utiliser l’appareil que j’ai en main",
     "back": "Retour",
     "deviceName": "Tablette",
     "wait": "Votre code arrive",
-    "notYet": "Pas encore de tablette. Tapez d’abord le code dessus.",
     "again": "Réessayer",
     "failed": "Ça n’a pas marché. Vérifiez la connexion et réessayez.",
-    "howEmail": "Sur la tablette, ouvrez <b>{address}</b> et connectez-vous avec votre e-mail",
-    "notYetEmail": "Pas encore de tablette. Connectez-vous d’abord dessus."
+    "what": "Votre équipe y voit les commandes et appuie sur PRÊTE. Une tablette, un téléphone ou un ordinateur convient.",
+    "open": "Sur cet appareil, scannez le code QR ou ouvrez <address>.</address>",
+    "typeCode": "Tapez ce code",
+    "byEmail": "Connectez-vous-y avec votre e-mail",
+    "waiting": "En attente de votre écran…",
+    "connectedNext": "Laissez-le au comptoir. Les commandes s’y afficheront.",
+    "later": "Je le ferai plus tard",
+    "openEmail": "Sur cet appareil, ouvrez <address>.</address>"
   },
   "testOrder": {
     "try": "Essayez avec votre téléphone",
     "now": "Appuyez sur PRÊTE",
     "rings": "Ça sonne !",
-    "type": "Scannez le code, puis tapez <b>{number}</b>.",
+    "type": "Scannez le code avec votre téléphone, puis tapez <b>{number}</b>.",
     "scanMe": "Scannez-moi",
     "qr": "Code QR de votre comptoir",
     "order": "Votre commande",
@@ -1248,39 +1250,50 @@
       "ring": "Ça sonne"
     },
     "done": "Fait",
-    "here": "Essayer ici",
-    "open": "Ouvrir mon restaurant"
+    "here": "Un seul appareil ? Ouvrir la page de commande",
+    "open": "Ouvrir mon restaurant",
+    "press": "Votre équipe le fait quand le plat est prêt. Écoutez votre téléphone.",
+    "pressHere": "Votre équipe le fait quand le plat est prêt. Revenez ensuite à la page de commande et écoutez.",
+    "rang": "C’est ce que reçoivent vos clients.",
+    "rangHere": "Revenez à la page de commande pour le voir. C’est ce que reçoivent vos clients."
   },
   "counterSetup": {
     "busy": "Votre comptoir est-il très occupé ?",
     "one": {
-      "when": "Jusqu’à 40 commandes par heure",
-      "what": "Un code imprimé"
+      "when": "Quelques personnes à la fois",
+      "what": "Un code QR imprimé"
     },
     "two": {
-      "when": "40 à 100 par heure",
-      "what": "Deux codes imprimés"
+      "when": "La queue aux heures de pointe",
+      "what": "Deux codes QR imprimés, côte à côte"
     },
     "tickets": {
-      "when": "Idéal au-delà de 100 par heure",
-      "what": "Tickets numérotés"
+      "when": "Une longue queue toute la journée",
+      "what": "Un ticket numéroté par client"
     },
     "scanMe": "Scannez-moi",
-    "receipt": "Touchez le ticket qui ressemble au vôtre",
+    "receipt": "Un numéro de commande figure sur vos tickets ?",
     "kinds": {
-      "digits": "Un numéro",
-      "letter": "Une lettre et un numéro",
-      "none": "Pas de numéro"
+      "digits": "Oui, un numéro",
+      "letter": "Oui, avec une lettre",
+      "none": "Non, ou je ne sais pas"
     },
-    "yours": "Un numéro de vos tickets",
-    "same": "Nous garderons les mêmes numéros.",
-    "weGive": "Pas de souci. Nous donnons un numéro à chaque commande.",
+    "yours": "Numéro de votre dernier ticket",
+    "same": "Les clients verront <b>{number}</b>.",
+    "weGive": "Nous numérotons les commandes pour vous.",
     "wrong": {
-      "digits": "Tapez seulement le numéro, comme 34.",
-      "letter": "Tapez la lettre et le numéro, comme A34."
+      "digits": "Regardez votre dernier ticket et tapez son numéro de commande, comme 34.",
+      "letter": "Regardez votre dernier ticket et tapez la lettre et le numéro, comme A34."
     },
     "back": "Retour",
-    "pickup": "Récupérez-la au comptoir"
+    "pickup": "Récupérez-la au comptoir",
+    "start": "Bien pour débuter",
+    "later": "Vous pourrez changer plus tard.",
+    "like": "Comme {number}",
+    "weGiveScreen": "Nous numérotons les commandes. Un deuxième écran à la caisse montre son code au client.",
+    "onReceipt": "Votre ticket",
+    "onPhone": "Téléphone du client",
+    "onStaff": "Votre écran"
   },
   "plan": {
     "count": "Commandes scannées par les clients",

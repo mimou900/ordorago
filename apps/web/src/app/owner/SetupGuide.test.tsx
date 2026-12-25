@@ -70,16 +70,16 @@ describe("the setup guide", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Set up Kepykla" })).toBeTruthy();
     expect(screen.getByText("2 of 6 done")).toBeTruthy();
     expect(screen.getByText("We're checking your restaurant")).toBeTruthy();
-    expect(step("Print the QR stand").getAttribute("aria-current")).toBe("step");
-    expect(step("Set up the staff tablet").textContent).toContain(
+    expect(step("Print your QR code").getAttribute("aria-current")).toBe("step");
+    expect(step("Connect your staff screen").textContent).toContain(
       "Opens once we've checked your restaurant.",
     );
     expect(screen.getAllByRole("img", { name: "Not yet" })).toHaveLength(3);
-    expect(screen.getByRole("link", { name: "Open the QR stand" }).getAttribute("href")).toBe(
+    expect(screen.getByRole("link", { name: "Open my QR code" }).getAttribute("href")).toBe(
       "/owner/locations/b1/stand",
     );
     // No tablet link while we check
-    expect(screen.queryByRole("link", { name: "Connect the tablet" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Connect a screen" })).toBeNull();
     expect((await axe(container)).violations).toEqual([]);
   });
 
@@ -94,8 +94,8 @@ describe("the setup guide", () => {
     expect(String((fetchMock.mock.calls[0] as unknown[] | undefined)?.[0])).toContain(
       "/v1/branches/b1/stand-printed",
     );
-    expect(step("Set up the staff tablet").getAttribute("aria-current")).toBe("step");
-    expect(screen.getByRole("link", { name: "Connect the tablet" }).getAttribute("href")).toBe(
+    expect(step("Connect your staff screen").getAttribute("aria-current")).toBe("step");
+    expect(screen.getByRole("link", { name: "Connect a screen" }).getAttribute("href")).toBe(
       "/owner/tablet?location=b1",
     );
   });

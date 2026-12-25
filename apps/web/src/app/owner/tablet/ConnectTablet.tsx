@@ -1,9 +1,10 @@
 "use client";
 
 // The owner's side: a QR code to scan with the tablet and 6 digits to type on it. A code works
-// once, for 10 minutes; a new one comes by itself while the page is on screen.
+// once, for 10 minutes; a new one comes by itself while the page is on screen. The page sees the
+// tablet arrive by itself; until then nothing has to be pressed.
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { ErrorText } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { qrSvg } from "@/lib/qr";
@@ -11,8 +12,6 @@ import type { Drawn } from "@/owner/look";
 import { GoButton, SETUP_STEPS, ShopPage, Steps } from "@/owner/ShopPage";
 
 const LOOK_EVERY_MS = 3_000;
-
-type Problem = "notYet" | "failed";
 
 export function ConnectTablet({
   branchId,
@@ -34,7 +33,7 @@ export function ConnectTablet({
     null,
   );
   const [connected, setConnected] = useState(false);
-  const [problem, setProblem] = useState<Problem | null>(null);
+  const [failed, setFailed] = useState(false);
   /** The live server from before the codes: the tablet signs in with the owner's email. */
   const [byEmail, setByEmail] = useState(false);
   /** The screens there were when this page opened: any other one is the new tablet. */
@@ -48,11 +47,11 @@ export function ConnectTablet({
           body: { name: t("deviceName"), mode: "queue" },
         }),
       );
-      setProblem(null);
+      setFailed(false);
     } catch (e) {
       setCode(null);
       if (e instanceof ApiError && e.status === 404) setByEmail(true);
-      else setProblem("failed");
+      else setFailed(true);
     }
   }, [branchId, t]);
 
@@ -63,7 +62,7 @@ export function ConnectTablet({
     const found = now.some((d) => !known.has(d.id));
     if (found) {
       setConnected(true);
-      setProblem(null);
+      setFailed(false);
     }
     return found;
   }, [branchId]);
@@ -77,10 +76,16 @@ export function ConnectTablet({
 
   useEffect(() => {
     if (connected) return;
-    const timer = window.setInterval(() => {
+    const look = () => {
       if (document.visibilityState === "visible") void lookForNew().catch(() => false);
-    }, LOOK_EVERY_MS);
-    return () => window.clearInterval(timer);
+    };
+    const timer = window.setInterval(look, LOOK_EVERY_MS);
+    // Back from the tablet's own page: look at once
+    document.addEventListener("visibilitychange", look);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", look);
+    };
   }, [connected, lookForNew]);
 
   useEffect(() => {
@@ -98,11 +103,10 @@ export function ConnectTablet({
     };
   }, [code, connected, newCode]);
 
-  async function done() {
-    if (connected || (await lookForNew().catch(() => false))) window.location.assign("/owner");
-    else setProblem("notYet");
-  }
-
+  const place = (byEmail ? `${new URL(address).origin}/staff/setup` : address).replace(
+    /^https?:\/\//,
+    "",
+  );
   const shown = code ? `${code.code.slice(0, 3)} ${code.code.slice(3)}` : "";
   const qr = code && !connected ? qrSvg(`${address}#${code.code}.${code.secret}`) : null;
 
@@ -148,55 +152,88 @@ export function ConnectTablet({
         </svg>
       }
     >
-      <h1>{t("connect")}</h1>
-      <p className="m-0 text-text-secondary">
-        {t.rich(byEmail ? "howEmail" : "how", {
-          address: (byEmail ? `${new URL(address).origin}/staff/setup` : address).replace(
-            /^https?:\/\//,
-            "",
-          ),
-          b: (chunks) => (
-            <b dir="ltr" className="text-pearl">
-              {chunks}
-            </b>
-          ),
-        })}
-      </p>
-      {byEmail ? null : (
-        <p
-          className="shop-code"
-          role="img"
-          aria-label={code ? [...code.code].join(" ") : t("wait")}
-        >
-          <bdi dir="ltr" aria-hidden="true">
-            {shown}
-          </bdi>
-        </p>
-      )}
+      <h1>{t(connected ? "connected" : "connect")}</h1>
       <p role="status" className="sr-only">
         {connected ? t("connected") : ""}
       </p>
-      {problem ? (
-        <ErrorText alert>{t(byEmail && problem === "notYet" ? "notYetEmail" : problem)}</ErrorText>
-      ) : null}
+      {connected ? (
+        <p className="m-0 text-[17px] text-text-secondary">{t("connectedNext")}</p>
+      ) : (
+        <>
+          <p className="m-0 text-[17px] text-text-secondary">{t("what")}</p>
+          <ol className="tab-steps">
+            <li>
+              <span>
+                {t.rich(byEmail ? "openEmail" : "open", {
+                  address: () => (
+                    <bdi dir="ltr" className="tab-address">
+                      {place.split("/").map((part, i) => (
+                        <Fragment key={part}>
+                          {i > 0 ? (
+                            <>
+                              /<wbr />
+                            </>
+                          ) : null}
+                          {part}
+                        </Fragment>
+                      ))}
+                    </bdi>
+                  ),
+                })}
+              </span>
+            </li>
+            <li>
+              {byEmail ? (
+                <span>{t("byEmail")}</span>
+              ) : (
+                <span>
+                  {t("typeCode")}
+                  <span
+                    className="shop-code block"
+                    role="img"
+                    aria-label={code ? [...code.code].join(" ") : t("wait")}
+                  >
+                    <bdi dir="ltr" aria-hidden="true">
+                      {shown}
+                    </bdi>
+                  </span>
+                </span>
+              )}
+            </li>
+          </ol>
+        </>
+      )}
+      {failed ? <ErrorText alert>{t("failed")}</ErrorText> : null}
       <div className="shop-end">
-        {problem === "failed" ? (
-          <GoButton type="button" onClick={() => void newCode()}>
-            {t("again")}
-          </GoButton>
+        {connected ? (
+          <a href="/owner" className="shop-go">
+            {t("next")}
+          </a>
         ) : (
-          <GoButton type="button" onClick={() => void done()}>
-            {t("connected")}
-          </GoButton>
+          <>
+            {failed ? (
+              <GoButton type="button" onClick={() => void newCode()}>
+                {t("again")}
+              </GoButton>
+            ) : (
+              <p className="tab-wait">
+                <i aria-hidden="true" />
+                {t("waiting")}
+              </p>
+            )}
+            <a
+              href={`/staff/setup?mine&location=${branchId}${settingUp ? "&then=owner" : ""}`}
+              className="shop-second"
+            >
+              {t("thisDevice")}
+            </a>
+            <div className="quiet-links pt-2">
+              <a href="/owner" className="quiet-link">
+                {t(settingUp ? "later" : "back")}
+              </a>
+            </div>
+          </>
         )}
-        <div className="quiet-links pt-2">
-          <a href="/staff/setup" className="quiet-link">
-            {t("thisDevice")}
-          </a>
-          <a href="/owner" className="quiet-link">
-            {t("back")}
-          </a>
-        </div>
       </div>
     </ShopPage>
   );

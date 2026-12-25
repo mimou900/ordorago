@@ -12,7 +12,12 @@ export async function generateMetadata() {
 
 // The owner or a manager, signed in on the tablet itself, picks the location and
 // names the tablet. The API decides who may; this page only offers what they may choose.
-export default async function StaffSetupPage() {
+export default async function StaffSetupPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ mine?: string; location?: string; then?: string }>;
+}) {
+  const { mine, location, then } = await searchParams;
   const session = await serverGet<{ user: { id: string; email: string } }>("/v1/auth/get-session");
   if (!session) redirect("/sign-in?tablet");
   const orgs = await getOrganizations();
@@ -36,6 +41,9 @@ export default async function StaffSetupPage() {
       }))}
       noLook={draw(orgs[0]?.look)}
       locales={enabledLocales()}
+      own={mine !== undefined}
+      first={location}
+      thenOwner={then === "owner"}
       orderQr={branches.some((b) => b.settings.orderQr !== undefined)}
     />
   );
