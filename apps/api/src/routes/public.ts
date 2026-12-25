@@ -34,7 +34,7 @@ import { z } from "zod";
 import { loadCustomerView, type CustomerViewResult } from "../customer-view.ts";
 import type { Counters } from "../counter.ts";
 import { ApiError, notFound } from "../errors.ts";
-import { reviewStatusOfBranch } from "../review.ts";
+import { isPaused, reviewStatusOfBranch } from "../review.ts";
 import { linksOf } from "./branches.ts";
 import type { Live } from "../live/index.ts";
 import type { OrderQr, Ticket } from "../order-qr.ts";
@@ -145,8 +145,13 @@ export function publicRoutes(
   async function branchByCode(code: string) {
     if (!CODE.test(code)) throw notFound("Branch not found.");
     const branch = await findBranchByCode(db, code);
-    // A restaurant ORDORAGO hasn't approved yet has no customer page (decision 49)
-    if (!branch || (await reviewStatusOfBranch(db, branch.id)) !== "approved") {
+    // A restaurant ORDORAGO hasn't approved yet has no customer page (decision 49),
+    // nor one we paused (decision 65); a phone that has its order keeps it
+    if (
+      !branch ||
+      (await reviewStatusOfBranch(db, branch.id)) !== "approved" ||
+      (await isPaused(db, branch.id))
+    ) {
       throw notFound("Branch not found.");
     }
     return { branch, code: code.toLowerCase() };

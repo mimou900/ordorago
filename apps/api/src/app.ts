@@ -30,6 +30,7 @@ import { ApiError } from "./errors.ts";
 import { createLive, type LiveOptions } from "./live/index.ts";
 import { createMailer, type Mailer } from "./mailer.ts";
 import { createOrderQr } from "./order-qr.ts";
+import { adminRoutes } from "./routes/admin.ts";
 import { branchRoutes } from "./routes/branches.ts";
 import { deviceRoutes } from "./routes/devices.ts";
 import { invitationRoutes } from "./routes/invitations.ts";
@@ -308,6 +309,7 @@ export async function buildApp(options: {
   const orderQr = createOrderQr({ db, live, store });
   const scans = createScans({ db, live, store });
   organizationRoutes(app, { db, signedIn, mailer });
+  adminRoutes(app, { db, signedIn, mailer, webUrl: env.WEB_URL, admins: env.ADMIN_EMAILS });
   branchRoutes(app, { db, signedIn, orderQr });
   invitationRoutes(app, { db, signedIn, mailer, webUrl: env.WEB_URL });
   const pins = createStaffPins({

@@ -10,8 +10,12 @@ import {
 } from "@ordorago/db";
 import { lookSchema } from "@ordorago/shared/looks";
 import { planState } from "@ordorago/shared/plan";
-import { branchCreateSchema, organizationCreateSchema } from "@ordorago/shared/schemas";
-import type { FastifyInstance, onRequestHookHandler } from "fastify";
+import {
+  branchCreateSchema,
+  organizationCreateSchema,
+  organizationFixSchema,
+} from "@ordorago/shared/schemas";
+import type { FastifyInstance, FastifyRequest, onRequestHookHandler } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { canCreateBranch, canEditOrganization } from "../authz.ts";
@@ -51,6 +55,9 @@ const toOrganizationDto = (
     ? {
         plan: planState(o, new Date()),
         /** Had its free days already (decision 64), and has not said yet how to go on. */
+        /** What we asked them to correct before we decide (decision 65). */
+        fix: o.reviewStatus === "approved" ? [] : o.fixAsked,
+        paused: o.pausedAt !== null,
         returning: o.plan === "new" && o.earlierOrgId !== null && o.newOwnerAt === null,
       }
     : {}),
@@ -63,13 +70,40 @@ export function organizationRoutes(
   const { db, signedIn, mailer } = deps;
   const r = app.withTypeProvider<ZodTypeProvider>();
 
+  /** Tells ORDORAGO; a failed email must not undo the save (the admin page lists them too). */
+  async function tellUs(
+    request: FastifyRequest,
+    org: typeof schema.organizations.$inferSelect,
+    userId: string,
+  ) {
+    try {
+      const [owner] = await db
+        .select({ email: schema.user.email })
+        .from(schema.user)
+        .where(eq(schema.user.id, userId));
+      await mailer.sendReviewRequest({
+        orgId: org.id,
+        name: org.name,
+        country: org.country,
+        address: org.address ?? "",
+        websiteUrl: org.websiteUrl ?? "",
+        phone: org.phone ?? "",
+        companyNumber: org.companyNumber,
+        returning: org.earlierOrgId !== null,
+        ownerEmail: owner?.email ?? "",
+      });
+    } catch (error) {
+      request.log.error({ err: error }, "could not send the review request");
+    }
+  }
+
   /**
    * Creates an organization with the details ORDORAGO checks; the caller becomes its owner,
    * up to the per-account limit. It starts "pending" (decision 49).
    */
   r.post(
     "/v1/organizations",
-    { onRequest: signedIn, schema: { body: organizationCreateSchema } },
+    { onRequest: signedIn, schema: { body: organizationCreateSchema, organizationFixSchema } },
     async (request, reply) => {
       const caller = callerOf(request);
       const { look, ...details } = request.body;
@@ -114,26 +148,7 @@ export function organizationRoutes(
           .values({ userId: caller.userId, orgId: created.id, role: "owner" });
         return created;
       });
-      // Tell ORDORAGO; a failed email must not undo the sign-up (the CLI lists pending ones)
-      try {
-        const [owner] = await db
-          .select({ email: schema.user.email })
-          .from(schema.user)
-          .where(eq(schema.user.id, caller.userId));
-        await mailer.sendReviewRequest({
-          orgId: org.id,
-          name: org.name,
-          country: org.country,
-          address: org.address ?? "",
-          websiteUrl: org.websiteUrl ?? "",
-          phone: org.phone ?? "",
-          companyNumber: org.companyNumber,
-          returning: org.earlierOrgId !== null,
-          ownerEmail: owner?.email ?? "",
-        });
-      } catch (error) {
-        request.log.error({ err: error }, "could not send the review request");
-      }
+      await tellUs(request, org, caller.userId);
       return reply.status(201).send(toOrganizationDto(org, "owner"));
     },
   );
@@ -209,6 +224,49 @@ export function organizationRoutes(
         .returning();
       if (!updated) throw new ApiError(409, "already_started", "This is decided already.");
       return toOrganizationDto(updated, role);
+    },
+  );
+
+  /**
+   * The owner corrects what we asked for (decision 65) and it comes back to us. Only while we
+   * wait for it, and only those fields: an approved restaurant can't change what we checked.
+   */
+  r.post(
+    "/v1/organizations/:orgId/fix",
+    {
+      onRequest: signedIn,
+      schema: { params: z.object({ orgId: z.uuid() }), body: organizationFixSchema },
+    },
+    async (request) => {
+      const { memberships, userId } = callerOf(request);
+      const { orgId } = request.params;
+      if (!memberships.some((m) => m.orgId === orgId)) throw notFound("Organization not found.");
+      if (!canEditOrganization(memberships, orgId)) throw forbidden();
+      const updated = await db.transaction(async (tx) => {
+        const [org] = await tx
+          .select()
+          .from(schema.organizations)
+          .where(eq(schema.organizations.id, orgId))
+          .for("update");
+        if (!org || org.reviewStatus !== "pending" || org.fixAsked.length === 0) {
+          throw new ApiError(409, "already_started", "There is nothing to correct now.");
+        }
+        const asked = Object.fromEntries(
+          org.fixAsked.flatMap((f) => (request.body[f] ? [[f, request.body[f]]] : [])),
+        );
+        if (Object.keys(asked).length < org.fixAsked.length) {
+          throw new ApiError(400, "invalid_request", "Fill in everything we asked for.");
+        }
+        const now = new Date();
+        const [row] = (await tx
+          .update(schema.organizations)
+          .set({ ...asked, fixAsked: [], submittedAt: now, updatedAt: now })
+          .where(eq(schema.organizations.id, orgId))
+          .returning()) as [typeof schema.organizations.$inferSelect];
+        return row;
+      });
+      await tellUs(request, updated, userId);
+      return toOrganizationDto(updated, "owner");
     },
   );
 

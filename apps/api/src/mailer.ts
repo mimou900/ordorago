@@ -1,5 +1,6 @@
 // Sign-in emails. Production sends through Resend (EU); development prints the code to the
 // API log instead, which parseEnv forbids in production, so codes are never logged there.
+import type { FixField } from "@ordorago/shared/schemas";
 import type { FastifyBaseLogger } from "fastify";
 import { Resend } from "resend";
 import type { Env } from "./env.ts";
@@ -109,6 +110,69 @@ export function renderSignInCodeEmail(code: string, locale: EmailLocale, minutes
     `<p style="margin:0;color:#5B5F6E;font-size:14px">${m.ignore}</p>` +
     `</body></html>`;
   return { subject: m.subject(code), text, html };
+}
+
+/** Asks an owner to correct some of what they sent (decision 65). */
+export interface FixEmail {
+  to: string;
+  locale: EmailLocale;
+  orgName: string;
+  fields: FixField[];
+  url: string;
+}
+
+// Drafts: lt and fr need native review (decision 11).
+const fixMessages: Record<
+  EmailLocale,
+  {
+    subject: (org: string) => string;
+    body: (org: string, list: string, url: string) => string;
+    fields: Record<FixField, string>;
+  }
+> = {
+  en: {
+    subject: (org) => `One more thing for ${org}`,
+    body: (org, list, url) =>
+      `We're checking ${org}. Please look at this again:\n\n${list}\n\nCorrect it here:\n${url}\n\n` +
+      `Questions? Just reply to this email.`,
+    fields: {
+      companyNumber: "Company number",
+      address: "Address",
+      websiteUrl: "Website or Google Maps link",
+      phone: "Phone number",
+    },
+  },
+  fr: {
+    subject: (org) => `Encore une chose pour ${org}`,
+    body: (org, list, url) =>
+      `Nous vérifions ${org}. Merci de revoir ceci :\n\n${list}\n\nCorrigez ici :\n${url}\n\n` +
+      `Une question ? Répondez simplement à cet e‑mail.`,
+    fields: {
+      companyNumber: "Numéro d'entreprise",
+      address: "Adresse",
+      websiteUrl: "Site web ou lien Google Maps",
+      phone: "Numéro de téléphone",
+    },
+  },
+  lt: {
+    subject: (org) => `Dar vienas dalykas: ${org}`,
+    body: (org, list, url) =>
+      `Tikriname „${org}“. Prašome dar kartą peržiūrėti:\n\n${list}\n\nPataisyti galite čia:\n${url}\n\n` +
+      `Turite klausimų? Tiesiog atsakykite į šį laišką.`,
+    fields: {
+      companyNumber: "Įmonės kodas",
+      address: "Adresas",
+      websiteUrl: "Svetainė arba „Google Maps“ nuoroda",
+      phone: "Telefono numeris",
+    },
+  },
+};
+
+export function renderFixEmail(input: FixEmail) {
+  const m = fixMessages[input.locale];
+  const org = oneLine(input.orgName);
+  const list = input.fields.map((f) => `- ${m.fields[f]}`).join("\n");
+  return { subject: m.subject(org), text: m.body(org, list, input.url) };
 }
 
 export interface ReviewDecisionEmail {
@@ -227,6 +291,8 @@ export interface Mailer {
   sendInvitation(input: InvitationEmail): Promise<void>;
   /** Tells an owner their restaurant was approved or rejected (decision 49). */
   sendReviewDecision(input: ReviewDecisionEmail): Promise<void>;
+  /** Asks an owner to correct some details before we decide (decision 65). */
+  sendFixRequest(input: FixEmail): Promise<void>;
   /** Tells ORDORAGO a new restaurant is waiting; a no-op without REVIEW_NOTIFY_EMAIL. */
   sendReviewRequest(input: ReviewRequestEmail): Promise<void>;
 }
@@ -249,6 +315,11 @@ export function createMailer(env: Env, log: Pick<FastifyBaseLogger, "warn">): Ma
       },
       async sendReviewDecision(input) {
         const { subject, text } = renderReviewDecisionEmail(input);
+        const { error } = await resend.emails.send({ from, to: input.to, subject, text });
+        if (error) throw new Error(`email not sent: ${error.name}`);
+      },
+      async sendFixRequest(input) {
+        const { subject, text } = renderFixEmail(input);
         const { error } = await resend.emails.send({ from, to: input.to, subject, text });
         if (error) throw new Error(`email not sent: ${error.name}`);
       },
@@ -276,6 +347,9 @@ export function createMailer(env: Env, log: Pick<FastifyBaseLogger, "warn">): Ma
     },
     async sendReviewDecision({ approved }) {
       log.warn({ approved }, "review decision (development: not emailed)");
+    },
+    async sendFixRequest({ fields }) {
+      log.warn({ fields }, "correction asked (development: not emailed)");
     },
     async sendReviewRequest({ orgId }) {
       log.warn({ orgId }, "restaurant to check (development: not emailed)");

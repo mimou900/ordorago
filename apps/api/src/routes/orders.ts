@@ -40,7 +40,7 @@ import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { canSeeBranch } from "../authz.ts";
 import { ApiError, notFound } from "../errors.ts";
-import { requireApprovedBranch } from "../review.ts";
+import { requireApprovedBranch, requireOpenBranch } from "../review.ts";
 import type { LiveSignal } from "../live/hub.ts";
 import type { Live } from "../live/index.ts";
 import type { OrderQr } from "../order-qr.ts";
@@ -367,6 +367,7 @@ export function orderRoutes(
     async (request, reply) => {
       const caller = staffOf(request);
       const branch = await visibleBranch(caller, request.params.branchId);
+      await requireOpenBranch(db, branch.id);
       const settings = branchSettingsSchema.parse(branch.settings);
       const parsed = parseOrderNumber(request.body.number, settings.numberFormat);
       if (!parsed.ok) {
@@ -399,6 +400,7 @@ export function orderRoutes(
   /** A branch with an order QR screen, in the given mode; 409 otherwise. */
   async function orderQrBranch(caller: StaffCaller, branchId: string, mode: OrderQrMode) {
     const branch = await visibleBranch(caller, branchId);
+    await requireOpenBranch(db, branch.id);
     const settings = branchSettingsSchema.parse(branch.settings);
     if (settings.orderQr !== mode || !(await orderQr.hasScreen(branch.id))) {
       throw new ApiError(409, "order_qr_unavailable", "The order QR screen can't do that here.");

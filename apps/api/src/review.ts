@@ -28,6 +28,22 @@ export async function reviewStatusOfBranch(
   return row?.status ?? null;
 }
 
+/** Refuses a new order at a restaurant we paused (decision 65). Open orders can be finished. */
+export async function requireOpenBranch(db: Database, branchId: string) {
+  if (await isPaused(db, branchId)) {
+    throw new ApiError(403, "restaurant_paused", "This restaurant is paused. Write to ORDORAGO.");
+  }
+}
+
+export async function isPaused(db: Database, branchId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ pausedAt: schema.organizations.pausedAt })
+    .from(schema.branches)
+    .innerJoin(schema.organizations, eq(schema.organizations.id, schema.branches.orgId))
+    .where(eq(schema.branches.id, branchId));
+  return row?.pausedAt != null;
+}
+
 /** Refuses anything that needs a checked restaurant (tablets, orders) at an unchecked one. */
 export async function requireApprovedBranch(db: Database, branchId: string) {
   if ((await reviewStatusOfBranch(db, branchId)) !== "approved") throw restaurantPending();
@@ -90,6 +106,7 @@ export async function decideReview(options: {
       .set({
         reviewStatus: decision,
         reviewedAt: now,
+        fixAsked: [],
         updatedAt: now,
         ...(starts ? start : {}),
       })

@@ -46,6 +46,20 @@ const schema = z
     /** Where ORDORAGO hears about new restaurants to check (decision 49). Optional. */
     REVIEW_NOTIFY_EMAIL: z.email().optional(),
     /**
+     * Who may open our admin page (decision 65): email addresses, separated by commas. The
+     * person signs in with a code sent to that address. Without it the page does not exist.
+     */
+    ADMIN_EMAILS: z
+      .string()
+      .transform((v) =>
+        v
+          .split(",")
+          .map((e) => e.trim().toLowerCase())
+          .filter(Boolean),
+      )
+      .pipe(z.array(z.email()))
+      .default([]),
+    /**
      * How many proxy hops to trust for the client IP (rate limits). Off unless the API runs
      * behind a known proxy; otherwise a client could fake its IP with X-Forwarded-For.
      */

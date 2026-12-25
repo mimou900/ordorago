@@ -126,6 +126,15 @@ export const organizationCreateSchema = z.object({
   look: lookSchema.optional(),
 });
 
+/** What we can ask a restaurant to correct before we decide (decision 65). */
+export const FIX_FIELDS = ["companyNumber", "address", "websiteUrl", "phone"] as const;
+export type FixField = (typeof FIX_FIELDS)[number];
+
+/** The owner's corrections: only what we check, nothing else of the restaurant. */
+export const organizationFixSchema = organizationCreateSchema
+  .pick({ address: true, websiteUrl: true, phone: true, companyNumber: true })
+  .partial();
+
 const branchFields = z.object({
   name,
   /** Used in URLs: lower case letters, digits and single dashes. */

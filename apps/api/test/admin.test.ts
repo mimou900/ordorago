@@ -1,0 +1,175 @@
+// Our admin page (decision 65): only for our own addresses; check, ask for a fix, pause, health.
+import { eq, schema } from "@ordorago/db";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { BUSINESS, WEB_URL, buildTestApp, freshIp, signIn, type TestContext } from "./helpers.ts";
+
+const ADMIN = "us@ordorago.test";
+let ctx: TestContext;
+let us: string;
+beforeAll(async () => {
+  ctx = await buildTestApp({ env: { ADMIN_EMAILS: `someone@ordorago.test, ${ADMIN}` } });
+  us = (await signIn(ctx, ADMIN)).cookie;
+});
+afterAll(() => ctx.close());
+
+let n = 0;
+const unique = () => `${Date.now().toString(36)}a${(n += 1)}`;
+const call = (method: "GET" | "POST", url: string, cookie?: string, payload?: object) =>
+  ctx.app.inject({
+    method,
+    url,
+    remoteAddress: freshIp(),
+    headers: { origin: WEB_URL, ...(cookie ? { cookie } : {}) },
+    ...(payload ? { payload } : {}),
+  });
+
+async function restaurant(details: object = {}) {
+  const email = `owner-${unique()}@example.com`;
+  const { cookie } = await signIn(ctx, email);
+  const org = (
+    await call("POST", "/v1/organizations", cookie, {
+      ...BUSINESS,
+      name: `Bella ${unique()}`,
+      country: "LT",
+      address: `Testo g. ${unique()}, Vilnius`,
+      companyNumber: String(300_000_000 + Math.floor(Math.random() * 99_999_999)),
+      ...details,
+    })
+  ).json() as { id: string; name: string };
+  return { cookie, email, ...org };
+}
+async function branchOf(shop: { id: string; cookie: string }) {
+  const res = await call("POST", `/v1/organizations/${shop.id}/branches`, shop.cookie, {
+    name: "Vilnius",
+    slug: `vilnius-${unique()}`,
+    timezone: "Europe/Vilnius",
+    defaultLocale: "lt",
+    pickupText: "Prie prekystalio",
+    settings: { languages: ["lt"], numberFormat: { kind: "range", min: 1, max: 999 } },
+  });
+  return (res.json() as { id: string }).id;
+}
+const decide = (id: string, decision: string) =>
+  call("POST", `/v1/admin/organizations/${id}/decide`, us, { decision });
+const toCheck = async () =>
+  (await call("GET", "/v1/admin/to-check", us)).json() as { id: string }[];
+
+describe("who may open it", () => {
+  it("nobody else learns that it exists", async () => {
+    const shop = await restaurant();
+    const routes = [
+      ["GET", "/v1/admin/to-check"],
+      ["GET", "/v1/admin/restaurants"],
+      ["GET", "/v1/admin/health"],
+      ["POST", `/v1/admin/organizations/${shop.id}/decide`, { decision: "approved" }],
+      ["POST", `/v1/admin/organizations/${shop.id}/ask-fix`, { fields: ["phone"] }],
+      ["POST", `/v1/admin/organizations/${shop.id}/pause`, { paused: true }],
+    ] as const;
+    for (const [method, url, body] of routes) {
+      expect((await call(method, url, undefined, body)).statusCode, url).toBe(401);
+      expect((await call(method, url, shop.cookie, body)).statusCode, url).toBe(404);
+    }
+    expect((await toCheck()).map((o) => o.id)).toContain(shop.id);
+  });
+
+  it("an address that was not proven is not enough", async () => {
+    await ctx.db
+      .update(schema.user)
+      .set({ emailVerified: false })
+      .where(eq(schema.user.email, ADMIN));
+    expect((await call("GET", "/v1/admin/health", us)).statusCode).toBe(404);
+    await ctx.db
+      .update(schema.user)
+      .set({ emailVerified: true })
+      .where(eq(schema.user.email, ADMIN));
+    expect((await call("GET", "/v1/admin/health", us)).statusCode).toBe(200);
+  });
+
+  it("without addresses there is no admin page", async () => {
+    const other = await buildTestApp();
+    const { cookie } = await signIn(other, ADMIN);
+    const res = await other.app.inject({ url: "/v1/admin/health", headers: { cookie } });
+    expect(res.statusCode).toBe(404);
+    await other.close();
+  });
+});
+
+describe("checking a restaurant", () => {
+  it("approves once, and tells the owner", async () => {
+    const shop = await restaurant();
+    const res = await decide(shop.id, "approved");
+    expect(res.json()).toEqual({ reviewStatus: "approved", plan: "trial" });
+    expect(ctx.reviewDecisions.at(-1)).toMatchObject({ to: shop.email, approved: true });
+    expect((await decide(shop.id, "rejected")).json().code).toBe("already_started");
+    expect((await toCheck()).map((o) => o.id)).not.toContain(shop.id);
+  });
+
+  it("asks for a correction; the owner sends only that, and it comes back to us", async () => {
+    const shop = await restaurant();
+    const fix = (body: object) =>
+      call("POST", `/v1/organizations/${shop.id}/fix`, shop.cookie, body);
+    expect((await fix({ phone: "+370 600 11111" })).statusCode).toBe(409);
+    await call("POST", `/v1/admin/organizations/${shop.id}/ask-fix`, us, {
+      fields: ["phone", "address"],
+    });
+    expect(ctx.fixRequests.at(-1)).toMatchObject({ to: shop.email, fields: ["address", "phone"] });
+    expect((await toCheck()).map((o) => o.id)).not.toContain(shop.id);
+    const mine = async () => (await call("GET", "/v1/organizations", shop.cookie)).json()[0];
+    expect((await mine()).fix).toEqual(["address", "phone"]);
+
+    expect((await fix({ phone: "+370 600 11111" })).statusCode).toBe(400);
+    const sent = await fix({
+      phone: "+370 600 11111",
+      address: "Pilies g. 3, Vilnius",
+      companyNumber: "111111111",
+      name: "Another name",
+    });
+    expect(sent.statusCode, sent.body).toBe(200);
+    expect((await mine()).fix).toEqual([]);
+    const back = (await toCheck()).find((o) => o.id === shop.id);
+    expect(back).toMatchObject({ name: shop.name, address: "Pilies g. 3, Vilnius" });
+    expect(back).not.toMatchObject({ companyNumber: "111111111" });
+    const stranger = await restaurant();
+    const url = `/v1/organizations/${shop.id}/fix`;
+    expect((await call("POST", url, stranger.cookie, { phone: "+37060011111" })).statusCode).toBe(
+      404,
+    );
+  });
+});
+
+describe("a paused restaurant", () => {
+  it("takes no new orders, and finishes the open ones", async () => {
+    const shop = await restaurant();
+    const branch = await branchOf(shop);
+    const pause = (paused: boolean) =>
+      call("POST", `/v1/admin/organizations/${shop.id}/pause`, us, { paused });
+    expect((await pause(true)).statusCode).toBe(404);
+    await decide(shop.id, "approved");
+    const add = (number: string) =>
+      call("POST", `/v1/branches/${branch}/orders`, shop.cookie, { number });
+    const order = (await add("12")).json() as { id: string };
+    await pause(true);
+    expect((await add("13")).json().code).toBe("restaurant_paused");
+    expect((await call("POST", `/v1/orders/${order.id}/ready`, shop.cookie)).statusCode).toBe(202);
+    const row = (await call("GET", "/v1/admin/restaurants", us)).json() as object[];
+    expect(row.find((o) => (o as { id: string }).id === shop.id)).toMatchObject({
+      paused: true,
+      orders: 1,
+      scanned: 0,
+      fewScans: false,
+      plan: "trial",
+      daysLeft: 30,
+      owners: [shop.email],
+    });
+    await pause(false);
+    expect((await add("13")).statusCode).toBe(201);
+  });
+});
+
+it("health says what was measured", async () => {
+  const health = (await call("GET", "/v1/admin/health", us)).json();
+  expect(health.databaseMs).toBeGreaterThan(0);
+  expect(Date.parse(health.lastOrderAt)).toBeGreaterThan(Date.now() - 60_000);
+  expect(health.lastAlertAt).toBeNull();
+  expect(health.alertsOnTime).toBe(true);
+});
