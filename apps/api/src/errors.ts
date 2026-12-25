@@ -41,6 +41,12 @@ export type ErrorCode =
   | "organizations_limit"
   // Only a collected order can be rated, for a day (review links task)
   | "not_ratable"
+  // Card payments (decision 71)
+  | "payments_off"
+  | "payments_unavailable"
+  | "already_paying"
+  | "terms_changed"
+  | "bad_signature"
   // Refusals from the order state machine (409), passed through as they are
   | TransitionErrorCode;
 

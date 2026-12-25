@@ -557,6 +557,7 @@ async function ownerRoute(req: IncomingMessage, res: ServerResponse, path: strin
     ownerSend(req, res, 200, {});
     return true;
   }
+  const pays = /(?:^|;\s*)e2e-billing=([a-z]+)/.exec(req.headers.cookie ?? "")?.[1];
   const liveAt = shop ? "2026-12-15T08:00:00Z" : null;
   const answers: Record<string, unknown> = {
     "/v1/auth/get-session": { user: { id: "u1", email: "anna@kepykla.lt" } },
@@ -585,6 +586,21 @@ async function ownerRoute(req: IncomingMessage, res: ServerResponse, path: strin
           : {}),
       },
     ],
+    // Paying (decision 71): cookie `e2e-billing=choose|saved|paying|failed`
+    ...(pays
+      ? {
+          [/^\/v1\/organizations\/[^/]+\/billing$/.test(path) ? path : ""]: {
+            ready: true,
+            freeDays: pays !== "paying" && pays !== "failed",
+            chosen: pays === "choose" ? null : { plan: "pro", term: "year" },
+            card: pays === "choose" ? null : { brand: "visa", last4: "4242" },
+            paying: pays === "paying" || pays === "failed",
+            paymentFailed: pays === "failed",
+            cancelled: false,
+            periodEndsAt: pays === "choose" ? null : "2027-01-23T08:00:00Z",
+          },
+        }
+      : {}),
     [`/v1/branches/${OWNER_BRANCH}/count`]: {
       orders: 62,
       ...PLAN_STATES[plan ?? "trial"],
