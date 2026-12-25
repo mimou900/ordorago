@@ -463,7 +463,9 @@
       "useCounter": "Écran du comptoir",
       "useCounterHint": "Pour les clients : affiche les numéros prêts. Rien à toucher.",
       "useOrderQr": "Écran QR de commande",
-      "useOrderQrHint": "Face au client, à la caisse : affiche le code de sa nouvelle commande."
+      "useOrderQrHint": "Face au client, à la caisse : affiche le code de sa nouvelle commande.",
+      "mine": "C’est mon propre appareil : me garder connecté",
+      "stillSignedIn": "La tablette est prête, mais vous y êtes encore connecté. Appuyez encore sur Commencer."
     },
     "cancel": {
       "pinTitle": "Saisissez votre code",

@@ -10,13 +10,9 @@ export async function generateMetadata() {
 
 // Frame S5: the owner or a manager, signed in on the tablet itself, picks the location and
 // names the tablet. The API decides who may; this page only offers what they may choose.
-export default async function StaffSetupPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ stay?: string }>;
-}) {
+export default async function StaffSetupPage() {
   const session = await serverGet<{ user: { id: string; email: string } }>("/v1/auth/get-session");
-  if (!session) redirect("/sign-in");
+  if (!session) redirect("/sign-in?tablet");
   const orgs = await getOrganizations();
   const managing = orgs.filter((o) => o.role !== "staff");
   // Decision 49: no tablets before ORDORAGO has approved the restaurant; /owner says why
@@ -34,7 +30,6 @@ export default async function StaffSetupPage({
       locations={branches.map((b) => ({ id: b.id, name: b.name }))}
       locales={enabledLocales()}
       orderQr={branches.some((b) => b.settings.orderQr !== undefined)}
-      stay={(await searchParams).stay !== undefined}
     />
   );
 }

@@ -28,6 +28,18 @@ describe("sign in", () => {
     expect(plans.getAttribute("href")).toBe("/en#pricing");
   });
 
+  it("goes back to the tablet's setup when that is what they came for", async () => {
+    const assign = vi.fn();
+    vi.stubGlobal("location", { assign });
+    mockApi({ status: 200, body: {} }, { status: 200, body: {} });
+    renderWithIntl(<SignInFlow locales={["en"]} tablet />);
+    typeEmail("owner@example.com");
+    submit();
+    await screen.findByLabelText("6-digit code");
+    typeCode("123456");
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("/staff/setup"));
+  });
+
   it("shows the compact language button with an accessible name", () => {
     renderWithIntl(<SignInFlow locales={["lt", "fr", "en"]} />);
     const button = screen.getByRole("button", { name: "Language: English" });

@@ -16,7 +16,7 @@ import { primaryButton } from "../parts";
 const field =
   "h-16 w-full rounded-input border-2 border-solid border-control-border bg-surface px-[18px] text-lg font-medium text-pearl aria-invalid:border-coral-text";
 
-type Problem = "nameRequired" | "failed" | "storage" | "notAllowed";
+type Problem = "nameRequired" | "failed" | "storage" | "notAllowed" | "stillSignedIn";
 
 export function SetupForm({
   email,
@@ -24,7 +24,6 @@ export function SetupForm({
   locations,
   locales,
   orderQr,
-  stay,
 }: {
   email: string;
   allowed: boolean;
@@ -32,8 +31,6 @@ export function SetupForm({
   locales: readonly Locale[];
   /** Whether the server knows the order QR screen (decision 56). */
   orderQr: boolean;
-  /** The owner's own device: they stay signed in. A tablet at the counter must not. */
-  stay: boolean;
 }) {
   const t = useTranslations("staff.setup");
   const tc = useTranslations("common");
@@ -42,6 +39,8 @@ export function SetupForm({
   const [mode, setMode] = useState<DeviceMode>("queue");
   const [problem, setProblem] = useState<Problem | null>(null);
   const [pending, setPending] = useState(false);
+  /** The owner's own device: they stay signed in. A shared tablet must not. */
+  const [mine, setMine] = useState(false);
   /** The key is on this tablet: a second try only signs out, it adds no second tablet. */
   const keyed = useRef(false);
   const nameRef = useRef<HTMLInputElement>(null);
@@ -70,11 +69,17 @@ export function SetupForm({
         keyed.current = true;
       }
       // Whoever stands at the counter must not find the owner's account open
-      if (!stay) await api("/v1/auth/sign-out", { method: "POST", body: {} });
+      if (!mine) await api("/v1/auth/sign-out", { method: "POST", body: {} });
       // A full load: the screen starts fresh with the device's key
       window.location.assign(screenPath(mode));
     } catch (e) {
-      setProblem(e instanceof ApiError && e.status === 403 ? "notAllowed" : "failed");
+      setProblem(
+        keyed.current
+          ? "stillSignedIn"
+          : e instanceof ApiError && e.status === 403
+            ? "notAllowed"
+            : "failed",
+      );
       setPending(false);
     }
   }
@@ -176,6 +181,15 @@ export function SetupForm({
               ) : null}
               <Hint id={ids.nameHint}>{t("nameHint")}</Hint>
             </div>
+            <label className="flex min-h-16 cursor-pointer items-center gap-3.5 text-[17px] font-medium">
+              <input
+                type="checkbox"
+                checked={mine}
+                onChange={(e) => setMine(e.target.checked)}
+                className="m-0 size-6 shrink-0 accent-pearl"
+              />
+              {t("mine")}
+            </label>
             {problem && problem !== "nameRequired" ? (
               <ErrorText id={ids.formError} alert>
                 {t(problem)}

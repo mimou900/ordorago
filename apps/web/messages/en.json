@@ -463,7 +463,9 @@
       "useCounter": "Counter screen",
       "useCounterHint": "For customers: shows ready numbers. Nothing can be tapped.",
       "useOrderQr": "Order QR screen",
-      "useOrderQrHint": "Faces the customer at the till and shows the code of their new order."
+      "useOrderQrHint": "Faces the customer at the till and shows the code of their new order.",
+      "mine": "This is my own device: keep me signed in",
+      "stillSignedIn": "The tablet is ready, but you are still signed in on it. Press Start again."
     },
     "cancel": {
       "pinTitle": "Enter your PIN",

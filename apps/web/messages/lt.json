@@ -463,7 +463,9 @@
       "useCounter": "Prekystalio ekranas",
       "useCounterHint": "Klientams: rodo paruoštus numerius. Nieko spausti nereikia.",
       "useOrderQr": "Užsakymo QR ekranas",
-      "useOrderQrHint": "Atsuktas į klientą prie kasos: rodo jo naujo užsakymo kodą."
+      "useOrderQrHint": "Atsuktas į klientą prie kasos: rodo jo naujo užsakymo kodą.",
+      "mine": "Tai mano įrenginys: likti prisijungus",
+      "stillSignedIn": "Planšetė paruošta, bet joje vis dar esate prisijungę. Dar kartą paspauskite „Pradėti“."
     },
     "cancel": {
       "pinTitle": "Įveskite PIN kodą",

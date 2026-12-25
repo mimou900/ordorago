@@ -9,7 +9,7 @@ afterEach(() => {
   localStorage.clear();
   assign.mockClear();
 });
-const render = (props: { orderQr?: boolean; stay?: boolean } = {}) => {
+const render = (props: { orderQr?: boolean } = {}) => {
   vi.stubGlobal("location", { assign });
   return renderWithIntl(
     <SetupForm
@@ -18,7 +18,6 @@ const render = (props: { orderQr?: boolean; stay?: boolean } = {}) => {
       locations={[{ id: "b1", name: "Užupis" }]}
       locales={["en"]}
       orderQr={props.orderQr ?? true}
-      stay={props.stay ?? false}
     />,
   );
 };
@@ -40,7 +39,7 @@ describe("setting up a tablet by signing in on it", () => {
     const calls = mockApi(made, { status: 500, body: {} }, { status: 200, body: {} });
     render();
     start();
-    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect((await screen.findByRole("alert")).textContent).toContain("still signed in");
     expect(assign).not.toHaveBeenCalled();
     start();
     await waitFor(() => expect(assign).toHaveBeenCalledWith("/staff"));
@@ -49,7 +48,8 @@ describe("setting up a tablet by signing in on it", () => {
 
   it("keeps owners signed in on their own device", async () => {
     const calls = mockApi(made);
-    render({ stay: true });
+    render();
+    fireEvent.click(screen.getByRole("checkbox", { name: /my own device/ }));
     start();
     await waitFor(() => expect(assign).toHaveBeenCalledWith("/staff"));
     expect(paths(calls)).toEqual(["/v1/devices"]);
