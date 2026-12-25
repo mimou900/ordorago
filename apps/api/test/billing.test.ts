@@ -118,6 +118,7 @@ async function shop() {
       const customer = (await org()).stripeCustomerId as string;
       const sub = stripe.of(customer).at(-1);
       if (sub) sub.status = status;
+      if (sub && status === "active") stripe.paid.add(sub.id);
       expect((await hook("customer.subscription.updated", { customer })).statusCode).toBe(200);
     },
   };
@@ -227,7 +228,6 @@ describe("when something goes wrong", () => {
     await s.becomes("past_due");
     expect((await s.org()).plan).toBe("trial");
     await s.becomes("active");
-    stripe.paid.add((await s.subs())[0]?.id ?? "");
     await s.becomes("past_due");
     expect((await s.org()).plan).toBe("pro");
     expect(await s.read()).toMatchObject({ paying: true, paymentFailed: true });
@@ -344,6 +344,24 @@ describe("when something goes wrong", () => {
     // Their next visit finishes it
     expect(await s.read()).toMatchObject({ cancelled: true, due: false });
     expect((await s.subs())[0]).toMatchObject({ status: "active", cancel_at_period_end: true });
+  });
+
+  it("cancelled on the last free day while Stripe is away: never charged", async () => {
+    const s = await shop();
+    await s.choose("own", "year");
+    await s.addCard();
+    await s.decide();
+    stripe.setDown(true);
+    expect((await s.cancel()).statusCode).toBe(502);
+    // Not sure yet, so not said, and the button stays
+    expect(await s.read()).toMatchObject({ cancelled: false, due: true });
+    stripe.setDown(false);
+    // Nobody came back: the free days ended, and nothing was paid yet
+    const [sub] = await s.subs();
+    if (sub) sub.status = "active";
+    await billing.settle(s.id);
+    expect((await s.subs()).map((x) => x.status)).toEqual(["canceled"]);
+    expect(await s.read()).toMatchObject({ cancelled: true, due: false });
   });
 
   it("a returning restaurant with a new owner we checked: the free days count", async () => {

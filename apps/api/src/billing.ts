@@ -313,7 +313,9 @@ export function createBilling(deps: {
         !kept &&
         (billed
           ? // Paid time stays theirs to its end; a plan nobody pays for can stop now
-            row.cancelledAt === null || sub.status === "active"
+            row.cancelledAt === null ||
+            // Cancelled in the free days, but Stripe could not be told in time: nothing is taken
+            (sub.status === "active" && (await everPaid(api, sub)))
           : row.cancelledAt === null && keyOf(row) === sub.metadata["for"]);
       if (wanted) kept = sub;
       else await end(api, sub);
@@ -536,7 +538,7 @@ export function createBilling(deps: {
         paying: row?.status === "active" || row?.status === "past_due",
         paymentFailed: row?.status === "past_due" || row?.status === "unpaid",
         /** Only once it is sure that nothing more is taken. */
-        cancelled: row?.cancelledAt != null && (row.status !== "active" || row.stopsAtEnd),
+        cancelled: row?.cancelledAt != null && (row.subscriptionId === null || row.stopsAtEnd),
         /** Stripe does not match what was decided yet: a run stopped halfway. */
         due:
           stripe !== null &&
