@@ -72,20 +72,6 @@
   },
   "shop": {
     "cook": "What do you cook?",
-    "kinds": {
-      "burger": "Burgers",
-      "kebab": "Kebab",
-      "pizza": "Pizza",
-      "chicken": "Chicken",
-      "sushi": "Sushi",
-      "noodles": "Noodles",
-      "tacos": "Tacos",
-      "bakery": "Bakery",
-      "donut": "Donuts",
-      "cafe": "Coffee",
-      "ice": "Ice cream",
-      "other": "Something else"
-    },
     "make": "What do you make?",
     "colour": "Pick your colour",
     "tints": {
@@ -120,7 +106,15 @@
       "free": "Free",
       "pro": "Pro",
       "own": "Personalised"
-    }
+    },
+    "cookHint": "Tap everything you sell.",
+    "chosen": "What you sell",
+    "mainHint": "Your colour comes from {food}. Tap another one to change it.",
+    "makeMain": "{food}: use its colour",
+    "search": "Search",
+    "seeAll": "See all {count}",
+    "noFood": "Not in our list. Choose “Something else” and type it.",
+    "foodsMax": "Up to {count}. Tap one again to take it off."
   },
   "review": {
     "rejectedTitle": "We couldn't check your restaurant",

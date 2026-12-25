@@ -72,20 +72,6 @@
   },
   "shop": {
     "cook": "Ką gaminate?",
-    "kinds": {
-      "burger": "Burgeriai",
-      "kebab": "Kebabai",
-      "pizza": "Picos",
-      "chicken": "Vištiena",
-      "sushi": "Sušiai",
-      "noodles": "Makaronai",
-      "tacos": "Takai",
-      "bakery": "Kepykla",
-      "donut": "Spurgos",
-      "cafe": "Kava",
-      "ice": "Ledai",
-      "other": "Kažkas kita"
-    },
     "make": "Ką jūs gaminate?",
     "colour": "Pasirinkite spalvą",
     "tints": {
@@ -120,7 +106,15 @@
       "free": "Nemokamas",
       "pro": "Pro",
       "own": "Asmeninis"
-    }
+    },
+    "cookHint": "Palieskite viską, ką parduodate.",
+    "chosen": "Ką parduodate",
+    "mainHint": "Jūsų spalvą nustato: {food}. Palieskite kitą, jei norite pakeisti.",
+    "makeMain": "{food}: naudoti šią spalvą",
+    "search": "Ieškoti",
+    "seeAll": "Rodyti visus ({count})",
+    "noFood": "Sąraše nėra. Pasirinkite „Kažkas kita“ ir įrašykite.",
+    "foodsMax": "Daugiausia {count}. Palieskite dar kartą, kad nuimtumėte."
   },
   "review": {
     "rejectedTitle": "Nepavyko patikrinti jūsų restorano",

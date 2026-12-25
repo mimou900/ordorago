@@ -1,0 +1,1 @@
+ALTER TABLE "organizations" ADD COLUMN "more_foods" text[] DEFAULT '{}' NOT NULL;

@@ -77,6 +77,7 @@ for (const width of [360, 390]) {
       await page.getByRole("link", { name: "My restaurant" }).click();
       await page.getByRole("link", { name: "Change the look" }).click();
       await page.getByRole("button", { name: "Something else" }).click();
+      await page.getByRole("button", { name: "Next" }).click();
       await expect(page.locator("svg.shop")).toContainText("Kepykla");
       expect(await fitsWidth(page)).toBe(true);
     });
@@ -86,6 +87,7 @@ for (const width of [360, 390]) {
       await page.goto("/owner/setup");
       expect(await fitsWidth(page)).toBe(true);
       await page.getByRole("button", { name: "Something else" }).click();
+      await page.getByRole("button", { name: "Next" }).click();
       await page.getByLabel("What do you make?").fill("Falafel");
       await page.getByRole("radio", { name: "Blue" }).check();
       expect(await fitsWidth(page)).toBe(true);
@@ -93,6 +95,23 @@ for (const width of [360, 390]) {
       await page.getByLabel("Restaurant name").fill("Olive");
       await expect(page.locator("svg.shop")).toContainText("Olive");
       await expect(page.locator("svg.shop")).toContainText("Falafel");
+      expect(await fitsWidth(page)).toBe(true);
+    });
+
+    test("burgers and pizza: both in the window, and Next never leaves the screen", async ({
+      page,
+    }, info) => {
+      await signInAs(page, "approved", "new");
+      await page.goto("/owner/setup");
+      const next = page.getByRole("button", { name: "Next" });
+      await page.getByRole("button", { name: "Burgers" }).click();
+      await page.getByRole("button", { name: "Pizza", exact: true }).click();
+      await expect(page.getByText("Your colour comes from Burgers")).toBeVisible();
+      await expect(next).toBeInViewport({ ratio: 1 });
+      expect(await fitsWidth(page)).toBe(true);
+      await page.screenshot({ path: info.outputPath("two-foods.png") });
+      await next.click();
+      await expect(page.locator("svg.shop svg.dish")).toHaveCount(2);
       expect(await fitsWidth(page)).toBe(true);
     });
 

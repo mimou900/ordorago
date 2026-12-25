@@ -9,7 +9,12 @@ const read = (name: string) => {
 
 describe("the look this device remembers", () => {
   it("keeps what the owner chose, for that restaurant only", () => {
-    const look = { foodKind: "other" as const, dish: "Crêpes; & co", tint: "other" as const };
+    const look = {
+      foodKind: "other" as const,
+      also: [],
+      dish: "Crêpes; & co",
+      tint: "other" as const,
+    };
     rememberLook("a1", look);
     expect(rememberedLook("a1", read)).toEqual(look);
     expect(rememberedLook("b2", read)).toBeNull();

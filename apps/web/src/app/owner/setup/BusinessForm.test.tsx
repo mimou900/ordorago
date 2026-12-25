@@ -11,7 +11,7 @@ afterEach(() => {
 
 const props = {
   defaultCountry: "LT" as const,
-  look: { foodKind: "pizza", dish: null, tint: null } as const,
+  look: { foodKind: "pizza", also: [], dish: null, tint: null } as const,
   onBack: vi.fn(),
 };
 

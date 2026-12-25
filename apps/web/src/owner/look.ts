@@ -1,22 +1,36 @@
-import type { FoodKind, Look } from "@ordorago/shared/looks";
+import { foodOf, type Food, type FoodKind } from "@ordorago/shared/foods";
+import type { Look } from "@ordorago/shared/looks";
 import type { CSSProperties } from "react";
-import { DISHES, PALETTES, type Palette } from "./dishes";
+
+export type Palette = Pick<Food, "card" | "ink" | "plate" | "sign">;
 
 /** Until the owner has said what they cook: the covered dish. */
-const NOT_CHOSEN: Look = { foodKind: "other", dish: null, tint: "other" };
+const NOT_CHOSEN: Look = { foodKind: "other", also: [], dish: null, tint: "other" };
 
 export interface Drawn extends Palette {
   kind: FoodKind;
   art: string;
+  /** The other foods they sell, beside the first one in the window. */
+  more: { kind: FoodKind; art: string }[];
   /** What "Something else" makes, on a small sign in the window. */
   dish: string | null;
 }
 
 /** "Something else" keeps the covered dish and takes the colour the owner picked. */
 export function draw(look: Look | null | undefined): Drawn {
-  const { foodKind, dish, tint } = look ?? NOT_CHOSEN;
+  const { foodKind, also, dish, tint } = look ?? NOT_CHOSEN;
   const colours = foodKind === "other" ? (tint ?? "other") : foodKind;
-  return { ...PALETTES[colours], kind: foodKind, art: DISHES[foodKind], dish };
+  const { card, ink, plate, sign } = foodOf(colours);
+  return {
+    card,
+    ink,
+    plate,
+    sign,
+    kind: foodKind,
+    art: foodOf(foodKind).art,
+    more: also.map((kind) => ({ kind, art: foodOf(kind).art })),
+    dish,
+  };
 }
 
 /** Buttons take the shop's colour when white words read well on it, and stay Pearl or Ink if not. */

@@ -14,7 +14,7 @@ const render = (settingUp = true) =>
     <ConnectTablet
       branchId="b1"
       settingUp={settingUp}
-      look={draw({ foodKind: "kebab", dish: null, tint: null })}
+      look={draw({ foodKind: "kebab", also: [], dish: null, tint: null })}
       name="Kebabinė Užupis"
       address="https://ordorago.com/tablet"
     />,

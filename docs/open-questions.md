@@ -548,3 +548,11 @@ Decisions needed before or during the build. When one is answered, move it to
     code is drawn as shapes in pure black, and nothing covers it or its white border. No lime on
     paper. The PDF is written by our own small module: no new dependency. Made on the device, so it
     works with any server version.
+70. **A restaurant can sell several foods** (2026-12-25, asked for by the founder: "there is a restaurant
+    that sells burgers and pizza at the same time"). Owners tap up to six and press Next. The first
+    one gives the colour and stands biggest in the shop's window; the others stand beside it, and a tap
+    changes which one is first. Counter screen, till screen and prints use the first one's colour and
+    dish. Stored in a new column, `organizations.more_foods` (empty for everybody of before, so
+    nothing changes for them and the old server keeps working). **Adding a food later is one entry
+    in one file**: `docs/foods.md`; a test says what is missing. With more than 12 foods the page shows
+    the common ones first, then "See all" and a search.

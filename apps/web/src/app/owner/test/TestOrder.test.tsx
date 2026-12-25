@@ -19,7 +19,7 @@ const render = () =>
       counterCode="demqr234"
       number="34"
       settingUp
-      look={draw({ foodKind: "sushi", dish: null, tint: null })}
+      look={draw({ foodKind: "sushi", also: [], dish: null, tint: null })}
       name="Mori Sushi"
     />,
   );

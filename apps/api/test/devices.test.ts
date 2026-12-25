@@ -208,12 +208,15 @@ describe("what a queue device can do", () => {
     const org = eq(schema.organizations.id, s.branchA.orgId);
     const [row] = await ctx.db.select().from(schema.organizations).where(org);
     expect(await place()).toEqual({ name: row?.name, look: null });
-    await ctx.db.update(schema.organizations).set({ foodKind: "pizza" }).where(org);
+    await ctx.db
+      .update(schema.organizations)
+      .set({ foodKind: "pizza", moreFoods: ["burger"] })
+      .where(org);
     expect(await place()).toEqual({
       name: row?.name,
-      look: { foodKind: "pizza", dish: null, tint: null },
+      look: { foodKind: "pizza", also: ["burger"], dish: null, tint: null },
     });
-    await ctx.db.update(schema.organizations).set({ foodKind: null }).where(org);
+    await ctx.db.update(schema.organizations).set({ foodKind: null, moreFoods: [] }).where(org);
   });
 
   it("runs the whole flow on its branch, and the history names the device", async () => {

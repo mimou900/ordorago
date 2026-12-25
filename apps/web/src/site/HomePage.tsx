@@ -28,7 +28,7 @@ import { SiteFrame } from "./SiteFrame";
 const FAQ = ["after", "app", "noPhone", "locked", "pos", "languages"] as const;
 
 const EXAMPLES: Example[] = (["kebab", "cafe", "sushi"] as const).map((id) => {
-  const { card, ink, plate, sign, art } = draw({ foodKind: id, dish: null, tint: null });
+  const { card, ink, plate, sign, art } = draw({ foodKind: id, also: [], dish: null, tint: null });
   return { id, colours: { card, ink, plate, sign }, dish: <Dish art={art} moving /> };
 });
 

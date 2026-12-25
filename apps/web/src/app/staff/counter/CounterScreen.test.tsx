@@ -75,7 +75,10 @@ afterEach(() => vi.unstubAllGlobals());
 describe("counter screen", () => {
   it("shows the restaurant's own dish and name; the location's name with an older API", async () => {
     fakeApi(["34"], {
-      restaurant: { name: "Kebabinė Užupis", look: { foodKind: "kebab", dish: null, tint: null } },
+      restaurant: {
+        name: "Kebabinė Užupis",
+        look: { foodKind: "kebab", also: [], dish: null, tint: null },
+      },
     });
     const { container, unmount } = renderWithIntl(<CounterScreen texts={texts} />);
     expect(await screen.findByText("Kebabinė Užupis")).toBeTruthy();

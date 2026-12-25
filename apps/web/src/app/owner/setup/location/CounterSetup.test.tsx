@@ -16,7 +16,7 @@ const render = () =>
     <CounterSetup
       orgId="org1"
       name="Café Lune"
-      look={draw({ foodKind: "cafe", dish: null, tint: null })}
+      look={draw({ foodKind: "cafe", also: [], dish: null, tint: null })}
       languages={["lt", "en"]}
       timezone="Europe/Vilnius"
       pickup="Atsiimkite prie prekystalio"
