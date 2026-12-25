@@ -12,7 +12,7 @@ export interface Look {
   /** What they sell first: its colour is the shop's, its dish stands in front (decision 62). */
   foodKind: FoodKind;
   /** The other foods they sell (decision 70), in the order they were tapped. */
-  also: readonly FoodKind[];
+  also?: readonly FoodKind[];
   /** The dish an owner typed, only with "other". */
   dish: string | null;
   /** The colour they picked, only with "other" first. */

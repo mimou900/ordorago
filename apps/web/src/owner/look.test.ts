@@ -16,6 +16,8 @@ describe("the look of a restaurant", () => {
 
   it("nothing chosen, or an answer from an older server, still draws a shop", () => {
     expect(draw(null)).toEqual(draw(undefined));
+    // From before several foods: no list at all
+    expect(draw({ foodKind: "pizza", dish: null, tint: null }).more).toEqual([]);
     expect(draw(null).card).toBe(foodOf("other").card);
   });
 

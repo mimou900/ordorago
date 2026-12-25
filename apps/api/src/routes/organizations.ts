@@ -34,7 +34,7 @@ export const toLookDto = (
 ) => (o.foodKind ? { foodKind: o.foodKind, also: o.moreFoods, dish: o.dish, tint: o.tint } : null);
 
 /** How a look is kept: the other foods have their own column. */
-const lookColumns = ({ also, ...look }: Look) => ({ ...look, moreFoods: [...also] });
+const lookColumns = ({ also = [], ...look }: Look) => ({ ...look, moreFoods: [...also] });
 
 /** What the owner pages read about an organization, including where its review stands. */
 const toOrganizationDto = (

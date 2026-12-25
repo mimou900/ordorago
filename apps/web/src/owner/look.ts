@@ -18,7 +18,7 @@ export interface Drawn extends Palette {
 
 /** "Something else" keeps the covered dish and takes the colour the owner picked. */
 export function draw(look: Look | null | undefined): Drawn {
-  const { foodKind, also, dish, tint } = look ?? NOT_CHOSEN;
+  const { foodKind, also = [], dish, tint } = look ?? NOT_CHOSEN;
   const colours = foodKind === "other" ? (tint ?? "other") : foodKind;
   const { card, ink, plate, sign } = foodOf(colours);
   return {

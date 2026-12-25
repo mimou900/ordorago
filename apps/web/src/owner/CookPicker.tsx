@@ -38,7 +38,7 @@ export function CookPicker({
   const t = useTranslations("shop");
   const locale = useLocale();
   /** In the order they were tapped; the first is the main one. */
-  const [picked, setPicked] = useState<FoodKind[]>(chosen ? [chosen.foodKind, ...chosen.also] : []);
+  const [picked, setPicked] = useState<FoodKind[]>(chosen ? [chosen.foodKind, ...(chosen.also ?? [])] : []);
   const [making, setMaking] = useState(false);
   const [dish, setDish] = useState(chosen?.dish ?? "");
   const [tint, setTint] = useState<Tint>(chosen?.tint ?? "other");
