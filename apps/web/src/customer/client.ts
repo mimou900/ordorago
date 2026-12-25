@@ -86,6 +86,12 @@ export interface Env {
   keepAwake?: (() => Promise<(() => void) | null>) | null;
   /** The ticket from an order QR screen's code (`?s=`), if this page was opened by one. */
   ticket?: string | null;
+  /** The number on a numbered paper ticket (`?n=`): each ticket has its own code. */
+  number?: string | null;
+  /** Opened just now, by a scan or a link; not a reload or a page brought back. */
+  fresh?: boolean;
+  /** Sends a link: the phone's own share sheet, else copied. False when neither works. */
+  shareLink?(url: string, title: string): Promise<boolean>;
   /** Takes the ticket out of the address once it is settled. */
   dropTicket?(): void;
 }
@@ -107,6 +113,12 @@ const STALE_AFTER_MS = 40_000;
 const CHECK_EVERY_MS = 5_000;
 /** After a refused or failed check (e.g. 429 on a crowded shared network), wait longer. */
 const CHECK_AFTER_FAILURE_MS = 15_000;
+
+/** An order staff are about to add opens on its own: asked this often (decision 63). */
+const SCAN_CHECK_MS = 3_000;
+/** After about 20 seconds without an order: typing its number becomes the main button. */
+const EARLY_LONG_ANSWERS = 7;
+const SCAN_ID = /^[a-z2-9]{12}$/;
 
 /** Waits between tries to open a scanned order when the network fails. */
 const TICKET_RETRY_MS = [1_000, 2_000];
@@ -159,6 +171,11 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
   let checking = false;
   let checkGeneration = 0;
   let alarmTimer: number | null = null;
+  /** The scan of the one printed code, until its order is confirmed. */
+  let scan: string | null = null;
+  let scanTimer: number | null = null;
+  let scanGeneration = 0;
+  let earlyAnswers = 0;
   // The private star rating on the collected screen (no Google review link set)
   let rating: RatingState = "idle";
   /** The star the customer chose here, kept if the server's view does not have it yet. */
@@ -261,7 +278,8 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
   /** One moment per change (docs/ux.md §8), then stillness. */
   function moment(before: ScreenKey, after: ScreenKey) {
     const order = screen.kind === "order" ? screen.order : null;
-    const live = before === "preparing" || before === "recalled";
+    const live =
+      before === "preparing" || before === "recalled" || before === "confirm" || before === "share";
     if (after === "ready" && order) {
       announce(`${t("ready.title")} ${t("order.number", { number: order.number })}`, "assertive");
       if (live) {
@@ -346,6 +364,11 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
         : incoming;
     lastUpdate = env.now();
     setReconnecting(false);
+    // The friend's code stays up while the order is still being prepared
+    if (screen.kind === "share" && order.status === "WAITING") {
+      screen = { ...screen, order };
+      return;
+    }
     const sameOrder = screen.kind === "order" ? screen : null;
     show({ kind: "order", order, comingError: false, sending: sameOrder?.sending ?? false });
     if (isFinal(order)) closeStream();
@@ -546,7 +569,11 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
 
   /** Read through a function: `screen` changes while a request is in flight. */
   const followingOpenOrder = () =>
-    token !== null && screen.kind === "order" && !isFinal(screen.order);
+    token !== null &&
+    (screen.kind === "order" || screen.kind === "share") &&
+    !isFinal(screen.order);
+
+  const orderStatus = () => (screen.kind === "order" ? screen.order.status : null);
 
   function closeStream() {
     stream?.close();
@@ -644,6 +671,166 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
     if (followingOpenOrder()) openStream();
   }
 
+  /** From now on this phone follows this order. */
+  function follow(answer: { token: string; order: OrderView }) {
+    // The same check as a saved token: it goes into request paths
+    if (typeof answer.token !== "string" || !TOKEN.test(answer.token)) throw new Error("token");
+    stopScan();
+    token = answer.token;
+    safeSet(storageKey(branch.code), JSON.stringify({ token, at: env.now() }));
+    // Settled, by scan or by typing: a reload follows this order, not an old code
+    env.dropTicket?.();
+    apply(answer.order);
+    openStream();
+  }
+
+  // ------------------------------------------------------------ the one printed code (63)
+
+  type ScanAnswer =
+    | { state: "order"; number: string }
+    | { state: "pick"; numbers: string[] }
+    | { state: "early" | "type" }
+    | { state: "following"; token: string; order: OrderView };
+
+  const connectForm = (error: ConnectError | null = null) =>
+    show({ kind: "connect", number: "", error, sending: false });
+
+  function stopScan() {
+    scan = null;
+    scanGeneration += 1;
+    scanTimer = clear(scanTimer);
+  }
+
+  /** Something is typed: never take the form away under their fingers. */
+  const typing = () =>
+    screen.kind === "connect" &&
+    ((root.querySelector("#number") as HTMLInputElement | null)?.value ?? "") !== "";
+
+  function showScan(answer: ScanAnswer) {
+    if (answer.state === "following") {
+      follow(answer);
+      return;
+    }
+    if (typing()) return;
+    if (answer.state === "order") {
+      const same = screen.kind === "confirm" && screen.number === answer.number;
+      if (!same) show({ kind: "confirm", number: answer.number, sending: false });
+    } else if (answer.state === "pick") {
+      const same = screen.kind === "pick" && screen.numbers.join() === answer.numbers.join();
+      if (!same) show({ kind: "pick", numbers: answer.numbers });
+    } else if (answer.state === "early") {
+      if (screen.kind !== "early") {
+        earlyAnswers = 0;
+        show({ kind: "early", long: false });
+      } else if (!screen.long && ++earlyAnswers >= EARLY_LONG_ANSWERS) {
+        show({ kind: "early", long: true });
+      }
+    } else if (screen.kind !== "connect") connectForm();
+  }
+
+  async function scanRequest(path: string, body?: object): Promise<ScanAnswer | number> {
+    const res = await request(
+      path,
+      body || !scan
+        ? { method: "POST", ...(body ? { body: JSON.stringify(body) } : {}) }
+        : undefined,
+    );
+    return res.ok ? ((await res.json()) as ScanAnswer & { scan?: string }) : res.status;
+  }
+
+  /** A fresh scan of the printed code: the server says which order it opens. */
+  async function startScan() {
+    stopScan();
+    const generation = scanGeneration;
+    show({ kind: "loading" });
+    let answer: (ScanAnswer & { scan?: string }) | number = 0;
+    for (const wait of [0, ...TICKET_RETRY_MS]) {
+      if (wait) await new Promise<void>((resolve) => env.setTimeout(() => resolve(), wait));
+      if (generation !== scanGeneration) return;
+      answer = await scanRequest(
+        `/v1/public/branches/${encodeURIComponent(branch.code)}/scan`,
+      ).catch(() => 0);
+      // 404: a server without the printed code; 429: this network asks too often
+      if (typeof answer === "object" || answer === 404 || answer === 429) break;
+    }
+    if (generation !== scanGeneration) return;
+    if (typeof answer === "number" || !SCAN_ID.test(answer.scan ?? "")) {
+      connectForm(answer === 404 ? null : answer === 429 ? "rateLimited" : "generic");
+      return;
+    }
+    scan = answer.scan ?? null;
+    showScan(answer);
+    checkScanSoon(SCAN_CHECK_MS);
+  }
+
+  /** Until it is confirmed: the order may be added, cancelled or taken meanwhile. */
+  function checkScanSoon(ms: number) {
+    scanTimer = clear(scanTimer);
+    if (!scan) return;
+    scanTimer = env.setTimeout(() => void askScan(), ms);
+  }
+
+  /** Asks, or answers (`body`), and shows what the server says now. */
+  async function askScan(body?: object): Promise<boolean> {
+    if (!scan) return false;
+    const generation = ++scanGeneration;
+    scanTimer = clear(scanTimer);
+    const answer = await scanRequest(`/v1/public/scans/${scan}`, body).catch(() => 0);
+    if (generation !== scanGeneration) return false;
+    if (typeof answer === "object") {
+      showScan(answer);
+      checkScanSoon(SCAN_CHECK_MS);
+      return true;
+    }
+    if (answer === 410) {
+      // Waited half an hour: start again, unless they are typing the number
+      if (typing()) stopScan();
+      else await startScan();
+      return true;
+    }
+    checkScanSoon(CHECK_AFTER_FAILURE_MS);
+    return false;
+  }
+
+  /** "Yes, 34 is mine. Alert me": the tap also lets the phone ring. */
+  async function mine() {
+    if (screen.kind !== "confirm" || screen.sending) return;
+    const { number } = screen;
+    const permission = askForAlerts();
+    show({ kind: "confirm", number, sending: true });
+    const answered = await askScan({ action: "yes", number });
+    if (!answered && screen.kind === "confirm") {
+      show({ kind: "confirm", number, sending: false });
+      announce(t("connect.errors.generic"), "assertive");
+      return;
+    }
+    if (!followingOpenOrder()) return;
+    await enableAlerts(permission);
+    // They asked to be alerted: where notifications can't work, the page itself rings
+    if (followingOpenOrder() && alertState() === "offerPager") startPager();
+  }
+
+  async function shareOrder() {
+    if (screen.kind !== "order" || !token) return;
+    const { order } = screen;
+    try {
+      const res = await request(`/v1/public/orders/${token}/share`, { method: "POST" });
+      const { ticket } = (await res.json()) as { ticket?: string };
+      if (!res.ok || !ticket || !SCAN_ID.test(ticket)) throw new Error(String(res.status));
+      if (screen.kind === "order") show({ kind: "share", order, ticket });
+    } catch {
+      announce(t("connect.errors.generic"), "assertive");
+    }
+  }
+
+  async function sendLink() {
+    if (screen.kind !== "share") return;
+    const { ticket } = screen;
+    const url = `${doc.location.origin}/r/${branch.code}?s=${ticket}`;
+    const sent = await env.shareLink?.(url, branch.name).catch(() => false);
+    if (sent) announce(t("scan.sent"), "polite");
+  }
+
   /** Opens the order of a typed number or a scanned ticket and follows it; null once done. */
   async function openOrder(
     body: { number: string } | { ticket: string },
@@ -654,15 +841,7 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
         body: JSON.stringify(body),
       });
       if (res.ok) {
-        const answer = (await res.json()) as { token: string; order: OrderView };
-        // The same check as a saved token: it goes into request paths
-        if (typeof answer.token !== "string" || !TOKEN.test(answer.token)) throw new Error("token");
-        token = answer.token;
-        safeSet(storageKey(branch.code), JSON.stringify({ token, at: env.now() }));
-        // Settled, by scan or by typing: a reload follows this order, not an old code
-        env.dropTicket?.();
-        apply(answer.order);
-        openStream();
+        follow((await res.json()) as { token: string; order: OrderView });
         return null;
       }
       if (res.status === 410) return "expired";
@@ -684,6 +863,7 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
       focusInput();
       return;
     }
+    stopScan();
     show({ kind: "connect", number, error: null, sending: true });
     const error = await openOrder({ number });
     if (error === null) return;
@@ -724,6 +904,14 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
     }
     show({ kind: "connect", number: "", error, sending: false });
     focusInput();
+  }
+
+  /** A numbered paper ticket opens its own number; the form has it when that fails. */
+  async function openNumberedTicket(number: string) {
+    const error = await openOrder({ number });
+    if (error === null) return;
+    env.dropTicket?.();
+    show({ kind: "connect", number, error, sending: false });
   }
 
   function focusInput() {
@@ -806,13 +994,19 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
     (root.querySelector(selector) as HTMLInputElement | null)?.focus();
   }
 
-  function startOver() {
+  /** `scanAgain`: a new order, so the printed code's own way; else they want to type. */
+  function startOver(scanAgain: boolean) {
     ratingTimer = clear(ratingTimer);
     ratingGeneration += 1;
     rating = "idle";
     chosenRating = null;
     forget();
-    show({ kind: "connect", number: "", error: null, sending: false });
+    if (scanAgain && branch.scan) {
+      void startScan();
+      return;
+    }
+    stopScan();
+    connectForm();
     focusInput();
   }
 
@@ -859,8 +1053,36 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
         stopPager();
         break;
       case "change":
+        startOver(false);
+        break;
       case "again":
-        startOver();
+        startOver(true);
+        break;
+      case "mine":
+        void mine();
+        break;
+      case "not-mine":
+        if (screen.kind === "confirm") {
+          void askScan({ action: "no", number: screen.number });
+        }
+        break;
+      case "pick":
+        void askScan({ action: "pick", number: target.getAttribute("data-number") ?? "" });
+        break;
+      case "type":
+        stopScan();
+        connectForm();
+        focusInput();
+        break;
+      case "share":
+        void shareOrder();
+        break;
+      case "back":
+        if (screen.kind === "share")
+          show({ kind: "order", order: screen.order, comingError: false, sending: false });
+        break;
+      case "send":
+        void sendLink();
         break;
     }
   });
@@ -873,6 +1095,7 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
     // The system lets go of the screen lock when the page hides: take it again
     releaseScreen = null;
     void holdScreen();
+    if (scan) void askScan();
     void resume();
   };
   doc.addEventListener("visibilitychange", onVisibility);
@@ -889,14 +1112,23 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
 
   // ------------------------------------------------------------ start
 
-  if (token || env.ticket) {
+  if (token || env.ticket || env.number || branch.scan) {
     render();
     void (async () => {
       if (env.ticket) await openTicket(env.ticket);
-      else {
+      else if (env.number) await openNumberedTicket(env.number);
+      else if (token) {
         await refresh();
         if (followingOpenOrder()) openStream();
-      }
+        // Scanned again with the last order over: they are here for a new one
+
+        const status = orderStatus();
+        const done = status !== null && status !== "WAITING" && status !== "READY";
+        if (branch.scan && (!token || (env.fresh && done))) {
+          forget();
+          await startScan();
+        }
+      } else await startScan();
       // Allowed before: renew the subscription quietly (the browser may have rotated it)
       if (permissionNow() === "granted") await enableAlerts(Promise.resolve("granted"));
     })();
@@ -916,6 +1148,7 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
       doc.removeEventListener("visibilitychange", onVisibility);
       for (const type of UNLOCK_EVENTS) doc.removeEventListener(type, unlockSound, true);
       closeStream();
+      stopScan();
       stopAlarm();
       ratingTimer = clear(ratingTimer);
       setReconnecting(false);
@@ -1110,9 +1343,23 @@ export function boot() {
     keepAwake: browserKeepAwake(window),
     push: browserPush(window),
     ticket: new URLSearchParams(window.location.search).get("s"),
+    number: new URLSearchParams(window.location.search).get("n"),
+    fresh:
+      (performance.getEntriesByType?.("navigation")[0] as PerformanceNavigationTiming | undefined)
+        ?.type === "navigate",
+    shareLink: async (url, title) => {
+      if (navigator.share) {
+        await navigator.share({ url, title });
+        return true;
+      }
+      if (!navigator.clipboard) return false;
+      await navigator.clipboard.writeText(url);
+      return true;
+    },
     dropTicket: () => {
       const url = new URL(window.location.href);
       url.searchParams.delete("s");
+      url.searchParams.delete("n");
       window.history.replaceState(null, "", url.toString());
     },
   });

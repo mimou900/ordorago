@@ -38,6 +38,7 @@ import { reviewStatusOfBranch } from "../review.ts";
 import { linksOf } from "./branches.ts";
 import type { Live } from "../live/index.ts";
 import type { OrderQr, Ticket } from "../order-qr.ts";
+import { confirmOrder, type ScanResult, type Scans } from "../scans.ts";
 
 const customer: Actor = { kind: "customer" };
 /** A collected order can be rated for as long as the phone keeps it: a day. */
@@ -93,6 +94,24 @@ const connectBody = z.union([
   z.strictObject({ ticket: z.string().max(64) }),
 ]);
 
+const scanParams = z.object({ scan: z.string().max(64) });
+const scanBody = z.discriminatedUnion("action", [
+  // The number they answered about, so a late answer never means another order
+  z.strictObject({ action: z.literal("yes"), number: z.string().max(64) }),
+  z.strictObject({ action: z.literal("no"), number: z.string().max(64) }),
+  z.strictObject({ action: z.literal("pick"), number: z.string().max(64) }),
+]);
+
+/**
+ * Orders one address may say yes to by scanning. A yes takes the order from the next scan, so
+ * nobody can sit at home and take them all; past it, typing the number still works.
+ */
+export const SCANNED_PER_ADDRESS = 10;
+const SCANNED_WINDOW_MS = 10 * 60_000;
+/** How long a ticket still opens its order after the order closed. */
+const TICKET_AFTER_MS = 2 * 60_000;
+const byGroup = (request: { ip: string }) => addressGroup(request.ip);
+
 const ticketExpired = () =>
   new ApiError(410, "ticket_expired", "This code is no longer valid. Ask for a new one.");
 
@@ -111,6 +130,7 @@ export function publicRoutes(
     db: Database;
     live: Live;
     orderQr: OrderQr;
+    scans: Scans;
     pushKey: KeyObject | null;
     /** Defaults to NEW_ORDERS_PER_MINUTE. */
     newOrdersPerMinute?: number;
@@ -118,7 +138,7 @@ export function publicRoutes(
     counters: Counters;
   },
 ) {
-  const { db, live, orderQr, pushKey, counters } = deps;
+  const { db, live, orderQr, scans, pushKey, counters } = deps;
   const newOrdersPerMinute = deps.newOrdersPerMinute ?? NEW_ORDERS_PER_MINUTE;
   const r = app.withTypeProvider<ZodTypeProvider>();
 
@@ -162,6 +182,8 @@ export function publicRoutes(
       defaultLocale: branch.defaultLocale,
       languages: settings.languages,
       numberFormat: settings.numberFormat,
+      // The printed code finds the order itself (decision 63)
+      scan: true,
     };
   });
 
@@ -250,7 +272,11 @@ export function publicRoutes(
             .select()
             .from(schema.orders)
             .where(eq(schema.orders.id, record.orderId));
-          if (!order) throw ticketExpired();
+          // A forwarded link is worth nothing once the order is over; a moment for the undo
+          const over =
+            order?.closedAt && now.getTime() - order.closedAt.getTime() > TICKET_AFTER_MS;
+          if (!order || over) throw ticketExpired();
+          if (order.status === "WAITING") await confirmOrder(db, live, order);
           return reply.send({ token: order.publicToken, order: await viewOf(order.id) });
         }
         scan = { ticket, record };
@@ -298,10 +324,91 @@ export function publicRoutes(
         // The customer has their order; the code leaves the screen by itself later
         request.log.error({ err: error }, "could not take an opened code off the screen");
       }
-      if (created) await live.publishStaff(order, "created");
+      // They typed it or scanned its own code: it is theirs. A new order appears on the staff
+      // queue with this, once
+      await confirmOrder(db, live, order, created ? "created" : "confirmed");
       return reply
         .status(created ? 201 : 200)
         .send({ token: order.publicToken, order: await viewOf(order.id) });
+    },
+  );
+
+  const reserveScanned = (ip: string) => async () => {
+    const key = `scanned:${addressGroup(ip)}`;
+    const count = await counters.up(key, SCANNED_WINDOW_MS);
+    const giveBack = () => counters.down(key, count);
+    if (count.hits <= SCANNED_PER_ADDRESS) return giveBack;
+    await giveBack();
+    return null;
+  };
+
+  const scanExpired = () => new ApiError(410, "scan_expired", "Scan the code again.");
+
+  /** The phone sees a number and a choice; only a confirmed order comes with its token. */
+  async function scanAnswer(result: ScanResult | null) {
+    if (!result) throw scanExpired();
+    if ("view" in result) return result.view;
+    const { order } = result;
+    return { state: "following", token: order.publicToken, order: await viewOf(order.id) };
+  }
+
+  /** The one printed code (decision 63): opens the order that waits for its scan. */
+  r.post(
+    "/v1/public/branches/:code/scan",
+    {
+      schema: { params: codeParams },
+      config: { rateLimit: { max: 30, timeWindow: "1 minute", keyGenerator: byGroup } },
+    },
+    async (request) => {
+      const { branch } = await branchByCode(request.params.code);
+      const { scan, result } = await scans.start(branch, reserveScanned(request.ip));
+      return { scan, ...(await scanAnswer(result)) };
+    },
+  );
+
+  /** Asked again every few seconds until confirmed: the order opens by itself when added. */
+  r.get(
+    "/v1/public/scans/:scan",
+    {
+      schema: { params: scanParams },
+      config: { rateLimit: { max: 600, timeWindow: "1 minute" } },
+    },
+    async (request) =>
+      scanAnswer(await scans.look(request.params.scan, reserveScanned(request.ip))),
+  );
+
+  r.post(
+    "/v1/public/scans/:scan",
+    {
+      schema: { params: scanParams, body: scanBody },
+      config: { rateLimit: { max: 60, timeWindow: "1 minute", keyGenerator: byGroup } },
+    },
+    async (request) => {
+      const { scan } = request.params;
+      const { action, number } = request.body;
+      const answer = { yes: scans.confirm, no: scans.refuse, pick: scans.pick }[action];
+      return scanAnswer(await answer(scan, number, reserveScanned(request.ip)));
+    },
+  );
+
+  /** "Share with a friend": a code or link to the same order, never its private token. */
+  r.post(
+    "/v1/public/orders/:token/share",
+    {
+      schema: { params: tokenParams },
+      config: { rateLimit: { max: 30, timeWindow: "1 minute", keyGenerator: byGroup } },
+    },
+    async (request) => {
+      const order = await orderByToken(request.params.token);
+      if (order.status !== "WAITING" && order.status !== "READY") {
+        throw new ApiError(409, "order_closed", "This order is closed.");
+      }
+      const [branch] = await db
+        .select()
+        .from(schema.branches)
+        .where(eq(schema.branches.id, order.branchId));
+      if (!branch) throw notFoundOrder();
+      return { ticket: await orderQr.ticketFor(branch, order) };
     },
   );
 

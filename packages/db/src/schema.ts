@@ -316,6 +316,12 @@ export const orders = pgTable(
     readyCycle: integer("ready_cycle").notNull().default(0),
     /** "Not ready yet": set by a recall, cleared by the next READY. */
     recalledAt: at("recalled_at"),
+    /** One printed code (decision 63): a phone opened this order with it. */
+    scannedAt: at("scanned_at"),
+    /** Staff added the next order before anybody scanned this one. */
+    skippedAt: at("skipped_at"),
+    /** A customer said it is theirs, or typed its number: counts once for the plan (decision 64). */
+    confirmedAt: at("confirmed_at"),
     posExternalId: text("pos_external_id"),
     /**
      * The customer's private 1-5 star rating after collecting (docs/design/review-links.html),
@@ -559,5 +565,9 @@ export const shortLived = pgTable(
     version: integer("version").notNull().default(1),
     expiresAt: at("expires_at").notNull(),
   },
-  (t) => [index("short_lived_expires_at_idx").on(t.expiresAt)],
+  (t) => [
+    index("short_lived_expires_at_idx").on(t.expiresAt),
+    // "Not my number": does another phone still have this order open?
+    index("short_lived_order_id_idx").on(sql`(${t.value}->>'orderId')`),
+  ],
 ).enableRLS();

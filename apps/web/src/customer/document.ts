@@ -13,10 +13,10 @@ const sha256 = (text: string) => `'sha256-${createHash("sha256").update(text).di
 
 /**
  * Hides the Connect form before the first paint when this phone already follows an order, or
- * came from an order QR screen (`?s=`): neither has anything to type.
+ * came from a code that names its order (`?s=`, `?n=`), or the server finds the order itself.
  */
-const resumeScript = (code: string) =>
-  `try{var q=/[?&]s=/.test(location.search),s=q?null:JSON.parse(localStorage.getItem(${JSON.stringify(`ordorago:order:${code}`)})||"null");if(q||s&&typeof s.token==="string"&&Date.now()-s.at<864e5)document.documentElement.setAttribute("data-resume","")}catch(e){}`;
+const resumeScript = (code: string, scan: boolean) =>
+  `try{var q=/[?&][sn]=/.test(location.search),s=q?null:JSON.parse(localStorage.getItem(${JSON.stringify(`ordorago:order:${code}`)})||"null");if(${scan ? "1||" : ""}q||s&&typeof s.token==="string"&&Date.now()-s.at<864e5)document.documentElement.setAttribute("data-resume","")}catch(e){}`;
 
 /**
  * Safari's App Clip banner: a phone that opens a counter's page in Safari instead of the App
@@ -51,7 +51,7 @@ export function customerDocument(options: {
   production: boolean;
 }): CustomerDocument {
   const { config } = options;
-  const head = config ? resumeScript(config.branch.code) : "";
+  const head = config ? resumeScript(config.branch.code, config.branch.scan === true) : "";
   const scripts = config ? [head, CLIENT_SCRIPT] : [];
   const apiOrigin = config ? new URL(config.apiUrl).origin : null;
 

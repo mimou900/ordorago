@@ -5,9 +5,9 @@
 // seconds, Collected once it is ready. In cancel mode a waiting tile asks for a PIN and a ready
 // one goes back to being prepared.
 import { useTranslations } from "next-intl";
-import { minutesSince, type StaffOrder } from "@/staff/queue";
+import { minutesSince, withoutPhone, type StaffOrder } from "@/staff/queue";
 import type { SavedTap } from "@/staff/taps";
-import { Walker } from "./parts";
+import { Phone, Walker } from "./parts";
 
 export function OrderTile({
   order,
@@ -108,6 +108,7 @@ export function OrderTile({
         <small>
           {order.recalled ? <TakenBack /> : null}
           {t("tile.minutes", { minutes })}
+          {order.scan === "confirmed" ? <Phone /> : null}
         </small>
       </button>
     );
@@ -122,7 +123,9 @@ export function OrderTile({
           ? t("tile.notReady", { number })
           : order.onTheWay
             ? t("tile.onTheWay", { number })
-            : t("tile.ready", { number })
+            : withoutPhone(order)
+              ? t("tile.readyNoPhone", { number })
+              : t("tile.ready", { number })
       }
       disabled={busy}
       onClick={() => (cancelMode ? onNotReady(order) : onCollected(order))}
@@ -135,6 +138,10 @@ export function OrderTile({
       ) : order.onTheWay ? (
         <small>
           <Walker />
+        </small>
+      ) : withoutPhone(order) ? (
+        <small>
+          <Phone off />
         </small>
       ) : null}
     </button>

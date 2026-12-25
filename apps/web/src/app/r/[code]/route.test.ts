@@ -142,6 +142,8 @@ describe("GET /r/{code}", () => {
       "name",
       "numberFormat",
       "pickupText",
+      // The one printed code may open an order here (decision 63)
+      "scan",
     ]);
     expect(Object.keys(config.messages)).toContain("ready");
     expect(Object.keys(config.messages)).not.toContain("signIn");

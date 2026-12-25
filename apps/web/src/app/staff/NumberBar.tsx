@@ -13,10 +13,12 @@ export function NumberBar({
   format,
   action,
   next,
+  skips,
   busy,
   offline,
   cancelMode,
   qr,
+  onShowCode,
   onDigits,
   onAdd,
   onReady,
@@ -29,9 +31,13 @@ export function NumberBar({
   action: KeypadAction;
   /** The number "Add" opens when nothing is typed; null when there is none to suggest. */
   next: string | null;
+  /** The order this adds after, when nobody scanned it yet: "Skip 34, add 35". */
+  skips: string | null;
   busy: boolean;
   offline: boolean;
   cancelMode: boolean;
+  /** Turns the code of an order that is there to its customer (decision 63). */
+  onShowCode?: (() => void) | undefined;
   /** "Show QR code" (decision 56): only when staff type numbers for an order QR screen. */
   qr?: { disabled: boolean; onShow(): void } | undefined;
   onDigits(digits: string): void;
@@ -57,6 +63,11 @@ export function NumberBar({
   const show: Step | null = qr
     ? { label: t("orderQr.show"), disabled: busy || qr.disabled, run: qr.onShow }
     : null;
+  const code: Step | null = onShowCode
+    ? { label: t("scan.show"), disabled: busy || offline, run: onShowCode }
+    : null;
+  const addLabel = (number: string) =>
+    skips === null ? t("bar.add", { number }) : t("scan.skipAdd", { skipped: skips, number });
   const steps: (Step | null)[] =
     action.kind === "collect"
       ? [{ label: t("actions.collected"), disabled: busy, run: onCollected }]
@@ -66,18 +77,18 @@ export function NumberBar({
           ? isNew
             ? [
                 show ?? {
-                  label: t("bar.add", { number: action.number }),
+                  label: addLabel(action.number),
                   disabled: busy,
                   run: () => onAdd(action.number),
                 },
                 ready,
               ]
-            : [ready, show]
+            : [ready, code ?? show]
           : [
               next === null || invalid
                 ? { label: t("keypad.empty"), disabled: true, run: () => undefined }
                 : {
-                    label: t("bar.add", { number: next }),
+                    label: addLabel(next),
                     disabled: busy,
                     run: () => onAdd(next),
                   },

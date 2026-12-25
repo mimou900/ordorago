@@ -40,6 +40,7 @@ import { addressGroup, publicRoutes } from "./routes/public.ts";
 import { organizationRoutes } from "./routes/organizations.ts";
 import { requireDevice, requireSignIn, requireStaff } from "./session.ts";
 import { createCounters, rateLimitStore, type Count } from "./counter.ts";
+import { createScans } from "./scans.ts";
 import { createShortLived } from "./short-lived.ts";
 import { createStaffPins } from "./staff-pins.ts";
 
@@ -305,6 +306,7 @@ export async function buildApp(options: {
 
   const store = createShortLived({ db, prefix: livePrefix });
   const orderQr = createOrderQr({ db, live, store });
+  const scans = createScans({ db, live, store });
   organizationRoutes(app, { db, signedIn, mailer });
   branchRoutes(app, { db, signedIn, orderQr });
   invitationRoutes(app, { db, signedIn, mailer, webUrl: env.WEB_URL });
@@ -350,6 +352,7 @@ export async function buildApp(options: {
     db,
     live,
     orderQr,
+    scans,
     pushKey: env.PUSH_ENCRYPTION_KEY ? secretKey(env.PUSH_ENCRYPTION_KEY) : null,
     counters,
     ...(options.newOrdersPerMinute ? { newOrdersPerMinute: options.newOrdersPerMinute } : {}),

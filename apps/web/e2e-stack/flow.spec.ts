@@ -27,12 +27,25 @@ async function device(browser: Browser, key: string, viewport: { width: number; 
   return context.newPage();
 }
 
+/** The printed code asks which order; typing its number always works (decision 63). */
+async function typeNumber(page: Page, number: string) {
+  const field = page.getByLabel("Order number");
+  const type = page.getByRole("button", { name: "Type my number" });
+  const no = page.getByRole("button", { name: "Not my number" });
+  await expect(async () => {
+    if (await no.isVisible()) await no.click();
+    if (await type.isVisible()) await type.click();
+    await expect(field).toBeVisible({ timeout: 500 });
+  }).toPass({ timeout: 15_000 });
+  await field.fill(number);
+  await page.getByRole("button", { name: "Track my order" }).click();
+}
+
 async function customer(browser: Browser, number: string) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page = await context.newPage();
   await page.goto(`/r/${SEED.counterCode}`);
-  await page.getByLabel("Order number").fill(number);
-  await page.getByRole("button", { name: "Track my order" }).click();
+  await typeNumber(page, number);
   await expect(page.getByText(`#${padded(number)}`)).toBeVisible();
   await expect(page.getByText("Being prepared").first()).toBeVisible();
   return page;
@@ -152,14 +165,15 @@ test("the number bar: a number nobody connected to, READY, then the customer joi
   const staff = await tablet(browser);
   await staff.getByRole("textbox", { name: "Find or add a number" }).fill(number);
   await staff.getByRole("button", { name: "READY", exact: true }).click();
-  await expect(card(staff, number, ", ready")).toBeVisible({ timeout: 20_000 });
+  // No phone follows it, so the screen tells staff to call the number
+  const noPhone = `${padded(number)} is ready. No phone: call the number.`;
+  await expect(staff.getByRole("button", { name: noPhone })).toBeVisible({ timeout: 20_000 });
 
   // One shared order: the customer who types the number later sees it ready at once
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const phone = await context.newPage();
   await phone.goto(`/r/${SEED.counterCode}`);
-  await phone.getByLabel("Order number").fill(number);
-  await phone.getByRole("button", { name: "Track my order" }).click();
+  await typeNumber(phone, number);
   await expect(phone.getByRole("heading", { name: "Your order is ready!" })).toBeVisible();
 });
 
@@ -227,4 +241,41 @@ test("the order QR screen: staff type the number, one scan opens the order, then
   await expect(phone.getByRole("heading", { name: "Your order is ready!" })).toBeVisible({
     timeout: 20_000,
   });
+});
+
+test("one printed code: staff add the order, the scan opens it, one yes, then READY", async ({
+  browser,
+}) => {
+  const staff = await tablet(browser);
+  // One tap adds the next number of the day
+  const add = staff.getByRole("button", { name: /^Add \d+$/ });
+  const number = /\d+/.exec((await add.textContent()) ?? "")?.[0] ?? "";
+  await add.click();
+  const strip = staff.getByRole("region", { name: "Not scanned yet" });
+  await expect(strip.getByText(padded(number))).toBeVisible();
+
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const phone = await context.newPage();
+  await phone.goto(`/r/${SEED.counterCode}`);
+  const mine = phone.getByRole("button", { name: `Yes, ${padded(number)} is mine. Alert me` });
+  await expect(mine).toBeVisible();
+  // The cashier sees that somebody scanned it, before they confirm
+  await expect(strip).toHaveCount(0);
+  await mine.click();
+  await expect(phone.getByRole("heading", { name: "Being prepared" })).toBeVisible();
+
+  // A friend follows with the ticket on the first phone, never its private token
+  await phone.getByRole("button", { name: "Share with a friend" }).click();
+  const src = await phone.getByRole("img", { name: /QR code to follow/ }).getAttribute("src");
+  const ticket = new URL(src ?? "", phone.url()).searchParams.get("s");
+  const friend = await browser.newPage();
+  await friend.goto(`/r/${SEED.counterCode}?s=${ticket}`);
+  await expect(friend.getByText(`#${padded(number)}`)).toBeVisible();
+
+  await card(staff, number).click();
+  for (const page of [phone, friend]) {
+    await expect(page.getByRole("heading", { name: "Your order is ready!" })).toBeVisible({
+      timeout: 20_000,
+    });
+  }
 });

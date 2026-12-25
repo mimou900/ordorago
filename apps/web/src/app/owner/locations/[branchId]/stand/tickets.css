@@ -1,0 +1,71 @@
+/* Numbered paper tickets (decision 63): 3 by 4 on A4, with a line to cut along. */
+.tickets-title {
+  margin: 0;
+  font: 700 28px / 1.2 var(--font-display);
+}
+.tickets {
+  inline-size: min(100%, 700px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  background: var(--color-paper);
+  color: var(--color-ink-fixed);
+}
+.tickets li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 14px 10px;
+  border: 1px dashed #8a8d99;
+  text-align: center;
+  break-inside: avoid;
+}
+.tickets b {
+  font: 700 44px / 1 var(--font-display);
+  letter-spacing: -0.03em;
+}
+.tickets span {
+  font-size: 13px;
+  font-weight: 600;
+}
+@media print {
+  @page tickets {
+    size: A4 portrait;
+    margin: 8mm;
+  }
+  html:has(.tickets-page),
+  html:has(.tickets-page) body {
+    background: var(--color-paper);
+  }
+  html:has(.tickets-page) body > a[href="#main"] {
+    display: none;
+  }
+  .tickets-title {
+    display: none;
+  }
+  .tickets-page {
+    page: tickets;
+    display: block;
+    min-height: 0;
+    padding: 0;
+  }
+  .tickets {
+    inline-size: 100%;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .tickets li {
+    box-sizing: border-box;
+    block-size: 69mm;
+  }
+  .tickets img {
+    inline-size: 34mm;
+    block-size: 34mm;
+  }
+  .stand + .stand {
+    break-before: page;
+  }
+}

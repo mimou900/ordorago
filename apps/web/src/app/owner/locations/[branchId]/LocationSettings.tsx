@@ -55,6 +55,7 @@ export function LocationSettings({
   lookOf?: string | null;
 }) {
   const t = useTranslations("settings");
+  const tc = useTranslations("counterSetup");
   const ts = useTranslations("shop");
   const locale = useLocale();
   const [name, setName] = useState(branch.name);
@@ -64,6 +65,7 @@ export function LocationSettings({
   );
   const [main, setMain] = useState(branch.defaultLocale);
   const [orderQr, setOrderQr] = useState(branch.settings.orderQr);
+  const [counter, setCounter] = useState(branch.settings.counter);
   const [format, setFormat] = useState<Format>(branch.settings.numberFormat);
   const [range, setRange] = useState(() =>
     branch.settings.numberFormat.kind === "range"
@@ -159,6 +161,7 @@ export function LocationSettings({
             numberFormat: parsedFormat.data,
             autoCloseHours: h,
             ...(orderQr ? { orderQr } : {}),
+            ...(counter ? { counter } : {}),
           },
           links: checked,
         },
@@ -394,6 +397,24 @@ export function LocationSettings({
                 </div>
               ) : null}
             </Section>
+
+            {counter ? (
+              <Section title={tc("busy")}>
+                <fieldset className="m-0 flex flex-col gap-2.5 border-0 p-0">
+                  <legend className="sr-only">{tc("busy")}</legend>
+                  {(["one", "two", "tickets"] as const).map((way) => (
+                    <Choice
+                      key={way}
+                      name="counter"
+                      checked={counter === way}
+                      label={tc(`${way}.what`)}
+                      hint={tc(`${way}.when`)}
+                      onChoose={() => setCounter(way)}
+                    />
+                  ))}
+                </fieldset>
+              </Section>
+            ) : null}
 
             {orderQr ? (
               <Section title={t("orderQr")} lede={t("orderQrLede")}>

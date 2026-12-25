@@ -69,6 +69,10 @@ export function createShortLived(deps: { db: Database; prefix: string }) {
         .where(alive(key));
     },
 
+    /** A subquery: the live values under `start` whose `field` is `value`. */
+    having: (start: string, field: string, value: string) =>
+      sql`select 1 from ${s} where starts_with(${s.key}, ${full(start)}) and ${s.expiresAt} > now() and ${s.value}->>${field} = ${value}`,
+
     /** Reads and removes in one go: of two that ask at the same moment, only one gets it. */
     async take<T>(key: string): Promise<T | null> {
       const [row] = await db.delete(s).where(alive(key)).returning({ value: s.value });

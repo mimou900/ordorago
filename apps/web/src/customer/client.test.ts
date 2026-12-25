@@ -1361,3 +1361,138 @@ describe("scanned from the order QR screen (decision 56)", () => {
     expect(push.ask).not.toHaveBeenCalled();
   });
 });
+
+// ---------------------------------------------------------------- the one printed code
+
+describe("the one printed code (decision 63)", () => {
+  const SCAN = "23456789abcd";
+  const START = "POST /v1/public/branches/demqr234/scan";
+  const LOOK = `GET /v1/public/scans/${SCAN}`;
+  const SAY = `POST /v1/public/scans/${SCAN}`;
+  const scanning: PageConfig = { ...config, branch: { ...config.branch, scan: true } };
+  const ok = (body: unknown) => ({ status: 200, body });
+  const following = { state: "following", token: TOKEN, order: view() };
+  let page: ReturnType<typeof startCustomerPage>;
+  const open = async (extra: Partial<Env> = {}) => {
+    page = startCustomerPage(root, scanning, { ...env(), ...extra });
+    await flush();
+  };
+  const tap = async (action: string) => {
+    (root.querySelector(`[data-action="${action}"]`) as HTMLElement).click();
+    await flush();
+  };
+  const heading = () => root.querySelector("h1")?.textContent ?? "";
+  afterEach(() => page.stop());
+
+  it("opens the order; one tap confirms it and turns the alert on", async () => {
+    answer(START, ok({ scan: SCAN, state: "order", number: "034" }));
+    answer(SAY, ok(following));
+    await open();
+    expect(heading()).toContain("#034");
+    expect(store.size).toBe(0);
+    await tap("mine");
+    expect(page.screen.kind).toBe("order");
+    expect(lastStream().url).toContain(TOKEN);
+    // No notifications here: the page keeps the phone awake and rings itself
+    expect(root.querySelector('[data-alert="pagerOn"]')).toBeTruthy();
+    expect(chime.unlock).toHaveBeenCalled();
+  });
+
+  it("too early: the order opens by itself when it is added", async () => {
+    answer(START, ok({ scan: SCAN, state: "early" }));
+    answer(LOOK, ok({ state: "early" }), ok({ state: "order", number: "034" }));
+    await open();
+    expect(heading()).toBe("Almost there");
+    await vi.advanceTimersByTimeAsync(6_100);
+    expect(heading()).toContain("#034");
+  });
+
+  it("still nothing after a while: typing the number becomes the button", async () => {
+    answer(START, ok({ scan: SCAN, state: "early" }));
+    for (let i = 0; i < 9; i += 1) answer(LOOK, ok({ state: "early" }));
+    await open();
+    expect(root.querySelector(".foot .primary")).toBeNull();
+    await vi.advanceTimersByTimeAsync(24_500);
+    expect(root.querySelector(".foot .primary")?.textContent).toBe("Type my number");
+  });
+
+  it("not my number: choose from the newest", async () => {
+    answer(START, ok({ scan: SCAN, state: "order", number: "035" }));
+    answer(SAY, ok({ state: "pick", numbers: ["034"] }), ok({ state: "order", number: "034" }));
+    await open();
+    await tap("not-mine");
+    expect(root.querySelector(".pick")?.textContent).toBe("034");
+    await tap("pick");
+    expect(heading()).toContain("#034");
+  });
+
+  it("never takes the form away while a number is typed", async () => {
+    answer(START, ok({ scan: SCAN, state: "type" }));
+    answer(LOOK, ok({ state: "order", number: "035" }));
+    await open();
+    (root.querySelector("#number") as HTMLInputElement).value = "3";
+    await vi.advanceTimersByTimeAsync(3_100);
+    expect(page.screen.kind).toBe("connect");
+  });
+
+  it("an older server, or none: the number form as always", async () => {
+    answer(START, { status: 404 });
+    await open();
+    expect(page.screen).toMatchObject({ kind: "connect", error: null });
+    page.stop();
+    await open();
+    await vi.advanceTimersByTimeAsync(3_100);
+    expect(page.screen).toMatchObject({ kind: "connect", error: "generic" });
+  });
+
+  it("scanning again keeps the open order; after a finished one it starts anew", async () => {
+    const saved = () =>
+      store.set("ordorago:order:demqr234", JSON.stringify({ token: TOKEN, at: now }));
+    saved();
+    answer(`GET /v1/public/orders/${TOKEN}`, ok(view()));
+    await open({ fresh: true });
+    expect(page.screen.kind).toBe("order");
+    expect(calls).not.toContain(START);
+    page.stop();
+    answer(`GET /v1/public/orders/${TOKEN}`, ok(view({ status: "COLLECTED" })));
+    await open({ fresh: false });
+    expect(calls).not.toContain(START);
+    page.stop();
+    answer(`GET /v1/public/orders/${TOKEN}`, ok(view({ status: "COLLECTED" })));
+    answer(START, ok({ scan: SCAN, state: "early" }));
+    await open({ fresh: true });
+    expect(page.screen.kind).toBe("early");
+  });
+
+  it("shares a ticket, never the private token, and still rings behind it", async () => {
+    answer(START, ok({ scan: SCAN, state: "order", number: "034" }));
+    answer(SAY, ok(following));
+    answer(`POST /v1/public/orders/${TOKEN}/share`, ok({ ticket: "abcdefghjkmn" }));
+    const shareLink = vi.fn(async () => true);
+    await open({ shareLink });
+    await tap("mine");
+    await tap("share");
+    expect(root.querySelector(".share-code")?.getAttribute("src")).toBe(
+      "/qr/demqr234?s=abcdefghjkmn",
+    );
+    expect(root.innerHTML).not.toContain(TOKEN);
+    await tap("send");
+    expect(shareLink).toHaveBeenCalledWith(
+      expect.stringMatching(/\/r\/demqr234\?s=abcdefghjkmn$/),
+      "Kepykla",
+    );
+    lastStream().emit("order", view({ queuePosition: 0 }));
+    expect(page.screen.kind).toBe("share");
+    lastStream().emit("order", view({ status: "READY" }));
+    await flush();
+    expect(text()).toContain("Your order is ready!");
+    expect(chime.play).toHaveBeenCalled();
+  });
+
+  it("a numbered paper ticket opens its own number", async () => {
+    answer("POST /v1/public/branches/demqr234/connect", ok({ token: TOKEN, order: view() }));
+    await open({ number: "034" });
+    expect(page.screen.kind).toBe("order");
+    expect(calls).not.toContain(START);
+  });
+});

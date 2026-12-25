@@ -341,6 +341,22 @@
         "cancelled": "Cancelled",
         "expired": "No longer followed"
       }
+    },
+    "scan": {
+      "mine": "Yes, {number} is mine. Alert me",
+      "notMine": "Not my number",
+      "which": "Which one is yours?",
+      "whichHint": "Look at your receipt",
+      "early": "Almost there",
+      "earlyHint": "Your order opens here by itself",
+      "type": "Type my number",
+      "share": "Share with a friend",
+      "shareTitle": "Follow together",
+      "shareHint": "Your friend scans this and gets the same alert",
+      "shareCode": "QR code to follow order {number}",
+      "send": "Send a link",
+      "sent": "Link ready to send",
+      "back": "Back to {number}"
     }
   },
   "staff": {
@@ -363,7 +379,8 @@
       "onTheWay": "Order {number}, ready, customer on the way. Mark collected",
       "notReady": "Order {number}. Not ready yet",
       "cancel": "Order {number}. Cancel it",
-      "saved": "Order {number}. {action} saved, sends when online. Undo"
+      "saved": "Order {number}. {action} saved, sends when online. Undo",
+      "readyNoPhone": "{number} is ready. No phone: call the number. Press when collected"
     },
     "bar": {
       "find": "Find or add a number",
@@ -505,6 +522,14 @@
       "hide": "Hide",
       "next": "Next number",
       "shown": "{number} is on the customer's screen."
+    },
+    "scan": {
+      "waiting": "Not scanned yet",
+      "show": "Show the code",
+      "skipAdd": "Skip {skipped}, add {number}",
+      "codeAlt": "QR code for order {number}",
+      "turn": "Turn it to the customer",
+      "done": "Done"
     }
   },
   "counter": {
@@ -656,7 +681,12 @@
     "hint": "Prints on A6, or save it as a PDF from the print dialog.",
     "scan": "Scan to follow your order",
     "noApp": "No app",
-    "qr": "QR code for {url}"
+    "qr": "QR code for {url}",
+    "sheets": "Sheets",
+    "previous": "{count} before",
+    "next": "Next {count}",
+    "ticketsHint": "Prints 12 on each A4 sheet. Cut along the lines.",
+    "tickets": "Numbered tickets"
   },
   "invite": {
     "title": "Manage {branch}",

@@ -115,6 +115,8 @@ describe("the counter QR code", () => {
       defaultLocale: "lt",
       languages: ["lt", "en"],
       numberFormat: { kind: "range", min: 1, max: 999 },
+      // The page may start a scan of the one printed code (decision 63)
+      scan: true,
     });
   });
 
