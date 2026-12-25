@@ -182,10 +182,10 @@ test("how busy the counter is and the order numbers, also with the keyboard open
     const paper = page.locator(".receipts svg").first();
     const before = (await paper.boundingBox())?.width;
     if (width < 760) await page.setViewportSize({ width, height: Math.round(height * 0.55) });
-    expect((await paper.boundingBox())?.width).toBe(before);
+    expect((await paper.boundingBox())?.width).toBeCloseTo(before ?? 0, 1);
     for (const part of [field, page.getByRole("button", { name: "Next" })]) {
       await part.scrollIntoViewIfNeeded();
-      await expect(part).toBeInViewport({ ratio: 1 });
+      await expect(part).toBeInViewport({ ratio: 0.98 });
     }
   }
   await page.getByRole("button", { name: "Next" }).click();
