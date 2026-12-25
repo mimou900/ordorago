@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addressKey, companyKey, planState, sameRestaurant, trialEnd } from "./plan";
+import { addressKey, companyKey, planState, sameRestaurant, trialEnd } from "./plan.ts";
 
 const now = new Date("2026-12-25T12:00:00Z");
 const days = (n: number) => new Date(now.getTime() + n * 24 * 60 * 60 * 1000);
