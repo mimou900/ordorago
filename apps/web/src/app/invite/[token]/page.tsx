@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { enabledLocales } from "@/i18n/locales";
 import { serverGet } from "@/lib/server-api";
 import { InviteFlow, type InvitationView } from "./InviteFlow";
 
@@ -6,7 +7,7 @@ export async function generateMetadata() {
   return { title: (await getTranslations("titles"))("invite") };
 }
 
-// Frame O6 (docs/design/owner-settings.html): someone opens their invitation link. The API
+// Someone opens their invitation link. The API
 // says whether it can still be used and for which address; the session says who is here.
 export default async function InvitePage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
@@ -22,6 +23,7 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
       token={token}
       invitation={invitation}
       signedInAs={session?.user.email.toLowerCase() ?? null}
+      locales={enabledLocales()}
     />
   );
 }

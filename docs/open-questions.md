@@ -506,6 +506,12 @@ Decisions needed before or during the build. When one is answered, move it to
     Redis and BullMQ go. Three helper tables were approved: `jobs`, `rate_limits` and
     `short_lived`. The move of the live service needs the founder's yes on the day. Plan and test
     results: `docs/plans/2026-12-24-supabase.md`.
+67. **The last old screens follow the new look** (2026-12-25, asked for by the founder, who said to
+    build without a drawing first): location settings, the QR stand's page and the tablet's own
+    setup stand in front of the restaurant's shop (decision 62); "not set up", the invitation and
+    "page not found" use the photo of the sign-in page. Settings are cards that say what they are
+    set to and open one at a time; Save shows once something changed. These replace frames O1 to
+    O4, O6 and S5. The printed paper itself did not change.
 
 ### Skills
 

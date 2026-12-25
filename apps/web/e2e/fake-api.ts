@@ -93,6 +93,19 @@ const server = createServer(async (req, res) => {
     send(res, 200, { scan: SCAN, ...scanCounter });
     return;
   }
+  // An invitation to manage a location, for the signed-in owner of the owner pages
+  if (path === `/v1/public/invitations/${"t".repeat(43)}`) {
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end(
+      JSON.stringify({
+        email: "greta@kepykla.lt",
+        branchName: "Vilnius Old Town",
+        orgName: "Kepykla",
+        inviterName: "Anna",
+      }),
+    );
+    return;
+  }
   if (path === `/v1/public/scans/${SCAN}`) {
     // Asking changes nothing; "no" offers the others, a pick or a yes follows its order
     const said = req.method === "POST" ? await body(req) : null;

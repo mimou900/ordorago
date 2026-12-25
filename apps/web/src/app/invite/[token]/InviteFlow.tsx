@@ -1,13 +1,16 @@
 "use client";
 
-// Frame O6: accept an invitation to manage a location. Only a session for the invited
+// Accept an invitation to manage a location. Only a session for the invited
 // address can accept (the API checks it too). Not signed in: a sign-in code goes to that
 // address only, and is entered right here. Signed in as someone else: the page says so
 // and offers to sign out. An unusable link gets one message for every reason.
+import type { Locale } from "@ordorago/shared/locales";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { CodeForm, sendSignInCode } from "@/components/SignInCode";
-import { ErrorText, Heading, PrimaryButton, Screen, SecondaryButton } from "@/components/ui";
+import { LanguagePicker } from "@/components/LanguagePicker";
+import { NightButton, NightPage } from "@/components/Night";
+import { ErrorText } from "@/components/ui";
 import { Wordmark } from "@/components/Wordmark";
 import { api } from "@/lib/api";
 
@@ -22,10 +25,12 @@ export function InviteFlow({
   token,
   invitation,
   signedInAs,
+  locales = [],
 }: {
   token: string;
   invitation: InvitationView | null;
   signedInAs: string | null;
+  locales?: readonly Locale[];
 }) {
   const t = useTranslations("invite");
   const tc = useTranslations("common");
@@ -33,19 +38,22 @@ export function InviteFlow({
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
   const [codeSent, setCodeSent] = useState(false);
-  const top = <Wordmark label={tc("logo")} />;
+  const top = (
+    <>
+      <Wordmark label={tc("logo")} />
+      {locales.length > 1 ? <LanguagePicker locales={locales} solid /> : null}
+    </>
+  );
 
   if (!invitation) {
     return (
-      <Screen top={top}>
-        <Heading title={t("unusableTitle")} lede={t("unusableLede")} />
-        <a
-          href="/sign-in"
-          className="grid min-h-[52px] place-items-center rounded-pill border-[1.5px] border-solid border-control-border text-base font-semibold text-pearl no-underline"
-        >
+      <NightPage top={top}>
+        <h1>{t("unusableTitle")}</h1>
+        <p className="night-text">{t("unusableLede")}</p>
+        <a href="/sign-in" className="night-go">
           {t("goSignIn")}
         </a>
-      </Screen>
+      </NightPage>
     );
   }
 
@@ -83,53 +91,56 @@ export function InviteFlow({
 
   if (signedInAs === invitation.email) {
     return (
-      <Screen top={top}>
-        <Heading
-          title={t("title", { branch: invitation.branchName })}
-          lede={t("lede", {
+      <NightPage top={top}>
+        <h1>{t("title", { branch: invitation.branchName })}</h1>
+        <p className="night-text">
+          {t("lede", {
             inviter: invitation.inviterName,
             email: invitation.email,
             org: invitation.orgName,
           })}
-        />
+        </p>
         {error}
-        <PrimaryButton type="button" disabled={pending} onClick={() => void accept()}>
+        <NightButton type="button" disabled={pending} onClick={() => void accept()}>
           {t("accept")}
-        </PrimaryButton>
-        <p className="m-0 text-[13.5px] text-text-tertiary">
+        </NightButton>
+        <p className="m-0 text-[15px] text-text-secondary [overflow-wrap:anywhere]">
           {t("signedInAs", { email: signedInAs })}
         </p>
-      </Screen>
+      </NightPage>
     );
   }
 
   return (
-    <Screen top={top}>
-      <Heading title={t("signInTitle")} lede={t("signInLede", { email: invitation.email })} />
+    <NightPage top={top}>
+      <h1>{t("signInTitle")}</h1>
+      {codeSent ? null : (
+        <p className="night-text">{t("signInLede", { email: invitation.email })}</p>
+      )}
       {error}
       {codeSent ? (
         <>
-          <p role="status" className="m-0 text-[17px]">
+          <p role="status" className="night-text">
             {t("codeSent", { email: invitation.email })}
           </p>
           {/* Signed in: the page reloads and offers "Accept" */}
           <CodeForm email={invitation.email} onSignedIn={() => window.location.reload()} />
         </>
       ) : (
-        <PrimaryButton type="button" disabled={pending} onClick={() => void sendCode()}>
+        <NightButton type="button" disabled={pending} onClick={() => void sendCode()}>
           {t("sendCode")}
-        </PrimaryButton>
+        </NightButton>
       )}
       {signedInAs ? (
-        <div className="flex flex-col gap-3">
-          <p className="m-0 text-[13.5px] text-text-tertiary">
+        <div className="flex flex-col items-start">
+          <p className="m-0 text-[15px] text-text-secondary [overflow-wrap:anywhere]">
             {t("otherAccount", { email: signedInAs })} {t("otherAccountAfter")}
           </p>
-          <SecondaryButton type="button" onClick={() => void signOut()}>
+          <button type="button" className="quiet-link px-0" onClick={() => void signOut()}>
             {t("signOut")}
-          </SecondaryButton>
+          </button>
         </div>
       ) : null}
-    </Screen>
+    </NightPage>
   );
 }

@@ -443,12 +443,8 @@
     },
     "setup": {
       "title": "Use this tablet for orders",
-      "lede": "You sign in once. After that, your team uses it without accounts or passwords.",
-      "pointActions": "Anyone at the counter can mark orders ready and collected.",
-      "pointCancel": "Cancelling stays with the owner and managers, on their own sign-in.",
       "location": "Location",
       "name": "Name this tablet",
-      "nameHint": "So you can tell your tablets apart later.",
       "defaultName": "Front counter",
       "nameRequired": "Give this tablet a name.",
       "start": "Start",
@@ -577,8 +573,6 @@
     "reconnecting": "Reconnecting…"
   },
   "settings": {
-    "back": "Your locations",
-    "lede": "Changes reach the customer page and the tablets at once.",
     "details": "Details",
     "name": "Location name",
     "pickup": "Where customers collect",
@@ -603,10 +597,8 @@
     "prefixHint": "For example A034",
     "letter": "Letter",
     "digits": "Digits",
-    "preview": "Customers type",
     "closing": "Closing",
     "closeAfter": "Close open orders after",
-    "hours": "hours",
     "closeHint": "An order nobody collected closes by itself, so tomorrow starts clean. 1 to 24 hours.",
     "links": "Reviews and social",
     "linksLede": "After collecting their order, customers are invited to review you on Google Maps and follow you. Leave a field empty to hide it.",
@@ -650,7 +642,6 @@
     "signedOut": "{name} is signed out. It can be set up again any time.",
     "noDevices": "No tablets or screens yet.",
     "devicesHint": "To add one, open ORDORAGO on that tablet and choose “Set up a tablet”. A signed-out tablet stops at once and shows how to set it up again.",
-    "more": "Staff and stand",
     "pins": "Staff PINs",
     "pinsCount": "{count, plural, =0 {none yet} one {# person} other {# people}}",
     "stand": "Print the QR stand",
@@ -1337,5 +1328,10 @@
     "over": "Still open. Now on Free.",
     "overText": "Your 30 days are over. You keep 300 orders a month, about 10 a day.",
     "overSee": "See plans, from {price} a month"
+  },
+  "notFound": {
+    "title": "This page isn't here",
+    "lede": "The address may have a typing mistake, or the page has moved.",
+    "home": "Go to the start"
   }
 }

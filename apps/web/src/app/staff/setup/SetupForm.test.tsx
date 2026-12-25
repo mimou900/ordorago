@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { mockApi, renderWithIntl } from "../../../../test/render";
+import { draw } from "@/owner/look";
 import { SetupForm } from "./SetupForm";
 
 const assign = vi.fn();
@@ -15,7 +16,8 @@ const render = (props: { orderQr?: boolean } = {}) => {
     <SetupForm
       email="owner@example.com"
       allowed
-      locations={[{ id: "b1", name: "Užupis" }]}
+      locations={[{ id: "b1", name: "Užupis", look: draw(null) }]}
+      noLook={draw(null)}
       locales={["en"]}
       orderQr={props.orderQr ?? true}
     />,

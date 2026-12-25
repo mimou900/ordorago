@@ -1,8 +1,4 @@
 /* Numbered paper tickets (decision 63): 3 by 4 on A4, with a line to cut along. */
-.tickets-title {
-  margin: 0;
-  font: 700 28px / 1.2 var(--font-display);
-}
 .tickets {
   inline-size: min(100%, 700px);
   margin: 0;
@@ -32,6 +28,51 @@
   font-size: 13px;
   font-weight: 600;
 }
+/* On the screen the paper lies in front of the restaurant's colour, smaller than it prints */
+@media screen {
+  .print-page .shop-stage {
+    padding: 34px 20px 56px;
+    place-items: center;
+  }
+  .stands {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 34px;
+    --small: 0.58;
+  }
+  .stands[data-copies="2"] {
+    --small: 0.38;
+  }
+  .stand {
+    flex: none;
+    width: 420px;
+    zoom: var(--small);
+    box-shadow: 0 30px 60px -12px #0007;
+  }
+  /* The first few; all of them print */
+  .tickets-page .tickets {
+    align-self: start;
+    max-block-size: 420px;
+    overflow: hidden;
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+    box-shadow: 0 30px 60px -12px #0007;
+  }
+}
+@media screen and (min-width: 760px) {
+  .print-page .shop-stage {
+    padding: 34px;
+  }
+  .stands {
+    --small: 0.86;
+  }
+  .stands[data-copies="2"] {
+    --small: 0.56;
+  }
+  .tickets-page .tickets {
+    max-block-size: 640px;
+  }
+}
 @media print {
   @page tickets {
     size: A4 portrait;
@@ -44,14 +85,27 @@
   html:has(.tickets-page) body > a[href="#main"] {
     display: none;
   }
-  .tickets-title {
-    display: none;
-  }
   .tickets-page {
     page: tickets;
+  }
+  /* On paper there is no shop around it: only the stand or the tickets */
+  .print-page :is(.shop-page, .shop-split, .shop-stage, .stands) {
     display: block;
+    position: static;
+    height: auto;
     min-height: 0;
+    margin: 0;
+    border-radius: 0;
     padding: 0;
+    overflow: visible;
+    background: none;
+    container-type: normal;
+  }
+  .print-page .shop-panel {
+    display: none;
+  }
+  .tickets-page .tickets {
+    max-block-size: none;
   }
   .tickets {
     inline-size: 100%;

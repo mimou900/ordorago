@@ -443,12 +443,8 @@
     },
     "setup": {
       "title": "Utiliser cette tablette pour les commandes",
-      "lede": "Vous vous connectez une fois. Ensuite, votre équipe l'utilise sans compte ni mot de passe.",
-      "pointActions": "Toute personne au comptoir peut marquer les commandes prêtes et récupérées.",
-      "pointCancel": "L'annulation reste réservée au propriétaire et aux responsables, avec leur propre connexion.",
       "location": "Établissement",
       "name": "Nommez cette tablette",
-      "nameHint": "Pour distinguer vos tablettes plus tard.",
       "defaultName": "Comptoir",
       "nameRequired": "Donnez un nom à cette tablette.",
       "start": "Commencer",
@@ -577,8 +573,6 @@
     "reconnecting": "Reconnexion…"
   },
   "settings": {
-    "back": "Vos établissements",
-    "lede": "Les changements arrivent aussitôt sur la page client et les tablettes.",
     "details": "Détails",
     "name": "Nom de l'établissement",
     "pickup": "Où les clients récupèrent",
@@ -603,10 +597,8 @@
     "prefixHint": "Par exemple A034",
     "letter": "Lettre",
     "digits": "Chiffres",
-    "preview": "Les clients tapent",
     "closing": "Clôture",
     "closeAfter": "Clôturer les commandes ouvertes après",
-    "hours": "heures",
     "closeHint": "Une commande que personne n'a récupérée se clôture seule, pour repartir à zéro le lendemain. De 1 à 24 heures.",
     "links": "Avis et réseaux sociaux",
     "linksLede": "Après avoir récupéré leur commande, les clients sont invités à laisser un avis sur Google Maps et à vous suivre. Laissez un champ vide pour le masquer.",
@@ -650,7 +642,6 @@
     "signedOut": "{name} est déconnectée. Elle peut être configurée à nouveau à tout moment.",
     "noDevices": "Aucune tablette ni écran pour l'instant.",
     "devicesHint": "Pour en ajouter une, ouvrez ORDORAGO sur cette tablette et choisissez « Configurer une tablette ». Une tablette déconnectée s'arrête aussitôt et indique comment la configurer à nouveau.",
-    "more": "Équipe et présentoir",
     "pins": "Codes du personnel",
     "pinsCount": "{count, plural, =0 {aucun pour l'instant} one {# personne} other {# personnes}}",
     "stand": "Imprimer le présentoir QR",
@@ -1337,5 +1328,10 @@
     "year": "1 an",
     "two": "2 ans",
     "pro": "Jusqu’à 100 commandes par jour"
+  },
+  "notFound": {
+    "title": "Cette page n’existe pas",
+    "lede": "L’adresse contient peut-être une faute de frappe, ou la page a changé de place.",
+    "home": "Aller à l’accueil"
   }
 }
