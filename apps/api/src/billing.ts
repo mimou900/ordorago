@@ -6,6 +6,7 @@
 // anything. reconcile() then looks at everything Stripe has for this restaurant, ends what is not
 // wanted and starts what is missing. It may stop halfway: the next run finishes the job. No
 // database connection is held while Stripe answers; a short lease keeps runs one after another.
+import { randomUUID } from "node:crypto";
 import { and, eq, isNull, lt, or, schema, sql, type Database } from "@ordorago/db";
 import { priceOf, type PaidPlan, type Term } from "@ordorago/shared/plan";
 import type { Env } from "./env.ts";
@@ -91,10 +92,11 @@ export function createBilling(deps: {
 
   /** One run at a time for each restaurant. Waiting holds no database connection. */
   async function alone<T>(orgId: string, work: () => Promise<T>): Promise<T> {
+    const leaseId = randomUUID();
     for (let i = 0; ; i += 1) {
       const [mine] = await db
         .update(billing)
-        .set({ leaseUntil: sql`now() + make_interval(secs => ${LEASE_S})` })
+        .set({ leaseId, leaseUntil: sql`now() + make_interval(secs => ${LEASE_S})` })
         .where(
           and(
             eq(billing.orgId, orgId),
@@ -106,7 +108,11 @@ export function createBilling(deps: {
         try {
           return await asking(orgId, work);
         } finally {
-          await db.update(billing).set({ leaseUntil: null }).where(eq(billing.orgId, orgId));
+          // Only our own: after a very long run it may be somebody else's by now
+          await db
+            .update(billing)
+            .set({ leaseUntil: null })
+            .where(and(eq(billing.orgId, orgId), eq(billing.leaseId, leaseId)));
         }
       }
       if (i >= WAITS) throw new ApiError(409, "try_again", "Busy. Try again in a moment.");
@@ -152,14 +158,15 @@ export function createBilling(deps: {
       await api.get<{ data: Subscription[] }>("/subscriptions", { customer, limit: 100 })
     ).data.filter((s) => s.metadata["org"] === orgId && !ENDED.has(s.status));
 
+  /** The designs still to be charged: only what we put there, by our own mark. */
   const waitingItems = async (api: Stripe, customer: string) =>
     (
-      await api.get<{ data: { id: string; subscription?: string | null }[] }>("/invoiceitems", {
+      await api.get<{ data: { id: string; metadata: Record<string, string> }[] }>("/invoiceitems", {
         customer,
         pending: true,
         limit: 100,
       })
-    ).data;
+    ).data.filter((i) => i.metadata["design"]);
 
   async function end(api: Stripe, sub: Subscription) {
     try {
@@ -195,7 +202,8 @@ export function createBilling(deps: {
         recurring: { interval, interval_count: count },
       },
     });
-    const free = row.freeDays && org.trialEndsAt ? org.trialEndsAt.getTime() : 0;
+    // Free days they have count even if the page could not promise them (a checked new owner)
+    const free = org.trialEndsAt?.getTime() ?? 0;
     const trialEnd = Math.floor(Math.max(free, Date.now() + SOON_S * 1000) / 1000);
     const metadata = { org: org.id, for: keyOf(row) };
     // Asked again after a lost answer: the same subscription, not a second one. Once the time
@@ -255,7 +263,7 @@ export function createBilling(deps: {
     const [plan, term] = (sub?.metadata["for"] ?? "").split(":") as [PaidPlan, Term];
     const once = sub?.status === "trialing" ? priceOf(plan, term).once : 0;
     const items = await waitingItems(api, customer);
-    const ours = items.find((i) => i.subscription === sub?.id);
+    const ours = items.find((i) => i.metadata["design"] === sub?.id);
     // Of a plan that ended before its first payment
     for (const item of items) if (item !== ours) await api.delete(`/invoiceitems/${item.id}`);
     if (sub && once && !ours) {
@@ -267,6 +275,7 @@ export function createBilling(deps: {
           currency: "eur",
           amount: once * 100,
           description: "ORDORAGO Personalised: your design",
+          metadata: { design: sub.id },
         },
         `design-${sub.id}`,
       );
@@ -292,7 +301,10 @@ export function createBilling(deps: {
     const row = await rowOf(orgId);
     if (!row) return;
     const approved = org.reviewStatus === "approved";
-    const all = await subscriptionsOf(api, orgId, customer);
+    // A paid one first: if there are ever two, that is the one to keep
+    const all = (await subscriptionsOf(api, orgId, customer)).sort(
+      (a, b) => Number(b.status === "active") - Number(a.status === "active"),
+    );
     let kept: Subscription | null = null;
     for (const sub of all) {
       const billed = BILLED.has(sub.status);
@@ -328,6 +340,7 @@ export function createBilling(deps: {
         // A choice starts one subscription. When that one is over, only a new choice starts another
         ...(kept ? { subscribedFor: kept.metadata["for"] ?? null } : {}),
         status: kept?.status ?? null,
+        stopsAtEnd: kept?.cancel_at_period_end ?? false,
         periodEndsAt: ends ? new Date(ends * 1000) : null,
         ...(kept?.cancel_at_period_end && !row.cancelledAt ? { cancelledAt: now } : {}),
         updatedAt: now,
@@ -457,11 +470,22 @@ export function createBilling(deps: {
     /** Before the first payment nothing is ever charged; after it, the paid time stays theirs. */
     async cancel(orgId: string) {
       // Written down first: whatever Stripe answers, no later run starts or keeps the plan
-      await db
-        .update(billing)
-        .set({ cancelledAt: new Date(), updatedAt: new Date() })
-        .where(and(eq(billing.orgId, orgId), isNull(billing.cancelledAt)));
-      await settle(orgId);
+      const write = () =>
+        db
+          .update(billing)
+          .set({ cancelledAt: new Date(), updatedAt: new Date() })
+          .where(and(eq(billing.orgId, orgId), isNull(billing.cancelledAt)));
+      const row = await rowOf(orgId);
+      if (!row) return;
+      // Never say "cancelled" where Stripe can't be told
+      const api = row.subscriptionId ? need() : stripe;
+      await write();
+      if (!api) return;
+      await alone(orgId, async () => {
+        // Again: a choice sent at the same moment may have taken it away while we waited
+        await write();
+        await reconcile(api, orgId);
+      });
     },
 
     /** Stripe's own page to change the card and find the invoices. */
@@ -511,7 +535,8 @@ export function createBilling(deps: {
         card: row?.paymentMethodId ? { brand: row.cardBrand, last4: row.cardLast4 } : null,
         paying: row?.status === "active" || row?.status === "past_due",
         paymentFailed: row?.status === "past_due" || row?.status === "unpaid",
-        cancelled: row?.cancelledAt != null,
+        /** Only once it is sure that nothing more is taken. */
+        cancelled: row?.cancelledAt != null && (row.status !== "active" || row.stopsAtEnd),
         /** Stripe does not match what was decided yet: a run stopped halfway. */
         due:
           stripe !== null &&
@@ -519,7 +544,7 @@ export function createBilling(deps: {
           (mayStart(org, row, now) ||
             (row.subscriptionId !== null &&
               (org.reviewStatus !== "approved" ||
-                (row.cancelledAt !== null && row.status !== "active") ||
+                (row.cancelledAt !== null && !row.stopsAtEnd) ||
                 (row.status === "trialing" && row.subscribedFor !== keyOf(row))))),
         /** The next payment, or the last day once cancelled. */
         periodEndsAt: row?.periodEndsAt?.toISOString() ?? null,

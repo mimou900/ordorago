@@ -12,7 +12,9 @@ CREATE TABLE "billing" (
 	"status" text,
 	"period_ends_at" timestamp with time zone,
 	"cancelled_at" timestamp with time zone,
+	"stops_at_end" boolean DEFAULT false NOT NULL,
 	"lease_until" timestamp with time zone,
+	"lease_id" text,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "billing_subscription_id_unique" UNIQUE("subscription_id")
 );

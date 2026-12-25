@@ -169,9 +169,13 @@ export const billing = pgTable("billing", {
   status: text("status"),
   /** When the next payment is taken, or when it stops if cancelled. */
   periodEndsAt: at("period_ends_at"),
+  /** The owner cancelled. Stripe may not know yet: stops_at_end says it does. */
   cancelledAt: at("cancelled_at"),
+  /** Stripe confirmed that a paid plan ends with the time already paid. */
+  stopsAtEnd: boolean("stops_at_end").notNull().default(false),
   /** Somebody is talking to Stripe about this restaurant until then: one at a time. */
   leaseUntil: at("lease_until"),
+  leaseId: text("lease_id"),
   updatedAt: updatedAt(),
 });
 

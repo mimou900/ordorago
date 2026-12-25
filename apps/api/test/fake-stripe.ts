@@ -118,10 +118,18 @@ export async function fakeStripe() {
       return { body: sub };
     }
     if (path === "/invoiceitems" && method === "GET") {
-      return { body: { data: [...items.values()].filter((i) => i["customer"] === p["customer"]) } };
+      return {
+        body: {
+          data: [...items.values()]
+            .filter((i) => i["customer"] === p["customer"])
+            .map((i) => ({ ...i, metadata: { design: i["metadata[design]"] ?? "" } })),
+        },
+      };
     }
     if (path === "/invoiceitems") {
-      const item = { ...p, id: id("ii") };
+      // As in Stripe's own answers: the subscription is not at the top of an item
+      const { subscription = "", ...rest } = p;
+      const item = { ...rest, id: id("ii"), of: subscription };
       items.set(item.id, item);
       return { body: item };
     }

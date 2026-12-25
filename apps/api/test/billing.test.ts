@@ -185,9 +185,16 @@ describe("a plan chosen while signing up", () => {
     await s.choose("own", "month");
     await s.addCard();
     await s.decide();
-    expect(await s.items()).toMatchObject([
-      { amount: "29000", subscription: (await s.subs())[0]?.id },
-    ]);
+    expect(await s.items()).toMatchObject([{ amount: "29000", of: (await s.subs())[0]?.id }]);
+    // Looked at again and again, it stays there once; so does what ORDORAGO added by hand
+    stripe.items.set("ii_hand", {
+      id: "ii_hand",
+      customer: (await s.org()).stripeCustomerId ?? "",
+    });
+    await billing.settle(s.id);
+    await billing.settle(s.id);
+    expect((await s.items()).map((i) => i["amount"])).toEqual(["29000", undefined]);
+    stripe.items.delete("ii_hand");
     // Another plan during the free days: the card is known, the old one is gone
     expect((await s.choose("pro", "year")).json()).toEqual({ url: null });
     expect(await s.items()).toHaveLength(0);
@@ -323,6 +330,55 @@ describe("when something goes wrong", () => {
     const customer = (await s.org()).stripeCustomerId;
     await hook("customer.subscription.trial_will_end", { customer });
     expect((await s.subs()).map((x) => x.status)).toEqual(["canceled"]);
+  });
+
+  it("cancelling a paid plan while Stripe is away: said only once it is sure", async () => {
+    const s = await shop();
+    await s.choose("pro", "month");
+    await s.addCard();
+    await s.decide();
+    await s.becomes("active");
+    stripe.setDown(true);
+    expect((await s.cancel()).json().code).toBe("payments_unavailable");
+    stripe.setDown(false);
+    // Their next visit finishes it
+    expect(await s.read()).toMatchObject({ cancelled: true, due: false });
+    expect((await s.subs())[0]).toMatchObject({ status: "active", cancel_at_period_end: true });
+  });
+
+  it("a returning restaurant with a new owner we checked: the free days count", async () => {
+    const s = await shop();
+    const [first] = await ctx.db
+      .insert(schema.organizations)
+      .values({ name: "First", country: "LT", trialEndsAt: new Date() })
+      .returning();
+    await ctx.db
+      .update(schema.organizations)
+      .set({ earlierOrgId: first?.id ?? null })
+      .where(eq(schema.organizations.id, s.id));
+    await s.choose("pro", "month");
+    await s.addCard();
+    await decideReview({
+      db: ctx.db,
+      mailer: ctx.mailer,
+      webUrl: WEB_URL,
+      orgId: s.id,
+      decision: "approved",
+      newOwner: true,
+      settle: billing.settle,
+    });
+    const days = (((await s.subs())[0]?.trial_end ?? 0) * 1000 - Date.now()) / DAY;
+    expect(Math.round(days)).toBe(30);
+  });
+
+  it("cancel and choose at the same moment: Stripe matches what the page says", async () => {
+    const s = await shop();
+    await s.choose("pro", "month");
+    await s.addCard();
+    await s.decide();
+    await Promise.all([s.choose("own", "year", true), s.cancel()]);
+    const alive = (await s.subs()).filter((x) => x.status !== "canceled");
+    expect(alive).toHaveLength((await s.read()).cancelled ? 0 : 1);
   });
 
   it("to many branches during the free days: the old plan is not charged", async () => {
