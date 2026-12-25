@@ -9,7 +9,8 @@
 // A key of 43 "c" is that branch's counter screen (Task 18a): GET /v1/device/counter.
 // And the owner pages (decisions 49 and 50): a cookie `e2e-owner=<review status>` is a
 // signed-in owner of one restaurant with one location, not live yet. With `e2e-shop=<what
-// they cook>` it is live, has two locations and orders; `e2e-shop=new` has no restaurant yet.
+// they cook>` it is live, has two locations and orders; `e2e-shop=new` has no restaurant yet,
+// `e2e-shop=first` has one without a location.
 import { randomBytes } from "node:crypto";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 
@@ -484,7 +485,7 @@ async function ownerRoute(req: IncomingMessage, res: ServerResponse, path: strin
         reviewedAt: null,
         look: shop
           ? {
-              foodKind: shop,
+              foodKind: shop === "first" ? "cafe" : shop,
               dish: shop === "other" ? "Falafel" : null,
               tint: shop === "other" ? "noodles" : null,
             }
@@ -539,6 +540,7 @@ async function ownerRoute(req: IncomingMessage, res: ServerResponse, path: strin
     });
   }
   if (shop === "new") answers["/v1/organizations"] = [];
+  if (shop === "first") answers["/v1/branches"] = [];
   if (req.method === "POST" && path === `/v1/branches/${OWNER_BRANCH}/tablet-codes`) {
     ownerSend(req, res, 201, {
       code: "724186",

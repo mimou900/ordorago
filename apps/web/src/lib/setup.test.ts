@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultsFor, makeSlug, previewNumber, timezoneOptions } from "./setup";
+import { defaultsFor, makeSlug, previewNumber, timezoneOptions, formatFromReceipt } from "./setup";
 
 describe("makeSlug", () => {
   const fixed = () => "x1y2z";
@@ -57,5 +57,20 @@ describe("previewNumber", () => {
     [{ kind: "prefix", prefix: "A", digits: 0 }, null],
   ] as const)("%j → %s", (format, expected) => {
     expect(previewNumber(format)).toBe(expected);
+  });
+});
+
+describe("order numbers from one receipt", () => {
+  it.each([
+    ["34", "digits", { kind: "range", min: 1, max: 999 }],
+    [" #0034 ", "digits", { kind: "range", min: 1, max: 9999 }],
+    ["A34", "letter", { kind: "prefix", prefix: "A", digits: 3 }],
+    ["tk-1204", "letter", { kind: "prefix", prefix: "TK", digits: 4 }],
+    ["A34", "digits", null],
+    ["34", "letter", null],
+    ["", "digits", null],
+    ["1234567", "digits", null],
+  ] as const)("%s as %s", (typed, kind, expected) => {
+    expect(formatFromReceipt(typed, kind)).toEqual(expected);
   });
 });

@@ -37,6 +37,7 @@ async function makeBranch() {
         maxReminders: 2,
         autoCloseHours: 4,
         orderQr: "staff",
+        counter: "one",
         numberFormat: { kind: "range", min: 1, max: 999 },
         languages: ["lt"],
       },

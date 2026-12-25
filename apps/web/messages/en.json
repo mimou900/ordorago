@@ -4,11 +4,6 @@
     "logo": "ORDORAGO",
     "skipToContent": "Skip to content"
   },
-  "tracker": {
-    "steps": "Signed in · business · location",
-    "business": "Setup: business done. Next, your first location.",
-    "done": "Setup complete."
-  },
   "signIn": {
     "title": "Let’s get your counter ringing.",
     "emailLabel": "Your email",
@@ -70,59 +65,6 @@
     },
     "thatsUs": "That’s us",
     "checkTitle": "Help us check it’s you"
-  },
-  "location": {
-    "title": "Your first location",
-    "lede": "The place where customers wait for their order.",
-    "nameLabel": "Location name",
-    "nameHint": "Customers see it at the top of their screen.",
-    "pickupLabel": "Pickup instructions",
-    "pickupHint": "Shown to customers when their order is ready.",
-    "pickupDefault": "Collect it at the counter",
-    "numbers": {
-      "legend": "Order numbers on your receipts",
-      "rangeTitle": "Numbers only",
-      "rangeExample": "Like 34 or 034",
-      "from": "From",
-      "to": "To",
-      "prefixTitle": "Letter, then numbers",
-      "prefixExample": "Like A034",
-      "prefixLabel": "Letter",
-      "digitsLabel": "Digits",
-      "previewLabel": "A customer types",
-      "previewInvalid": "Check the numbers above."
-    },
-    "languages": {
-      "legend": "Languages for customers",
-      "listLabel": "Chosen languages",
-      "main": "main",
-      "remove": "Remove",
-      "removeLabel": "Remove {language}",
-      "add": "Add a language",
-      "choose": "Choose a language",
-      "hint": "Customers can switch at any time. New languages appear in this list once they are reviewed.",
-      "mainLabel": "Main language",
-      "mainHint": "Shown first. Choose from the languages above."
-    },
-    "timezone": {
-      "label": "Time zone",
-      "hint": "Order numbers start again each day at midnight here."
-    },
-    "submit": "Create location",
-    "saving": "Creating…",
-    "later": "Everything here can be changed later in Settings.",
-    "errors": {
-      "nameRequired": "Enter a name for this location.",
-      "pickupRequired": "Enter what customers should do when their order is ready.",
-      "numbers": "Check the order numbers: “From” must be lower than “To”, and letters must be A to Z.",
-      "generic": "The location wasn't created. Check your connection and try again."
-    }
-  },
-  "ready": {
-    "title": "{name} is ready",
-    "lede": "Next, print the QR stand for your counter and try a test order on your own phone.",
-    "numbersLike": "Customers type order numbers like",
-    "settings": "Go to settings"
   },
   "owner": {
     "title": "Your locations",
@@ -231,7 +173,6 @@
     "checkEmail": "Check your email",
     "business": "Your business",
     "location": "Your first location",
-    "ready": "Location ready",
     "owner": "Your locations",
     "staff": "Order queue",
     "staffSetup": "Set up a tablet",
@@ -1254,5 +1195,36 @@
     "done": "Done",
     "here": "Try it here",
     "open": "Open my restaurant"
+  },
+  "counterSetup": {
+    "busy": "How busy is your counter?",
+    "one": {
+      "when": "Up to 40 orders an hour",
+      "what": "One printed code"
+    },
+    "two": {
+      "when": "40 to 100 an hour",
+      "what": "Two printed codes"
+    },
+    "tickets": {
+      "when": "Best above 100 an hour",
+      "what": "Numbered tickets"
+    },
+    "scanMe": "Scan me",
+    "receipt": "Tap the receipt like yours",
+    "kinds": {
+      "digits": "A number",
+      "letter": "A letter and a number",
+      "none": "No number"
+    },
+    "yours": "A number from your receipts",
+    "same": "We’ll use the same numbers.",
+    "weGive": "No problem. We give each order a number.",
+    "wrong": {
+      "digits": "Type only the number, like 34.",
+      "letter": "Type the letter and the number, like A34."
+    },
+    "back": "Back",
+    "pickup": "Collect it at the counter"
   }
 }
