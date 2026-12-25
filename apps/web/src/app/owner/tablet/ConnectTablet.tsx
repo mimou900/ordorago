@@ -190,7 +190,7 @@ export function ConnectTablet({
           </GoButton>
         )}
         <div className="quiet-links pt-2">
-          <a href="/staff/setup" className="quiet-link">
+          <a href="/staff/setup?stay" className="quiet-link">
             {t("thisDevice")}
           </a>
           <a href="/owner" className="quiet-link">
