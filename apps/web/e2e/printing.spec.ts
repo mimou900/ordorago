@@ -81,6 +81,14 @@ test("four designs, five sizes: the preview follows, nothing sticks out", async 
   await page.screenshot({ path: info.outputPath("studio.png"), fullPage: true });
 });
 
+test("a phone without Arial still gets its paper", async ({ page }) => {
+  await page.addInitScript(() => {
+    document.fonts.load = () => Promise.reject(new DOMException("no such font", "NetworkError"));
+  });
+  await open(page);
+  await drawn(page);
+});
+
 test("takes the file: a picture, a PDF, and one for a print shop", async ({ page }) => {
   await open(page);
   await drawn(page);

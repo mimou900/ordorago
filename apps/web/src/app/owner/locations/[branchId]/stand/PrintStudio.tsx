@@ -84,8 +84,10 @@ export function PrintStudio({
       const fonts = fontsOf();
       const words = Object.values(text).join("");
       dish.current ??= dishPicture(look.art);
-      const [art] = await Promise.all([
-        dish.current,
+      const art = await dish.current;
+      // Settled, not all: a phone without Arial (Android) reports our stand-in font as failed,
+      // and the paper must be drawn all the same
+      await Promise.allSettled([
         document.fonts.load(`700 40px ${fonts.display}`, words),
         document.fonts.load(`600 40px ${fonts.ui}`, words),
       ]);
