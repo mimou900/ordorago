@@ -141,6 +141,13 @@
       "when": 1798139550252,
       "tag": "0019_restaurant_look",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798159185340,
+      "tag": "0020_scans",
+      "breakpoints": true
     }
   ]
 }

@@ -30,8 +30,8 @@ const STATE_SECONDS = 36 * 60 * 60;
 /** Same letters as the counter codes: no look-alikes. 12 of 31 is about 59 random bits. */
 const ALPHABET = "23456789abcdefghjkmnpqrstuvwxyz";
 const TICKET_LENGTH = 12;
-const TICKET = new RegExp(`^[${ALPHABET}]{${TICKET_LENGTH}}$`);
-const newTicket = () =>
+export const TICKET = new RegExp(`^[${ALPHABET}]{${TICKET_LENGTH}}$`);
+export const newTicket = () =>
   Array.from({ length: TICKET_LENGTH }, () => ALPHABET[randomInt(ALPHABET.length)]).join("");
 
 export interface Ticket {
@@ -256,6 +256,23 @@ export function createOrderQr(deps: { db: Database; live: Live; store: ShortLive
     },
 
     ticket: readTicket,
+
+    /**
+     * A code for one order that exists: staff turn it to the customer when it is very busy, a
+     * customer shows or sends it to a friend (decision 63). It never carries the order's token.
+     */
+    async ticketFor(branch: Branch, order: { id: string; number: string; serviceDate: string }) {
+      const ticket = newTicket();
+      const record: Ticket = {
+        branchId: branch.id,
+        number: order.number,
+        serviceDate: order.serviceDate,
+        mode: "staff",
+        orderId: order.id,
+      };
+      await store.swap(ticketKey(ticket), null, record, TICKET_SECONDS);
+      return ticket;
+    },
 
     /**
      * A phone opened this order, with the code (`scan`) or by typing its number: the number

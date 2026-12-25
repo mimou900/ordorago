@@ -16,7 +16,8 @@
     "./push": "./src/push.ts",
     "./apple": "./src/apple.ts",
     "./links": "./src/links.ts",
-    "./looks": "./src/looks.ts"
+    "./looks": "./src/looks.ts",
+    "./scan": "./src/scan.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

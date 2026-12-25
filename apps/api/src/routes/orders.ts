@@ -2,11 +2,13 @@
 // transaction with its event and outbox row). Access is checked by branch, from the order's
 // own row: an order in a branch the caller cannot see answers 404, as if it did not exist.
 import {
+  and,
   applyOrderTransition,
   desc,
   eq,
   inArray,
   insertOrder,
+  isNull,
   schema,
   sql,
   type Database,
@@ -47,6 +49,16 @@ import { PIN, type StaffPins } from "../staff-pins.ts";
 
 type OrderRow = typeof schema.orders.$inferSelect;
 
+/** Whether a phone follows the order (decision 63). */
+const scanOf = (o: OrderRow) =>
+  o.confirmedAt || o.source === "customer"
+    ? "confirmed"
+    : o.scannedAt
+      ? "scanned"
+      : o.skippedAt
+        ? "skipped"
+        : "waiting";
+
 /**
  * What staff screens get. Never the public token: it is the customer's only credential,
  * and staff have no use for it.
@@ -66,6 +78,7 @@ export const toStaffOrderDto = (o: OrderRow) => ({
   onTheWay: o.status === "READY" && o.acknowledgedAt !== null,
   closedAt: o.closedAt,
   recalled: o.recalledAt !== null,
+  scan: scanOf(o),
 });
 
 const branchParams = z.object({ branchId: z.uuid() });
@@ -74,6 +87,8 @@ const createBody = z.strictObject({
   number: z.string().max(64),
   /** Staff typed a number nobody connected to and pressed READY: same 3-second window. */
   ready: z.boolean().optional(),
+  /** "Skip 34, add 35": orders this screen added that nobody scanned. */
+  skip: z.array(z.uuid()).max(20).optional(),
 });
 /** The number to show, or the one on screen that nobody scanned. */
 const orderQrBody = z.strictObject({ number: z.string().max(64) });
@@ -327,6 +342,24 @@ export function orderRoutes(
     },
   );
 
+  /** These customers did not scan: the printed code moves on to the next order. */
+  async function skipUnscanned(branchId: string, ids: string[]) {
+    const skipped = await db
+      .update(schema.orders)
+      .set({ skippedAt: sql`now()` })
+      .where(
+        and(
+          eq(schema.orders.branchId, branchId),
+          inArray(schema.orders.id, ids),
+          eq(schema.orders.status, "WAITING"),
+          isNull(schema.orders.scannedAt),
+          isNull(schema.orders.skippedAt),
+        ),
+      )
+      .returning();
+    for (const order of skipped) await live.publishStaff(order, "skipped");
+  }
+
   /** The keypad: open (or find) today's order for this number, optionally straight to READY. */
   r.post(
     "/v1/branches/:branchId/orders",
@@ -345,6 +378,7 @@ export function orderRoutes(
         );
       }
       const now = new Date();
+      if (request.body.skip?.length) await skipUnscanned(branch.id, request.body.skip);
       const { order, created } = await insertOrder(db, {
         branchId: branch.id,
         number: parsed.number,
@@ -415,6 +449,22 @@ export function orderRoutes(
       const { branch } = await orderQrBranch(staffOf(request), request.params.branchId, "auto");
       await orderQr.skip(branch, request.body.number);
       return orderQr.staffView(branch);
+    },
+  );
+
+  /** A code for this order alone, shown to its customer when the counter is very busy. */
+  r.post(
+    "/v1/orders/:orderId/code",
+    { onRequest: staff, schema: { params: orderParams } },
+    async (request) => {
+      const caller = staffOf(request);
+      const order = await visibleOrder(caller, request.params.orderId);
+      if (order.status !== "WAITING" && order.status !== "READY") {
+        throw new ApiError(409, "order_closed", "This order is closed.");
+      }
+      return {
+        ticket: await orderQr.ticketFor(await visibleBranch(caller, order.branchId), order),
+      };
     },
   );
 
