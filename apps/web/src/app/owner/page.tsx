@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { CSSProperties, ReactNode } from "react";
 import { serverGet, type Branch, type Organization } from "@/lib/server-api";
@@ -67,6 +68,9 @@ export default async function OwnerHome({
   const orgs = (await serverGet<Organization[]>("/v1/organizations")) ?? [];
   if (orgs.length === 0) redirect("/owner/setup");
   if (orgs.some((o) => o.returning && o.role === "owner")) redirect("/owner/welcome");
+  // Said once on each device, then the home opens as usual
+  const ended = orgs.find((o) => o.role === "owner" && o.plan?.trialOver);
+  if (ended && (await cookies()).get("free-told")?.value !== ended.id) redirect("/owner/over");
   const branches = (await serverGet<Branch[]>("/v1/branches")) ?? [];
   if (branches.length === 0) redirect("/owner/setup/location");
 

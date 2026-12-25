@@ -168,6 +168,12 @@
   color: var(--color-ink-fixed);
 }
 
+/* The Pro plan's card, as on the website's offers (decision 54, decision 62) */
+.plans .plan-pro {
+  background: var(--color-signal-lime);
+  color: var(--color-ink-fixed);
+}
+
 /* The test order that is ready: the phone, its tick and the rings */
 .shop-page .try-phone[data-ready] {
   background: var(--color-signal-lime);

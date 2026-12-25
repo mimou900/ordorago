@@ -501,6 +501,7 @@ const ownerBranch = {
 const PLAN_STATES = {
   new: { daysLeft: null, trialOver: false, limit: null },
   trial: { daysLeft: 24, trialOver: false, limit: { orders: 100, per: "day" } },
+  over: { daysLeft: null, trialOver: true, limit: { orders: 300, per: "month" } },
   free: { daysLeft: null, trialOver: false, limit: { orders: 300, per: "month" } },
   pro: { daysLeft: null, trialOver: false, limit: { orders: 100, per: "day" } },
 };
@@ -535,8 +536,9 @@ async function ownerRoute(req: IncomingMessage, res: ServerResponse, path: strin
     return true;
   }
   // The plan (decision 64): cookie `e2e-plan`; "new" is a restaurant that came back
-  const plan = /(?:^|;\s*)e2e-plan=(new|trial|free|pro)/.exec(req.headers.cookie ?? "")?.[1] as
-    keyof typeof PLAN_STATES | undefined;
+  const plan = /(?:^|;\s*)e2e-plan=(new|trial|free|pro|over)/.exec(
+    req.headers.cookie ?? "",
+  )?.[1] as keyof typeof PLAN_STATES | undefined;
   if (req.method === "POST" && path === `/v1/organizations/${ownerBranch.orgId}/start`) {
     ownerSend(req, res, 200, {});
     return true;
@@ -560,7 +562,12 @@ async function ownerRoute(req: IncomingMessage, res: ServerResponse, path: strin
               tint: shop === "other" ? "noodles" : null,
             }
           : null,
-        ...(plan ? { plan: { ...PLAN_STATES[plan], plan }, returning: plan === "new" } : {}),
+        ...(plan
+          ? {
+              plan: { ...PLAN_STATES[plan], plan: plan === "over" ? "free" : plan },
+              returning: plan === "new",
+            }
+          : {}),
       },
     ],
     [`/v1/branches/${OWNER_BRANCH}/count`]: {

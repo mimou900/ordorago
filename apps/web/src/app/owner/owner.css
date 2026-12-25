@@ -125,6 +125,13 @@
   cursor: pointer;
   transition: transform 150ms ease-out;
 }
+a.shop-go {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  text-decoration: none;
+}
 .shop-go:active {
   transform: scale(0.97);
 }
