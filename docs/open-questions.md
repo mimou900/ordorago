@@ -514,6 +514,24 @@ Decisions needed before or during the build. When one is answered, move it to
     shows the next step as one big card, a restaurant we could not check still sees its shop, and
     the order QR screen at the till wears the restaurant's colours. These replace frames O1 to O4,
     O6, S5, Q1 to Q5 and 3 to 7 of the setup guide. The printed paper itself did not change.
+68. **Setting up, easier** (2026-12-25, founder: "the design is perfect, but it's a bit hard to use as
+    a restaurant manager or owner"). Same look, clearer steps; `docs/design/restaurant-area.html`
+    shows them.
+    - *Order numbers* asks what an owner can answer at the till: "Do your receipts have an order
+      number?", with yes, yes with a letter, and "no, or I'm not sure" (we number the orders). The
+      same number stands on a receipt, the customer's phone and the staff screen, and changes as
+      they type. The field starts empty: a wrong guess left in place would refuse real customers.
+    - *How busy* speaks of people waiting, not orders per hour, with one suggested start.
+    - *Staff screen*: what it is for, two numbered steps, and the page sees the screen arrive by
+      itself, so "Tablet connected" is no longer a button. "Use this device" asks whose device
+      it is, with nothing chosen: on their own the owner stays signed in and comes back to
+      setting up; on the shared one they are signed out. Every step can wait ("I'll do this later").
+    - *Test order*: only the current step is coloured, one sentence says what to do, and an owner
+      with a single phone has their own way.
+    - One word for one thing: QR code, staff screen, team, screens.
+    - Why: recognition over recall and visible system status (Nielsen's heuristics 1, 2, 5 and 6),
+      one decision at a time (Hick's law), a worked example beside the choice (Sweller's
+      worked-example effect), a default people can change (Johnson and Goldstein, 2003).
 
 ### Skills
 

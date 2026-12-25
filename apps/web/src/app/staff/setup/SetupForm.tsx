@@ -15,7 +15,8 @@ import { ScreenPicture } from "@/owner/ScreenPictures";
 import { GoButton, ShopPage } from "@/owner/ShopPage";
 import { saveKey, screenPath, type DeviceMode } from "@/staff/device";
 
-type Problem = "nameRequired" | "failed" | "storage" | "notAllowed" | "stillSignedIn";
+type Problem =
+  "nameRequired" | "whoseMissing" | "failed" | "storage" | "notAllowed" | "stillSignedIn";
 
 export function SetupForm({
   email,
@@ -24,6 +25,9 @@ export function SetupForm({
   noLook,
   locales,
   orderQr,
+  own = false,
+  first,
+  thenOwner = false,
 }: {
   email: string;
   allowed: boolean;
@@ -33,25 +37,40 @@ export function SetupForm({
   locales: readonly Locale[];
   /** Whether the server knows the order QR screen (decision 56). */
   orderQr: boolean;
+  /** They came from their own pages, maybe on the shared tablet: ask, assume nothing. */
+  own?: boolean;
+  /** The location they came from. */
+  first?: string | undefined;
+  /** Still setting up: the next step is on their own pages. */
+  thenOwner?: boolean;
 }) {
   const t = useTranslations("staff.setup");
-  const [branchId, setBranchId] = useState(locations[0]?.id ?? "");
+  const [branchId, setBranchId] = useState(
+    (locations.find((l) => l.id === first) ?? locations[0])?.id ?? "",
+  );
   const [name, setName] = useState(() => t("defaultName"));
   const [mode, setMode] = useState<DeviceMode>("queue");
   const [problem, setProblem] = useState<Problem | null>(null);
   const [pending, setPending] = useState(false);
-  /** The owner's own device: they stay signed in. A shared tablet must not. */
-  const [mine, setMine] = useState(false);
+  /** The owner's own device: they stay signed in. A shared tablet must not. Null: not said. */
+  const [mine, setMine] = useState<boolean | null>(own ? null : false);
   /** The key is on this tablet: a second try only signs out, it adds no second tablet. */
   const keyed = useRef(false);
   const nameRef = useRef<HTMLInputElement>(null);
+  const whoseRef = useRef<HTMLFieldSetElement>(null);
   const nameError = useId();
+  const whoseError = useId();
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     if (!name.trim()) {
       setProblem("nameRequired");
       nameRef.current?.focus();
+      return;
+    }
+    if (mine === null) {
+      setProblem("whoseMissing");
+      whoseRef.current?.querySelector("input")?.focus();
       return;
     }
     setPending(true);
@@ -72,7 +91,7 @@ export function SetupForm({
       // Whoever stands at the counter must not find the owner's account open
       if (!mine) await api("/v1/auth/sign-out", { method: "POST", body: {} });
       // A full load: the screen starts fresh with the device's key
-      window.location.assign(screenPath(mode));
+      window.location.assign(mine && thenOwner ? "/owner" : screenPath(mode));
     } catch (e) {
       setProblem(
         keyed.current
@@ -156,12 +175,38 @@ export function SetupForm({
           {problem === "nameRequired" ? (
             <ErrorText id={nameError}>{t("nameRequired")}</ErrorText>
           ) : null}
-          <label className="shop-switch">
-            <span>{t("mine")}</span>
-            <input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} />
-          </label>
+          <fieldset
+            ref={whoseRef}
+            className="set-ways"
+            aria-describedby={problem === "whoseMissing" ? whoseError : undefined}
+          >
+            <legend className="mb-2.5 p-0 font-display text-[21px] font-bold">{t("whose")}</legend>
+            {(
+              [
+                [false, t("shared"), t("sharedHint")],
+                [true, t("onlyMine"), t("onlyMineHint")],
+              ] as const
+            ).map(([value, label, hint]) => (
+              <Choice
+                key={label}
+                name="setup-whose"
+                checked={mine === value}
+                label={label}
+                hint={hint}
+                onChoose={() => {
+                  setMine(value);
+                  if (problem === "whoseMissing") setProblem(null);
+                }}
+              />
+            ))}
+          </fieldset>
+          {problem === "whoseMissing" ? (
+            <ErrorText id={whoseError} alert>
+              {t("whoseMissing")}
+            </ErrorText>
+          ) : null}
           <div className="shop-end">
-            {problem && problem !== "nameRequired" ? (
+            {problem && problem !== "nameRequired" && problem !== "whoseMissing" ? (
               <ErrorText alert>{t(problem)}</ErrorText>
             ) : null}
             <GoButton type="submit" disabled={pending}>

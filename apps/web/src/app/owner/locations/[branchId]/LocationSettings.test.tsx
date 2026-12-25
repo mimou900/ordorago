@@ -85,7 +85,7 @@ describe("location settings (O1, O2)", () => {
   it("has no accessibility violations", async () => {
     base();
     const { container } = render();
-    await screen.findByText("Order queue · used 2 minutes ago");
+    await screen.findByText("Staff screen · used 2 minutes ago");
     expect((await axe(container)).violations).toEqual([]);
   });
 
@@ -102,13 +102,13 @@ describe("location settings (O1, O2)", () => {
     ]) {
       expect(screen.getByRole("heading", { name, level: 2 })).toBeTruthy();
     }
-    expect(await screen.findByText("Order queue · used 2 minutes ago")).toBeTruthy();
+    expect(await screen.findByText("Staff screen · used 2 minutes ago")).toBeTruthy();
     expect(screen.getByText("Counter screen · not used yet")).toBeTruthy();
     expect(await screen.findByText("2 people")).toBeTruthy();
-    expect(screen.getByRole("link", { name: /Staff PINs/ }).getAttribute("href")).toBe(
+    expect(screen.getByRole("link", { name: /Team/ }).getAttribute("href")).toBe(
       `/owner/pins/${BRANCH.id}`,
     );
-    expect(screen.getByRole("link", { name: "Print the QR stand" }).getAttribute("href")).toBe(
+    expect(screen.getByRole("link", { name: "My QR code" }).getAttribute("href")).toBe(
       `/owner/locations/${BRANCH.id}/stand`,
     );
     // The card says its number without being opened

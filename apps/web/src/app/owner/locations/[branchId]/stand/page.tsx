@@ -148,8 +148,8 @@ export default async function StandPage({
         <div className="shop-end">
           <PrintButton label={t("print")} />
           <div className="quiet-links pt-2">
-            <a href={`/owner/locations/${branch.id}`} className="quiet-link">
-              {t("back")}
+            <a href="/owner" className="quiet-link">
+              {ts("back")}
             </a>
           </div>
         </div>

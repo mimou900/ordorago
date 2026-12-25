@@ -10,7 +10,7 @@ afterEach(() => {
   localStorage.clear();
   assign.mockClear();
 });
-const render = (props: { orderQr?: boolean } = {}) => {
+const render = (props: { orderQr?: boolean; own?: boolean; thenOwner?: boolean } = {}) => {
   vi.stubGlobal("location", { assign });
   return renderWithIntl(
     <SetupForm
@@ -19,6 +19,7 @@ const render = (props: { orderQr?: boolean } = {}) => {
       locations={[{ id: "b1", name: "Užupis", look: draw(null) }]}
       noLook={draw(null)}
       locales={["en"]}
+      {...props}
       orderQr={props.orderQr ?? true}
     />,
   );
@@ -51,14 +52,27 @@ describe("setting up a tablet by signing in on it", () => {
   it("keeps owners signed in on their own device", async () => {
     const calls = mockApi(made);
     render();
-    fireEvent.click(screen.getByRole("checkbox", { name: /my own device/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /Only mine/ }));
     start();
     await waitFor(() => expect(assign).toHaveBeenCalledWith("/staff"));
     expect(paths(calls)).toEqual(["/v1/devices"]);
   });
 
+  it("brings an owner who is setting up back to the next step", async () => {
+    const calls = mockApi(made);
+    render({ own: true, thenOwner: true });
+    // It may be the shared tablet: nothing is assumed, and nobody stays signed in by accident
+    start();
+    expect((await screen.findByRole("alert")).textContent).toContain("whose device");
+    expect(paths(calls)).toEqual([]);
+    fireEvent.click(screen.getByRole("radio", { name: /Only mine/ }));
+    start();
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("/owner"));
+    expect(paths(calls)).toEqual(["/v1/devices"]);
+  });
+
   it("offers the order QR screen only when the server knows it", () => {
     render({ orderQr: false });
-    expect(screen.getAllByRole("radio")).toHaveLength(2);
+    expect(document.querySelectorAll("input[name=setup-use]")).toHaveLength(2);
   });
 });

@@ -149,19 +149,18 @@
       "title": "Location"
     },
     "stand": {
-      "title": "Print the QR stand",
+      "title": "Print your QR code",
       "sub": "Customers scan it to follow their order.",
       "done": "Printed",
-      "open": "Open the QR stand",
+      "open": "Open my QR code",
       "printed": "I've printed it"
     },
     "tablet": {
-      "title": "Set up the staff tablet",
-      "sub": "The tablet at your counter shows orders and the READY button.",
+      "title": "Connect your staff screen",
+      "sub": "A tablet, phone or computer at your counter. Your team presses READY there.",
       "locked": "Opens once we've checked your restaurant.",
-      "done": "{count, plural, one {# tablet} other {# tablets}}",
-      "open": "Connect the tablet",
-      "how": "We show you a code. Type it on the tablet, or scan it."
+      "done": "{count, plural, one {# screen} other {# screens}}",
+      "open": "Connect a screen"
     },
     "test": {
       "title": "Test order with your phone",
@@ -172,7 +171,7 @@
     },
     "live": {
       "title": "Go live",
-      "sub": "Put the QR stand on the counter and tell your team. That's it.",
+      "sub": "Put your QR code on the counter and tell your team. That's it.",
       "go": "We're live"
     }
   },
@@ -442,11 +441,11 @@
       "lede": "An owner or manager can set it up again."
     },
     "setup": {
-      "title": "Use this tablet for orders",
+      "title": "What is this screen for?",
       "location": "Location",
-      "name": "Name this tablet",
+      "name": "Name this screen",
       "defaultName": "Front counter",
-      "nameRequired": "Give this tablet a name.",
+      "nameRequired": "Give this screen a name.",
       "start": "Start",
       "signedInAs": "Signed in as {email}",
       "notAllowed": "Only an owner or a manager can set up a tablet.",
@@ -454,14 +453,19 @@
       "failed": "The tablet couldn't be set up. Try again.",
       "storage": "This browser can't keep the tablet signed in. Turn off private browsing and try again.",
       "use": "What is this screen for?",
-      "useQueue": "Order queue",
-      "useQueueHint": "For staff: keypad, READY and Collected.",
+      "useQueue": "Staff screen",
+      "useQueueHint": "For your team: orders and the READY button.",
       "useCounter": "Counter screen",
-      "useCounterHint": "For customers: shows ready numbers. Nothing can be tapped.",
+      "useCounterHint": "For customers: shows which numbers are ready.",
       "useOrderQr": "Order QR screen",
-      "useOrderQrHint": "Faces the customer at the till and shows the code of their new order.",
-      "mine": "This is my own device: keep me signed in",
-      "stillSignedIn": "The tablet is ready, but you are still signed in on it. Press Start again."
+      "useOrderQrHint": "For customers at the till: shows the QR code of their new order.",
+      "stillSignedIn": "The tablet is ready, but you are still signed in on it. Press Start again.",
+      "whose": "Whose device is this?",
+      "onlyMine": "Only mine",
+      "onlyMineHint": "You stay signed in.",
+      "shared": "Shared at the counter",
+      "sharedHint": "We sign you out, so nobody can open your account.",
+      "whoseMissing": "Choose whose device this is."
     },
     "cancel": {
       "pinTitle": "Enter your PIN",
@@ -632,19 +636,19 @@
         "website": "This isn’t a web address we can use."
       }
     },
-    "devices": "Tablets and screens",
-    "queue": "Order queue",
+    "devices": "Screens",
+    "queue": "Staff screen",
     "counter": "Counter screen",
     "usedAgo": "{mode} · used {when}",
     "neverUsed": "{mode} · not used yet",
     "signOut": "Sign out",
     "signOutLabel": "Sign out {name}",
     "signedOut": "{name} is signed out. It can be set up again any time.",
-    "noDevices": "No tablets or screens yet.",
-    "devicesHint": "To add one, open ORDORAGO on that tablet and choose “Set up a tablet”. A signed-out tablet stops at once and shows how to set it up again.",
-    "pins": "Staff PINs",
+    "noDevices": "No screens yet.",
+    "devicesHint": "To add one, tap Screens on your restaurant’s first page. A signed-out screen stops at once.",
+    "pins": "Team",
     "pinsCount": "{count, plural, =0 {none yet} one {# person} other {# people}}",
-    "stand": "Print the QR stand",
+    "stand": "My QR code",
     "notAllowed": "Only an owner or the location's manager can change its settings.",
     "team": {
       "title": "Managers",
@@ -676,14 +680,13 @@
     "orderQrStaffHint": "For receipts with a number. Staff type it and the code shows on the customer's tablet.",
     "orderQrAuto": "ORDORAGO gives the number",
     "orderQrAutoHint": "For receipts without a number. The next number shows by itself after each scan. If a customer doesn't scan, staff press “Next number”.",
-    "orderQrDevices": "No customer tablet yet? Set one up from “Tablets and screens”. Your counter QR keeps working.",
+    "orderQrDevices": "No screen for customers yet? Tap Screens on your restaurant’s first page. Your printed QR code keeps working.",
     "orderQrScreen": "Order QR screen",
     "recommended": "Recommended"
   },
   "stand": {
     "print": "Print",
-    "back": "Back",
-    "hint": "Prints on A6, or save it as a PDF from the print dialog.",
+    "hint": "Print it and stand it on your counter. No printer? Save it as a PDF and take it to a print shop.",
     "scan": "Scan to follow your order",
     "noApp": "No app",
     "qr": "QR code for {url}",
@@ -1219,24 +1222,28 @@
     "unknown": "That code doesn’t work. Check the 6 digits, or take the newest code.",
     "tooMany": "Too many tries. Wait a few minutes, or sign in on this tablet.",
     "storage": "This tablet can’t remember its setup. Turn off private browsing and try again.",
-    "connect": "Connect your tablet",
-    "how": "Scan with the tablet, or open <b>{address}</b> and type",
-    "connected": "Tablet connected",
-    "thisDevice": "Use this device instead",
+    "connect": "Connect your staff screen",
+    "connected": "Screen connected",
+    "thisDevice": "Use this device",
     "back": "Back",
     "deviceName": "Tablet",
     "wait": "Getting your code",
-    "notYet": "No tablet yet. Type the code on it first.",
     "again": "Try again",
     "failed": "That didn’t go through. Check your connection and try again.",
-    "howEmail": "On the tablet, open <b>{address}</b> and sign in with your email",
-    "notYetEmail": "No tablet yet. Sign in on it first."
+    "what": "Your team sees the orders there and presses READY. A tablet, phone or computer works.",
+    "open": "On that device, scan the QR code or open <address>.</address>",
+    "typeCode": "Type this code",
+    "byEmail": "Sign in there with your email",
+    "waiting": "Waiting for your screen…",
+    "connectedNext": "Leave it at your counter. Orders will show up there.",
+    "later": "I’ll do this later",
+    "openEmail": "On that device, open <address>.</address>"
   },
   "testOrder": {
     "try": "Try it with your phone",
     "now": "Now press READY",
     "rings": "It rings!",
-    "type": "Scan the code, then type <b>{number}</b>.",
+    "type": "Scan the code with your phone, then type <b>{number}</b>.",
     "scanMe": "Scan me",
     "qr": "QR code of your counter",
     "order": "Your order",
@@ -1248,39 +1255,50 @@
       "ring": "It rings"
     },
     "done": "Done",
-    "here": "Try it here",
-    "open": "Open my restaurant"
+    "here": "Only this device? Open the order page",
+    "open": "Open my restaurant",
+    "press": "Your team does this when the food is ready. Listen to your phone.",
+    "pressHere": "Your team does this when the food is ready. Then go back to your order page and listen.",
+    "rang": "This is what your customers get.",
+    "rangHere": "Go back to your order page to see it. This is what your customers get."
   },
   "counterSetup": {
     "busy": "How busy is your counter?",
     "one": {
-      "when": "Up to 40 orders an hour",
-      "what": "One printed code"
+      "when": "A few people at a time",
+      "what": "One printed QR code"
     },
     "two": {
-      "when": "40 to 100 an hour",
-      "what": "Two printed codes"
+      "when": "A line at busy times",
+      "what": "Two printed QR codes, side by side"
     },
     "tickets": {
-      "when": "Best above 100 an hour",
-      "what": "Numbered tickets"
+      "when": "A long line all day",
+      "what": "A numbered ticket for each customer"
     },
     "scanMe": "Scan me",
-    "receipt": "Tap the receipt like yours",
+    "receipt": "Do your receipts have an order number?",
     "kinds": {
-      "digits": "A number",
-      "letter": "A letter and a number",
-      "none": "No number"
+      "digits": "Yes, a number",
+      "letter": "Yes, with a letter",
+      "none": "No, or I’m not sure"
     },
-    "yours": "A number from your receipts",
-    "same": "We’ll use the same numbers.",
-    "weGive": "No problem. We give each order a number.",
+    "yours": "Number on your last receipt",
+    "same": "Customers will see <b>{number}</b>.",
+    "weGive": "We number the orders for you.",
     "wrong": {
-      "digits": "Type only the number, like 34.",
-      "letter": "Type the letter and the number, like A34."
+      "digits": "Look at your last receipt and type its order number, like 34.",
+      "letter": "Look at your last receipt and type the letter and number, like A34."
     },
     "back": "Back",
-    "pickup": "Collect it at the counter"
+    "pickup": "Collect it at the counter",
+    "start": "Good start",
+    "later": "You can change this later.",
+    "like": "Like {number}",
+    "weGiveScreen": "We number the orders. A second screen at the till shows customers their code.",
+    "onReceipt": "Your receipt",
+    "onPhone": "Customer’s phone",
+    "onStaff": "Your screen"
   },
   "plan": {
     "count": "Orders scanned by customers",

@@ -1,20 +1,25 @@
 "use client";
 
-// Setting up the first counter (docs/design/restaurant-area.html): how busy it is, then which
-// receipt looks like theirs. The rest starts with what fits most restaurants of the country and
+// Setting up the first counter (docs/design/restaurant-area.html): how busy it is, then whether
+// receipts have an order number, with that number shown where customers and staff will see it. The rest starts with what fits most restaurants of the country and
 // can be changed in "My restaurant".
 import type { Locale } from "@ordorago/shared/locales";
+import { parseOrderNumber } from "@ordorago/shared/number-format";
 import type { CounterMode } from "@ordorago/shared/schemas";
 import { useTranslations } from "next-intl";
-import { useId, useState, type FormEvent } from "react";
+import { Fragment, useId, useState, type FormEvent } from "react";
 import { ErrorText } from "@/components/ui";
 import { ApiError, api } from "@/lib/api";
 import { formatFromReceipt, makeSlug } from "@/lib/setup";
 import type { Drawn } from "@/owner/look";
-import { OneCode, Receipt, Ticket, TwoCodes } from "@/owner/CounterPictures";
+import { Choice } from "@/owner/Choice";
+import { NumberStory, OneCode, Receipt, Ticket, TwoCodes } from "@/owner/CounterPictures";
 import { GoButton, SETUP_STEPS, ShopPage, Steps } from "@/owner/ShopPage";
 
 type Kind = "digits" | "letter" | "none";
+/** On the pictures until the owner has typed theirs. */
+const EXAMPLE = { digits: "034", letter: "A034" };
+const KINDS = ["digits", "letter", "none"] as const satisfies readonly Kind[];
 const MODES = ["one", "two", "tickets"] as const satisfies readonly CounterMode[];
 
 export function CounterSetup({
@@ -38,11 +43,12 @@ export function CounterSetup({
 }) {
   const t = useTranslations("counterSetup");
   const ts = useTranslations("shop");
-  const ids = { number: useId(), error: useId() };
+  const tt = useTranslations("testOrder");
+  const ids = { number: useId(), error: useId(), question: useId() };
   const [step, setStep] = useState<"way" | "receipt">(ways ? "way" : "receipt");
   const [way, setWay] = useState<CounterMode>("one");
   const [kind, setKind] = useState<Kind>("digits");
-  const [typed, setTyped] = useState({ digits: "034", letter: "A034" });
+  const [typed, setTyped] = useState({ digits: "", letter: "" });
   const [problem, setProblem] = useState<"number" | "failed" | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -73,11 +79,13 @@ export function CounterSetup({
               <span>
                 <b>{t(`${mode}.when`)}</b>
                 <small>{t(`${mode}.what`)}</small>
+                {mode === "one" ? <span className="set-badge">{t("start")}</span> : null}
               </span>
               {picture[mode]}
             </button>
           ))}
         </div>
+        <p className="m-0 text-text-secondary">{t("later")}</p>
         <div className="shop-end">
           <GoButton type="button" onClick={() => setStep("receipt")}>
             {ts("next")}
@@ -126,85 +134,110 @@ export function CounterSetup({
     }
   }
 
-  const receipts = [
-    { kind: "digits", number: typed.digits || "034" },
-    { kind: "letter", number: typed.letter || "A034" },
-    { kind: "none", number: null },
-  ] as const;
+  const written = kind === "none" ? null : typed[kind].trim();
+  // As customers and staff will read it: "7" becomes 007 where numbers go up to 999
+  const parsed = format && written ? parseOrderNumber(written, format) : null;
+  const seen = kind === "none" ? "001" : parsed?.ok ? parsed.number : written || EXAMPLE[kind];
+  const field = (
+    <div key="field" className="number-field">
+      <label className="shop-field">
+        <span>{t("yours")}</span>
+        <input
+          id={ids.number}
+          dir="ltr"
+          inputMode={kind === "digits" ? "numeric" : "text"}
+          autoCapitalize="characters"
+          autoComplete="off"
+          autoCorrect="off"
+          spellCheck={false}
+          enterKeyHint="done"
+          maxLength={9}
+          placeholder={kind === "none" ? undefined : EXAMPLE[kind]}
+          value={kind === "none" ? "" : typed[kind]}
+          aria-invalid={problem === "number" || undefined}
+          aria-describedby={problem === "number" ? ids.error : undefined}
+          onChange={(e) => {
+            const next = e.target.value.toUpperCase();
+            setTyped((now) => ({ ...now, [kind]: next }));
+            setProblem(null);
+          }}
+        />
+      </label>
+      {problem === "number" && kind !== "none" ? (
+        <ErrorText id={ids.error}>{t(`wrong.${kind}`)}</ErrorText>
+      ) : parsed?.ok ? (
+        <p className="m-0 text-text-secondary">
+          {t.rich("same", {
+            number: parsed.number,
+            b: (chunks) => (
+              <b dir="ltr" className="text-pearl">
+                {chunks}
+              </b>
+            ),
+          })}
+        </p>
+      ) : null}
+    </div>
+  );
   return (
     <ShopPage
       look={look}
       name={name}
       stage={stage(4)}
       scene={
-        <div className="receipts" role="group" aria-label={t("receipt")} dir="ltr">
-          {receipts.map((r) => (
-            <button
-              key={r.kind}
-              type="button"
-              aria-pressed={kind === r.kind}
-              aria-label={t(`kinds.${r.kind}`)}
-              onClick={() => {
-                setKind(r.kind);
-                setProblem(null);
-              }}
-            >
-              <Receipt number={r.number} />
-            </button>
-          ))}
-        </div>
+        <NumberStory
+          receipt={
+            written === null ? null : written || EXAMPLE[kind === "letter" ? "letter" : "digits"]
+          }
+          number={seen}
+          name={name}
+          words={{
+            receipt: t("onReceipt"),
+            phone: t("onPhone"),
+            staff: t("onStaff"),
+            preparing: tt("preparing"),
+            ready: tt("steps.press"),
+          }}
+        />
       }
     >
       <form noValidate onSubmit={onSubmit} className="contents">
-        <h1>{t("receipt")}</h1>
-        <p className="receipt-kind" aria-live="polite">
-          {t(`kinds.${kind}`)}
-        </p>
-        {kind === "none" ? (
-          <p className="m-0 text-text-secondary">{t("weGive")}</p>
-        ) : (
-          <>
-            <label className="shop-field">
-              <span>{t("yours")}</span>
-              <input
-                id={ids.number}
-                dir="ltr"
-                inputMode={kind === "digits" ? "numeric" : "text"}
-                autoCapitalize="characters"
-                autoComplete="off"
-                autoCorrect="off"
-                spellCheck={false}
-                enterKeyHint="done"
-                maxLength={9}
-                value={typed[kind]}
-                aria-invalid={problem === "number" || undefined}
-                aria-describedby={problem === "number" ? ids.error : undefined}
-                onChange={(e) => {
-                  const next = e.target.value.toUpperCase();
-                  setTyped((now) => ({ ...now, [kind]: next }));
+        <h1 id={ids.question}>{t("receipt")}</h1>
+        <div role="radiogroup" aria-labelledby={ids.question} className="set-ways">
+          {KINDS.map((k) => (
+            <Fragment key={k}>
+              <Choice
+                name="receipt"
+                checked={kind === k}
+                label={t(`kinds.${k}`)}
+                hint={
+                  k === "none"
+                    ? t(ways ? "weGive" : "weGiveScreen")
+                    : t("like", { number: EXAMPLE[k] })
+                }
+                picture={<Receipt number={k === "none" ? null : EXAMPLE[k]} />}
+                onChoose={() => {
+                  setKind(k);
                   setProblem(null);
                 }}
               />
-            </label>
-            {problem === "number" ? (
-              <ErrorText id={ids.error}>{t(`wrong.${kind}`)}</ErrorText>
-            ) : (
-              <p className="m-0 text-text-secondary">{t("same")}</p>
-            )}
-          </>
-        )}
+              {kind === k && k !== "none" ? field : null}
+            </Fragment>
+          ))}
+        </div>
+        <p className="m-0 text-text-secondary">{t("later")}</p>
         {problem === "failed" ? <ErrorText alert>{ts("failed")}</ErrorText> : null}
         <div className="shop-end">
           <GoButton type="submit" disabled={pending}>
             {ts("next")}
           </GoButton>
-          <div className="quiet-links pt-2">
-            {ways ? (
+          {ways ? (
+            <div className="quiet-links pt-2">
               <button type="button" className="quiet-link" onClick={() => setStep("way")}>
                 {t("back")}
               </button>
-            ) : null}
-          </div>
+            </div>
+          ) : null}
         </div>
       </form>
     </ShopPage>
