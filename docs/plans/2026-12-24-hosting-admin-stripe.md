@@ -35,8 +35,9 @@ Our worker reads it every half second, so it never sleeps and stops after about 
 free Hobby plan is for non-commercial use only, so it does not fit once restaurants pay.
 
 **Proposal:** one Oracle server in Frankfurt with everything in Docker Compose (API, worker, web,
-Redis, Postgres, Caddy for HTTPS), sized 1 processor and 6 GB so real use stays above the idle
-limit. The images are the ones CI already builds, so the same setup runs on any other server.
+Redis, Postgres, Caddy for HTTPS). Built in `infra/server/` without the web app, which stays on
+Vercel for now; measured, it uses about 300 MB, so no size keeps it above the idle limit
+(`docs/server.md`). The images are the ones CI already builds, so the same setup runs on any other server.
 Move to a paid server when the first restaurants pay.
 
 Moving without losing orders: build and test the new server next to the old one; restore a copy of

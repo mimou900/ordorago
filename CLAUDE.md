@@ -148,7 +148,7 @@ At the start of each task, name the skills you'll use in one line.
 - `pnpm --filter @ordorago/db db:generate` — create a migration after editing `packages/db/src/schema.ts` (never write schema SQL by hand; custom SQL such as triggers uses `drizzle-kit generate --custom`)
 - `pnpm --filter @ordorago/db db:migrate` — apply migrations to the database in `DATABASE_URL`
 - `pnpm --filter @ordorago/db db:migrate:deploy` — the same without drizzle-kit (Fly's release step runs it from the image)
-- `docker build -t ordorago-api .` — the API + worker image staging runs; staging setup and deploys: `docs/staging.md`; the live servers and how to release: `docs/production.md`
+- `docker build -t ordorago-api .` — the API + worker image staging runs; staging setup and deploys: `docs/staging.md`; the live servers and how to release: `docs/production.md`; the free server that replaces Fly.io: `docs/server.md`
 - Database tests create and drop their own throwaway database; they need `docker compose up -d`
 - `pnpm --filter @ordorago/api dev` — run the API on http://localhost:4000 (sign-in codes are printed to its log in development); needs Postgres and Redis
 - `pnpm --filter @ordorago/api review list` — restaurants waiting to be checked; `review approve <org id>` / `review reject <org id>` decides and emails the owners (decision 49; uses `DATABASE_URL`, so run it where the database is)
@@ -169,7 +169,7 @@ Roadmap and gates: `docs/blueprint.md` §14.
 - [ ] Phase 1 MVP (weeks 3–8): customer app, staff queue, SSE, worker + web push, pager mode, counter screen
   - [x] Restaurant accounts (2026-12-15): sign-in with a 6-digit email code (#86), restaurants checked by ORDORAGO before they take orders (#89), setup guide on `/owner` and owner pages checked on phones (#90)
   - [x] Order QR screen (2026-12-22, decision 56): a tablet facing the customer shows the code of their own order; staff type the number or ORDORAGO gives it, as the owner chooses. The iPhone app and App Clip read the code from version 1.1 (not in the App Store yet; 1.0 asks for the number)
-  - [ ] New restaurant area (decisions 61 to 65, `docs/plans/2026-12-24-restaurant-area.md`): counter screen (#119) and staff screen built; next is one printed code
+  - [ ] New restaurant area (decisions 61 to 65, `docs/plans/2026-12-24-restaurant-area.md`): counter screen (#119) and staff screen (#120) built; next is one printed code. The free server's files are ready (`docs/server.md`); the move waits for the founder's Oracle account
 - [ ] Gate "pilot-ready": full flow works on every device in the test matrix
 - [ ] Phase 2 Pilot (weeks 9–12): 3–5 restaurants in LT and FR, before/after data, Stripe
 - [ ] Gate "real usage": 3 restaurants use it every service for 2 weeks

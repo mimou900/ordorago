@@ -1,0 +1,12 @@
+# HTTPS for the API; Caddy gets and renews the certificate by itself. No access log, and no log of
+# failed requests: they would keep customers' IP addresses and order links. Live streams
+# (text/event-stream) pass through at once.
+{
+	log default {
+		exclude http.log.error http.handlers.reverse_proxy
+	}
+}
+
+{$API_SITE} {
+	reverse_proxy api:4000
+}

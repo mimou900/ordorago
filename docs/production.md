@@ -1,5 +1,8 @@
 # Production (live)
 
+**Fly.io is being replaced** by one free server: `docs/server.md` (2026-12-24). Until the day of the
+move, this page is what is live.
+
 The servers real restaurants and the App Store app use (decision 52). Everything runs in
 Frankfurt and has its own database, Redis and keys. It shares three things with staging: the
 Fly organization's private network (each Redis has its own password), the Resend key, and the
