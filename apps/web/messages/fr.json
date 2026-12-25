@@ -1235,7 +1235,9 @@
     "wait": "Votre code arrive",
     "notYet": "Pas encore de tablette. Tapez d’abord le code dessus.",
     "again": "Réessayer",
-    "failed": "Ça n’a pas marché. Vérifiez la connexion et réessayez."
+    "failed": "Ça n’a pas marché. Vérifiez la connexion et réessayez.",
+    "howEmail": "Sur la tablette, ouvrez <b>{address}</b> et connectez-vous avec votre e-mail",
+    "notYetEmail": "Pas encore de tablette. Connectez-vous d’abord dessus."
   },
   "testOrder": {
     "try": "Essayez avec votre téléphone",

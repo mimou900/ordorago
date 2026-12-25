@@ -1,7 +1,7 @@
 import type { Plan } from "@ordorago/shared/plan";
 import { getTranslations } from "next-intl/server";
 import { notFound, redirect } from "next/navigation";
-import { serverGet, type Branch, type Organization, type PlanLimit } from "@/lib/server-api";
+import { getOrganizations, serverGet, type Branch, type PlanLimit } from "@/lib/server-api";
 import { draw } from "@/owner/look";
 import { ShopPage } from "@/owner/ShopPage";
 import { CountRing } from "./CountRing";
@@ -23,7 +23,7 @@ export default async function PlanPage({
 }: {
   searchParams: Promise<{ location?: string }>;
 }) {
-  const orgs = (await serverGet<Organization[]>("/v1/organizations")) ?? [];
+  const orgs = await getOrganizations();
   const branches = (await serverGet<Branch[]>("/v1/branches")) ?? [];
   const { location } = await searchParams;
   const branch = branches.find((b) => b.id === location) ?? branches[0];

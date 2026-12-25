@@ -5,7 +5,7 @@
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ErrorText } from "@/components/ui";
-import { api } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
 import { qrSvg } from "@/lib/qr";
 import type { Drawn } from "@/owner/look";
 import { GoButton, SETUP_STEPS, ShopPage, Steps } from "@/owner/ShopPage";
@@ -35,6 +35,8 @@ export function ConnectTablet({
   );
   const [connected, setConnected] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
+  /** The live server from before the codes: the tablet signs in with the owner's email. */
+  const [byEmail, setByEmail] = useState(false);
   /** The screens there were when this page opened: any other one is the new tablet. */
   const before = useRef<Set<string> | null>(null);
 
@@ -47,9 +49,10 @@ export function ConnectTablet({
         }),
       );
       setProblem(null);
-    } catch {
+    } catch (e) {
       setCode(null);
-      setProblem("failed");
+      if (e instanceof ApiError && e.status === 404) setByEmail(true);
+      else setProblem("failed");
     }
   }, [branchId, t]);
 
@@ -126,6 +129,12 @@ export function ConnectTablet({
               height="190"
             />
           ) : null}
+          {byEmail && !connected ? (
+            <g fill="none" stroke="#14161F" strokeWidth="11" strokeLinejoin="round">
+              <rect x="130" y="112" width="140" height="98" rx="16" />
+              <path d="M136 122l64 50 64-50" strokeLinecap="round" />
+            </g>
+          ) : null}
           {connected ? (
             <path
               d="M160 162l28 28 54-60"
@@ -141,8 +150,11 @@ export function ConnectTablet({
     >
       <h1>{t("connect")}</h1>
       <p className="m-0 text-text-secondary">
-        {t.rich("how", {
-          address: address.replace(/^https?:\/\//, ""),
+        {t.rich(byEmail ? "howEmail" : "how", {
+          address: (byEmail ? `${new URL(address).origin}/staff/setup` : address).replace(
+            /^https?:\/\//,
+            "",
+          ),
           b: (chunks) => (
             <b dir="ltr" className="text-pearl">
               {chunks}
@@ -150,15 +162,23 @@ export function ConnectTablet({
           ),
         })}
       </p>
-      <p className="shop-code" role="img" aria-label={code ? [...code.code].join(" ") : t("wait")}>
-        <bdi dir="ltr" aria-hidden="true">
-          {shown}
-        </bdi>
-      </p>
+      {byEmail ? null : (
+        <p
+          className="shop-code"
+          role="img"
+          aria-label={code ? [...code.code].join(" ") : t("wait")}
+        >
+          <bdi dir="ltr" aria-hidden="true">
+            {shown}
+          </bdi>
+        </p>
+      )}
       <p role="status" className="sr-only">
         {connected ? t("connected") : ""}
       </p>
-      {problem ? <ErrorText alert>{t(problem)}</ErrorText> : null}
+      {problem ? (
+        <ErrorText alert>{t(byEmail && problem === "notYet" ? "notYetEmail" : problem)}</ErrorText>
+      ) : null}
       <div className="shop-end">
         {problem === "failed" ? (
           <GoButton type="button" onClick={() => void newCode()}>

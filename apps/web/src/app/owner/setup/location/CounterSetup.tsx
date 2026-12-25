@@ -24,6 +24,7 @@ export function CounterSetup({
   languages,
   timezone,
   pickup,
+  ways = true,
 }: {
   orgId: string;
   /** The restaurant's name; its first location carries it too. */
@@ -32,11 +33,13 @@ export function CounterSetup({
   languages: Locale[];
   timezone: string;
   pickup: string;
+  /** Whether the server can keep how busy it is; without it, only the receipt is asked. */
+  ways?: boolean;
 }) {
   const t = useTranslations("counterSetup");
   const ts = useTranslations("shop");
   const ids = { number: useId(), error: useId() };
-  const [step, setStep] = useState<"way" | "receipt">("way");
+  const [step, setStep] = useState<"way" | "receipt">(ways ? "way" : "receipt");
   const [way, setWay] = useState<CounterMode>("one");
   const [kind, setKind] = useState<Kind>("digits");
   const [typed, setTyped] = useState({ digits: "034", letter: "A034" });
@@ -196,9 +199,11 @@ export function CounterSetup({
             {ts("next")}
           </GoButton>
           <div className="quiet-links pt-2">
-            <button type="button" className="quiet-link" onClick={() => setStep("way")}>
-              {t("back")}
-            </button>
+            {ways ? (
+              <button type="button" className="quiet-link" onClick={() => setStep("way")}>
+                {t("back")}
+              </button>
+            ) : null}
           </div>
         </div>
       </form>

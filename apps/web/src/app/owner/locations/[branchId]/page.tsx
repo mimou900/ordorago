@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { enabledLocales } from "@/i18n/locales";
-import { serverGet, type Branch, type Organization } from "@/lib/server-api";
+import { getOrganizations, serverGet, type Branch } from "@/lib/server-api";
 import { LocationSettings } from "./LocationSettings";
 
 export async function generateMetadata() {
@@ -20,7 +20,7 @@ export default async function LocationSettingsPage({
   if (!/^[0-9a-f-]{36}$/i.test(branchId)) notFound();
   const branch = await serverGet<Branch & { timezone: string }>(`/v1/branches/${branchId}`);
   if (!branch) notFound();
-  const orgs = (await serverGet<Organization[]>("/v1/organizations")) ?? [];
+  const orgs = await getOrganizations();
   const org = orgs.find((o) => o.id === branch.orgId);
   const role = org?.role;
   return (

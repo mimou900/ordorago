@@ -1235,7 +1235,9 @@
     "wait": "Getting your code",
     "notYet": "No tablet yet. Type the code on it first.",
     "again": "Try again",
-    "failed": "That didn’t go through. Check your connection and try again."
+    "failed": "That didn’t go through. Check your connection and try again.",
+    "howEmail": "On the tablet, open <b>{address}</b> and sign in with your email",
+    "notYetEmail": "No tablet yet. Sign in on it first."
   },
   "testOrder": {
     "try": "Try it with your phone",

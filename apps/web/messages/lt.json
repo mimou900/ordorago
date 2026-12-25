@@ -1235,7 +1235,9 @@
     "wait": "Gauname kodą",
     "notYet": "Planšetės dar nėra. Pirmiausia įveskite joje kodą.",
     "again": "Bandyti dar kartą",
-    "failed": "Nepavyko. Patikrinkite ryšį ir bandykite dar kartą."
+    "failed": "Nepavyko. Patikrinkite ryšį ir bandykite dar kartą.",
+    "howEmail": "Planšetėje atverkite <b>{address}</b> ir prisijunkite savo el. paštu",
+    "notYetEmail": "Planšetės dar nėra. Pirmiausia prisijunkite joje."
   },
   "testOrder": {
     "try": "Išbandykite su savo telefonu",

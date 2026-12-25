@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 import { enabledLocales } from "@/i18n/locales";
-import { serverGet, type Branch, type Organization } from "@/lib/server-api";
+import { getOrganizations, serverGet, type Branch } from "@/lib/server-api";
 import { SetupForm } from "./SetupForm";
 
 export async function generateMetadata() {
@@ -13,7 +13,7 @@ export async function generateMetadata() {
 export default async function StaffSetupPage() {
   const session = await serverGet<{ user: { id: string; email: string } }>("/v1/auth/get-session");
   if (!session) redirect("/sign-in");
-  const orgs = (await serverGet<Organization[]>("/v1/organizations")) ?? [];
+  const orgs = await getOrganizations();
   const managing = orgs.filter((o) => o.role !== "staff");
   // Decision 49: no tablets before ORDORAGO has approved the restaurant; /owner says why
   if (managing.length > 0 && managing.every((o) => o.reviewStatus !== "approved")) {

@@ -1,6 +1,6 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
-import { serverGet, type Organization } from "@/lib/server-api";
+import { getOrganizations } from "@/lib/server-api";
 import { draw } from "@/owner/look";
 import { Plans } from "./Plans";
 import "./plans.css";
@@ -19,7 +19,7 @@ const day = (date: Date, locale: string) =>
 
 // The plans (decision 61, docs/design/restaurant-area.html), in the restaurant's own colours
 export default async function PlansPage() {
-  const orgs = (await serverGet<Organization[]>("/v1/organizations")) ?? [];
+  const orgs = await getOrganizations();
   // An API from before the plans has none to choose
   const org = orgs.find((o) => o.role === "owner" && o.plan);
   if (!org) notFound();

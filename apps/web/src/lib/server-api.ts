@@ -2,6 +2,7 @@
 import type { Plan } from "@ordorago/shared/plan";
 import type { Look } from "@ordorago/shared/looks";
 import { cookies } from "next/headers";
+import { rememberedLook } from "@/owner/look-cookie";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 
@@ -18,6 +19,20 @@ export async function serverGet<T>(path: string): Promise<T | null> {
   if (response.status === 401 || response.status === 404) return null;
   if (!response.ok) throw new Error(`API ${path} answered ${response.status}`);
   return (await response.json()) as T | null;
+}
+
+/**
+ * The caller's restaurants. The live server from before the looks sends none: then the look is
+ * the one this device remembers (src/owner/look-cookie.ts).
+ */
+export async function getOrganizations(): Promise<Organization[]> {
+  const orgs = (await serverGet<Organization[]>("/v1/organizations")) ?? [];
+  const jar = await cookies();
+  return orgs.map((org) =>
+    org.look === undefined
+      ? { ...org, look: rememberedLook(org.id, (name) => jar.get(name)?.value) }
+      : org,
+  );
 }
 
 export type PlanLimit = { orders: number; per: "day" | "month" };
