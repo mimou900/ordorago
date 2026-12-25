@@ -64,6 +64,8 @@ export const screenPath = (mode: DeviceMode) =>
 
 export interface DeviceInfo {
   device: { id: string; name: string; mode: DeviceMode };
+  /** The printed code's address, /r/<code>; absent from an older API. */
+  counterCode?: string;
   branch: {
     id: string;
     name: string;

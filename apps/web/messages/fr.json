@@ -341,6 +341,22 @@
         "cancelled": "Annulée",
         "expired": "Plus suivie"
       }
+    },
+    "scan": {
+      "mine": "Oui, la {number} est à moi. M’alerter",
+      "notMine": "Pas mon numéro",
+      "which": "Laquelle est la vôtre ?",
+      "whichHint": "Regardez votre ticket",
+      "early": "Presque prêt",
+      "earlyHint": "Votre commande s’ouvrira ici toute seule",
+      "type": "Taper mon numéro",
+      "share": "Partager avec un ami",
+      "shareTitle": "Suivre ensemble",
+      "shareHint": "Votre ami scanne ce code et reçoit la même alerte",
+      "shareCode": "Code QR pour suivre la commande {number}",
+      "send": "Envoyer un lien",
+      "sent": "Lien prêt à envoyer",
+      "back": "Retour à la {number}"
     }
   },
   "staff": {
@@ -363,7 +379,8 @@
       "onTheWay": "Commande {number}, prête, client en route. Marquer récupérée",
       "notReady": "Commande {number}. Pas encore prête",
       "cancel": "Commande {number}. L’annuler",
-      "saved": "Commande {number}. {action} enregistré, envoi au retour de la connexion. Annuler"
+      "saved": "Commande {number}. {action} enregistré, envoi au retour de la connexion. Annuler",
+      "readyNoPhone": "{number} est prête. Pas de téléphone : appelez le numéro. Appuyez une fois récupérée"
     },
     "bar": {
       "find": "Chercher ou ajouter un numéro",
@@ -505,6 +522,14 @@
       "hide": "Masquer",
       "next": "Numéro suivant",
       "shown": "{number} est sur l'écran du client."
+    },
+    "scan": {
+      "waiting": "Pas encore scannée",
+      "show": "Afficher le code",
+      "skipAdd": "Passer {skipped}, ajouter {number}",
+      "codeAlt": "Code QR de la commande {number}",
+      "turn": "Tournez l’écran vers le client",
+      "done": "Terminé"
     }
   },
   "counter": {

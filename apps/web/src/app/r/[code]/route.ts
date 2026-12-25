@@ -38,6 +38,8 @@ interface PublicBranch {
   pickupText: string;
   /** Absent from an API older than the review links (it is deployed apart from the web). */
   links?: BranchInfo["links"];
+  /** The one printed code (decision 63); absent from an older API. */
+  scan?: boolean;
   defaultLocale: string;
   languages: string[];
   numberFormat: BranchInfo["numberFormat"];
@@ -139,6 +141,7 @@ export async function GET(request: NextRequest, { params }: Params) {
     logoUrl: branch.logoUrl,
     pickupText: branch.pickupText,
     links: branch.links ?? {},
+    scan: branch.scan === true,
     numberFormat: branch.numberFormat,
   };
   const languages = (offered.length > 0 ? offered : [locale]).map((l) => ({

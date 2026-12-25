@@ -92,12 +92,21 @@ export function createScans(deps: { db: Database; live: Live; store: ShortLived 
     return Boolean(saved);
   }
 
-  /** "Not my number": the order waits for its scan again. */
+  /**
+   * After "Not my number" the order waits for its scan again, unless another phone still has it
+   * open: one phone's no never changes what another one shows.
+   */
   async function release(orderId: string) {
     const [saved] = await db
       .update(schema.orders)
       .set({ scannedAt: null })
-      .where(and(eq(schema.orders.id, orderId), isNull(schema.orders.confirmedAt)))
+      .where(
+        and(
+          eq(schema.orders.id, orderId),
+          isNull(schema.orders.confirmedAt),
+          sql`not exists (${store.having("scan:", "orderId", orderId)})`,
+        ),
+      )
       .returning();
     if (saved) await live.publishStaff(saved, "unscanned");
   }
@@ -167,14 +176,16 @@ export function createScans(deps: { db: Database; live: Live; store: ShortLived 
 
     /** "Not my number." */
     async refuse(id: string) {
-      const orderId = (await read(id))?.value.orderId;
-      if (!orderId) return settle(id);
-      await release(orderId);
-      return settle(id, (scan) =>
-        scan.orderId === orderId
-          ? { ...scan, orderId: null, refused: [...scan.refused, orderId] }
-          : scan,
-      );
+      for (let attempt = 0; attempt < 8; attempt += 1) {
+        const seen = await read(id);
+        const orderId = seen?.value.orderId;
+        if (!seen || !orderId) return settle(id);
+        const refused = [...seen.value.refused, orderId];
+        if (!(await save(id, seen, { ...seen.value, orderId: null, refused }))) continue;
+        await release(orderId);
+        return settle(id);
+      }
+      throw new Error("the scan kept changing");
     },
 
     /** A number offered to this phone. Anything else changes nothing. */

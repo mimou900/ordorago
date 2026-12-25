@@ -191,6 +191,18 @@ describe("one printed code", () => {
     expect(new Set(tokens).size).toBe(1);
   });
 
+  it("one phone's no leaves the order with the other phone that has it open", async () => {
+    const c = await counter();
+    await c.add("34");
+    const [a, b] = [await c.scan(), await c.scan()];
+    expect(b.first).toMatchObject({ number: "034" });
+    await a.no();
+    expect(await c.seen()).toEqual({ "034": "scanned" });
+    expect(await b.look()).toEqual({ state: "order", number: "034" });
+    await b.no();
+    expect(await c.seen()).toEqual({ "034": "waiting" });
+  });
+
   it("the cashier's mistake: a cancelled order leaves the phone, the right one opens", async () => {
     const c = await counter();
     const wrong = await c.add("43");

@@ -18,11 +18,29 @@ export interface StaffOrder {
   collectedAt: string | null;
   onTheWay: boolean;
   recalled: boolean;
+  /** Whether a phone follows it (decision 63); absent from an older API. */
+  scan?: "waiting" | "scanned" | "skipped" | "confirmed";
   /** When it was collected, cancelled or expired (history). */
   closedAt: string | null;
 }
 
 export const isOpen = (o: StaffOrder) => o.status === "WAITING" || o.status === "READY";
+
+/** An unscanned order is offered to a scan for this long (SCAN_OFFER_MS in shared/scan). */
+const SCAN_OFFER_MS = 3 * 60_000;
+
+/** The orders the printed code points at now, newest last. */
+export const waitingForScan = (orders: readonly StaffOrder[], now: number): StaffOrder[] =>
+  orders.filter(
+    (o) =>
+      o.status === "WAITING" &&
+      o.readyPendingUntil === null &&
+      o.scan === "waiting" &&
+      now - Date.parse(o.createdAt) < SCAN_OFFER_MS,
+  );
+
+/** No phone follows it: its number has to be called. */
+export const withoutPhone = (o: StaffOrder) => o.scan !== undefined && o.scan !== "confirmed";
 
 /** Collected can be undone for 2 minutes (COLLECTED_UNDO_WINDOW_MS). */
 export const COLLECTED_UNDO_MS = 120_000;

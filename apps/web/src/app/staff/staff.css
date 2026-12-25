@@ -240,3 +240,50 @@
     grid-row: 3;
   }
 }
+
+/* One order's code, turned to its customer (decision 63) */
+.staff-code {
+  inline-size: min(92vw, 460px);
+  max-block-size: 96dvh;
+  box-sizing: border-box;
+  padding: 20px;
+  border: 0;
+  border-radius: 28px;
+  background: var(--color-surface);
+  color: var(--color-pearl);
+  text-align: center;
+}
+.staff-code::backdrop {
+  background: var(--color-veil);
+}
+.staff-code h2 {
+  margin: 0;
+  font: 700 clamp(56px, 16vmin, 96px) / 1 var(--font-display);
+  letter-spacing: -0.03em;
+}
+.staff-code img {
+  display: block;
+  inline-size: min(100%, 320px, 52dvh);
+  block-size: auto;
+  margin: 12px auto;
+  border-radius: 20px;
+}
+.staff-code p {
+  margin: 0 0 14px;
+  font-size: 19px;
+  font-weight: 600;
+}
+.staff-code button {
+  inline-size: 100%;
+}
+@media (max-width: 480px) {
+  .staff-scan {
+    flex-wrap: wrap;
+    row-gap: 4px;
+    padding-inline-end: 20px;
+    padding-block-end: 12px;
+  }
+  .staff-scan button {
+    inline-size: 100%;
+  }
+}

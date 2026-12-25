@@ -31,6 +31,8 @@ import {
   lateOrders,
   numberToAdd,
   QUIET_MS,
+  waitingForScan,
+  withoutPhone,
   type StaffOrder,
 } from "@/staff/queue";
 import { confirmClick, saveMuted, savedMuted } from "@/staff/sound";
@@ -45,6 +47,7 @@ import {
   type TapKind,
 } from "@/staff/taps";
 import { CancelDialog } from "./CancelDialog";
+import { CodeDialog } from "./CodeDialog";
 import { NumberBar } from "./NumberBar";
 import { OrderTile } from "./OrderTile";
 import { outlineButton, staffButton, Tick } from "./parts";
@@ -111,6 +114,9 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
   const [showHistory, setShowHistory] = useState(false);
   const [cancelMode, setCancelMode] = useState(false);
   const [lastNumber, setLastNumber] = useState<string | null>(null);
+  /** Orders this screen added: another till's customers are never skipped from here. */
+  const [added, setAdded] = useState<ReadonlySet<string>>(new Set());
+  const [code, setCode] = useState<{ order: StaffOrder; ticket: string } | null>(null);
   const [history, setHistory] = useState<StaffOrder[] | null>(null);
   const snackUndo = useRef<HTMLButtonElement>(null);
   const lastTouch = useRef(0);
@@ -469,19 +475,55 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
     () => (format ? keypadAction(digits, format, orders) : ({ kind: "empty" } as const)),
     [digits, format, orders],
   );
+  /** Added here and not scanned yet: the next order added here takes their place. */
+  const unscanned = waitingForScan(orders, now);
+  const skipping = unscanned.filter((o) => added.has(o.id));
+  const skipIds = skipping.map((o) => o.id).join();
+  const pointedAt = skipping.at(-1) ?? unscanned.at(-1) ?? null;
+  const showCode = useCallback(
+    async (order: StaffOrder) => {
+      if (!key) return;
+      setError(null);
+      try {
+        const { ticket } = await deviceApi<{ ticket: string }>(key, `/v1/orders/${order.id}/code`, {
+          method: "POST",
+        });
+        setCode({ order, ticket });
+        setDigits("");
+      } catch (e) {
+        if (e instanceof ApiError && e.status === 401) signOut();
+        else if (isNetworkError(e)) setOffline(true);
+        setError(t("errors.generic"));
+      }
+    },
+    [key, signOut, t],
+  );
+  // Scanned: the code has done its job
+  const codeOrder = code && orders.find((o) => o.id === code.order.id);
+  const codeDone = code !== null && (!codeOrder || codeOrder.scan === "confirmed");
+  useEffect(() => {
+    if (codeDone) setCode(null);
+  }, [codeDone]);
+
   /** Opens a number: being prepared, or READY at once for one nobody had opened. */
   const add = useCallback(
     async (number: string, ready: boolean) => {
       if (!branchId) return;
       if (ready && !muted) confirmClick();
-      const body = { number, ...(ready ? { ready } : {}) };
+      const body = {
+        number,
+        ...(ready ? { ready } : {}),
+        // Named only when there are some, so an older API never sees the word
+        ...(skipIds ? { skip: skipIds.split(",") } : {}),
+      };
       const path = `/v1/branches/${branchId}/orders`;
       const created = await act("create", { id: null, number }, path, body);
       if (created) setDigits("");
+      if (created && created !== "saved") setAdded((ids) => new Set(ids).add(created.id));
       if (created && created !== "saved")
         setAnnounce(t(ready ? "announce.readyPending" : "announce.added", { number }));
     },
-    [act, branchId, muted, t],
+    [act, branchId, muted, skipIds, t],
   );
   /** The bar's action on the order that was typed; the bar is then free for the next one. */
   const onTyped = (act: (order: StaffOrder) => Promise<void>) => {
@@ -764,6 +806,27 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
       </section>
     ) : null;
 
+  const scanStrip =
+    pointedAt && !cancelMode ? (
+      <section
+        aria-labelledby="scan-label"
+        className="staff-scan flex items-center gap-4 rounded-card bg-amber py-2 ps-5 pe-2 text-ink-fixed"
+      >
+        <span className="font-display text-[44px] leading-none font-bold">{pointedAt.number}</span>
+        <p id="scan-label" className="m-0 min-w-0 flex-1 text-[17px] leading-[1.25] font-semibold">
+          {t("scan.waiting")}
+        </p>
+        <button
+          type="button"
+          className={`${staffButton} bg-ink-fixed text-paper`}
+          disabled={offline}
+          onClick={() => void showCode(pointedAt)}
+        >
+          {t("scan.show")}
+        </button>
+      </section>
+    ) : null;
+
   const snackBar = snack ? (
     <div
       role="status"
@@ -820,6 +883,7 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
         ) : (
           <>
             {qrStrip}
+            {scanStrip}
             <div className="staff-lists">
               <section aria-labelledby="col-waiting">
                 <h2 id="col-waiting">
@@ -850,10 +914,16 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
             next={
               format && orderQr?.mode !== "auto" ? numberToAdd(format, lastNumber, orders) : null
             }
+            skips={skipping.map((o) => o.number).join(", ") || null}
             busy={busy.has("bar")}
             offline={offline}
             cancelMode={cancelMode}
             qr={showQr}
+            onShowCode={
+              action.kind === "ready" && action.order && withoutPhone(action.order)
+                ? () => void showCode(action.order as StaffOrder)
+                : undefined
+            }
             onDigits={setDigits}
             onAdd={(number) => void add(number, false)}
             onReady={() => {
@@ -867,6 +937,13 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
         )}
       </main>
       {dialog}
+      {code ? (
+        <CodeDialog
+          number={code.order.number}
+          src={`/qr/${info?.counterCode ?? ""}?s=${code.ticket}`}
+          onClose={() => setCode(null)}
+        />
+      ) : null}
       {announcer}
     </div>
   );

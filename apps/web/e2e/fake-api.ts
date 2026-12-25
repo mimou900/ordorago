@@ -16,6 +16,13 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 
 const PORT = Number(process.env.FAKE_API_PORT ?? 4199);
 export const BRANCH_CODE = "e2etest1";
+/** Counters whose printed code finds the order itself (decision 63), by what a scan finds. */
+const SCAN_COUNTERS: Record<string, object> = {
+  scanqr22: { state: "order", number: "034" },
+  scanqr33: { state: "pick", numbers: ["035", "034", "033"] },
+  scanqr44: { state: "early" },
+};
+const SCAN = "23456789abcd";
 /** What the order QR screen's code carries. */
 const ORDER_QR_TICKET = "e2eticket234";
 
@@ -80,9 +87,36 @@ const server = createServer(async (req, res) => {
     return;
   }
 
-  if (req.method === "GET" && path === `/v1/public/branches/${BRANCH_CODE}`) {
+  const code = /^\/v1\/public\/branches\/([a-z0-9]{8})(\/scan|\/connect)?$/.exec(path);
+  const scanCounter = SCAN_COUNTERS[code?.[1] ?? ""];
+  if (req.method === "POST" && scanCounter && code?.[2] === "/scan") {
+    send(res, 200, { scan: SCAN, ...scanCounter });
+    return;
+  }
+  if (path === `/v1/public/scans/${SCAN}`) {
+    // Asking changes nothing; "no" offers the others, a pick or a yes follows its order
+    const said = req.method === "POST" ? await body(req) : null;
+    if (said?.action === "yes") {
+      const token = randomBytes(16).toString("base64url").slice(0, 22);
+      const order: Order = {
+        number: "034",
+        status: "WAITING",
+        acknowledged: false,
+        held: false,
+        streams: new Set(),
+      };
+      orders.set(token, order);
+      send(res, 200, { state: "following", token, order: view(order) });
+    } else if (said?.action === "pick")
+      send(res, 200, { state: "order", number: String(said.number) });
+    else if (said) send(res, 200, SCAN_COUNTERS.scanqr33);
+    else send(res, 503);
+    return;
+  }
+  if (req.method === "GET" && code && !code[2] && (scanCounter || code[1] === BRANCH_CODE)) {
     send(res, 200, {
-      code: BRANCH_CODE,
+      code: code[1],
+      ...(scanCounter ? { scan: true } : {}),
       name: "Test counter",
       logoUrl: null,
       pickupText: "Collect it at the counter",
@@ -125,10 +159,16 @@ const server = createServer(async (req, res) => {
     return;
   }
 
-  const match = /^\/v1\/public\/orders\/([A-Za-z0-9_-]{22})(\/stream|\/acknowledge)?$/.exec(path);
+  const match = /^\/v1\/public\/orders\/([A-Za-z0-9_-]{22})(\/stream|\/acknowledge|\/share)?$/.exec(
+    path,
+  );
   const order = match ? orders.get(match[1] as string) : undefined;
   if (match && !order) {
     send(res, 404, { code: "not_found" });
+    return;
+  }
+  if (order && req.method === "POST" && match?.[2] === "/share") {
+    send(res, 200, { ticket: ORDER_QR_TICKET.replace("i", "j") });
     return;
   }
   if (order && req.method === "GET" && !match?.[2]) {
@@ -206,6 +246,8 @@ const COUNTER_KEY = `Device ${"c".repeat(43)}`;
 /** 43 "o": an order QR screen, always offering 034. 43 "s": a queue tablet beside one. */
 const ORDER_QR_KEY = `Device ${"o".repeat(43)}`;
 const STAFF_WITH_QR_KEY = `Device ${"s".repeat(43)}`;
+/** 43 "p": a tablet whose orders wait for a scan of the printed code (decision 63). */
+const PRINTED_CODE_KEY = `Device ${"p".repeat(43)}`;
 
 interface StaffOrder {
   id: string;
@@ -219,6 +261,7 @@ interface StaffOrder {
   onTheWay: boolean;
   recalled: boolean;
   closedAt: string | null;
+  scan?: string;
 }
 const staffOrders = new Map<string, StaffOrder>();
 const staffStreams = new Set<ServerResponse>();
@@ -366,12 +409,24 @@ async function staffRoute(req: IncomingMessage, res: ServerResponse, path: strin
         onTheWay: false,
         recalled: false,
         closedAt: null,
+        ...(req.headers.authorization === PRINTED_CODE_KEY ? { scan: "waiting" } : {}),
       };
       staffOrders.set(o.id, o);
+    }
+    for (const id of Array.isArray(input.skip) ? (input.skip as string[]) : []) {
+      const skipped = staffOrders.get(id);
+      if (skipped?.scan === "waiting") {
+        skipped.scan = "skipped";
+        publish(skipped);
+      }
     }
     if (input.ready === true && o.status === "WAITING" && !o.readyPendingUntil) startReady(o);
     publish(o);
     send(res, created ? 201 : 200, o);
+    return true;
+  }
+  if (req.method === "POST" && /^\/v1\/orders\/[0-9a-f]{16}\/code$/.test(path)) {
+    send(res, 200, { ticket: "abcdefghjkmn" });
     return true;
   }
   const action = /^\/v1\/orders\/([0-9a-f]{16})\/(ready|undo|collected|recall|cancel)$/.exec(path);

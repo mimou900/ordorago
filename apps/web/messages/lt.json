@@ -341,6 +341,22 @@
         "cancelled": "Atšauktas",
         "expired": "Nebesekamas"
       }
+    },
+    "scan": {
+      "mine": "Taip, {number} mano. Praneškite",
+      "notMine": "Ne mano numeris",
+      "which": "Kuris yra jūsų?",
+      "whichHint": "Pažiūrėkite į kvitą",
+      "early": "Dar akimirka",
+      "earlyHint": "Jūsų užsakymas čia atsidarys pats",
+      "type": "Įvesti numerį",
+      "share": "Dalintis su draugu",
+      "shareTitle": "Sekite kartu",
+      "shareHint": "Draugas nuskaito šį kodą ir gauna tą patį pranešimą",
+      "shareCode": "QR kodas užsakymui {number} sekti",
+      "send": "Siųsti nuorodą",
+      "sent": "Nuoroda paruošta siųsti",
+      "back": "Atgal į {number}"
     }
   },
   "staff": {
@@ -363,7 +379,8 @@
       "onTheWay": "Užsakymas {number}, paruoštas, klientas ateina. Pažymėti atsiimtu",
       "notReady": "Užsakymas {number}. Dar neparuoštas",
       "cancel": "Užsakymas {number}. Jį atšaukti",
-      "saved": "Užsakymas {number}. {action}: išsaugota, bus išsiųsta prisijungus. Atšaukti"
+      "saved": "Užsakymas {number}. {action}: išsaugota, bus išsiųsta prisijungus. Atšaukti",
+      "readyNoPhone": "{number} paruoštas. Telefono nėra: iškvieskite numerį. Paspauskite, kai atsiims"
     },
     "bar": {
       "find": "Rasti ar pridėti numerį",
@@ -505,6 +522,14 @@
       "hide": "Slėpti",
       "next": "Kitas numeris",
       "shown": "{number} rodomas kliento ekrane."
+    },
+    "scan": {
+      "waiting": "Dar nenuskaityta",
+      "show": "Rodyti kodą",
+      "skipAdd": "Praleisti {skipped}, pridėti {number}",
+      "codeAlt": "Užsakymo {number} QR kodas",
+      "turn": "Pasukite ekraną į klientą",
+      "done": "Baigta"
     }
   },
   "counter": {

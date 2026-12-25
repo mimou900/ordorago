@@ -31,6 +31,8 @@ export interface BranchInfo {
   pickupText: string;
   /** Shown on the collected screen; none set means the private star rating instead. */
   links?: BranchLinks;
+  /** The server opens the order that waits for its scan (decision 63); absent on an older one. */
+  scan?: boolean;
   numberFormat:
     | { kind: "range"; min: number; max: number }
     | { kind: "prefix"; prefix: string; digits: number };
@@ -46,6 +48,11 @@ export interface LanguageLink {
 export type Screen =
   | { kind: "connect"; number: string; error: ConnectError | null; sending: boolean }
   | { kind: "loading" }
+  /** The one printed code: is this order yours, which of these, or not added yet. */
+  | { kind: "confirm"; number: string; sending: boolean }
+  | { kind: "pick"; numbers: string[] }
+  | { kind: "early" }
+  | { kind: "share"; order: OrderView; ticket: string }
   | { kind: "order"; order: OrderView; comingError: boolean; sending: boolean };
 
 export type ConnectError = "empty" | "format" | "rateLimited" | "busy" | "expired" | "generic";
@@ -54,6 +61,10 @@ export type ConnectError = "empty" | "format" | "rateLimited" | "busy" | "expire
 export type ScreenKey =
   | "connect"
   | "loading"
+  | "confirm"
+  | "pick"
+  | "early"
+  | "share"
   | "preparing"
   | "recalled"
   | "ready"
@@ -238,6 +249,7 @@ const ICONS = {
     20,
   ),
   phone: svg('<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/>', 20),
+  friend: svg('<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M19 8v6M16 11h6"/>', 22),
   cross: svg('<path d="M7 7l10 10M17 7 7 17"/>', 30),
   check: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 56, ' class="check"'),
   pin: svg(
@@ -401,6 +413,12 @@ const numberBlock = (t: Translate, number: string, changeLink: boolean, cls = "b
       : ""
   }</div>`;
 
+/** "Being prepared" in amber; the screen's heading unless the number is. */
+const statusLine = (t: Translate, isHeading: boolean) =>
+  isHeading
+    ? heading(t("preparing.status"), "status")
+    : `<p class="status">${escapeHtml(t("preparing.status"))}</p>`;
+
 const heading = (text: string, cls = "") =>
   `<h1 class="${cls}" tabindex="-1" data-focus>${escapeHtml(text)}</h1>`;
 
@@ -480,6 +498,76 @@ function alertCard(ctx: RenderContext): { card: string; action: string } {
   }
 }
 
+// ---------------------------------------------------------------- the one printed code
+
+const textLink = (action: string, label: string) =>
+  `<button class="link" type="button" data-action="${action}">${escapeHtml(label)}</button>`;
+
+/** Only where the server can make a friend's code (decision 63). */
+const shareButton = (ctx: RenderContext) =>
+  ctx.branch.scan
+    ? `<button class="second" type="button" data-action="share">${ICONS.friend}<span>${escapeHtml(ctx.t("scan.share"))}</span></button>`
+    : "";
+
+/** The order that waited for this scan: one tap says it is theirs and lets the phone ring. */
+function confirmScreen(ctx: RenderContext, s: Extract<Screen, { kind: "confirm" }>) {
+  const { t } = ctx;
+  return `<div class="screen">
+${top(ctx, languagePicker(ctx))}
+<div class="body center">
+<div class="numblock"><h1 class="mine" tabindex="-1" data-focus><small>${escapeHtml(t("order.yourOrder"))}</small> <span class="big">${escapeHtml(t("order.number", { number: s.number }))}</span></h1></div>
+${waitingArt(waitingScene(ctx.branch.code, s.number))}
+${statusLine(t, false)}
+</div>
+<div class="foot"><button class="primary" type="button" data-action="mine"${s.sending ? " disabled" : ""}>${escapeHtml(t("scan.mine", { number: s.number }))}</button>${textLink("not-mine", t("scan.notMine"))}</div>
+</div>`;
+}
+
+function pickScreen(ctx: RenderContext, s: Extract<Screen, { kind: "pick" }>) {
+  const { t } = ctx;
+  const numbers = s.numbers
+    .map(
+      (n) =>
+        `<li><button class="pick" type="button" data-action="pick" data-number="${escapeHtml(n)}">${escapeHtml(n)}</button></li>`,
+    )
+    .join("");
+  return `<div class="screen">
+${top(ctx, languagePicker(ctx))}
+<div class="body">
+<div>${heading(t("scan.which"), "title")}<p class="lede">${escapeHtml(t("scan.whichHint"))}</p></div>
+<ul class="picks">${numbers}</ul>
+</div>
+<div class="foot">${textLink("type", t("scan.type"))}</div>
+</div>`;
+}
+
+function earlyScreen(ctx: RenderContext) {
+  const { t } = ctx;
+  return `<div class="screen">
+${top(ctx, languagePicker(ctx))}
+<div class="body center">
+${waitingArt("pan")}
+<div>${heading(t("scan.early"), "title")}<p class="lede">${escapeHtml(t("scan.earlyHint"))}</p></div>
+</div>
+<div class="foot">${textLink("type", t("scan.type"))}</div>
+</div>`;
+}
+
+/** A friend scans this phone, or gets the link: the same order, never its private token. */
+function shareScreen(ctx: RenderContext, s: Extract<Screen, { kind: "share" }>) {
+  const { t } = ctx;
+  const src = `/qr/${encodeURIComponent(ctx.branch.code)}?s=${encodeURIComponent(s.ticket)}`;
+  return `<div class="screen">
+${top(ctx, "")}
+<div class="body center">
+${heading(t("scan.shareTitle"), "title")}
+<img class="share-code" src="${escapeHtml(src)}" width="240" height="240" alt="${escapeHtml(t("scan.shareCode", { number: s.order.number }))}">
+<p class="lede">${escapeHtml(t("scan.shareHint"))}</p>
+</div>
+<div class="foot"><button class="primary" type="button" data-action="send">${escapeHtml(t("scan.send"))}</button>${textLink("back", t("scan.back", { number: s.order.number }))}</div>
+</div>`;
+}
+
 function preparingScreen(ctx: RenderContext, o: OrderView, recalled: boolean) {
   const { t } = ctx;
   const dim = ctx.reconnectingSince !== null;
@@ -496,7 +584,7 @@ ${reconnectBanner(ctx)}${soundBanner(ctx)}
 ${numberBlock(t, o.number, !recalled)}
 ${waitingArt(waitingScene(ctx.branch.code, o.number))}
 <div class="${dim ? "dim" : ""}">
-${heading(t("preparing.status"), "status")}
+${statusLine(t, true)}
 ${queue ? `<p class="queue">${escapeHtml(queue)}</p>` : ""}
 </div>
 ${message}
@@ -504,7 +592,7 @@ ${steps(t, dim)}
 ${alert.card}
 <div class="extras" data-slot="waiting-extras" hidden></div>
 </div>
-<div class="foot"><p class="live">${escapeHtml(t("preparing.live"))}</p>${alert.action}</div>
+<div class="foot"><p class="live">${escapeHtml(t("preparing.live"))}</p>${alert.action}${recalled ? "" : shareButton(ctx)}</div>
 </div>`;
 }
 
@@ -653,6 +741,14 @@ export function renderScreen(screen: Screen, ctx: RenderContext): string {
       return connectScreen(ctx, screen);
     case "loading":
       return loadingScreen(ctx);
+    case "confirm":
+      return confirmScreen(ctx, screen);
+    case "pick":
+      return pickScreen(ctx, screen);
+    case "early":
+      return earlyScreen(ctx);
+    case "share":
+      return shareScreen(ctx, screen);
     case "order": {
       const o = screen.order;
       switch (screenKey(screen)) {
@@ -692,7 +788,7 @@ export function renderNotFound(
 /** The document title for a screen. */
 export function screenTitle(screen: Screen, t: Translate, branch: BranchInfo): string {
   const page =
-    screen.kind === "order"
+    screen.kind === "order" || screen.kind === "share"
       ? t("titles.order", { number: screen.order.number })
       : t("titles.connect");
   return `${page} · ${branch.name}`;

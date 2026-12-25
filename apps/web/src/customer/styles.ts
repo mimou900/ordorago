@@ -165,6 +165,15 @@ h1:focus-visible{outline:3px solid currentColor;outline-offset:3px}
 .thanks{display:flex;flex-direction:column;gap:14px;padding-block-start:20px;border-block-start:1.5px solid var(--divider)}
 .thanks h2,.stars legend{margin:0;padding:0;font:700 22px/1.2 var(--display)}
 .thanks>p{margin:0;color:var(--text-2);font-size:15px}
+.second{width:100%;min-height:56px;display:flex;align-items:center;justify-content:center;gap:10px;padding:6px 18px;border:1.5px solid var(--control);border-radius:var(--r-pill);background:none;color:var(--pearl);font-weight:600;font-size:17px;cursor:pointer}
+.second svg{flex:none}
+.mine{margin:0;font-weight:400}
+.mine small{display:block}
+.mine .big{display:block;letter-spacing:-.02em;font-size:clamp(76px,31vw,124px)}
+.picks{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.pick{width:100%;min-height:96px;border:0;border-radius:26px;background:var(--raised);color:var(--pearl);font:700 64px/1 var(--display);letter-spacing:-.03em;padding:14px;cursor:pointer}
+.picks li:first-child .pick{background:var(--pearl);color:var(--ink)}
+.share-code{width:min(240px,62vw,38vh);height:auto;border-radius:20px}
 a.primary{display:flex;align-items:center;justify-content:center;gap:10px;padding:8px 20px;text-align:center;text-decoration:none}
 a.primary svg{flex:none}
 .follow{margin:6px 0 0;font-weight:600;font-size:15px}

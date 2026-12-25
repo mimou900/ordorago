@@ -171,6 +171,8 @@ export function publicRoutes(
       defaultLocale: branch.defaultLocale,
       languages: settings.languages,
       numberFormat: settings.numberFormat,
+      // The printed code finds the order itself (decision 63)
+      scan: true,
     };
   });
 

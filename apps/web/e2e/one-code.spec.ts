@@ -1,0 +1,93 @@
+import { expect, test, type Page } from "@playwright/test";
+
+// One printed code opens the customer's own order (decision 63, docs/design/counter-code.html).
+const PHONES = [
+  { width: 320, height: 568 },
+  { width: 393, height: 659 },
+  // The same phone with its keyboard open, or turned
+  { width: 393, height: 380 },
+  { width: 768, height: 1024 },
+];
+
+const fits = async (page: Page) =>
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
+    true,
+  );
+
+test("the scan opens the order; one tap confirms it, and a friend can follow", async ({
+  page,
+}, info) => {
+  await page.goto("/r/scanqr22");
+  await expect(page.getByRole("heading", { name: /#034/ })).toBeVisible();
+  for (const size of PHONES) {
+    await page.setViewportSize(size);
+    await fits(page);
+  }
+  await page.setViewportSize({ width: 393, height: 659 });
+  const yes = page.getByRole("button", { name: "Yes, 034 is mine. Alert me" });
+  await expect(yes).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: info.outputPath("mine.png") });
+  await yes.click();
+  await expect(page.getByRole("heading", { name: "Being prepared" })).toBeVisible();
+  await page.getByRole("button", { name: "Share with a friend" }).click();
+  const code = page.getByRole("img", { name: "QR code to follow order 034" });
+  await expect(code).toBeInViewport({ ratio: 1 });
+  await expect
+    .poll(() => code.evaluate((img) => (img as HTMLImageElement).naturalWidth))
+    .toBeGreaterThan(0);
+  await expect(page.getByRole("button", { name: "Send a link" })).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: info.outputPath("share.png") });
+  await page.getByRole("button", { name: "Back to 034" }).click();
+  await expect(page.getByRole("heading", { name: "Being prepared" })).toBeVisible();
+});
+
+test("not my number offers the newest three, and typing always works", async ({ page }, info) => {
+  await page.goto("/r/scanqr22");
+  await page.getByRole("button", { name: "Not my number" }).click();
+  await expect(page.getByRole("heading", { name: "Which one is yours?" })).toBeVisible();
+  for (const size of PHONES) {
+    await page.setViewportSize(size);
+    await fits(page);
+  }
+  await page.setViewportSize({ width: 393, height: 659 });
+  await expect(page.getByRole("button", { name: "Type my number" })).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: info.outputPath("pick.png") });
+  await page.getByRole("button", { name: "033", exact: true }).click();
+  await expect(page.getByRole("heading", { name: /#033/ })).toBeVisible();
+});
+
+test("too early: it says so, and the number can be typed", async ({ page }, info) => {
+  await page.goto("/r/scanqr44");
+  await expect(page.getByRole("heading", { name: "Almost there" })).toBeVisible();
+  await page.screenshot({ path: info.outputPath("early.png") });
+  await page.getByRole("button", { name: "Type my number" }).click();
+  await expect(page.getByLabel("Order number")).toBeFocused();
+});
+
+test("staff: skip who doesn't scan, or turn the order's own code round", async ({ page }, info) => {
+  await page.addInitScript(() =>
+    window.localStorage.setItem("ordorago:device-key", "p".repeat(43)),
+  );
+  await page.setViewportSize({ width: 393, height: 659 });
+  // Its own numbers: browsers share the fake server
+  const base =
+    700 + ["chromium", "webkit", "firefox"].findIndex((b) => info.project.name.startsWith(b)) * 20;
+  const [first, second, third] = [base, base + 1, base + 2].map(String);
+  await page.goto("/staff");
+  const find = page.getByRole("textbox");
+  await find.fill(first as string);
+  await page.getByRole("button", { name: `Add ${first}` }).click();
+  await expect(page.getByText("Not scanned yet")).toBeVisible();
+  await page.getByRole("button", { name: `Skip ${first}, add ${second}` }).click();
+  await expect(page.getByRole("button", { name: `Skip ${second}, add ${third}` })).toBeInViewport({
+    ratio: 1,
+  });
+  await fits(page);
+  await page.screenshot({ path: info.outputPath("staff.png") });
+  await page.getByRole("button", { name: "Show the code" }).click();
+  await expect(page.getByRole("dialog")).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("img", { name: /QR code for order/ })).toBeVisible();
+  await page.screenshot({ path: info.outputPath("code.png") });
+  await page.getByRole("button", { name: "Done" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+});
