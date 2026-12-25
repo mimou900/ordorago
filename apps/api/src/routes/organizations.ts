@@ -46,9 +46,14 @@ const toOrganizationDto = (
   submittedAt: o.submittedAt?.toISOString() ?? null,
   reviewedAt: o.reviewedAt?.toISOString() ?? null,
   look: toLookDto(o),
-  plan: planState(o, new Date()),
-  /** Had its free days already (decision 64), and has not said yet how to go on. */
-  returning: o.plan === "new" && o.earlierOrgId !== null && o.newOwnerAt === null,
+  // The plan is between ORDORAGO and the owner
+  ...(role === "owner"
+    ? {
+        plan: planState(o, new Date()),
+        /** Had its free days already (decision 64), and has not said yet how to go on. */
+        returning: o.plan === "new" && o.earlierOrgId !== null && o.newOwnerAt === null,
+      }
+    : {}),
 });
 
 export function organizationRoutes(

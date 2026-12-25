@@ -19,7 +19,7 @@ import { serviceDateFor } from "@ordorago/shared/service-date";
 import type { FastifyInstance, onRequestHookHandler } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
-import { canEditBranch, canSeeBranch } from "../authz.ts";
+import { canEditBranch, canEditOrganization, canSeeBranch } from "../authz.ts";
 import { ApiError, forbidden, isUniqueViolation, notFound } from "../errors.ts";
 import type { OrderQr } from "../order-qr.ts";
 import { requireApprovedBranch, reviewStatusOfBranch } from "../review.ts";
@@ -256,7 +256,10 @@ export function branchRoutes(
     "/v1/branches/:branchId/count",
     { onRequest: signedIn, schema: { params } },
     async (request) => {
-      const branch = await editableBranch(callerOf(request).memberships, request.params.branchId);
+      const { memberships } = callerOf(request);
+      const branch = await editableBranch(memberships, request.params.branchId);
+      // On Free it adds up every location, and the plan is the owner's to choose
+      if (!canEditOrganization(memberships, branch.orgId)) throw forbidden();
       const now = new Date();
       const [org] = await db
         .select()

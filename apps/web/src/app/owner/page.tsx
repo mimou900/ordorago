@@ -123,7 +123,7 @@ export default async function OwnerHome({
   const today = await serverGet<TodayState>(`/v1/branches/${branch.id}/today`).catch(() => null);
   const colours = (kind: keyof typeof PALETTES) => paletteStyle(PALETTES[kind]);
   const look = draw(org.look);
-  const plan = org.role === "staff" ? undefined : org.plan?.plan;
+  const plan = org.role === "owner" ? org.plan?.plan : undefined;
   return (
     <ShopPage
       look={look}

@@ -484,7 +484,8 @@ Decisions needed before or during the build. When one is answered, move it to
     number or address, when it signs up and again when we approve it (data-model change approved with
     the screens). A returning restaurant can open its old account, use Free or choose a plan; a new
     owner tells us, and gets new free days only when we checked it (`review approve <id>
-    --new-owner`). Restaurants from before the plans (`pilot`) keep everything without a limit.
+    --new-owner`). Restaurants that signed up
+    before the plans (`pilot`), approved or not, keep everything without a limit.
     What a plan allows is one module, `packages/shared/src/plan.ts`. Screens:
     `docs/design/counter-and-team.html`. Build order for decisions 61 to 64:
     `docs/plans/2026-12-24-restaurant-area.md`.

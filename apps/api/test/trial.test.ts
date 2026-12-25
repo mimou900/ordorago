@@ -2,7 +2,7 @@
 import { eq, insertOrder, schema } from "@ordorago/db";
 import { serviceDateFor } from "@ordorago/shared/service-date";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { decideReview } from "../src/review.ts";
+import { decideReview, listPending } from "../src/review.ts";
 import { BUSINESS, WEB_URL, buildTestApp, freshIp, signIn, type TestContext } from "./helpers.ts";
 
 let ctx: TestContext;
@@ -119,10 +119,22 @@ describe("a restaurant that comes back", () => {
     const companyNumber = company();
     const [a, b] = [await signUp({ companyNumber }), await signUp({ companyNumber })];
     expect(b.org.returning).toBe(false);
+    // The same number, said to be in another country: only a hint for us
+    const c = await signUp({ companyNumber, country: "LV" });
+    await Promise.all([decide(a.org.id), decide(b.org.id)]);
+    const plans = [(await a.look()).plan.plan, (await b.look()).plan.plan];
+    expect(plans.sort()).toEqual(["free", "trial"]);
+    const listed = (await listPending(ctx.db)).find((o) => o.id === c.org.id);
+    expect(listed).toMatchObject({ earlierOrgId: null });
+    expect([a.org.id, b.org.id]).toContain(listed?.similarOrgId);
+  });
+
+  it("a match found after signing up is shown before we decide", async () => {
+    const companyNumber = company();
+    const [a, b] = [await signUp({ companyNumber }), await signUp({ companyNumber })];
     await decide(a.org.id);
-    await decide(b.org.id);
-    expect((await a.look()).plan.plan).toBe("trial");
-    expect((await b.look()).plan.plan).toBe("free");
+    const listed = (await listPending(ctx.db)).find((o) => o.id === b.org.id);
+    expect(listed?.earlierOrgId).toBe(a.org.id);
   });
 
   it("only its owner can say so, and only when asked", async () => {
@@ -168,7 +180,7 @@ describe("the order count", () => {
       await ctx.db.update(schema.orders).set({ confirmedAt }).where(eq(schema.orders.id, order.id));
     };
     const count = async (cookie?: string) => call("GET", `/v1/branches/${id}/count`, cookie);
-    return { shop, add, count, hour };
+    return { shop, id, add, count, hour };
   }
 
   it("counts what customers confirmed, not staff's numbers or test orders", async () => {
@@ -192,8 +204,14 @@ describe("the order count", () => {
     });
   });
 
-  it("is for the restaurant's own people", async () => {
-    const { count } = await counting();
+  it("is for the owner", async () => {
+    const { count, shop, id } = await counting();
+    // Not for a manager: on Free it adds up locations they do not run
+    const { cookie, userId } = await signIn(ctx, `manager-${unique()}@example.com`);
+    await ctx.db
+      .insert(schema.memberships)
+      .values({ userId, orgId: shop.org.id, role: "manager", branchIds: [id] });
+    expect((await count(cookie)).statusCode).toBe(403);
     expect((await count()).statusCode).toBe(401);
     expect((await count((await signUp()).cookie)).statusCode).toBe(404);
   });

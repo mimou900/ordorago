@@ -30,7 +30,7 @@ export default async function PlanPage({
   if (!branch) redirect("/owner");
   const org = orgs.find((o) => o.id === branch.orgId);
   // An API from before the plans has no count to show
-  if (!org?.plan || org.role === "staff") notFound();
+  if (!org?.plan || org.role !== "owner") notFound();
   const count = await serverGet<Count>(`/v1/branches/${branch.id}/count`);
   if (!count) notFound();
 

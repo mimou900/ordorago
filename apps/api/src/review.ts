@@ -1,8 +1,8 @@
 // Restaurant review (decision 49): a new restaurant waits as "pending" until ORDORAGO has
 // checked it is real. Until then it cannot set up tablets or take orders; its owner can
 // still set up locations and print the QR stand.
-import { and, asc, eq, inArray, isNotNull, isNull, schema, type Database } from "@ordorago/db";
-import { sameRestaurant, trialEnd } from "@ordorago/shared/plan";
+import { and, asc, eq, inArray, isNotNull, isNull, schema, sql, type Database } from "@ordorago/db";
+import { companyDigits, sameRestaurant, trialEnd } from "@ordorago/shared/plan";
 import { ApiError } from "./errors.ts";
 import type { EmailLocale, Mailer } from "./mailer.ts";
 
@@ -67,6 +67,8 @@ export async function decideReview(options: {
   const { db, mailer, webUrl, orgId, decision, newOwner } = options;
   const now = new Date();
   const org = await db.transaction(async (tx) => {
+    // One decision at a time: two accounts of one restaurant can't both be the first
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext('review'))`);
     const [before] = await tx
       .select()
       .from(schema.organizations)
@@ -147,7 +149,22 @@ export async function listPending(db: Database) {
         ),
       ),
     );
-  return orgs.map((o) => ({
+  const tried = await db
+    .select({ id: schema.organizations.id, companyNumber: schema.organizations.companyNumber })
+    .from(schema.organizations)
+    .where(isNotNull(schema.organizations.trialEndsAt));
+  const waiting = [];
+  for (const o of orgs) {
+    // Looked up now: the earlier account may have been approved after this one signed up
+    const earlierOrgId = o.earlierOrgId ?? (await earlierRestaurant(db, o));
+    const digits = companyDigits(o.companyNumber);
+    const similar =
+      earlierOrgId || digits.length < 5
+        ? undefined
+        : tried.find((e) => e.id !== o.id && companyDigits(e.companyNumber) === digits);
+    waiting.push({ ...o, earlierOrgId, similarOrgId: similar?.id ?? null });
+  }
+  return waiting.map((o) => ({
     ...o,
     owners: owners.filter((m) => m.orgId === o.id).map((m) => m.email),
   }));

@@ -45,9 +45,18 @@ describe("planState", () => {
 describe("the same restaurant", () => {
   it("knows a company number written another way", () => {
     expect(companyKey("LT", "LT 123456789")).toBe(companyKey("LT", "123-456-789"));
+    expect(companyKey("LT", "UAB 123456789")).toBe(companyKey("LT", "123456789"));
     const siren = companyKey("FR", "732 829 320");
+    expect(companyKey("FR", "SAS 732829320")).toBe(siren);
     expect(companyKey("FR", "FR44732829320")).toBe(siren);
     expect(companyKey("FR", "732 829 320 00074")).toBe(siren);
+  });
+
+  it("sees through full-width digits and invisible characters", () => {
+    const real = companyKey("LT", "123456789");
+    expect(companyKey("LT", "\uFF11\uFF12\uFF13\uFF14\uFF15\uFF16\uFF17\uFF18\uFF19")).toBe(real);
+    expect(companyKey("LT", "L\u200BT123\u200D456789")).toBe(real);
+    expect(addressKey("Pil\u00ADies g. 3, Vilnius")).toBe(addressKey("Pilies g. 3, Vilnius"));
   });
 
   it("knows an address written another way", () => {
@@ -59,6 +68,9 @@ describe("the same restaurant", () => {
     const empty = { country: "LT", companyNumber: null, address: null };
     expect(sameRestaurant(empty, empty)).toBe(false);
     expect(companyKey("LT", "n/a")).toBeNull();
+    // What strangers type when they have none must not make them one restaurant
+    expect(companyKey("LT", "Neturiu")).toBeNull();
+    expect(companyKey("DE", "unknown")).toBeNull();
     expect(addressKey("Vilnius")).toBeNull();
   });
 

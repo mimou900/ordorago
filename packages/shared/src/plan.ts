@@ -41,7 +41,16 @@ export function planState(org: { plan: string; trialEndsAt: Date | null }, now: 
   };
 }
 
-const plain = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+// Full-width digits, accents and invisible characters do not make it another restaurant
+const plain = (s: string) =>
+  s
+    .normalize("NFKD")
+    .replace(/[\p{M}\p{Cf}]/gu, "")
+    .toLowerCase();
+
+/** Only the digits: a hint for our check when the country was written another way. */
+export const companyDigits = (companyNumber: string | null) =>
+  plain(companyNumber ?? "").replace(/\D/g, "");
 
 /**
  * A company number written any way: LT 123456789, 123456789 and lt-123456789 are one company,
@@ -51,11 +60,11 @@ export function companyKey(country: string, companyNumber: string | null): strin
   let key = plain(companyNumber ?? "").replace(/[^\p{L}\p{N}]/gu, "");
   const prefix = country.toLowerCase();
   if (key.startsWith(prefix)) key = key.slice(prefix.length);
-  if (prefix === "fr") {
-    if (/^\d{14}$/.test(key)) key = key.slice(0, 9);
-    else if (/^[a-z0-9]{2}\d{9}$/.test(key)) key = key.slice(2);
-  }
-  return key.length >= 5 ? key : null;
+  // "UAB 123456789" is the number too: Lithuanian and French ones are digits only
+  if (prefix === "lt") key = companyDigits(key);
+  if (prefix === "fr") key = (/(\d{9})\d{5}$/.exec(key) ?? /(\d{9})$/.exec(key))?.[1] ?? key;
+  // Words such as "none yet" are not a number, and must not match a stranger's "none yet"
+  return companyDigits(key).length >= 5 ? key : null;
 }
 
 /** Words that say "street", which people write, shorten or leave out. */
