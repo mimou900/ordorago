@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { axe } from "vitest-axe";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderWithIntl } from "../../../../../test/render";
+import { draw } from "@/owner/look";
 import { LocationSettings } from "./LocationSettings";
 
 afterEach(() => vi.unstubAllGlobals());
@@ -59,7 +60,12 @@ const base = (extra: Record<string, () => Response> = {}) =>
 
 const render = (allowed = true) =>
   renderWithIntl(
-    <LocationSettings branch={BRANCH} allowed={allowed} locales={["lt", "fr", "en"]} />,
+    <LocationSettings
+      look={draw(null)}
+      branch={BRANCH}
+      allowed={allowed}
+      locales={["lt", "fr", "en"]}
+    />,
   );
 
 describe("location settings (O1, O2)", () => {
@@ -68,7 +74,9 @@ describe("location settings (O1, O2)", () => {
     const { unmount } = render();
     expect(screen.queryByRole("link", { name: "Change the look" })).toBeNull();
     unmount();
-    renderWithIntl(<LocationSettings branch={BRANCH} allowed locales={["en"]} lookOf="o1" />);
+    renderWithIntl(
+      <LocationSettings look={draw(null)} branch={BRANCH} allowed locales={["en"]} lookOf="o1" />,
+    );
     expect(screen.getByRole("link", { name: "Change the look" }).getAttribute("href")).toBe(
       "/owner/look?restaurant=o1",
     );
@@ -103,7 +111,9 @@ describe("location settings (O1, O2)", () => {
     expect(screen.getByRole("link", { name: "Print the QR stand" }).getAttribute("href")).toBe(
       `/owner/locations/${BRANCH.id}/stand`,
     );
-    expect(screen.getByText("034")).toBeTruthy();
+    // The card says its number without being opened
+    const numbers = screen.getByRole("heading", { name: "Order numbers" }).closest("summary");
+    expect(within(numbers as HTMLElement).getByText("034")).toBeTruthy();
   });
 
   it("saves every section in one request, then says Saved", async () => {
@@ -139,6 +149,7 @@ describe("location settings (O1, O2)", () => {
     const calls = base({ [`PATCH /v1/branches/${BRANCH.id}`]: () => Response.json(BRANCH) });
     renderWithIntl(
       <LocationSettings
+        look={draw(null)}
         branch={{ ...BRANCH, settings: { ...BRANCH.settings, orderQr: "staff" } }}
         allowed
         locales={["lt", "fr", "en"]}
@@ -163,6 +174,7 @@ describe("location settings (O1, O2)", () => {
     const calls = base({ [`PATCH /v1/branches/${BRANCH.id}`]: () => Response.json(BRANCH) });
     renderWithIntl(
       <LocationSettings
+        look={draw(null)}
         branch={{ ...BRANCH, links: { tiktok: "https://www.tiktok.com/@old" } }}
         allowed
         locales={["lt", "fr", "en"]}
@@ -196,6 +208,7 @@ describe("location settings (O1, O2)", () => {
     base();
     renderWithIntl(
       <LocationSettings
+        look={draw(null)}
         branch={{ ...BRANCH, ratings: { days: 30, count: 12, average: 4.3 } }}
         allowed
         locales={["lt", "fr", "en"]}
@@ -208,12 +221,39 @@ describe("location settings (O1, O2)", () => {
     base();
     renderWithIntl(
       <LocationSettings
+        look={draw(null)}
         branch={{ ...BRANCH, ratings: { days: 30, count: 0, average: null } }}
         allowed
         locales={["lt", "fr", "en"]}
       />,
     );
     expect(screen.getByText("No ratings in the last 30 days.")).toBeTruthy();
+  });
+
+  it("offers Save only once something changed, and not again after saving", async () => {
+    base({ [`PATCH /v1/branches/${BRANCH.id}`]: () => Response.json(BRANCH) });
+    render();
+    const save = () => screen.queryByRole("button", { name: "Save changes" });
+    expect(save()).toBeNull();
+    fireEvent.change(screen.getByLabelText("Instagram"), {
+      target: { value: "instagram.com/oldtown" },
+    });
+    fireEvent.click(save() as HTMLElement);
+    await screen.findByText("Saved");
+    await waitFor(() => expect(screen.queryByText("Saved")).toBeNull(), { timeout: 4_000 });
+    expect(save()).toBeNull();
+  });
+
+  it("opens the card a mistake is in, so nobody has to look for it", async () => {
+    base();
+    render();
+    const pickup = screen.getByLabelText("Where customers collect");
+    expect(pickup.closest("details")?.open).toBe(false);
+    fireEvent.change(pickup, { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(await screen.findByText("Say where customers collect.")).toBeTruthy();
+    expect(pickup.closest("details")?.open).toBe(true);
+    expect(document.activeElement).toBe(pickup);
   });
 
   it("says under each link what is wrong, focuses the first one and saves nothing", async () => {

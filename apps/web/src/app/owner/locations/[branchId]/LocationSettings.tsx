@@ -1,18 +1,24 @@
 "use client";
 
-// Frames O1 and O2 (docs/design/owner-settings.html): one location's settings in four
-// sections with one Save, then its tablets and screens (Sign out, no dialog), its staff PINs
-// and its printable QR stand. Errors show under the field in words; nothing animates.
+// One location's settings, under its own shop (decision 62): big cards that say what each thing is
+// set to and open one at a time, with one Save. Then its tablets and screens (Sign out, no
+// dialog), its managers, its staff PINs and its printable QR stand.
 import type { Locale } from "@ordorago/shared/locales";
 import { LINK_KINDS, normalizeLink, type LinkError, type LinkKind } from "@ordorago/shared/links";
 import { numberFormatSchema } from "@ordorago/shared/schemas";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
-import { ErrorText, Hint, PrimaryButton, Screen, inputClass, labelClass } from "@/components/ui";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { ErrorText, Hint } from "@/components/ui";
 import { NATIVE_NAMES } from "@/i18n/locales";
 import { api } from "@/lib/api";
 import type { Branch } from "@/lib/server-api";
+import { Choice } from "@/owner/Choice";
+import { OneCode, Receipt, Ticket, TwoCodes } from "@/owner/CounterPictures";
+import type { Drawn } from "@/owner/look";
+import { GoButton, ShopPage } from "@/owner/ShopPage";
+import { Disc, Fold } from "./Fold";
 import { Managers } from "./Managers";
+import "./settings.css";
 
 type Format = Branch["settings"]["numberFormat"];
 type Problem = "nameRequired" | "pickupRequired" | "range" | "prefix" | "hours" | "failed";
@@ -23,13 +29,6 @@ interface Device {
   mode: "queue" | "counter" | "order_qr";
   lastSeenAt: string | null;
 }
-
-const smallInput =
-  "h-12 w-full rounded-input border-[1.5px] border-solid border-control-border bg-surface px-4 text-base font-medium text-pearl aria-invalid:border-coral-text";
-const textButton =
-  "min-h-11 cursor-pointer rounded-pill border-0 bg-transparent px-3 text-sm font-medium text-text-secondary underline underline-offset-3";
-const rowButton =
-  "min-h-12 flex-none cursor-pointer rounded-pill border-[1.5px] border-solid border-control-border bg-transparent px-4 text-[15px] font-semibold text-pearl";
 
 /** "Customers type" example: 34 in this format, or its smallest number when 34 isn't in it. */
 function example(format: Format): string {
@@ -47,12 +46,14 @@ export function LocationSettings({
   allowed,
   locales,
   lookOf = null,
+  look,
 }: {
   branch: Branch & { timezone: string };
   allowed: boolean;
   locales: readonly Locale[];
   /** The restaurant whose look may be changed from here. */
   lookOf?: string | null;
+  look: Drawn;
 }) {
   const t = useTranslations("settings");
   const tc = useTranslations("counterSetup");
@@ -97,10 +98,15 @@ export function LocationSettings({
   const [problem, setProblem] = useState<Problem | null>(null);
   const [pending, setPending] = useState(false);
   const [saved, setSaved] = useState(false);
+  /** Counts the tries to save: each opens the card of the first mistake. */
+  const [tries, setTries] = useState(0);
+  const form = useRef<HTMLFormElement>(null);
   const ids = {
     name: useId(),
     pickup: useId(),
     pickupHint: useId(),
+    nameError: useId(),
+    pickupError: useId(),
     numbersError: useId(),
     hoursHint: useId(),
     hoursError: useId(),
@@ -111,6 +117,36 @@ export function LocationSettings({
     const timer = setTimeout(() => setSaved(false), 3_000);
     return () => clearTimeout(timer);
   }, [saved]);
+
+  useEffect(() => {
+    if (!tries) return;
+    const wrong = form.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
+    const card = wrong?.closest("details");
+    if (card) card.open = true;
+    wrong?.focus();
+  }, [tries]);
+
+  /** Everything one Save sends. The button shows once something of it changed. */
+  const now = JSON.stringify([
+    name,
+    pickup,
+    languages,
+    main,
+    orderQr,
+    counter,
+    format.kind,
+    range,
+    prefix,
+    hours,
+    // As they are saved: https:// is added by itself
+    LINK_KINDS.map((k) => {
+      const link = normalizeLink(k, links[k]);
+      return link.ok ? (link.url ?? "") : links[k];
+    }),
+  ]);
+  const [kept, setKept] = useState(now);
+
+  const changed = now !== kept;
 
   const kind = format.kind;
   const chosen: Format =
@@ -145,9 +181,10 @@ export function LocationSettings({
     }
     setLinkErrors(errors);
     setProblem(next);
-    const firstBadLink = LINK_KINDS.find((k) => errors[k]);
-    if (!next && firstBadLink) document.getElementById(`link-${firstBadLink}`)?.focus();
-    if (next || firstBadLink || !parsedFormat.success) return;
+    if (next || LINK_KINDS.some((k) => errors[k]) || !parsedFormat.success) {
+      setTries((n) => n + 1);
+      return;
+    }
     setPending(true);
     try {
       await api(`/v1/branches/${branch.id}`, {
@@ -166,6 +203,7 @@ export function LocationSettings({
           links: checked,
         },
       });
+      setKept(now);
       // Show the tidied addresses (https:// added) as they were saved
       setLinks({
         review: checked.review ?? "",
@@ -182,167 +220,90 @@ export function LocationSettings({
     }
   }
 
-  const back = (
-    <a
-      href="/owner"
-      className="-ms-2 inline-flex min-h-11 items-center gap-1.5 rounded-pill px-2 text-[15px] font-semibold text-pearl no-underline"
-    >
-      <svg
-        width="20"
-        height="20"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-        className="rtl:-scale-x-100"
-      >
-        <path d="m15 18-6-6 6-6" />
-      </svg>
-      {t("back")}
-    </a>
-  );
+  const languageName = (l: string) => NATIVE_NAMES[l as Locale] ?? l;
+  const hoursNow = Number(hours);
+  const links30 = branch.ratings?.average ?? null;
+  const ways = {
+    one: <OneCode scanMe={tc("scanMe")} />,
+    two: <TwoCodes />,
+    tickets: <Ticket />,
+  };
 
   return (
-    <Screen top={back}>
-      <div>
-        <h1 className="m-0 font-display text-[34px] leading-[1.08] font-bold tracking-[-0.01em] [overflow-wrap:anywhere]">
-          {branch.name}
-        </h1>
-        {allowed ? (
-          <p className="mt-2.5 mb-0 text-[17px] text-text-secondary">{t("lede")}</p>
-        ) : null}
-        {lookOf ? (
-          <a
-            href={`/owner/look?restaurant=${lookOf}`}
-            className="mt-3 inline-flex min-h-11 items-center font-semibold text-pearl underline underline-offset-4"
-          >
-            {ts("changeLook")}
-          </a>
-        ) : null}
-      </div>
-      {!allowed ? (
-        <ErrorText alert>{t("notAllowed")}</ErrorText>
-      ) : (
-        <>
-          <form noValidate onSubmit={onSubmit} className="flex flex-col">
-            <Section title={t("details")}>
-              <div className="flex flex-col gap-2">
-                <label htmlFor={ids.name} className={labelClass}>
-                  {t("name")}
-                </label>
-                <input
+    <div className="set-page contents">
+      <ShopPage
+        look={look}
+        name={name.trim() || branch.name}
+        stage={
+          <div className="shop-stage-bar">
+            <a href="/owner" className="shop-pill">
+              {tc("back")}
+            </a>
+            {lookOf ? (
+              <a href={`/owner/look?restaurant=${lookOf}`} className="shop-pill">
+                {ts("changeLook")}
+              </a>
+            ) : null}
+          </div>
+        }
+      >
+        <h1>{branch.name}</h1>
+        {!allowed ? (
+          <ErrorText alert>{t("notAllowed")}</ErrorText>
+        ) : (
+          <>
+            <form ref={form} noValidate onSubmit={onSubmit} className="set">
+              <Fold icon="shop" colours="burger" title={t("details")} now={name}>
+                <Field
                   id={ids.name}
+                  label={t("name")}
                   value={name}
                   maxLength={120}
-                  onChange={(e) => setName(e.target.value)}
-                  aria-invalid={problem === "nameRequired" || undefined}
-                  className={inputClass}
+                  error={problem === "nameRequired" ? t("errors.nameRequired") : null}
+                  errorId={ids.nameError}
+                  onChange={setName}
                 />
-                {problem === "nameRequired" ? (
-                  <ErrorText>{t("errors.nameRequired")}</ErrorText>
-                ) : null}
-              </div>
-              <div className="flex flex-col gap-2">
-                <label htmlFor={ids.pickup} className={labelClass}>
-                  {t("pickup")}
-                </label>
-                <input
+                <Field
                   id={ids.pickup}
+                  label={t("pickup")}
                   value={pickup}
                   maxLength={200}
-                  onChange={(e) => setPickup(e.target.value)}
-                  aria-invalid={problem === "pickupRequired" || undefined}
-                  aria-describedby={ids.pickupHint}
-                  className={inputClass}
+                  error={problem === "pickupRequired" ? t("errors.pickupRequired") : null}
+                  errorId={ids.pickupError}
+                  hint={t("pickupHint")}
+                  hintId={ids.pickupHint}
+                  onChange={setPickup}
                 />
-                {problem === "pickupRequired" ? (
-                  <ErrorText>{t("errors.pickupRequired")}</ErrorText>
-                ) : null}
-                <Hint id={ids.pickupHint}>{t("pickupHint")}</Hint>
-              </div>
-            </Section>
+              </Fold>
 
-            <Section title={t("languages")} lede={t("languagesLede")}>
-              <ul className="m-0 list-none overflow-hidden rounded-card border-[1.5px] border-solid border-border p-0">
-                {languages.map((l) => {
-                  const language = NATIVE_NAMES[l as Locale] ?? l;
-                  return (
-                    <li
-                      key={l}
-                      lang={l}
-                      className="flex min-h-14 items-center justify-between gap-3 border-t border-solid border-divider ps-[18px] pe-2 first:border-t-0"
-                    >
-                      <span>
-                        <span className="font-semibold">{language}</span>
-                        {l === main ? (
-                          <span
-                            lang={locale}
-                            className="ms-2 text-[13px] font-medium text-text-tertiary"
-                          >
-                            {t("main")}
-                          </span>
-                        ) : null}
-                      </span>
-                      {l !== main ? (
-                        <span className="flex" lang={locale}>
-                          <button
-                            type="button"
-                            className={textButton}
-                            aria-label={t("makeMain", { language })}
-                            onClick={() => setMain(l as Branch["defaultLocale"])}
-                          >
-                            {t("makeMainShort")}
-                          </button>
-                          <button
-                            type="button"
-                            className={textButton}
-                            aria-label={t("remove", { language })}
-                            onClick={() => setLanguages((list) => list.filter((x) => x !== l))}
-                          >
-                            {t("removeShort")}
-                          </button>
-                        </span>
-                      ) : null}
-                    </li>
-                  );
-                })}
-              </ul>
-              {available.length > 0 ? (
-                <select
-                  aria-label={t("add")}
-                  value=""
-                  onChange={(e) => {
-                    const l = e.target.value;
-                    if (l) setLanguages((list) => [...list, l]);
-                  }}
-                  className={smallInput}
-                >
-                  <option value="">{t("addPlaceholder")}</option>
-                  {available.map((l) => (
-                    <option key={l} value={l} lang={l}>
-                      {NATIVE_NAMES[l]}
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                <Hint>{t("allOffered")}</Hint>
-              )}
-            </Section>
-
-            <Section title={t("numbers")} lede={t("numbersLede")}>
-              <fieldset className="m-0 flex flex-col gap-2.5 border-0 p-0">
-                <legend className="sr-only">{t("numbers")}</legend>
-                <Choice
-                  name="number-format"
-                  checked={kind === "range"}
-                  label={t("range")}
-                  hint={t("rangeHint")}
-                  onChoose={() => setFormat({ kind: "range", min: 1, max: 999 })}
-                >
-                  <div className="mt-3 grid grid-cols-2 gap-2.5">
+              <Fold
+                icon="receipt"
+                colours="sushi"
+                title={t("numbers")}
+                now={parsedFormat.success ? <bdi>{example(parsedFormat.data)}</bdi> : null}
+                lede={t("numbersLede")}
+              >
+                <fieldset className="set-ways">
+                  <legend className="sr-only">{t("numbers")}</legend>
+                  <Choice
+                    name="number-format"
+                    checked={kind === "range"}
+                    label={t("range")}
+                    hint={t("rangeHint")}
+                    picture={<Receipt number="034" />}
+                    onChoose={() => setFormat({ kind: "range", min: 1, max: 999 })}
+                  />
+                  <Choice
+                    name="number-format"
+                    checked={kind === "prefix"}
+                    label={t("prefix")}
+                    hint={t("prefixHint")}
+                    picture={<Receipt number="A034" />}
+                    onChoose={() => setFormat({ kind: "prefix", prefix: "A", digits: 3 })}
+                  />
+                </fieldset>
+                {kind === "range" ? (
+                  <div className="set-two">
                     <NumberField
                       label={t("from")}
                       value={range.min}
@@ -358,15 +319,8 @@ export function LocationSettings({
                       onChange={(v) => setRange((r) => ({ ...r, max: v }))}
                     />
                   </div>
-                </Choice>
-                <Choice
-                  name="number-format"
-                  checked={kind === "prefix"}
-                  label={t("prefix")}
-                  hint={t("prefixHint")}
-                  onChoose={() => setFormat({ kind: "prefix", prefix: "A", digits: 3 })}
-                >
-                  <div className="mt-3 grid grid-cols-2 gap-2.5">
+                ) : (
+                  <div className="set-two">
                     <NumberField
                       label={t("letter")}
                       value={prefix.letter}
@@ -383,136 +337,255 @@ export function LocationSettings({
                       onChange={(v) => setPrefix((p) => ({ ...p, digits: v }))}
                     />
                   </div>
-                </Choice>
-              </fieldset>
-              {problem === "range" || problem === "prefix" ? (
-                <ErrorText id={ids.numbersError}>{t(`errors.${problem}`)}</ErrorText>
-              ) : null}
-              {parsedFormat.success ? (
-                <div className="flex items-baseline justify-between gap-3 rounded-input bg-surface px-[18px] py-3.5">
-                  <small className="text-[13px] text-text-tertiary">{t("preview")}</small>
-                  <b className="font-display text-[32px] leading-none tracking-[0.04em]">
-                    {example(parsedFormat.data)}
-                  </b>
-                </div>
-              ) : null}
-            </Section>
+                )}
+                {problem === "range" || problem === "prefix" ? (
+                  <ErrorText id={ids.numbersError}>{t(`errors.${problem}`)}</ErrorText>
+                ) : null}
+              </Fold>
 
-            {counter ? (
-              <Section title={tc("busy")}>
-                <fieldset className="m-0 flex flex-col gap-2.5 border-0 p-0">
-                  <legend className="sr-only">{tc("busy")}</legend>
-                  {(["one", "two", "tickets"] as const).map((way) => (
+              {counter ? (
+                <Fold icon="crowd" colours="cafe" title={tc("busy")} now={tc(`${counter}.when`)}>
+                  <fieldset className="set-ways">
+                    <legend className="sr-only">{tc("busy")}</legend>
+                    {(["one", "two", "tickets"] as const).map((way) => (
+                      <Choice
+                        key={way}
+                        name="counter"
+                        checked={counter === way}
+                        label={tc(`${way}.when`)}
+                        hint={tc(`${way}.what`)}
+                        picture={ways[way]}
+                        onChoose={() => setCounter(way)}
+                      />
+                    ))}
+                  </fieldset>
+                </Fold>
+              ) : null}
+
+              {orderQr ? (
+                <Fold
+                  icon="qr"
+                  colours="noodles"
+                  title={t("orderQr")}
+                  now={t(orderQr === "staff" ? "orderQrStaff" : "orderQrAuto")}
+                  lede={t("orderQrLede")}
+                >
+                  <fieldset className="set-ways">
+                    <legend className="sr-only">{t("orderQr")}</legend>
                     <Choice
-                      key={way}
-                      name="counter"
-                      checked={counter === way}
-                      label={tc(`${way}.what`)}
-                      hint={tc(`${way}.when`)}
-                      onChoose={() => setCounter(way)}
+                      name="order-qr"
+                      checked={orderQr === "staff"}
+                      label={t("orderQrStaff")}
+                      hint={t("orderQrStaffHint")}
+                      badge={t("recommended")}
+                      onChoose={() => setOrderQr("staff")}
                     />
-                  ))}
-                </fieldset>
-              </Section>
-            ) : null}
-
-            {orderQr ? (
-              <Section title={t("orderQr")} lede={t("orderQrLede")}>
-                <fieldset className="m-0 flex flex-col gap-2.5 border-0 p-0">
-                  <legend className="sr-only">{t("orderQr")}</legend>
-                  <Choice
-                    name="order-qr"
-                    checked={orderQr === "staff"}
-                    label={t("orderQrStaff")}
-                    hint={t("orderQrStaffHint")}
-                    badge={t("recommended")}
-                    onChoose={() => setOrderQr("staff")}
-                  />
-                  <Choice
-                    name="order-qr"
-                    checked={orderQr === "auto"}
-                    label={t("orderQrAuto")}
-                    hint={t("orderQrAutoHint")}
-                    onChoose={() => setOrderQr("auto")}
-                  />
-                </fieldset>
-                <Hint>{t("orderQrDevices")}</Hint>
-              </Section>
-            ) : null}
-
-            <Section title={t("closing")}>
-              <div className="flex flex-col gap-2">
-                <label htmlFor="settings-hours" className={labelClass}>
-                  {t("closeAfter")}
-                </label>
-                <div className="flex items-center gap-2.5">
-                  <input
-                    id="settings-hours"
-                    inputMode="numeric"
-                    value={hours}
-                    onChange={(e) => setHours(e.target.value.replace(/\D/g, "").slice(0, 2))}
-                    aria-invalid={problem === "hours" || undefined}
-                    aria-describedby={
-                      problem === "hours" ? `${ids.hoursError} ${ids.hoursHint}` : ids.hoursHint
-                    }
-                    className={`${smallInput.replace("w-full", "w-24")} text-center`}
-                  />
-                  <span className="text-text-secondary">{t("hours")}</span>
-                </div>
-                {problem === "hours" ? (
-                  <ErrorText id={ids.hoursError}>{t("errors.hours")}</ErrorText>
-                ) : null}
-                <Hint id={ids.hoursHint}>{t("closeHint")}</Hint>
-              </div>
-            </Section>
-
-            <Section title={t("links")} lede={t("linksLede")}>
-              {branch.ratings ? <Ratings ratings={branch.ratings} /> : null}
-              {LINK_KINDS.map((k) => (
-                <LinkField
-                  key={k}
-                  kind={k}
-                  value={links[k]}
-                  error={linkErrors[k]}
-                  onChange={(v) => setLinks((l) => ({ ...l, [k]: v }))}
-                />
-              ))}
-            </Section>
-
-            <div className="flex flex-col gap-3 pt-2">
-              {problem === "failed" ? <ErrorText alert>{t("errors.failed")}</ErrorText> : null}
-              <p role="status" className="m-0 min-h-0">
-                {saved ? (
-                  <span className="flex min-h-[58px] items-center justify-center gap-2 font-semibold">
-                    <svg
-                      width="18"
-                      height="18"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="3"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <path d="m5 12 5 5 9-10" />
-                    </svg>
-                    {t("saved")}
-                  </span>
-                ) : null}
-              </p>
-              {!saved ? (
-                <PrimaryButton type="submit" disabled={pending}>
-                  {t("save")}
-                </PrimaryButton>
+                    <Choice
+                      name="order-qr"
+                      checked={orderQr === "auto"}
+                      label={t("orderQrAuto")}
+                      hint={t("orderQrAutoHint")}
+                      onChoose={() => setOrderQr("auto")}
+                    />
+                  </fieldset>
+                  <Hint>{t("orderQrDevices")}</Hint>
+                </Fold>
               ) : null}
+
+              <Fold
+                icon="globe"
+                colours="ice"
+                title={t("languages")}
+                now={new Intl.ListFormat(locale, { type: "unit" }).format(
+                  languages.map(languageName),
+                )}
+                lede={t("languagesLede")}
+              >
+                <ul className="set-list">
+                  {languages.map((l) => {
+                    const language = languageName(l);
+                    return (
+                      <li key={l} lang={l}>
+                        <span>
+                          <b>{language}</b>
+                          {l === main ? (
+                            <span
+                              lang={locale}
+                              className="ms-2 text-[14px] font-medium text-text-secondary"
+                            >
+                              {t("main")}
+                            </span>
+                          ) : null}
+                        </span>
+                        {l !== main ? (
+                          <span className="flex flex-wrap gap-1.5" lang={locale}>
+                            <button
+                              type="button"
+                              className="set-act"
+                              aria-label={t("makeMain", { language })}
+                              onClick={() => setMain(l as Branch["defaultLocale"])}
+                            >
+                              {t("makeMainShort")}
+                            </button>
+                            <button
+                              type="button"
+                              className="set-act"
+                              aria-label={t("remove", { language })}
+                              onClick={() => setLanguages((list) => list.filter((x) => x !== l))}
+                            >
+                              {t("removeShort")}
+                            </button>
+                          </span>
+                        ) : null}
+                      </li>
+                    );
+                  })}
+                </ul>
+                {available.length > 0 ? (
+                  <label className="shop-field">
+                    <span>{t("add")}</span>
+                    <select
+                      value=""
+                      onChange={(e) => {
+                        const l = e.target.value;
+                        if (l) setLanguages((list) => [...list, l]);
+                      }}
+                    >
+                      <option value="">{t("addPlaceholder")}</option>
+                      {available.map((l) => (
+                        <option key={l} value={l} lang={l}>
+                          {NATIVE_NAMES[l]}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ) : (
+                  <Hint>{t("allOffered")}</Hint>
+                )}
+              </Fold>
+
+              <Fold
+                icon="clock"
+                colours="noodles"
+                title={t("closing")}
+                now={
+                  hoursNow
+                    ? new Intl.NumberFormat(locale, {
+                        style: "unit",
+                        unit: "hour",
+                        unitDisplay: "long",
+                      }).format(hoursNow)
+                    : null
+                }
+              >
+                <Field
+                  id="settings-hours"
+                  label={t("closeAfter")}
+                  value={hours}
+                  numeric
+                  error={problem === "hours" ? t("errors.hours") : null}
+                  errorId={ids.hoursError}
+                  hint={t("closeHint")}
+                  hintId={ids.hoursHint}
+                  onChange={(v) => setHours(v.replace(/\D/g, "").slice(0, 2))}
+                />
+              </Fold>
+
+              <Fold
+                icon="star"
+                colours="donut"
+                title={t("links")}
+                now={
+                  links30 !== null
+                    ? new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(links30)
+                    : null
+                }
+                lede={t("linksLede")}
+              >
+                {branch.ratings ? <Ratings ratings={branch.ratings} /> : null}
+                {LINK_KINDS.map((k) => (
+                  <LinkField
+                    key={k}
+                    kind={k}
+                    value={links[k]}
+                    error={linkErrors[k]}
+                    onChange={(v) => setLinks((l) => ({ ...l, [k]: v }))}
+                  />
+                ))}
+              </Fold>
+
+              <div className="set-save" data-shown={changed || saved || undefined}>
+                {problem === "failed" ? <ErrorText alert>{t("errors.failed")}</ErrorText> : null}
+                <p role="status" className="m-0">
+                  {saved ? (
+                    <span className="set-saved">
+                      <svg
+                        width="22"
+                        height="22"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="3"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="m5 12 5 5 9-10" />
+                      </svg>
+                      {t("saved")}
+                    </span>
+                  ) : null}
+                </p>
+                {changed && !saved ? (
+                  <GoButton type="submit" disabled={pending}>
+                    {t("save")}
+                  </GoButton>
+                ) : null}
+              </div>
+            </form>
+            <div className="set">
+              <Counter branchId={branch.id} />
+              <Managers branchId={branch.id} />
             </div>
-          </form>
-          <Counter branchId={branch.id} />
-          <Managers branchId={branch.id} />
-        </>
-      )}
-    </Screen>
+          </>
+        )}
+      </ShopPage>
+    </div>
+  );
+}
+
+function Field(props: {
+  id: string;
+  label: string;
+  value: string;
+  maxLength?: number;
+  numeric?: boolean;
+  error: string | null;
+  errorId: string;
+  hint?: string;
+  hintId?: string;
+  onChange(value: string): void;
+}) {
+  const by = [props.error ? props.errorId : null, props.hint ? props.hintId : null];
+  return (
+    <div className="grid gap-2">
+      <label className="shop-field">
+        <span>{props.label}</span>
+        <input
+          id={props.id}
+          value={props.value}
+          maxLength={props.maxLength}
+          inputMode={props.numeric ? "numeric" : undefined}
+          autoComplete="off"
+          enterKeyHint="done"
+          onChange={(e) => props.onChange(e.target.value)}
+          aria-invalid={props.error ? true : undefined}
+          aria-describedby={by.filter(Boolean).join(" ") || undefined}
+        />
+      </label>
+      {props.error ? <ErrorText id={props.errorId}>{props.error}</ErrorText> : null}
+      {props.hint ? <Hint id={props.hintId ?? ""}>{props.hint}</Hint> : null}
+    </div>
   );
 }
 
@@ -528,7 +601,7 @@ function Ratings({ ratings }: { ratings: NonNullable<Branch["ratings"]> }) {
           maximumFractionDigits: 1,
         }).format(ratings.average);
   return (
-    <div className="flex flex-col gap-1 rounded-input bg-surface px-[18px] py-3.5">
+    <div className="set-stars">
       <b className="font-semibold">{t("ratings")}</b>
       <span className="text-[15px]">
         {average !== null && ratings.count > 0
@@ -576,89 +649,26 @@ function LinkField({
             : null;
   const describedBy = [message ? errorId : null, hint ? hintId : null].filter(Boolean).join(" ");
   return (
-    <div className="flex flex-col gap-2">
-      <label htmlFor={id} className={labelClass}>
-        {t(LINK_LABELS[kind])}
+    <div className="grid gap-2">
+      <label className="shop-field">
+        <span>{t(LINK_LABELS[kind])}</span>
+        <input
+          id={id}
+          type="url"
+          inputMode="url"
+          autoComplete="url"
+          spellCheck={false}
+          dir="ltr"
+          maxLength={1000}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          aria-invalid={message ? true : undefined}
+          aria-describedby={describedBy || undefined}
+          enterKeyHint="done"
+        />
       </label>
-      <input
-        id={id}
-        type="url"
-        inputMode="url"
-        autoComplete="url"
-        spellCheck={false}
-        dir="ltr"
-        maxLength={1000}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        aria-invalid={message ? true : undefined}
-        aria-describedby={describedBy || undefined}
-        className={inputClass}
-      />
       {message ? <ErrorText id={errorId}>{message}</ErrorText> : null}
       {hint ? <Hint id={hintId}>{hint}</Hint> : null}
-    </div>
-  );
-}
-
-function Section({ title, lede, children }: { title: string; lede?: string; children: ReactNode }) {
-  const id = useId();
-  return (
-    <section
-      aria-labelledby={id}
-      className="flex flex-col gap-4 border-t border-solid border-divider py-6 first:border-t-0 first:pt-0"
-    >
-      <h2 id={id} className="m-0 font-display text-[22px] leading-[1.15] font-bold">
-        {title}
-      </h2>
-      {lede ? <p className="-mt-2 mb-0 text-[15px] text-text-secondary">{lede}</p> : null}
-      {children}
-    </section>
-  );
-}
-
-function Choice({
-  name,
-  checked,
-  label,
-  hint,
-  badge,
-  onChoose,
-  children,
-}: {
-  /** The radio group's name: one per question on the page. */
-  name: string;
-  checked: boolean;
-  label: string;
-  hint: string;
-  badge?: string;
-  onChoose(): void;
-  children?: ReactNode;
-}) {
-  return (
-    <div
-      className={`flex flex-col rounded-card border-[1.5px] border-solid p-4 ${
-        checked ? "border-pearl bg-surface" : "border-border"
-      }`}
-    >
-      <label className="flex cursor-pointer items-start gap-3.5">
-        <input
-          type="radio"
-          name={name}
-          checked={checked}
-          onChange={onChoose}
-          className="m-0 mt-0.5 size-[22px] flex-none accent-pearl"
-        />
-        <span>
-          <b className="block font-semibold">{label}</b>
-          <span className="block text-sm text-text-secondary">{hint}</span>
-          {badge ? (
-            <span className="mt-2 inline-block rounded-pill border-[1.5px] border-solid border-control-border px-2.5 py-0.5 text-[13px] font-semibold">
-              {badge}
-            </span>
-          ) : null}
-        </span>
-      </label>
-      {checked && children ? <div className="ps-9">{children}</div> : null}
     </div>
   );
 }
@@ -678,25 +688,22 @@ function NumberField({
   describedBy: string | undefined;
   onChange(value: string): void;
 }) {
-  const id = useId();
   return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-sm font-semibold">
-        {label}
-      </label>
+    <label className="shop-field">
+      <span>{label}</span>
       <input
-        id={id}
         inputMode={text ? "text" : "numeric"}
         autoCapitalize={text ? "characters" : undefined}
+        autoComplete="off"
+        enterKeyHint="done"
         value={value}
         onChange={(e) =>
           onChange(text ? e.target.value.toUpperCase() : e.target.value.replace(/\D/g, ""))
         }
         aria-invalid={invalid || undefined}
         aria-describedby={describedBy}
-        className={smallInput}
       />
-    </div>
+    </label>
   );
 }
 
@@ -734,31 +741,27 @@ function Counter({ branchId }: { branchId: string }) {
     }
   }
 
-  const chevron = (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      aria-hidden="true"
-      className="flex-none rtl:-scale-x-100"
-    >
-      <path d="m9 6 6 6-6 6" />
+  const arrow = (
+    <svg className="set-arrow" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d="m6 9 6 6 6-6"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
-  const navRow =
-    "flex min-h-[60px] items-center justify-between gap-3 rounded-card bg-surface px-[18px] font-semibold text-pearl no-underline";
+  const inUse = devices?.filter((d) => !signedOut.includes(d.id)).length;
 
   return (
     <>
-      <Section title={t("devices")}>
+      <Fold icon="screens" colours="tacos" title={t("devices")} now={inUse ? String(inUse) : null}>
         {error ? <ErrorText alert>{t("errors.failed")}</ErrorText> : null}
         {devices && devices.length === 0 ? <Hint>{t("noDevices")}</Hint> : null}
         {devices && devices.length > 0 ? (
-          <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
+          <ul className="set-list">
             {devices.map((d) => {
               const mode =
                 d.mode === "counter"
@@ -768,15 +771,10 @@ function Counter({ branchId }: { branchId: string }) {
                     : t("queue");
               const out = signedOut.includes(d.id);
               return (
-                <li
-                  key={d.id}
-                  className={`flex items-center justify-between gap-3 rounded-card py-3 ps-[18px] pe-2.5 ${
-                    out ? "border-[1.5px] border-solid border-border" : "bg-surface"
-                  }`}
-                >
+                <li key={d.id} data-gone={out || undefined}>
                   <div className="min-w-0">
-                    <p className="m-0 truncate font-semibold">{d.name}</p>
-                    <p className="m-0 text-sm text-text-tertiary" role={out ? "status" : undefined}>
+                    <p className="font-semibold">{d.name}</p>
+                    <p role={out ? "status" : undefined}>
                       {out
                         ? t("signedOut", { name: d.name })
                         : d.lastSeenAt
@@ -787,7 +785,7 @@ function Counter({ branchId }: { branchId: string }) {
                   {!out ? (
                     <button
                       type="button"
-                      className={rowButton}
+                      className="set-act"
                       aria-label={t("signOutLabel", { name: d.name })}
                       onClick={() => void signOut(d)}
                     >
@@ -799,25 +797,23 @@ function Counter({ branchId }: { branchId: string }) {
             })}
           </ul>
         ) : null}
-        <p className="m-0 text-[13.5px] text-text-tertiary">{t("devicesHint")}</p>
-      </Section>
-      <Section title={t("more")}>
-        <a href={`/owner/pins/${branchId}`} className={navRow}>
-          <span>
-            {t("pins")}
-            {pins !== null ? (
-              <small className="ms-1.5 text-sm font-medium text-text-tertiary">
-                {t("pinsCount", { count: pins })}
-              </small>
-            ) : null}
-          </span>
-          {chevron}
-        </a>
-        <a href={`/owner/locations/${branchId}/stand`} className={navRow}>
-          <span>{t("stand")}</span>
-          {chevron}
-        </a>
-      </Section>
+        <Hint>{t("devicesHint")}</Hint>
+      </Fold>
+      <a href={`/owner/pins/${branchId}`} className="set-row">
+        <Disc icon="crowd" colours="kebab" />
+        <span className="set-what">
+          <b>{t("pins")}</b>
+          {pins !== null ? <small>{t("pinsCount", { count: pins })}</small> : null}
+        </span>
+        {arrow}
+      </a>
+      <a href={`/owner/locations/${branchId}/stand`} className="set-row">
+        <Disc icon="qr" colours="other" />
+        <span className="set-what">
+          <b>{t("stand")}</b>
+        </span>
+        {arrow}
+      </a>
     </>
   );
 }

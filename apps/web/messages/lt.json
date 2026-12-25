@@ -443,12 +443,8 @@
     },
     "setup": {
       "title": "Naudoti šią planšetę užsakymams",
-      "lede": "Prisijungiate vieną kartą. Po to jūsų komanda ja naudojasi be paskyrų ir slaptažodžių.",
-      "pointActions": "Bet kas prie prekystalio gali pažymėti užsakymus kaip paruoštus ir atsiimtus.",
-      "pointCancel": "Atšaukti užsakymus gali tik savininkas ir vadovai, prisijungę savo paskyra.",
       "location": "Vieta",
       "name": "Pavadinkite šią planšetę",
-      "nameHint": "Kad vėliau atskirtumėte savo planšetes.",
       "defaultName": "Prekystalis",
       "nameRequired": "Suteikite šiai planšetei pavadinimą.",
       "start": "Pradėti",
@@ -577,8 +573,6 @@
     "reconnecting": "Jungiamasi iš naujo…"
   },
   "settings": {
-    "back": "Jūsų vietos",
-    "lede": "Pakeitimai iš karto pasiekia kliento puslapį ir planšetes.",
     "details": "Informacija",
     "name": "Vietos pavadinimas",
     "pickup": "Kur klientai atsiima",
@@ -603,10 +597,8 @@
     "prefixHint": "Pavyzdžiui, A034",
     "letter": "Raidė",
     "digits": "Skaitmenys",
-    "preview": "Klientai įveda",
     "closing": "Uždarymas",
     "closeAfter": "Uždaryti atvirus užsakymus po",
-    "hours": "val.",
     "closeHint": "Neatsiimtas užsakymas užsidaro pats, kad kita diena prasidėtų švariai. Nuo 1 iki 24 valandų.",
     "links": "Atsiliepimai ir socialiniai tinklai",
     "linksLede": "Atsiėmę užsakymą, klientai kviečiami palikti atsiliepimą „Google Maps“ ir sekti jus. Palikite lauką tuščią, kad jo nerodytume.",
@@ -650,7 +642,6 @@
     "signedOut": "{name} atjungta. Ją bet kada galima nustatyti iš naujo.",
     "noDevices": "Planšečių ir ekranų dar nėra.",
     "devicesHint": "Norėdami pridėti, atidarykite ORDORAGO toje planšetėje ir pasirinkite „Nustatyti planšetę“. Atjungta planšetė iš karto sustoja ir parodo, kaip ją nustatyti iš naujo.",
-    "more": "Darbuotojai ir stovelis",
     "pins": "Darbuotojų PIN kodai",
     "pinsCount": "{count, plural, =0 {dar nėra} one {# žmogus} few {# žmonės} other {# žmonių}}",
     "stand": "Spausdinti QR stovelį",
@@ -1337,5 +1328,10 @@
     "over": "Vis dar atidaryta. Dabar nemokamai.",
     "overText": "Jūsų 30 dienų baigėsi. Lieka 300 užsakymų per mėnesį, apie 10 per dieną.",
     "overSee": "Žiūrėti planus nuo {price} per mėnesį"
+  },
+  "notFound": {
+    "title": "Tokio puslapio nėra",
+    "lede": "Gal adresas įvestas su klaida arba puslapis perkeltas.",
+    "home": "Į pradžią"
   }
 }

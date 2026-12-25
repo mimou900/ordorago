@@ -82,7 +82,7 @@ export default async function OwnerHome({
   // Decision 49: a restaurant ORDORAGO could not check has one way forward
   const rejected = managing.find((o) => o.reviewStatus === "rejected");
   if (rejected && !orgs.some((o) => o.reviewStatus === "approved")) {
-    return <ReviewStatus signOut={signOut} />;
+    return <ReviewStatus look={draw(rejected.look)} name={rejected.name} signOut={signOut} />;
   }
 
   const lookLink = (org: Organization) =>

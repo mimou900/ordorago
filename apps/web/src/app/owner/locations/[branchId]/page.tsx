@@ -2,13 +2,14 @@ import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { enabledLocales } from "@/i18n/locales";
 import { getOrganizations, serverGet, type Branch } from "@/lib/server-api";
+import { draw } from "@/owner/look";
 import { LocationSettings } from "./LocationSettings";
 
 export async function generateMetadata() {
   return { title: (await getTranslations("titles"))("locationSettings") };
 }
 
-// Frames O1 and O2 (docs/design/owner-settings.html): one location's settings, its tablets
+// One location's settings, its tablets
 // and screens, and the way to its staff PINs and QR stand. The owner layout requires a
 // session; the API decides who may change what.
 export default async function LocationSettingsPage({
@@ -28,8 +29,8 @@ export default async function LocationSettingsPage({
       branch={branch}
       allowed={role === "owner" || role === "manager"}
       locales={enabledLocales()}
-      // An API from before the looks (decision 62) sends none, and can't save one either
-      lookOf={role === "owner" && org?.look !== undefined ? org.id : null}
+      lookOf={role === "owner" && org ? org.id : null}
+      look={draw(org?.look)}
     />
   );
 }

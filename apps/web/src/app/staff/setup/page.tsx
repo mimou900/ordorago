@@ -2,13 +2,15 @@ import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 import { enabledLocales } from "@/i18n/locales";
 import { getOrganizations, serverGet, type Branch } from "@/lib/server-api";
+import { draw } from "@/owner/look";
 import { SetupForm } from "./SetupForm";
+import "../../owner/owner.css";
 
 export async function generateMetadata() {
   return { title: (await getTranslations("titles"))("staffSetup") };
 }
 
-// Frame S5: the owner or a manager, signed in on the tablet itself, picks the location and
+// The owner or a manager, signed in on the tablet itself, picks the location and
 // names the tablet. The API decides who may; this page only offers what they may choose.
 export default async function StaffSetupPage() {
   const session = await serverGet<{ user: { id: string; email: string } }>("/v1/auth/get-session");
@@ -27,7 +29,12 @@ export default async function StaffSetupPage() {
     <SetupForm
       email={session.user.email}
       allowed={managed.size > 0}
-      locations={branches.map((b) => ({ id: b.id, name: b.name }))}
+      locations={branches.map((b) => ({
+        id: b.id,
+        name: b.name,
+        look: draw(orgs.find((o) => o.id === b.orgId)?.look),
+      }))}
+      noLook={draw(orgs[0]?.look)}
       locales={enabledLocales()}
       orderQr={branches.some((b) => b.settings.orderQr !== undefined)}
     />

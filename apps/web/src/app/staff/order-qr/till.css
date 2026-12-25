@@ -1,0 +1,55 @@
+@import "../../../owner/dish.css";
+/* The screen at the till wears the restaurant's colours; without a chosen look it stays Ink. */
+.till {
+  background: var(--shop-card, var(--color-ink));
+  color: var(--shop-ink, var(--color-pearl));
+}
+.till-soft {
+  color: var(--shop-ink, var(--color-text-secondary));
+}
+.till-dish {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--shop-plate);
+}
+.till-dish .dish {
+  width: 76%;
+}
+.till-tick {
+  background: var(--shop-ink, var(--color-pearl));
+  color: var(--shop-card, var(--color-ink));
+}
+/* Our own name and warnings keep their colours, on Ink */
+.till-pill {
+  min-height: 40px;
+  border-radius: 99px;
+  padding: 0 16px;
+  display: inline-flex;
+  align-items: center;
+  background: var(--color-ink);
+}
+.till .shop {
+  width: min(100%, 520px, 62dvh);
+  margin-top: clamp(18px, 4vh, 40px);
+}
+.till .shop-street {
+  display: none;
+}
+/* A phone lying down: the words and the code need the height */
+@media (max-height: 480px) {
+  .till .shop {
+    display: none;
+  }
+  .till-pill {
+    min-height: 0;
+    padding-block: 4px;
+  }
+  .till-dish {
+    width: 44px;
+    height: 44px;
+  }
+}
