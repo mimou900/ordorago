@@ -1,0 +1,38 @@
+/* The order count (docs/design/counter-and-team.html): a ring in the shop's own colour. */
+.count-ring {
+  position: relative;
+  inline-size: min(250px, 76%);
+  margin-inline: auto;
+}
+.count-ring svg {
+  display: block;
+  inline-size: 100%;
+}
+.count-ring circle {
+  fill: none;
+  stroke-width: 24;
+  stroke-linecap: round;
+}
+.count-all {
+  stroke: var(--own-soft);
+}
+.count-used {
+  stroke: var(--color-pearl);
+}
+.count-ring p {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+}
+.count-ring b {
+  font: 700 74px / 0.9 var(--font-display);
+  letter-spacing: -0.05em;
+}
+.count-ring span {
+  margin-block-start: 6px;
+  font-size: 15px;
+  font-weight: 600;
+}

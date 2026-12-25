@@ -1,4 +1,5 @@
 // Server components only: next/headers cannot be imported into the browser bundle.
+import type { Plan } from "@ordorago/shared/plan";
 import type { Look } from "@ordorago/shared/looks";
 import { cookies } from "next/headers";
 
@@ -19,6 +20,8 @@ export async function serverGet<T>(path: string): Promise<T | null> {
   return (await response.json()) as T | null;
 }
 
+export type PlanLimit = { orders: number; per: "day" | "month" };
+
 export interface Organization {
   id: string;
   name: string;
@@ -30,6 +33,10 @@ export interface Organization {
   reviewedAt: string | null;
   /** What they cook (decision 62): null until chosen; absent on older answers. */
   look?: Look | null;
+  /** What the plan allows today (decision 64); absent on older answers. */
+  plan?: { plan: Plan; daysLeft: number | null; trialOver: boolean; limit: PlanLimit | null };
+  /** Had its free days before and has not said yet how to go on. */
+  returning?: boolean;
 }
 
 export interface Branch {

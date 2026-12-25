@@ -112,7 +112,15 @@
     "qr": "Mano QR kodas",
     "screens": "Ekranai",
     "team": "Komanda",
-    "mine": "Mano restoranas"
+    "mine": "Mano restoranas",
+    "freeDays": "{count, plural, one {Liko # nemokama diena} few {Liko # nemokamos dienos} other {Liko # nemokamų dienų}}",
+    "plans": {
+      "new": "Nepradėta",
+      "trial": "Nemokamos dienos",
+      "free": "Nemokamas",
+      "pro": "Pro",
+      "own": "Asmeninis"
+    }
   },
   "review": {
     "rejectedTitle": "Nepavyko patikrinti jūsų restorano",
@@ -182,7 +190,9 @@
     "stand": "QR stovelis",
     "invite": "Kvietimas",
     "orderQr": "Užsakymo QR ekranas",
-    "testOrder": "Bandomasis užsakymas"
+    "testOrder": "Bandomasis užsakymas",
+    "plan": "Jūsų planas",
+    "welcome": "Sveiki sugrįžę"
   },
   "customer": {
     "titles": {
@@ -1256,5 +1266,22 @@
     },
     "back": "Atgal",
     "pickup": "Atsiimkite prie prekystalio"
+  },
+  "plan": {
+    "count": "Klientų nuskaityti užsakymai",
+    "ofToday": "{count, number} iš {limit, number} šiandien",
+    "ofMonth": "{count, number} iš {limit, number} šį mėnesį",
+    "today": "šiandien",
+    "rule": "Kiekvienas užsakymas skaičiuojamas kartą, kai klientas jį nuskaito.",
+    "busy": "Viena judri diena netrukdo. Darbo metu užsakymų niekada nestabdome.",
+    "back": "Atgal į mano restoraną"
+  },
+  "welcome": {
+    "title": "Sveiki sugrįžę",
+    "lede": "Šis restoranas jau išnaudojo 30 nemokamų dienų. Jūsų istorija išliko.",
+    "old": "Atidaryti seną paskyrą",
+    "free": "Pradėti nemokamai",
+    "newOwner": "Aš naujas savininkas",
+    "failed": "Nepavyko. Bandykite dar kartą."
   }
 }

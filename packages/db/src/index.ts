@@ -18,6 +18,7 @@ export {
   count,
   desc,
   eq,
+  gte,
   gt,
   inArray,
   isNotNull,

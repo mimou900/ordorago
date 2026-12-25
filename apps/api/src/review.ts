@@ -1,7 +1,8 @@
 // Restaurant review (decision 49): a new restaurant waits as "pending" until ORDORAGO has
 // checked it is real. Until then it cannot set up tablets or take orders; its owner can
 // still set up locations and print the QR stand.
-import { and, asc, eq, inArray, isNull, schema, type Database } from "@ordorago/db";
+import { and, asc, eq, inArray, isNotNull, isNull, schema, type Database } from "@ordorago/db";
+import { sameRestaurant, trialEnd } from "@ordorago/shared/plan";
 import { ApiError } from "./errors.ts";
 import type { EmailLocale, Mailer } from "./mailer.ts";
 
@@ -32,6 +33,20 @@ export async function requireApprovedBranch(db: Database, branchId: string) {
   if ((await reviewStatusOfBranch(db, branchId)) !== "approved") throw restaurantPending();
 }
 
+/** The first account of the same restaurant that had its free days (decision 64), if any. */
+export async function earlierRestaurant(
+  tx: Pick<Database, "select">,
+  org: { id?: string; country: string; companyNumber: string | null; address: string | null },
+): Promise<string | null> {
+  const { organizations: o } = schema;
+  const earlier = await tx
+    .select({ id: o.id, country: o.country, companyNumber: o.companyNumber, address: o.address })
+    .from(o)
+    .where(and(eq(o.country, org.country), isNotNull(o.trialEndsAt)))
+    .orderBy(asc(o.createdAt));
+  return earlier.find((e) => e.id !== org.id && sameRestaurant(e, org))?.id ?? null;
+}
+
 /** The language of the review emails: the restaurant's country, else English. */
 export const reviewLocale = (country: string): EmailLocale =>
   country === "LT" ? "lt" : country === "FR" ? "fr" : "en";
@@ -46,13 +61,36 @@ export async function decideReview(options: {
   webUrl: string;
   orgId: string;
   decision: "approved" | "rejected";
+  /** We checked that a returning restaurant has a new owner: new free days (decision 64). */
+  newOwner?: boolean;
 }) {
-  const { db, mailer, webUrl, orgId, decision } = options;
+  const { db, mailer, webUrl, orgId, decision, newOwner } = options;
   const now = new Date();
   const org = await db.transaction(async (tx) => {
+    const [before] = await tx
+      .select()
+      .from(schema.organizations)
+      .where(eq(schema.organizations.id, orgId))
+      .for("update");
+    // The free days start now, so nobody loses any while waiting (decision 65). A restaurant
+    // that had them already goes on Free, unless we found it has a new owner: the owner's word
+    // alone gives nothing. Decided once: approving again never gives new days
+    const starts = before?.plan === "new" && decision === "approved";
+    // Looked up again: two accounts of one restaurant may have waited at the same time
+    const earlierOrgId =
+      before && starts ? (before.earlierOrgId ?? (await earlierRestaurant(tx, before))) : null;
+    const start =
+      earlierOrgId && !newOwner
+        ? { plan: "free" as const, earlierOrgId }
+        : { plan: "trial" as const, trialEndsAt: trialEnd(now) };
     const [row] = await tx
       .update(schema.organizations)
-      .set({ reviewStatus: decision, reviewedAt: now, updatedAt: now })
+      .set({
+        reviewStatus: decision,
+        reviewedAt: now,
+        updatedAt: now,
+        ...(starts ? start : {}),
+      })
       .where(eq(schema.organizations.id, orgId))
       .returning();
     // A rejected restaurant's tablets stop at once: no READY, stream or counter screen.

@@ -480,9 +480,12 @@ Decisions needed before or during the build. When one is answered, move it to
     10 minutes. Owners and managers are listed without a PIN, as they sign in by email. **Order
     count**: an order counts for the plan once, when the customer scans and confirms it; more
     phones on the same order and test orders do not count. The team also sees restaurants with many
-    orders and few scans. **Free trial**: one per restaurant, recognised by company number and
-    address (data-model change approved with the screens). A returning restaurant can open its old
-    account, use Free or choose a plan; a new owner asks us. Screens:
+    orders and few scans. **Free trial** (built 2026-12-25): one per restaurant, recognised by company
+    number or address, when it signs up and again when we approve it (data-model change approved with
+    the screens). A returning restaurant can open its old account, use Free or choose a plan; a new
+    owner tells us, and gets new free days only when we checked it (`review approve <id>
+    --new-owner`). Restaurants from before the plans (`pilot`) keep everything without a limit.
+    What a plan allows is one module, `packages/shared/src/plan.ts`. Screens:
     `docs/design/counter-and-team.html`. Build order for decisions 61 to 64:
     `docs/plans/2026-12-24-restaurant-area.md`.
 65. **Admin page, free server, failures and Stripe** (2026-12-24, approved by the founder; not

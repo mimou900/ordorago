@@ -29,12 +29,12 @@ New restaurants are still checked by us before they take orders (decisions 49 an
 | restaurant-area | Connect the tablet, code on the tablet | matches (a scanned code still needs one press on Next, so a link can never join a tablet to someone else's restaurant) |
 | restaurant-area | Test order | matches, with a real order; one line says which number to type, and "Try it here" for an owner with only one device |
 | restaurant-area | How busy, order numbers | matches; one field takes a number from a receipt, so B-120 or 1234 work too |
-| restaurant-area | Owner home | matches; "free days left" joins with the trial |
+| restaurant-area | Owner home | matches |
 | restaurant-area | Plans, after the free days | not built |
 | counter-and-team | Counter screen | matches, with the restaurant's dish and name; a second language and the sound button are added |
 | counter-and-team | Staff screen | built; it follows light mode, the drawing is dark |
 | counter-and-team | Team and PINs | matches; owners and managers have no PIN buttons, as they sign in with their email |
-| counter-and-team | Order count, returning restaurant | not built |
+| counter-and-team | Order count, returning restaurant | matches, in the shop's own frame; on Free the count is for the month |
 | counter-code | One printed code and its customer screens | matches; numbers are shown as on the receipt (034), a friend's scan opens the order directly, and staff see an amber strip and phone signs instead of a list row |
 | admin | To check, restaurants, health | not built |
 

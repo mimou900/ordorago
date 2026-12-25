@@ -14,7 +14,7 @@ if (existsSync(envFile)) process.loadEnvFile(envFile);
 
 const usage =
   "Usage: review list | review approve <organization id> | review reject <organization id>";
-const [command, orgId] = process.argv.slice(2);
+const [command, orgId, flag] = process.argv.slice(2);
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const env = parseEnv(process.env);
@@ -32,6 +32,14 @@ try {
           `  link:    ${oneLine(r.websiteUrl ?? "-")}`,
           `  phone:   ${oneLine(r.phone ?? "-")}`,
           `  company: ${oneLine(r.companyNumber ?? "none given")}`,
+          ...(r.earlierOrgId
+            ? [
+                `  RETURNING: had its free days as ${r.earlierOrgId}` +
+                  (r.newOwnerAt
+                    ? "; says it has a new owner. Checked? Approve with --new-owner for new free days"
+                    : ""),
+              ]
+            : []),
           `  owners:  ${r.owners.join(", ")}`,
         ].join("\n"),
       );
@@ -44,13 +52,14 @@ try {
       webUrl: env.WEB_URL,
       orgId,
       decision: command === "approve" ? "approved" : "rejected",
+      newOwner: flag === "--new-owner",
     });
     if (!result) {
       console.error(`No organization ${orgId}.`);
       process.exitCode = 1;
     } else {
       console.log(
-        `${result.org.name} is now ${result.org.reviewStatus}; emailed ${result.emailed} owner(s).`,
+        `${result.org.name} is now ${result.org.reviewStatus} (plan: ${result.org.plan}); emailed ${result.emailed} owner(s).`,
       );
     }
   } else {

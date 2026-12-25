@@ -498,6 +498,13 @@ const ownerBranch = {
   },
 };
 
+const PLAN_STATES = {
+  new: { daysLeft: null, trialOver: false, limit: null },
+  trial: { daysLeft: 24, trialOver: false, limit: { orders: 100, per: "day" } },
+  free: { daysLeft: null, trialOver: false, limit: { orders: 300, per: "month" } },
+  pro: { daysLeft: null, trialOver: false, limit: { orders: 100, per: "day" } },
+};
+
 function ownerSend(req: IncomingMessage, res: ServerResponse, status: number, data: unknown) {
   res.writeHead(status, {
     "content-type": "application/json",
@@ -527,6 +534,13 @@ async function ownerRoute(req: IncomingMessage, res: ServerResponse, path: strin
     ownerSend(req, res, 200, {});
     return true;
   }
+  // The plan (decision 64): cookie `e2e-plan`; "new" is a restaurant that came back
+  const plan = /(?:^|;\s*)e2e-plan=(new|trial|free|pro)/.exec(req.headers.cookie ?? "")?.[1] as
+    keyof typeof PLAN_STATES | undefined;
+  if (req.method === "POST" && path === `/v1/organizations/${ownerBranch.orgId}/start`) {
+    ownerSend(req, res, 200, {});
+    return true;
+  }
   const liveAt = shop ? "2026-12-15T08:00:00Z" : null;
   const answers: Record<string, unknown> = {
     "/v1/auth/get-session": { user: { id: "u1", email: "anna@kepykla.lt" } },
@@ -546,8 +560,14 @@ async function ownerRoute(req: IncomingMessage, res: ServerResponse, path: strin
               tint: shop === "other" ? "noodles" : null,
             }
           : null,
+        ...(plan ? { plan: { ...PLAN_STATES[plan], plan }, returning: plan === "new" } : {}),
       },
     ],
+    [`/v1/branches/${OWNER_BRANCH}/count`]: {
+      orders: 62,
+      ...PLAN_STATES[plan ?? "trial"],
+      plan: plan ?? "trial",
+    },
     "/v1/branches": shop
       ? [
           { ...ownerBranch, liveAt },

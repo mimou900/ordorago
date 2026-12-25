@@ -4,6 +4,7 @@ import {
   desc,
   ensureCounterCode,
   eq,
+  gte,
   inArray,
   isNotNull,
   isNull,
@@ -12,6 +13,7 @@ import {
   type Database,
 } from "@ordorago/db";
 import type { BranchLinks, BranchLinksUpdate } from "@ordorago/shared/links";
+import { planState } from "@ordorago/shared/plan";
 import { branchSettingsSchema, branchUpdateSchema } from "@ordorago/shared/schemas";
 import { serviceDateFor } from "@ordorago/shared/service-date";
 import type { FastifyInstance, onRequestHookHandler } from "fastify";
@@ -242,6 +244,43 @@ export function branchRoutes(
         orders: hours.reduce((sum, h) => sum + h.orders, 0),
         hours,
       };
+    },
+  );
+
+  /**
+   * Orders that count for the plan (decision 64): once each, when a customer confirmed it, and
+   * never the test orders from before opening. Today at this location, or this month in the
+   * whole restaurant on Free.
+   */
+  r.get(
+    "/v1/branches/:branchId/count",
+    { onRequest: signedIn, schema: { params } },
+    async (request) => {
+      const branch = await editableBranch(callerOf(request).memberships, request.params.branchId);
+      const now = new Date();
+      const [org] = await db
+        .select()
+        .from(schema.organizations)
+        .where(eq(schema.organizations.id, branch.orgId));
+      const state = planState(org ?? { plan: "free", trialEndsAt: null }, now);
+      const today = serviceDateFor(branch.timezone, now);
+      const monthly = state.limit?.per === "month";
+      const [row] = await db
+        .select({ orders: count() })
+        .from(schema.orders)
+        .innerJoin(schema.branches, eq(schema.branches.id, schema.orders.branchId))
+        .where(
+          and(
+            monthly
+              ? and(
+                  eq(schema.branches.orgId, branch.orgId),
+                  gte(schema.orders.serviceDate, `${today.slice(0, 7)}-01`),
+                )
+              : and(eq(schema.orders.branchId, branch.id), eq(schema.orders.serviceDate, today)),
+            gte(schema.orders.confirmedAt, schema.branches.liveAt),
+          ),
+        );
+      return { orders: row?.orders ?? 0, ...state };
     },
   );
 

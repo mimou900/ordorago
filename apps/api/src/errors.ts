@@ -15,6 +15,7 @@ export type ErrorCode =
   | "order_qr_unavailable"
   | "ticket_expired"
   | "scan_expired"
+  | "already_started"
   // Web push (Task 15): off without an encryption key; a phone following too many orders
   | "push_unavailable"
   | "too_many_orders"

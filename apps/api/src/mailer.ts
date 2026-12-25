@@ -189,6 +189,8 @@ export interface ReviewRequestEmail {
   websiteUrl: string;
   phone: string;
   companyNumber: string | null;
+  /** The same restaurant had its free days before (decision 64). */
+  returning: boolean;
   ownerEmail: string;
 }
 
@@ -207,6 +209,7 @@ export function renderReviewRequestEmail(request: ReviewRequestEmail) {
       `${r.name} (${r.country}) asks to be checked.\n\n` +
       `Address: ${r.address}\nLink: ${r.websiteUrl}\nPhone: ${r.phone}\n` +
       `Company number: ${r.companyNumber ?? "none given"}\nOwner: ${r.ownerEmail}\n\n` +
+      (r.returning ? "This restaurant already had its 30 free days.\n\n" : "") +
       `Approve: pnpm --filter @ordorago/api review approve ${r.orgId}\n` +
       `Reject: pnpm --filter @ordorago/api review reject ${r.orgId}`,
   };

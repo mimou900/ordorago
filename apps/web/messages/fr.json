@@ -112,7 +112,15 @@
     "qr": "Mon QR code",
     "screens": "Écrans",
     "team": "Équipe",
-    "mine": "Mon restaurant"
+    "mine": "Mon restaurant",
+    "freeDays": "{count, plural, one {# jour gratuit restant} other {# jours gratuits restants}}",
+    "plans": {
+      "new": "Pas commencé",
+      "trial": "Jours gratuits",
+      "free": "Gratuit",
+      "pro": "Pro",
+      "own": "Personnalisé"
+    }
   },
   "review": {
     "rejectedTitle": "Nous n'avons pas pu vérifier votre restaurant",
@@ -182,7 +190,9 @@
     "stand": "Présentoir QR",
     "invite": "Invitation",
     "orderQr": "Écran QR de commande",
-    "testOrder": "Commande d’essai"
+    "testOrder": "Commande d’essai",
+    "plan": "Votre offre",
+    "welcome": "Bon retour"
   },
   "customer": {
     "titles": {
@@ -1256,5 +1266,22 @@
     },
     "back": "Retour",
     "pickup": "Récupérez-la au comptoir"
+  },
+  "plan": {
+    "count": "Commandes scannées par les clients",
+    "ofToday": "{count, number} sur {limit, number} aujourd’hui",
+    "ofMonth": "{count, number} sur {limit, number} ce mois-ci",
+    "today": "aujourd’hui",
+    "rule": "Chaque commande compte une fois, quand le client la scanne.",
+    "busy": "Une grosse journée ne pose pas de problème. Nous n’arrêtons jamais vos commandes en plein service.",
+    "back": "Retour à mon restaurant"
+  },
+  "welcome": {
+    "title": "Bon retour",
+    "lede": "Ce restaurant a déjà eu ses 30 jours gratuits. Votre historique est toujours là.",
+    "old": "Ouvrir mon ancien compte",
+    "free": "Commencer en gratuit",
+    "newOwner": "Je suis le nouveau propriétaire",
+    "failed": "Cela n’a pas marché. Réessayez."
   }
 }
