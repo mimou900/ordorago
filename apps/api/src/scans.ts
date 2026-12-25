@@ -235,6 +235,8 @@ export function createScans(deps: { db: Database; live: Live; store: ShortLived 
     async pick(id: string, typed: string, reserve: Reserve) {
       const scan = (await read(id))?.value;
       if (!scan) return null;
+      // They have their order; one scan never opens a second one
+      if (scan.mine) return settle(id, reserve);
       const [branch] = await db
         .select()
         .from(schema.branches)
@@ -247,7 +249,7 @@ export function createScans(deps: { db: Database; live: Live; store: ShortLived 
         (o) => parsed.ok && o.number === parsed.number,
       );
       if (!order || !(await claim(order))) return settle(id, reserve);
-      return settle(id, reserve, (now) => ({ ...now, orderId: order.id }));
+      return settle(id, reserve, (now) => (now.mine ? now : { ...now, orderId: order.id }));
     },
 
     /**

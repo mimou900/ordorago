@@ -275,6 +275,17 @@ describe("one printed code", () => {
     expect((await c.seen())["035"]).toBe("waiting");
   });
 
+  it("one scan never opens a second order", async () => {
+    const c = await counter();
+    await c.add("34");
+    const phone = await c.scan();
+    const { token } = await phone.yes();
+    await c.add("35");
+    expect((await phone.pick("035")).token).toBe(token);
+    expect((await phone.yes("035")).token).toBe(token);
+    expect((await c.seen())["035"]).toBe("waiting");
+  });
+
   it("an order somebody said yes to never rings on another phone", async () => {
     const c = await counter();
     const id = await c.add("34");
