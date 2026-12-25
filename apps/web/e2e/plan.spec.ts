@@ -2,7 +2,7 @@
 // docs/design/counter-and-team.html), on a phone, a tablet and a computer.
 import { expect, test, type Page } from "@playwright/test";
 
-async function as(page: Page, plan: "new" | "trial" | "free", lang = "en") {
+async function as(page: Page, plan: "new" | "trial" | "free" | "over", lang = "en") {
   const cookie = { domain: "127.0.0.1", path: "/" };
   await page.context().addCookies([
     { name: "e2e-owner", value: "approved", ...cookie },
@@ -31,6 +31,27 @@ for (const [what, width, height] of [
     await expect(page.getByText("62 of 100 today")).toBeVisible();
     expect(await sideways(page)).toBeLessThanOrEqual(0);
     await page.screenshot({ path: info.outputPath("count.png") });
+
+    await page.getByRole("link", { name: "See plans" }).click();
+    await expect(page.getByRole("heading", { name: "Keep it ringing" })).toBeVisible();
+    await expect(page.getByText("€1,416")).toBeVisible();
+    await page.getByText("Up to 100 orders a day").click();
+    await expect(page.getByText("€456")).toBeVisible();
+    await page.getByText("1 year", { exact: true }).click();
+    await expect(page.getByText("Then €348 a year")).toBeVisible();
+    // Paying waits for the Stripe account: nothing on the page can charge anyone
+    await expect(page.getByText("You can’t pay here yet.")).toBeVisible();
+    await expect(page.getByRole("button")).toHaveCount(0);
+    expect(await sideways(page)).toBeLessThanOrEqual(0);
+    await page.screenshot({ path: info.outputPath("plans.png") });
+
+    await as(page, "over", "fr");
+    await page.goto("/owner");
+    await expect(page).toHaveURL(/\/owner\/over$/);
+    await page.screenshot({ path: info.outputPath("over.png") });
+    // Said once, then the home opens as usual
+    await page.getByRole("link", { name: "Rester gratuit" }).click();
+    await expect(page).toHaveURL(/\/owner$/);
 
     await as(page, "new", "lt");
     await page.goto("/owner");

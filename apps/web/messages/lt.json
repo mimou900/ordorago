@@ -192,7 +192,9 @@
     "orderQr": "Užsakymo QR ekranas",
     "testOrder": "Bandomasis užsakymas",
     "plan": "Jūsų planas",
-    "welcome": "Sveiki sugrįžę"
+    "welcome": "Sveiki sugrįžę",
+    "plans": "Planai",
+    "over": "Dabar nemokamai"
   },
   "customer": {
     "titles": {
@@ -1283,5 +1285,35 @@
     "free": "Pradėti nemokamai",
     "newOwner": "Aš naujas savininkas",
     "failed": "Nepavyko. Bandykite dar kartą."
+  },
+  "plans": {
+    "title": "Tegul skamba toliau",
+    "length": "Trukmė",
+    "month": "Kas mėnesį",
+    "year": "1 metai",
+    "two": "2 metai",
+    "names": {
+      "pro": "Pro",
+      "own": "Asmeninis",
+      "multi": "Keli restoranai"
+    },
+    "pro": "Iki 100 užsakymų per dieną",
+    "own": "Neriboti užsakymai, jūsų logotipas ir animacija",
+    "multi": "Pro kiekviename restorane, −⁠10 %",
+    "aMonth": "per mėnesį",
+    "aBranch": "už restoraną",
+    "before": "Mėnesinė kaina: {price}",
+    "covers": "{count, plural, one {# mėnuo} few {# mėnesiai} many {# mėnesio} other {# mėnesių}}",
+    "thenYear": "Vėliau {price} per metus",
+    "thenMonth": "Vėliau kas mėnesį",
+    "design": "Ir {price} vieną kartą už dizainą",
+    "vat": "Kainos be PVM",
+    "soon": "Čia dar negalima mokėti. Niekas nenuskaitoma, o užsakymai veikia toliau.",
+    "stay": "Likti nemokamai",
+    "see": "Žiūrėti planus",
+    "close": "Uždaryti",
+    "over": "Vis dar atidaryta. Dabar nemokamai.",
+    "overText": "Jūsų 30 dienų baigėsi. Lieka 300 užsakymų per mėnesį, apie 10 per dieną.",
+    "overSee": "Žiūrėti planus nuo {price} per mėnesį"
   }
 }

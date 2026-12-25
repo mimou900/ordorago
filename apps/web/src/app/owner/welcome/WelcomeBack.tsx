@@ -9,6 +9,7 @@ import { GoButton } from "@/owner/ShopPage";
 
 export function WelcomeBack({ orgId }: { orgId: string }) {
   const t = useTranslations("welcome");
+  const tp = useTranslations("plans");
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -54,6 +55,9 @@ export function WelcomeBack({ orgId }: { orgId: string }) {
         >
           {t("free")}
         </button>
+        <a href="/owner/plans" className="quiet-link justify-self-center">
+          {tp("see")}
+        </a>
         <button
           type="button"
           className="quiet-link justify-self-center"

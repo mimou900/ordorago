@@ -96,3 +96,33 @@ export function sameRestaurant(a: Place, b: Place): boolean {
     (address !== null && address === addressKey(b.address))
   );
 }
+
+/** How long an owner pays for: each month, a year, or two years. */
+export const TERMS = ["month", "year", "two-years"] as const;
+export type Term = (typeof TERMS)[number];
+
+export const PAID_PLANS = ["pro", "own", "multi"] as const;
+export type PaidPlan = (typeof PAID_PLANS)[number];
+
+/** Euros a month without VAT (decision 61); for Multi-branch, for each branch. */
+export const PRICES: Record<PaidPlan, Record<Term, number>> = {
+  pro: { month: 39, year: 29, "two-years": 19 },
+  own: { month: 99, year: 79, "two-years": 59 },
+  multi: { month: 35, year: 26, "two-years": 17 },
+};
+/** The personalised design, once, when it is paid by the month. */
+export const DESIGN_ONCE = 290;
+
+/**
+ * What an owner pays first, how many months that covers (two years come with three more), and
+ * what follows: a year at the one-year price, or the same again every month.
+ */
+export function priceOf(plan: PaidPlan, term: Term) {
+  const p = PRICES[plan];
+  return {
+    first: p[term] * { month: 1, year: 12, "two-years": 24 }[term],
+    months: { month: 1, year: 12, "two-years": 27 }[term],
+    thenYear: term === "month" ? null : p.year * 12,
+    once: plan === "own" && term === "month" ? DESIGN_ONCE : 0,
+  };
+}

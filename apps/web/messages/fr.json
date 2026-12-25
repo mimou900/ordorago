@@ -192,7 +192,9 @@
     "orderQr": "Écran QR de commande",
     "testOrder": "Commande d’essai",
     "plan": "Votre offre",
-    "welcome": "Bon retour"
+    "welcome": "Bon retour",
+    "plans": "Offres",
+    "over": "En version gratuite"
   },
   "customer": {
     "titles": {
@@ -1283,5 +1285,35 @@
     "free": "Commencer en gratuit",
     "newOwner": "Je suis le nouveau propriétaire",
     "failed": "Cela n’a pas marché. Réessayez."
+  },
+  "plans": {
+    "title": "Gardez la sonnerie",
+    "length": "Durée",
+    "names": {
+      "pro": "Pro",
+      "own": "Personnalisé",
+      "multi": "Multi-restaurants"
+    },
+    "own": "Commandes illimitées, votre logo et votre animation",
+    "multi": "Pro dans chaque restaurant, −⁠10 %",
+    "aMonth": "par mois",
+    "aBranch": "par restaurant",
+    "before": "Prix au mois : {price}",
+    "covers": "{count, plural, one {# mois} other {# mois}}",
+    "thenYear": "Puis {price} par an",
+    "thenMonth": "Puis chaque mois",
+    "design": "Plus {price} une fois pour le design",
+    "vat": "Prix hors TVA",
+    "soon": "Le paiement n’est pas encore ouvert ici. Rien n’est débité et vos commandes continuent.",
+    "stay": "Rester gratuit",
+    "see": "Voir les offres",
+    "close": "Fermer",
+    "over": "Toujours ouvert. En version gratuite.",
+    "overText": "Vos 30 jours sont terminés. Vous gardez 300 commandes par mois, environ 10 par jour.",
+    "overSee": "Voir les offres, dès {price} par mois",
+    "month": "Mensuel",
+    "year": "1 an",
+    "two": "2 ans",
+    "pro": "Jusqu’à 100 commandes par jour"
   }
 }

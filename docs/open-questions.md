@@ -497,7 +497,8 @@ Decisions needed before or during the build. When one is answered, move it to
     of Fly.io, Neon and Vercel; a paid server once the first restaurants pay. The founder opens the
     account, and the move of the live service needs their yes on the day. **Stripe** in test mode
     first, with a `subscriptions` table and the ids of handled events (data-model change approved);
-    a failed payment never stops orders during service. Screens: `docs/design/admin.html`. Plan:
+    a failed payment never stops orders during service. The plans page is built (2026-12-25), with
+    paying switched off until the founder has a Stripe account. Screens: `docs/design/admin.html`. Plan:
     `docs/plans/2026-12-24-hosting-admin-stripe.md`.
 66. **Supabase instead of Fly.io** (2026-12-24, chosen by the founder; replaces the Oracle server
     of decision 65, whose files wait in pull request 121 as plan B): the database, the API and the

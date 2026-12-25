@@ -192,7 +192,9 @@
     "orderQr": "Order QR screen",
     "testOrder": "Test order",
     "plan": "Your plan",
-    "welcome": "Welcome back"
+    "welcome": "Welcome back",
+    "plans": "Plans",
+    "over": "Now on Free"
   },
   "customer": {
     "titles": {
@@ -1283,5 +1285,35 @@
     "free": "Start on Free",
     "newOwner": "I’m the new owner",
     "failed": "That didn’t work. Try again."
+  },
+  "plans": {
+    "title": "Keep it ringing",
+    "length": "How long",
+    "month": "Monthly",
+    "year": "1 year",
+    "two": "2 years",
+    "names": {
+      "pro": "Pro",
+      "own": "Personalised",
+      "multi": "Multi-branch"
+    },
+    "pro": "Up to 100 orders a day",
+    "own": "Unlimited orders, your own logo and animation",
+    "multi": "Pro in each branch, 10% off",
+    "aMonth": "a month",
+    "aBranch": "a branch",
+    "before": "Monthly price: {price}",
+    "covers": "{count, plural, one {# month} other {# months}}",
+    "thenYear": "Then {price} a year",
+    "thenMonth": "Then every month",
+    "design": "Plus {price} once for the design",
+    "vat": "Prices without VAT",
+    "soon": "You can’t pay here yet. Nothing is charged, and your orders keep running.",
+    "stay": "Stay free",
+    "see": "See plans",
+    "close": "Close",
+    "over": "Still open. Now on Free.",
+    "overText": "Your 30 days are over. You keep 300 orders a month, about 10 a day.",
+    "overSee": "See plans, from {price} a month"
   }
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addressKey, companyKey, planState, sameRestaurant, trialEnd } from "./plan.ts";
+import { addressKey, companyKey, planState, priceOf, sameRestaurant, trialEnd } from "./plan.ts";
 
 const now = new Date("2026-12-25T12:00:00Z");
 const days = (n: number) => new Date(now.getTime() + n * 24 * 60 * 60 * 1000);
@@ -39,6 +39,14 @@ describe("planState", () => {
       trialOver: false,
     });
     expect(planState({ plan: "gold", trialEndsAt: null }, now).plan).toBe("free");
+  });
+});
+
+describe("prices", () => {
+  it("adds up what is paid first and what follows", () => {
+    expect(priceOf("pro", "two-years")).toEqual({ first: 456, months: 27, thenYear: 348, once: 0 });
+    expect(priceOf("own", "month")).toEqual({ first: 99, months: 1, thenYear: null, once: 290 });
+    expect(priceOf("own", "year")).toMatchObject({ first: 948, once: 0 });
   });
 });
 

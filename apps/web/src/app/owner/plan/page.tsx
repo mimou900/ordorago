@@ -50,9 +50,14 @@ export default async function PlanPage({
       />
       <p className="m-0 font-semibold">{t("rule")}</p>
       <p className="m-0 text-text-secondary">{t("busy")}</p>
-      <a href={`/owner?location=${branch.id}`} className="shop-second">
-        {t("back")}
-      </a>
+      <div className="shop-end">
+        <a href="/owner/plans" className="shop-go">
+          {(await getTranslations("plans"))("see")}
+        </a>
+        <a href={`/owner?location=${branch.id}`} className="shop-second">
+          {t("back")}
+        </a>
+      </div>
     </ShopPage>
   );
 }
