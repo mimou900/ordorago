@@ -686,7 +686,6 @@
   },
   "stand": {
     "print": "Print",
-    "hint": "Print it and stand it on your counter. No printer? Save it as a PDF and take it to a print shop.",
     "scan": "Scan to follow your order",
     "noApp": "No app",
     "qr": "QR code for {url}",
@@ -694,7 +693,39 @@
     "previous": "{count} before",
     "next": "Next {count}",
     "ticketsHint": "Prints 12 on each A4 sheet. Cut along the lines.",
-    "tickets": "Numbered tickets"
+    "tickets": "Numbered tickets",
+    "rings": "Your phone rings when it's ready",
+    "design": "Pick a design",
+    "size": "Pick a size",
+    "designs": {
+      "colour": "Your colour",
+      "front": "Your shop",
+      "night": "Dark",
+      "white": "White"
+    },
+    "sizes": {
+      "a6": "A6",
+      "a5": "A5",
+      "a4": "A4",
+      "a3": "A3",
+      "sticker": "Sticker"
+    },
+    "places": {
+      "a6": "On the counter",
+      "a5": "On a table",
+      "a4": "On the wall",
+      "a3": "In the window",
+      "sticker": "10 × 10 cm"
+    },
+    "copies": "{count, plural, one {# on an A4 sheet.} other {# on an A4 sheet. Cut along the lines.}}",
+    "needsA3": "Your printer needs A3 paper. If not, send it to a print shop.",
+    "download": "Or take the file",
+    "forShop": "For a print shop",
+    "forShopHint": "PDF ready to print, with 3 mm to cut",
+    "pdfHint": "To print later or send by email",
+    "picture": "Picture",
+    "pictureHint": "PNG, for a screen or a message",
+    "failed": "The file couldn't be made. Try a smaller size."
   },
   "invite": {
     "title": "Manage {branch}",

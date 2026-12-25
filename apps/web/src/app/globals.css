@@ -243,49 +243,6 @@
 }
 
 /*
- * The stand is paper: the wordmark prints in ink, its O's as outlines and dots. Outside any
- * layer on purpose, so it wins over the wordmark's own Pearl utility classes.
- */
-.stand-mark [role="img"] {
-  color: var(--color-ink-fixed);
-}
-.stand-mark [data-o] {
-  border-color: var(--color-ink-fixed);
-}
-.stand-mark [data-o="done"] {
-  background: var(--color-ink-fixed);
-}
-
-/*
- * The printable QR stand (Task 18b, frame O3): A6 portrait on white paper. In print only the
- * stand shows; the buttons, the skip link and the dark page around it are left out.
- */
-@media print {
-  @page {
-    size: A6 portrait;
-    margin: 0;
-  }
-  html:has(.stand-page),
-  html:has(.stand-page) body {
-    background: var(--color-paper);
-  }
-  html:has(.stand-page) body > a[href="#main"],
-  .stand-controls {
-    display: none !important;
-  }
-  .stand-page {
-    min-height: 0;
-    padding: 0;
-  }
-  .stand {
-    width: 105mm;
-    max-width: none;
-    height: 148mm;
-    box-shadow: none;
-  }
-}
-
-/*
  * Public website (ordorago.com). Lime appears only where the product shows READY: the READY
  * screen, the order card and Dynamic Island at READY, "I'm coming", the counter screen's ready
  * numbers and the logo's last O, and as the accent of the offers (CLAUDE.md rule 8).

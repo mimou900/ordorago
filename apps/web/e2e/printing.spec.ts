@@ -45,13 +45,78 @@ test("numbered tickets: each opens its own number, twelve to a sheet", async ({ 
   await expect(tickets.first().locator("b")).toHaveText("061");
 });
 
-test("two codes: the same stand on two cards; one code stays one", async ({ page }, info) => {
+/** Their paper is on the screen: from here the page answers. */
+const drawn = (page: Page) =>
+  expect
+    .poll(() => page.locator("canvas.poster").evaluate((c) => (c as HTMLCanvasElement).height))
+    .toBe(1100);
+
+const choose = async (page: Page, group: "design" | "size", nth: number) => {
+  await page.locator(`.print-${group}s label`).nth(nth).click();
+  await expect(page.locator(`.print-page input[name=${group}]`).nth(nth)).toBeChecked();
+};
+
+test("four designs, five sizes: the preview follows, nothing sticks out", async ({
+  page,
+}, info) => {
+  await open(page);
+  await drawn(page);
+  const paper = page.getByRole("img", { name: /QR code for/ });
+  const seen = new Set<string>();
+  for (const nth of [0, 1, 2, 3]) {
+    await choose(page, "design", nth);
+    await page.waitForTimeout(250);
+    seen.add(await paper.evaluate((c) => (c as HTMLCanvasElement).toDataURL()));
+  }
+  expect(seen.size).toBe(4);
+  await choose(page, "size", 4);
+  await expect
+    .poll(() =>
+      paper.evaluate((c) => (c as HTMLCanvasElement).width / (c as HTMLCanvasElement).height),
+    )
+    .toBe(1);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+  ).toBeLessThanOrEqual(0);
+  await page.screenshot({ path: info.outputPath("studio.png"), fullPage: true });
+});
+
+test("takes the file: a picture, a PDF, and one for a print shop", async ({ page }) => {
+  await open(page);
+  await drawn(page);
+  const files = page.locator(".print-files button");
+  const take = async (nth: number) => {
+    const [file] = await Promise.all([page.waitForEvent("download"), files.nth(nth).click()]);
+    const chunks: Buffer[] = [];
+    for await (const chunk of await file.createReadStream()) chunks.push(chunk as Buffer);
+    return { name: file.suggestedFilename(), bytes: Buffer.concat(chunks) };
+  };
+  const shop = await take(0);
+  expect(shop.name).toBe("ordorago-qr-a6-colour-print-shop.pdf");
+  expect(shop.bytes.toString("latin1")).toContain("/TrimBox [8.504 8.504 ");
+  const pdf = await take(1);
+  expect(pdf.name).toBe("ordorago-qr-a6-colour.pdf");
+  expect(pdf.bytes.subarray(0, 5).toString()).toBe("%PDF-");
+  const png = await take(2);
+  expect(png.name).toBe("ordorago-qr-a6-colour.png");
+  // 105 mm at 300 dots to the inch
+  expect(png.bytes.readUInt32BE(16)).toBe(1240);
+});
+
+test("prints: four small ones to an A4 sheet, one page and nothing else", async ({
+  page,
+}, info) => {
   test.skip(!info.project.name.startsWith("chromium"), "only Chromium can write a PDF");
+  await page.addInitScript(() => {
+    window.print = () => document.documentElement.setAttribute("data-printed", "");
+  });
   await open(page, "two");
-  await expect(page.locator(".stand")).toHaveCount(2);
-  expect(await papers(page)).toBe(2);
-  await page.context().clearCookies({ name: "e2e-counter" });
-  await page.reload();
-  await expect(page.locator(".stand")).toHaveCount(1);
+  await drawn(page);
+  await page.getByRole("button", { name: "Print", exact: true }).click();
+  await expect(page.locator("html[data-printed]")).toHaveCount(1);
+  await expect(page.locator(".sheet img")).toHaveCount(4);
+  await page.pdf({ path: info.outputPath("sheet.pdf"), preferCSSPageSize: true });
   expect(await papers(page)).toBe(1);
+  await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
+  await expect(page.locator(".sheet")).toHaveCount(0);
 });

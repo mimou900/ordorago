@@ -539,3 +539,12 @@ Decisions needed before or during the build. When one is answered, move it to
     superpowers is fine.
 14. **UI skills** (2026-11-02): `frontend-design` for all product UI. `design-taste-frontend`
     (taste-skill) only for the marketing site, so the app keeps one consistent style.
+69. **Prints a restaurant is proud of** (2026-12-25, asked for by the founder; replaces the single A6
+    stand of Task 18b). The owner picks one of four designs (their colour, their shop front, dark,
+    white) and a size (A6, A5, A4, A3 or a 10 × 10 cm sticker), then prints at home or takes the
+    file: a PDF for a print shop with 3 mm past the cut and the cut marked in the file, a plain PDF,
+    or a PNG picture. An office printer holds A4, so small sizes come several to a sheet with
+    lines to cut along. One drawing (`stand/poster.ts`) makes the preview and every file; the QR
+    code is drawn as shapes in pure black, and nothing covers it or its white border. No lime on
+    paper. The PDF is written by our own small module: no new dependency. Made on the device, so it
+    works with any server version.

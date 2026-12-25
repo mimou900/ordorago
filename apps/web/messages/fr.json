@@ -686,7 +686,6 @@
   },
   "stand": {
     "print": "Imprimer",
-    "hint": "Imprimez-le et posez-le sur votre comptoir. Pas d’imprimante ? Enregistrez-le en PDF et apportez-le chez un imprimeur.",
     "scan": "Scannez pour suivre votre commande",
     "noApp": "Sans application",
     "qr": "QR code pour {url}",
@@ -694,7 +693,39 @@
     "previous": "{count} précédents",
     "next": "{count} suivants",
     "ticketsHint": "Imprime 12 tickets par feuille A4. Coupez le long des lignes.",
-    "tickets": "Tickets numérotés"
+    "tickets": "Tickets numérotés",
+    "rings": "Votre téléphone sonne quand c’est prêt",
+    "design": "Choisissez un modèle",
+    "size": "Choisissez un format",
+    "designs": {
+      "colour": "Votre couleur",
+      "front": "Votre vitrine",
+      "night": "Sombre",
+      "white": "Blanc"
+    },
+    "sizes": {
+      "a6": "A6",
+      "a5": "A5",
+      "a4": "A4",
+      "a3": "A3",
+      "sticker": "Autocollant"
+    },
+    "places": {
+      "a6": "Sur le comptoir",
+      "a5": "Sur une table",
+      "a4": "Au mur",
+      "a3": "En vitrine",
+      "sticker": "10 × 10 cm"
+    },
+    "copies": "{count, plural, one {# par feuille A4.} many {# par feuille A4. Coupez le long des lignes.} other {# par feuille A4. Coupez le long des lignes.}}",
+    "needsA3": "Il faut une imprimante A3. Sinon, envoyez-le à un imprimeur.",
+    "download": "Ou prenez le fichier",
+    "forShop": "Pour un imprimeur",
+    "forShopHint": "PDF prêt à imprimer, avec 3 mm de coupe",
+    "pdfHint": "Pour imprimer plus tard ou l’envoyer par e‑mail",
+    "picture": "Image",
+    "pictureHint": "PNG, pour un écran ou un message",
+    "failed": "Le fichier n’a pas pu être créé. Essayez un format plus petit."
   },
   "invite": {
     "title": "Gérer {branch}",

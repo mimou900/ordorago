@@ -34,22 +34,6 @@
     padding: 34px 20px 56px;
     place-items: center;
   }
-  .stands {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 34px;
-    --small: 0.58;
-  }
-  .stands[data-copies="2"] {
-    --small: 0.38;
-  }
-  .stand {
-    flex: none;
-    width: 420px;
-    zoom: var(--small);
-    box-shadow: 0 30px 60px -12px #0007;
-  }
   /* The first few; all of them print */
   .tickets-page .tickets {
     align-self: start;
@@ -62,12 +46,6 @@
 @media screen and (min-width: 760px) {
   .print-page .shop-stage {
     padding: 34px;
-  }
-  .stands {
-    --small: 0.86;
-  }
-  .stands[data-copies="2"] {
-    --small: 0.56;
   }
   .tickets-page .tickets {
     max-block-size: 640px;
@@ -89,7 +67,7 @@
     page: tickets;
   }
   /* On paper there is no shop around it: only the stand or the tickets */
-  .print-page :is(.shop-page, .shop-split, .shop-stage, .stands) {
+  .print-page :is(.shop-page, .shop-split, .shop-stage) {
     display: block;
     position: static;
     height: auto;
@@ -118,8 +96,5 @@
   .tickets img {
     inline-size: 34mm;
     block-size: 34mm;
-  }
-  .stand + .stand {
-    break-before: page;
   }
 }
