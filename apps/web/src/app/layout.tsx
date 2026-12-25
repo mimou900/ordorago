@@ -9,13 +9,15 @@ import { directionOf } from "@/i18n/locales";
 import "./globals.css";
 
 // Self-hosted at build time by next/font: no request to Google from the visitor's browser
-// `subsets` are the letters fetched ahead; the others (Cyrillic, Greek) still load when a page has them
+// `subsets` are the letters fetched ahead; the others (Lithuanian and Polish accents, Cyrillic,
+// Greek) load when a page has them. Fetching them all ahead held back the first picture on a
+// slow phone by about 2 seconds.
 const inter = Inter({
-  subsets: ["latin", "latin-ext"],
+  subsets: ["latin"],
   variable: "--font-inter",
 });
 const outfit = Outfit({
-  subsets: ["latin", "latin-ext"],
+  subsets: ["latin"],
   weight: ["500", "700"],
   variable: "--font-outfit",
 });

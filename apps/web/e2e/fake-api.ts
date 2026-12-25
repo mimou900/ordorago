@@ -536,9 +536,10 @@ async function ownerRoute(req: IncomingMessage, res: ServerResponse, path: strin
     return true;
   }
   // The plan (decision 64): cookie `e2e-plan`; "new" is a restaurant that came back
-  const plan = /(?:^|;\s*)e2e-plan=(new|trial|free|pro|over)/.exec(
+  // A restaurant still setting up its first counter is always on its free days
+  const plan = (/(?:^|;\s*)e2e-plan=(new|trial|free|pro|over)/.exec(
     req.headers.cookie ?? "",
-  )?.[1] as keyof typeof PLAN_STATES | undefined;
+  )?.[1] ?? (shop === "first" ? "trial" : undefined)) as keyof typeof PLAN_STATES | undefined;
   if (req.method === "POST" && path === `/v1/organizations/${ownerBranch.orgId}/start`) {
     ownerSend(req, res, 200, {});
     return true;
