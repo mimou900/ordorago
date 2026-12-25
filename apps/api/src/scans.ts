@@ -35,6 +35,12 @@ export type ScanView =
 /** What the phone shows, or the order it follows from now on. */
 export type ScanResult = { view: ScanView } | { order: Order };
 
+/**
+ * Reserves one order for the phone's address, before it gets it; the answer gives the place
+ * back. Null when that address already took as many as it may: they type the number.
+ */
+export type Reserve = () => Promise<(() => Promise<unknown>) | null>;
+
 export type Scans = ReturnType<typeof createScans>;
 
 /**
@@ -128,19 +134,26 @@ export function createScans(deps: { db: Database; live: Live; store: ShortLived 
   }
 
   /** Gives the order to this scan, once: only the first yes gets it. */
-  async function take(id: string, order: Order): Promise<Order | null> {
+  async function take(id: string, order: Order, reserve: Reserve): Promise<ScanResult | null> {
+    if (order.confirmedAt) return null;
+    const giveBack = await reserve();
+    if (!giveBack) return { view: { state: "type" } };
     const won = await confirmFirst(db, live, order);
-    if (!won) return null;
+    if (!won) {
+      await giveBack();
+      return null;
+    }
     for (let attempt = 0; attempt < 8; attempt += 1) {
       const seen = await read(id);
       if (!seen || (await save(id, seen, { ...seen.value, orderId: order.id, mine: true }))) break;
     }
-    return won;
+    return { order: won };
   }
 
   /** What this scan shows now, after `change`. Null when the scan is unknown or too old. */
   async function settle(
     id: string,
+    reserve: Reserve,
     change: (scan: Scan) => Scan = (scan) => scan,
   ): Promise<ScanResult | null> {
     for (let attempt = 0; attempt < 8; attempt += 1) {
@@ -155,8 +168,8 @@ export function createScans(deps: { db: Database; live: Live; store: ShortLived 
         if (scan.mine && order) return { order };
         // Ready before they tapped: their phone rings, unless another phone said yes to it
         if (order?.status === "READY") {
-          const won = await take(id, order);
-          if (won) return { order: won };
+          const taken = await take(id, order, reserve);
+          if (taken) return taken;
         }
         if (order?.status === "WAITING" && !order.confirmedAt) {
           if (scan !== seen.value && !(await save(id, seen, scan))) continue;
@@ -189,9 +202,9 @@ export function createScans(deps: { db: Database; live: Live; store: ShortLived 
   }
 
   return {
-    look: (id: string) => settle(id),
+    look: (id: string, reserve: Reserve) => settle(id, reserve),
 
-    async start(branch: Branch): Promise<{ scan: string; result: ScanResult }> {
+    async start(branch: Branch, reserve: Reserve): Promise<{ scan: string; result: ScanResult }> {
       const id = newTicket();
       const record: Scan = {
         branchId: branch.id,
@@ -200,26 +213,26 @@ export function createScans(deps: { db: Database; live: Live; store: ShortLived 
         refused: [],
       };
       await store.swap(key(id), null, record, SCAN_SECONDS);
-      return { scan: id, result: (await settle(id)) as ScanResult };
+      return { scan: id, result: (await settle(id, reserve)) as ScanResult };
     },
 
     /** "Not my number", about the number on the phone: it may have changed meanwhile. */
-    async refuse(id: string, number: string) {
+    async refuse(id: string, number: string, reserve: Reserve) {
       for (let attempt = 0; attempt < 8; attempt += 1) {
         const seen = await read(id);
         const orderId = seen?.value.orderId;
-        if (!seen || !orderId || seen.value.mine) return settle(id);
-        if ((await orderOf(orderId))?.number !== number) return settle(id);
+        if (!seen || !orderId || seen.value.mine) return settle(id, reserve);
+        if ((await orderOf(orderId))?.number !== number) return settle(id, reserve);
         const refused = [...seen.value.refused, orderId];
         if (!(await save(id, seen, { ...seen.value, orderId: null, refused }))) continue;
         await release(orderId);
-        return settle(id);
+        return settle(id, reserve);
       }
       throw new Error("the scan kept changing");
     },
 
     /** A number offered to this phone. Anything else changes nothing. */
-    async pick(id: string, typed: string) {
+    async pick(id: string, typed: string, reserve: Reserve) {
       const scan = (await read(id))?.value;
       if (!scan) return null;
       const [branch] = await db
@@ -233,19 +246,19 @@ export function createScans(deps: { db: Database; live: Live; store: ShortLived 
       const order = offeredOrders(orders, new Set(scan.refused), new Date()).find(
         (o) => parsed.ok && o.number === parsed.number,
       );
-      if (!order || !(await claim(order))) return settle(id);
-      return settle(id, (now) => ({ ...now, orderId: order.id }));
+      if (!order || !(await claim(order))) return settle(id, reserve);
+      return settle(id, reserve, (now) => ({ ...now, orderId: order.id }));
     },
 
     /**
      * "Yes, 34 is mine": the order to follow, or what to show when it is gone meanwhile. Only
      * ever about the number they read: a yes to 34 never opens 35.
      */
-    async confirm(id: string, number: string): Promise<ScanResult | null> {
+    async confirm(id: string, number: string, reserve: Reserve): Promise<ScanResult | null> {
       const scan = (await read(id))?.value;
       const order = scan?.orderId && !scan.mine ? await orderOf(scan.orderId) : undefined;
-      const won = order?.number === number ? await take(id, order) : null;
-      return won ? { order: won } : settle(id);
+      const taken = order?.number === number ? await take(id, order, reserve) : null;
+      return taken ?? settle(id, reserve);
     },
   };
 }

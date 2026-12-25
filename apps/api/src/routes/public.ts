@@ -333,6 +333,15 @@ export function publicRoutes(
     },
   );
 
+  const reserveScanned = (ip: string) => async () => {
+    const key = `scanned:${addressGroup(ip)}`;
+    const count = await counters.up(key, SCANNED_WINDOW_MS);
+    const giveBack = () => counters.down(key, count);
+    if (count.hits <= SCANNED_PER_ADDRESS) return giveBack;
+    await giveBack();
+    return null;
+  };
+
   const scanExpired = () => new ApiError(410, "scan_expired", "Scan the code again.");
 
   /** The phone sees a number and a choice; only a confirmed order comes with its token. */
@@ -352,7 +361,7 @@ export function publicRoutes(
     },
     async (request) => {
       const { branch } = await branchByCode(request.params.code);
-      const { scan, result } = await scans.start(branch);
+      const { scan, result } = await scans.start(branch, reserveScanned(request.ip));
       return { scan, ...(await scanAnswer(result)) };
     },
   );
@@ -364,7 +373,8 @@ export function publicRoutes(
       schema: { params: scanParams },
       config: { rateLimit: { max: 600, timeWindow: "1 minute" } },
     },
-    async (request) => scanAnswer(await scans.look(request.params.scan)),
+    async (request) =>
+      scanAnswer(await scans.look(request.params.scan, reserveScanned(request.ip))),
   );
 
   r.post(
@@ -376,17 +386,8 @@ export function publicRoutes(
     async (request) => {
       const { scan } = request.params;
       const { action, number } = request.body;
-      if (action === "pick") return scanAnswer(await scans.pick(scan, number));
-      if (action === "no") return scanAnswer(await scans.refuse(scan, number));
-      const key = `scanned:${addressGroup(request.ip)}`;
-      const count = await counters.up(key, SCANNED_WINDOW_MS);
-      if (count.hits > SCANNED_PER_ADDRESS) {
-        await counters.down(key, count);
-        return { state: "type" };
-      }
-      const result = await scans.confirm(scan, number);
-      if (!result || !("order" in result)) await counters.down(key, count);
-      return scanAnswer(result);
+      const answer = { yes: scans.confirm, no: scans.refuse, pick: scans.pick }[action];
+      return scanAnswer(await answer(scan, number, reserveScanned(request.ip)));
     },
   );
 

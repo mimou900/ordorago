@@ -522,6 +522,7 @@ async function ownerRoute(req: IncomingMessage, res: ServerResponse, path: strin
     return true;
   }
   const shop = /(?:^|;\s*)e2e-shop=([a-z]+)/.exec(req.headers.cookie ?? "")?.[1];
+  const counter = /(?:^|;\s*)e2e-counter=([a-z]+)/.exec(req.headers.cookie ?? "")?.[1];
   if (req.method === "PATCH" && path === `/v1/organizations/${ownerBranch.orgId}`) {
     ownerSend(req, res, 200, {});
     return true;
@@ -559,7 +560,15 @@ async function ownerRoute(req: IncomingMessage, res: ServerResponse, path: strin
       orders: 42,
       hours: [3, 5, 9, 12, 7, 2, 4].map((orders, i) => ({ hour: 9 + i, orders })),
     },
-    [`/v1/branches/${OWNER_BRANCH}`]: { ...ownerBranch, counterCode: "e2eqwner" },
+    [`/v1/branches/${OWNER_BRANCH}`]: {
+      ...ownerBranch,
+      counterCode: "e2eqwner",
+      // How customers join (decision 63): cookie `e2e-counter=two|tickets`
+      settings: {
+        ...ownerBranch.settings,
+        ...(counter ? { counter } : {}),
+      },
+    },
     [`/v1/branches/${OWNER_BRANCH}/setup`]: {
       reviewStatus: status,
       standPrintedAt: null,

@@ -685,7 +685,8 @@
     "sheets": "Lapai",
     "previous": "Ankstesni {count}",
     "next": "Kiti {count}",
-    "ticketsHint": "Spausdina 12 bilietų viename A4 lape. Kirpkite pagal linijas."
+    "ticketsHint": "Spausdina 12 bilietų viename A4 lape. Kirpkite pagal linijas.",
+    "tickets": "Bilietėliai su numeriais"
   },
   "invite": {
     "title": "Valdyti {branch}",

@@ -1,4 +1,8 @@
 /* Numbered paper tickets (decision 63): 3 by 4 on A4, with a line to cut along. */
+.tickets-title {
+  margin: 0;
+  font: 700 28px / 1.2 var(--font-display);
+}
 .tickets {
   inline-size: min(100%, 700px);
   margin: 0;
@@ -38,6 +42,9 @@
     background: var(--color-paper);
   }
   html:has(.tickets-page) body > a[href="#main"] {
+    display: none;
+  }
+  .tickets-title {
     display: none;
   }
   .tickets-page {

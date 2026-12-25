@@ -57,20 +57,23 @@ export default async function StandPage({
       className={`${tickets ? "tickets-page" : "stand-page"} flex min-h-dvh flex-col items-center gap-4 px-4 py-8`}
     >
       {tickets ? (
-        <ul className="tickets" lang={mainLocale}>
-          {tickets.numbers.map((number) => (
-            <li key={number}>
-              <b>{number}</b>
-              <img
-                src={`/qr/${branch.counterCode}?n=${number}&on=paper`}
-                alt=""
-                width={120}
-                height={120}
-              />
-              <span>{main("scan")}</span>
-            </li>
-          ))}
-        </ul>
+        <>
+          <h1 className="tickets-title">{t("tickets")}</h1>
+          <ul className="tickets" lang={mainLocale}>
+            {tickets.numbers.map((number) => (
+              <li key={number}>
+                <b>{number}</b>
+                <img
+                  src={`/qr/${branch.counterCode}?n=${number}&on=paper`}
+                  alt=""
+                  width={120}
+                  height={120}
+                />
+                <span>{main("scan")}</span>
+              </li>
+            ))}
+          </ul>
+        </>
       ) : (
         copies.map((copy) => (
           <article

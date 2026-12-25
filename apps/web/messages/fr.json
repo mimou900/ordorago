@@ -685,7 +685,8 @@
     "sheets": "Feuilles",
     "previous": "{count} précédents",
     "next": "{count} suivants",
-    "ticketsHint": "Imprime 12 tickets par feuille A4. Coupez le long des lignes."
+    "ticketsHint": "Imprime 12 tickets par feuille A4. Coupez le long des lignes.",
+    "tickets": "Tickets numérotés"
   },
   "invite": {
     "title": "Gérer {branch}",

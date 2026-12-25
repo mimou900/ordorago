@@ -685,7 +685,8 @@
     "sheets": "Sheets",
     "previous": "{count} before",
     "next": "Next {count}",
-    "ticketsHint": "Prints 12 on each A4 sheet. Cut along the lines."
+    "ticketsHint": "Prints 12 on each A4 sheet. Cut along the lines.",
+    "tickets": "Numbered tickets"
   },
   "invite": {
     "title": "Manage {branch}",

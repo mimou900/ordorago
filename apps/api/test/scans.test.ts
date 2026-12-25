@@ -305,6 +305,17 @@ describe("one printed code", () => {
     }
     expect(answers.slice(0, -1).every((s) => s === "following")).toBe(true);
     expect(answers.at(-1)).toBe("type");
+    // Nor by waiting until the order is ready
+    const id = await c.add("50");
+    const { scan } = (await post(`/v1/public/branches/${c.code}/scan`)).json();
+    await set(id, { status: "READY", readyAt: new Date() });
+    const look = await ctx.app.inject({
+      method: "GET",
+      url: `/v1/public/scans/${scan}`,
+      remoteAddress: ip,
+    });
+    expect(look.json()).toEqual({ state: "type" });
+    await c.add("51");
     expect((await c.scan()).first.state).toBe("order");
   });
 
