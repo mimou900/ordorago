@@ -310,7 +310,7 @@ function CheckOne({ org, now, act }: { org: ToCheck; now: number; act: Act }) {
         orgId: org.id,
         text: t(decision, { name: org.name }),
         path: "decide",
-        body: { decision, newOwner },
+        body: { decision, newOwner, submittedAt: org.submittedAt },
       },
       "check",
     );

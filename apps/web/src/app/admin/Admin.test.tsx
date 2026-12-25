@@ -75,7 +75,11 @@ it("sends a decision only when the time to undo is over", async () => {
   expect(fetchMock).toHaveBeenCalledTimes(1);
   const call = fetchMock.mock.calls[0] as unknown as unknown[];
   expect(String(call[0])).toMatch(/organizations\/a1\/decide$/);
-  expect(bodyOf(call)).toEqual({ decision: "approved", newOwner: false });
+  expect(bodyOf(call)).toEqual({
+    decision: "approved",
+    newOwner: false,
+    submittedAt: "2026-12-25T08:00:00Z",
+  });
 });
 
 it("sends what is waiting when the page is closed, and nothing after an undo", async () => {
@@ -94,6 +98,7 @@ it("sends what is waiting when the page is closed, and nothing after an undo", a
   expect(bodyOf(fetchMock.mock.calls[0] as unknown as unknown[])).toEqual({
     decision: "approved",
     newOwner: true,
+    submittedAt: "2026-12-25T08:00:00Z",
   });
 });
 

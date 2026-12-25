@@ -87,10 +87,13 @@ export async function decideReview(options: {
   newOwner?: boolean;
   /** Refuses one that was decided already, so two people can't both decide (409). */
   onlyPending?: boolean;
+  /** When the details we looked at were sent: corrected since, they must be looked at again. */
+  seenAt?: string | null;
   /** An email that did not leave: the decision stands. Without this, the error is thrown. */
   emailFailed?: (error: unknown) => void;
 }) {
-  const { db, mailer, webUrl, orgId, decision, newOwner, onlyPending, emailFailed } = options;
+  const { db, mailer, webUrl, orgId, decision, newOwner, onlyPending, seenAt, emailFailed } =
+    options;
   const now = new Date();
   const org = await db.transaction(async (tx) => {
     // One decision at a time: two accounts of one restaurant can't both be the first
@@ -101,6 +104,9 @@ export async function decideReview(options: {
       .where(eq(schema.organizations.id, orgId))
       .for("update");
     if (onlyPending && before && before.reviewStatus !== "pending") throw alreadyDecided();
+    if (seenAt !== undefined && (before?.submittedAt?.toISOString() ?? null) !== seenAt) {
+      throw new ApiError(409, "details_changed", "The details changed. Look at them again.");
+    }
     // The free days start now, so nobody loses any while waiting (decision 65). A restaurant
     // that had them already goes on Free, unless we found it has a new owner: the owner's word
     // alone gives nothing. Decided once: approving again never gives new days

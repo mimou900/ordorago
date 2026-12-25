@@ -6,6 +6,7 @@ import {
   inArray,
   isNotNull,
   schema,
+  sql,
   type Database,
 } from "@ordorago/db";
 import { lookSchema } from "@ordorago/shared/looks";
@@ -243,6 +244,8 @@ export function organizationRoutes(
       if (!memberships.some((m) => m.orgId === orgId)) throw notFound("Organization not found.");
       if (!canEditOrganization(memberships, orgId)) throw forbidden();
       const updated = await db.transaction(async (tx) => {
+        // Not while another account of the same restaurant is being decided
+        await tx.execute(sql`select pg_advisory_xact_lock(hashtext('review'))`);
         const [org] = await tx
           .select()
           .from(schema.organizations)

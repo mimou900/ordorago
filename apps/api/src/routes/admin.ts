@@ -211,13 +211,14 @@ export function adminRoutes(
         body: z.object({
           decision: z.enum(["approved", "rejected"]),
           newOwner: z.boolean().default(false),
+          submittedAt: z.string().nullable(),
         }),
       },
     },
     async (request) => {
       const { orgId } = request.params;
       await pendingOrg(orgId);
-      const { decision, newOwner } = request.body;
+      const { decision, newOwner, submittedAt } = request.body;
       const result = await decideReview({
         db,
         mailer,
@@ -226,6 +227,7 @@ export function adminRoutes(
         decision,
         newOwner,
         onlyPending: true,
+        seenAt: submittedAt,
         emailFailed: (err) => request.log.error({ err, orgId }, "decision email not sent"),
       });
       request.log.info({ orgId, decision, by: callerOf(request).userId }, "restaurant decided");

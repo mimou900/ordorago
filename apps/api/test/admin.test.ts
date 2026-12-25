@@ -49,10 +49,12 @@ async function branchOf(shop: { id: string; cookie: string }) {
   });
   return (res.json() as { id: string }).id;
 }
-const decide = (id: string, decision: string) =>
-  call("POST", `/v1/admin/organizations/${id}/decide`, us, { decision });
 const toCheck = async () =>
-  (await call("GET", "/v1/admin/to-check", us)).json() as { id: string }[];
+  (await call("GET", "/v1/admin/to-check", us)).json() as { id: string; submittedAt: string }[];
+async function decide(id: string, decision: string, seen?: string) {
+  const submittedAt = seen ?? (await toCheck()).find((o) => o.id === id)?.submittedAt ?? null;
+  return call("POST", `/v1/admin/organizations/${id}/decide`, us, { decision, submittedAt });
+}
 
 describe("who may open it", () => {
   it("nobody else learns that it exists", async () => {
@@ -61,7 +63,11 @@ describe("who may open it", () => {
       ["GET", "/v1/admin/to-check"],
       ["GET", "/v1/admin/restaurants"],
       ["GET", "/v1/admin/health"],
-      ["POST", `/v1/admin/organizations/${shop.id}/decide`, { decision: "approved" }],
+      [
+        "POST",
+        `/v1/admin/organizations/${shop.id}/decide`,
+        { decision: "approved", submittedAt: null },
+      ],
       ["POST", `/v1/admin/organizations/${shop.id}/ask-fix`, { fields: ["phone"] }],
       ["POST", `/v1/admin/organizations/${shop.id}/pause`, { paused: true }],
     ] as const;
@@ -159,6 +165,16 @@ it("only one of two decisions sent together counts, and one email leaves", async
   const both = await Promise.all([decide(shop.id, "approved"), decide(shop.id, "rejected")]);
   expect(both.map((r) => r.statusCode).sort()).toEqual([200, 409]);
   expect(ctx.reviewDecisions.filter((d) => d.to === shop.email)).toHaveLength(1);
+});
+
+it("approves only the details we looked at", async () => {
+  const shop = await restaurant();
+  const seen = (await toCheck()).find((o) => o.id === shop.id)?.submittedAt;
+  await call("POST", `/v1/admin/organizations/${shop.id}/ask-fix`, us, { fields: ["address"] });
+  const address = "Visai kita g. 7, Kaunas";
+  await call("POST", `/v1/organizations/${shop.id}/fix`, shop.cookie, { address });
+  expect((await decide(shop.id, "approved", seen)).json().code).toBe("details_changed");
+  expect((await decide(shop.id, "approved")).statusCode).toBe(200);
 });
 
 it("an email that fails does not undo what was saved, and we are told", async () => {
