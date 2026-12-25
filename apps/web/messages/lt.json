@@ -686,7 +686,6 @@
   },
   "stand": {
     "print": "Spausdinti",
-    "hint": "Atsispausdinkite ir pastatykite ant prekystalio. Neturite spausdintuvo? Išsaugokite PDF ir nuneškite į spaustuvę.",
     "scan": "Nuskenuokite ir sekite užsakymą",
     "noApp": "Be programėlės",
     "qr": "QR kodas adresui {url}",
@@ -694,7 +693,39 @@
     "previous": "Ankstesni {count}",
     "next": "Kiti {count}",
     "ticketsHint": "Spausdina 12 bilietų viename A4 lape. Kirpkite pagal linijas.",
-    "tickets": "Bilietėliai su numeriais"
+    "tickets": "Bilietėliai su numeriais",
+    "rings": "Telefonas suskambės, kai bus paruošta",
+    "design": "Pasirinkite dizainą",
+    "size": "Pasirinkite dydį",
+    "designs": {
+      "colour": "Jūsų spalva",
+      "front": "Jūsų vitrina",
+      "night": "Tamsus",
+      "white": "Baltas"
+    },
+    "sizes": {
+      "a6": "A6",
+      "a5": "A5",
+      "a4": "A4",
+      "a3": "A3",
+      "sticker": "Lipdukas"
+    },
+    "places": {
+      "a6": "Ant prekystalio",
+      "a5": "Ant stalo",
+      "a4": "Ant sienos",
+      "a3": "Ant lango",
+      "sticker": "10 × 10 cm"
+    },
+    "copies": "{count, plural, one {# A4 lape.} few {# A4 lape. Kirpkite pagal linijas.} many {# A4 lape. Kirpkite pagal linijas.} other {# A4 lape. Kirpkite pagal linijas.}}",
+    "needsA3": "Reikia A3 spausdintuvo. Jei neturite, siųskite į spaustuvę.",
+    "download": "Arba atsisiųskite failą",
+    "forShop": "Spaustuvei",
+    "forShopHint": "Spausdinti paruoštas PDF su 3 mm apkirpimui",
+    "pdfHint": "Spausdinti vėliau arba išsiųsti el. paštu",
+    "picture": "Paveikslėlis",
+    "pictureHint": "PNG ekranui arba žinutei",
+    "failed": "Nepavyko sukurti failo. Pabandykite mažesnį dydį."
   },
   "invite": {
     "title": "Valdyti {branch}",
