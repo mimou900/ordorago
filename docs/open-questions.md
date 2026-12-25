@@ -422,8 +422,8 @@ Decisions needed before or during the build. When one is answered, move it to
     makes them all.
     On a phone the film's size comes from the width only: Chrome on an iPhone, opened with the
     keyboard up, reports a screen of about 430 points, and the film shrank with it.
-61. **Prices and the launch offer** (2026-12-24, approved by the founder; not built and not on the
-    website yet): **Free** up to 300 orders a month. **Pro** up to 100 orders a day: €39 a month,
+61. **Prices and the launch offer** (2026-12-24, approved by the founder; on the
+    website since 2026-12-25; paying is not connected): **Free** up to 300 orders a month. **Pro** up to 100 orders a day: €39 a month,
     €29 a month paid for 1 year, €19 a month paid for 2 years. **Personalised**, unlimited orders
     with the restaurant's own logo, preparation animation, colours and message: €99, €79 or €59;
     the design costs €290 once on monthly and is free on 1 or 2 years. **Multi-branch** is Pro in
@@ -434,8 +434,8 @@ Decisions needed before or during the build. When one is answered, move it to
     We never ask for order numbers. The page shows the full amount paid and the later price, and
     no countdown. Orders never stop during service when a limit is passed: we ask to upgrade.
     READY stays lime in every personalised look. Prices exclude VAT. Screen:
-    `docs/design/pricing-offer.html`. Replaces the 0 / 19 / 39 prices when it is built. Still
-    needed first: Stripe and its data-model change, order limits, the personalised look, and a
+    `docs/design/pricing-offer.html`. It replaced the 0 / 19 / 39 prices. The
+    personalised look says "Soon" on the website. Still needed before selling: Stripe and its data-model change, order limits, the personalised look, and a
     load test for restaurants with 800 or more orders a day.
 62. **The restaurant area looks like the owner's own shop** (2026-12-24, approved by the founder;
     built: login, what they cook, the name on the sign and the home; the rest of the setup and

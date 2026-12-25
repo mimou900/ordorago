@@ -899,7 +899,7 @@
         },
         "after": {
           "q": "Kas būna po 30 nemokamų dienų?",
-          "a": "Jūs renkatės: likti su Pro arba pereiti į Starter ir naudotis nemokamai. Niekada neimame mokesčio be jūsų sutikimo."
+          "a": "Jūs renkatės: pasilikti planą arba pereiti prie nemokamo, iki 300 užsakymų per mėnesį. Niekada neimame mokesčio be jūsų sutikimo."
         }
       },
       "book": {
@@ -945,47 +945,65 @@
       "offerBadge": "Steigėjų pasiūlymas: 30 Pro dienų nemokamai",
       "ctaStart": "Pradėti nemokamai",
       "pricing": {
-        "title": "Pigiau nei kava per dieną.",
-        "sub": "Pradėkite nuo 30 nemokamų Pro dienų. Tada likite su Pro arba nemokamai su Starter.",
-        "offer": "30 Pro dienų nemokamai. Be kortelės.",
-        "offerFine": "Nemokamos dienos skirtos restoranams, prisijungusiems per mūsų startą Lietuvoje ir Prancūzijoje.",
-        "billingLabel": "Atsiskaitymo laikotarpis",
-        "monthly": "Kas mėnesį",
-        "yearly": "Kasmet",
-        "yearlySave": "2 mėn. nemokamai",
-        "free": "Nemokamai",
-        "perMonth": "{price, number, ::currency/EUR precision-integer} / mėn.",
-        "perYear": "{price, number, ::currency/EUR precision-integer} / metus",
-        "recommended": "Rekomenduojama",
+        "monthTitle": "Išbandykite 30 dienų nemokamai.",
+        "monthSub": "Vėliau galite bet kada sustoti.",
+        "yearTitle": "Visi metai pigiau.",
+        "yearSub": "Nuo {price} per mėnesį.",
+        "twoTitle": "Pirmus 3 mėnesius dovanojame.",
+        "twoSub": "Vėliau nuo {price} per mėnesį 2 metus.",
+        "length": "Trukmė",
+        "month": "Kas mėnesį",
+        "year": "1 metai",
+        "two": "2 metai",
+        "names": {
+          "pro": "Pro",
+          "own": "Asmeninis",
+          "multi": "Keli restoranai"
+        },
+        "save": "−{share, number, percent}",
+        "before": "Mėnesinė kaina: {price}",
+        "aMonth": "per mėnesį",
+        "total": "{price} iš karto už {count, plural, one {# mėnesį} few {# mėnesius} many {# mėnesio} other {# mėnesių}}.",
+        "thenYear": "Vėliau {price} per metus.",
+        "eachMonth": "Mokama kas mėnesį.",
+        "monthlyDesign": "Mokama kas mėnesį ir {price} vieną kartą už dizainą.",
+        "proWhat": "Iki 100 užsakymų per dieną",
+        "proMore": "Pranešimai į telefoną, darbuotojų planšetė ir prekystalio ekranas",
+        "ownWhat": "Neriboti užsakymai",
+        "ownMore": "Jūsų logotipas, animacija, spalvos ir žinutė",
         "soon": "Netrukus",
-        "fine": "Kainos be PVM. Pradėti galima be kortelės.",
-        "starter": {
-          "name": "Starter",
-          "for": "Maisto furgonai, laikinos vietos ir mažos kavinės",
-          "cta": "Pradėti nemokamai",
-          "orders": "Iki 300 užsakymų per mėnesį",
-          "stand": "QR stovelis spausdinimui",
-          "tablet": "Darbuotojų planšetė ir prekystalio ekranas",
-          "brand": "„Veikia su ORDORAGO“ užsakymo puslapyje"
+        "multiWhat": "Pro kiekviename restorane",
+        "multiMore": "10 % nuolaida kiekvienam, 20 % – kai restoranų bent {count, number}",
+        "branchesLabel": "Restoranų skaičius",
+        "branches": "{count, plural, one {# restoranas} few {# restoranai} many {# restorano} other {# restoranų}}",
+        "fewer": "Vienu restoranu mažiau",
+        "more": "Vienu restoranu daugiau",
+        "another": "Pažiūrėti kitam restoranui",
+        "preparing": "Ruošiama",
+        "counterAlt": "Prekystalio ekranas su paruoštų užsakymų numeriais",
+        "examples": {
+          "kebab": {
+            "kind": "Kebabai",
+            "name": "Kebab House",
+            "message": "Paragaukite naujo česnakinio padažo"
+          },
+          "cafe": {
+            "kind": "Kavinė",
+            "name": "Café Lune",
+            "message": "Prie latės – sausainis dovanų"
+          },
+          "sushi": {
+            "kind": "Sušiai",
+            "name": "Mori Sushi",
+            "message": "Miso sriuba šiandien nemokamai"
+          }
         },
-        "pro": {
-          "name": "Pro",
-          "for": "Judrios kavinės, kebabinės, burgerinės, kepyklos",
-          "cta": "Išbandyti Pro 30 dienų nemokamai",
-          "everything": "Viskas iš Starter",
-          "unlimited": "Neriboti užsakymai",
-          "reports": "Laukimo laiko ataskaitos"
-        },
-        "multi": {
-          "name": "Kelios vietos",
-          "for": "Tinklai, maisto salių prekystaliai, keli prekystaliai",
-          "cta": "Pradėti nemokamai",
-          "everything": "Viskas iš Pro",
-          "sites": "Keli prekystaliai ar vietos",
-          "account": "Visos vietos vienoje paskyroje",
-          "support": "Prioritetinė pagalba",
-          "logo": "Asmeniniai ekranai su jūsų logotipu ir spalvomis"
-        }
+        "start": "Pradėti nemokamai",
+        "sureFree": "30 dienų nemokamai, be kortelės",
+        "sureStand": "Nemokamas QR stovelis paštu",
+        "sureBack": "Pinigų grąžinimas 30 dienų po mokėjimo",
+        "small": "10 užsakymų per dieną ar mažiau? Jums nemokamai visada.",
+        "fine": "Pradžios pasiūlymas pirmiems 100 restoranų. Pradedate nuo 30 nemokamų dienų ir nieko nemokate, kol nepasirenkate plano. Kainos be PVM. Sutaupoma lyginant su mokėjimu kas mėnesį. Po 1 ar 2 metų planas pratęsiamas kasmet už 1 metų kainą, o prieš tai parašome jums."
       },
       "marquee": {
         "a": "Jokios programėlės",

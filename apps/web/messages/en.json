@@ -899,7 +899,7 @@
         },
         "after": {
           "q": "What happens after the 30 free days?",
-          "a": "You choose: keep Pro, or move to Starter and keep using it for free. We never charge you without your OK."
+          "a": "You choose: keep a plan, or move to Free and keep using it with up to 300 orders a month. We never charge you without your OK."
         }
       },
       "book": {
@@ -945,47 +945,65 @@
       "offerBadge": "Founding offer: 30 days of Pro free",
       "ctaStart": "Start free",
       "pricing": {
-        "title": "Less than a coffee a day.",
-        "sub": "Start with 30 days of Pro, free. Then keep Pro, or stay on Starter for free.",
-        "offer": "30 days of Pro free. No card.",
-        "offerFine": "The free days are for restaurants that join during our launch in Lithuania and France.",
-        "billingLabel": "Billing period",
-        "monthly": "Monthly",
-        "yearly": "Yearly",
-        "yearlySave": "2 months free",
-        "free": "Free",
-        "perMonth": "{price, number, ::currency/EUR precision-integer} / month",
-        "perYear": "{price, number, ::currency/EUR precision-integer} / year",
-        "recommended": "Recommended",
+        "monthTitle": "Try it free for 30 days.",
+        "monthSub": "Then stop any time.",
+        "yearTitle": "A whole year for less.",
+        "yearSub": "From {price} a month.",
+        "twoTitle": "Your first 3 months are on us.",
+        "twoSub": "Then from {price} a month for 2 years.",
+        "length": "How long",
+        "month": "Monthly",
+        "year": "1 year",
+        "two": "2 years",
+        "names": {
+          "pro": "Pro",
+          "own": "Personalised",
+          "multi": "Multi-branch"
+        },
+        "save": "Save {share, number, percent}",
+        "before": "Monthly price: {price}",
+        "aMonth": "a month",
+        "total": "{price} once, for {count, plural, one {# month} other {# months}}.",
+        "thenYear": "Then {price} a year.",
+        "eachMonth": "Paid each month.",
+        "monthlyDesign": "Paid each month, plus {price} once for the design.",
+        "proWhat": "Up to 100 orders a day",
+        "proMore": "Phone alerts, staff tablet and counter screen",
+        "ownWhat": "Unlimited orders",
+        "ownMore": "Your logo, your animation, your colours and your message",
         "soon": "Soon",
-        "fine": "Prices exclude VAT. No card needed to start.",
-        "starter": {
-          "name": "Starter",
-          "for": "Food trucks, pop-ups and small cafés",
-          "cta": "Start free",
-          "orders": "Up to 300 orders a month",
-          "stand": "QR stand to print",
-          "tablet": "Staff tablet and counter screen",
-          "brand": "“Powered by ORDORAGO” on the order page"
+        "multiWhat": "Pro in every branch",
+        "multiMore": "10% off each one, 20% from {count, number} branches",
+        "branchesLabel": "Number of branches",
+        "branches": "{count, plural, one {# branch} other {# branches}}",
+        "fewer": "One branch fewer",
+        "more": "One branch more",
+        "another": "See it for another restaurant",
+        "preparing": "Preparing",
+        "counterAlt": "The counter screen with the numbers that are ready",
+        "examples": {
+          "kebab": {
+            "kind": "Kebab",
+            "name": "Kebab House",
+            "message": "Try our new garlic sauce"
+          },
+          "cafe": {
+            "kind": "Café",
+            "name": "Café Lune",
+            "message": "Free cookie with a latte"
+          },
+          "sushi": {
+            "kind": "Sushi",
+            "name": "Mori Sushi",
+            "message": "Miso soup is on us today"
+          }
         },
-        "pro": {
-          "name": "Pro",
-          "for": "Busy cafés, kebab and burger spots, bakeries",
-          "cta": "Try Pro free for 30 days",
-          "everything": "Everything in Starter",
-          "unlimited": "Unlimited orders",
-          "reports": "Waiting-time reports"
-        },
-        "multi": {
-          "name": "Multi-site",
-          "for": "Chains, food hall stalls, several counters",
-          "cta": "Start free",
-          "everything": "Everything in Pro",
-          "sites": "Several counters or locations",
-          "account": "All locations in one account",
-          "support": "Priority support",
-          "logo": "Personalised screens with your logo and colours"
-        }
+        "start": "Start free",
+        "sureFree": "30 days free, no card",
+        "sureStand": "Free QR stand by post",
+        "sureBack": "Money back for 30 days after you pay",
+        "small": "10 orders a day or fewer? It’s free for you, forever.",
+        "fine": "Launch offer for our first 100 restaurants. You start with 30 free days and pay nothing before you choose a plan. Prices without VAT. Savings are compared with paying monthly. After 1 or 2 years it renews yearly at the 1-year price, and we email you before."
       },
       "marquee": {
         "a": "No app to install",

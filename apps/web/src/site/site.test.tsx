@@ -98,27 +98,38 @@ describe("public website", () => {
     expect(ids.slice(-5)).toEqual(["compare", "privacy", "pricing", "faq", "book"]);
   });
 
-  it("the offers: three plans, monthly or yearly, features not built yet marked Soon", () => {
-    renderWithIntl(<HomePage />);
-    const pricing = screen.getByRole("region", { name: "Less than a coffee a day." });
+  it("the offers: three plans, three lengths, and the whole amount each time", () => {
+    const { container } = renderWithIntl(<HomePage />);
+    const pricing = container.querySelector("#pricing") as HTMLElement;
+    const plan = (name: string) => within(pricing).getByRole("listitem", { name });
     expect(
       within(pricing)
         .getAllByRole("heading", { level: 3 })
         .map((h) => h.textContent),
-    ).toEqual(["Starter", "Pro", "Multi-site"]);
-    const pro = within(pricing).getByRole("listitem", { name: "Pro" });
-    expect(within(pro).getByText("€19 / month")).toBeTruthy();
-    expect(within(pro).getAllByText("Soon")).toHaveLength(1);
-    const multi = within(pricing).getByRole("listitem", { name: "Multi-site" });
-    expect(within(multi).getByText("Personalised screens with your logo and colours")).toBeTruthy();
-    expect(
-      within(pro).getByRole("link", { name: "Try Pro free for 30 days" }).getAttribute("href"),
-    ).toBe("/sign-in?start&lang=en");
-    fireEvent.click(within(pricing).getByRole("button", { name: /Yearly/ }));
-    expect(within(pro).getByText("€190 / year")).toBeTruthy();
-    expect(within(pricing).getByRole("listitem", { name: "Starter" }).textContent).toContain(
-      "Free",
+    ).toEqual(["Pro", "Personalised", "Multi-branch"]);
+    expect(within(plan("Pro")).getByText("€19")).toBeTruthy();
+    expect(within(plan("Pro")).getByText("€456 once, for 27 months.")).toBeTruthy();
+    expect(within(plan("Pro")).getByText("Then €348 a year.")).toBeTruthy();
+    expect(within(plan("Pro")).getByText("Save 51%")).toBeTruthy();
+    // Not built yet, so it says so
+    expect(within(plan("Personalised")).getByText("Soon")).toBeTruthy();
+    expect(within(plan("Pro")).getByRole("link", { name: "Start free" }).getAttribute("href")).toBe(
+      "/sign-in?start&lang=en",
     );
+
+    const multi = plan("Multi-branch");
+    const more = within(multi).getByRole("button", { name: "One branch more" });
+    fireEvent.click(more);
+    fireEvent.click(more);
+    expect(within(multi).getByText("5 branches")).toBeTruthy();
+    expect(within(multi).getByText("€75")).toBeTruthy();
+
+    fireEvent.click(within(pricing).getByRole("button", { name: "Monthly" }));
+    expect(within(plan("Pro")).getByText("€39")).toBeTruthy();
+    expect(within(plan("Personalised")).getByText(/plus €290 once/)).toBeTruthy();
+    expect(within(pricing).queryByText(/^Save/)).toBeNull();
+    fireEvent.click(within(pricing).getByRole("button", { name: "Café" }));
+    expect(within(pricing).getByText("Café Lune")).toBeTruthy();
   });
 
   it("the demo request writes the email for the visitor", () => {
