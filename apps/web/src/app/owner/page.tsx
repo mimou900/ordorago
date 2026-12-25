@@ -2,7 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { CSSProperties, ReactNode } from "react";
-import { serverGet, type Branch, type Organization } from "@/lib/server-api";
+import { getOrganizations, serverGet, type Branch, type Organization } from "@/lib/server-api";
 import { PALETTES } from "@/owner/dishes";
 import { draw, paletteStyle } from "@/owner/look";
 import { ShopPage } from "@/owner/ShopPage";
@@ -65,7 +65,7 @@ export default async function OwnerHome({
 }: {
   searchParams: Promise<{ location?: string }>;
 }) {
-  const orgs = (await serverGet<Organization[]>("/v1/organizations")) ?? [];
+  const orgs = await getOrganizations();
   if (orgs.length === 0) redirect("/owner/setup");
   if (orgs.some((o) => o.returning && o.role === "owner")) redirect("/owner/welcome");
   // Said once on each device, then the home opens as usual
@@ -85,9 +85,8 @@ export default async function OwnerHome({
     return <ReviewStatus signOut={signOut} />;
   }
 
-  // An API from before the looks (decision 62) sends none, and can't save one either
   const lookLink = (org: Organization) =>
-    org.role === "owner" && org.look !== undefined ? (
+    org.role === "owner" ? (
       <a href={`/owner/look?restaurant=${org.id}`} className="shop-pill">
         {ts(org.look ? "changeLook" : "cook")}
       </a>

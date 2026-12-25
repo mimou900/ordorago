@@ -16,18 +16,21 @@ import { primaryButton } from "../parts";
 const field =
   "h-16 w-full rounded-input border-2 border-solid border-control-border bg-surface px-[18px] text-lg font-medium text-pearl aria-invalid:border-coral-text";
 
-type Problem = "nameRequired" | "failed" | "storage" | "notAllowed";
+type Problem = "nameRequired" | "failed" | "storage" | "notAllowed" | "stillSignedIn";
 
 export function SetupForm({
   email,
   allowed,
   locations,
   locales,
+  orderQr,
 }: {
   email: string;
   allowed: boolean;
   locations: { id: string; name: string }[];
   locales: readonly Locale[];
+  /** Whether the server knows the order QR screen (decision 56). */
+  orderQr: boolean;
 }) {
   const t = useTranslations("staff.setup");
   const tc = useTranslations("common");
@@ -36,6 +39,10 @@ export function SetupForm({
   const [mode, setMode] = useState<DeviceMode>("queue");
   const [problem, setProblem] = useState<Problem | null>(null);
   const [pending, setPending] = useState(false);
+  /** The owner's own device: they stay signed in. A shared tablet must not. */
+  const [mine, setMine] = useState(false);
+  /** The key is on this tablet: a second try only signs out, it adds no second tablet. */
+  const keyed = useRef(false);
   const nameRef = useRef<HTMLInputElement>(null);
   const ids = { nameHint: useId(), nameError: useId(), formError: useId() };
 
@@ -49,19 +56,30 @@ export function SetupForm({
     setPending(true);
     setProblem(null);
     try {
-      const { key } = await api<{ key: string }>("/v1/devices", {
-        method: "POST",
-        body: { branchId, name: name.trim(), mode },
-      });
-      if (!saveKey(key)) {
-        setProblem("storage");
-        setPending(false);
-        return;
+      if (!keyed.current) {
+        const { key } = await api<{ key: string }>("/v1/devices", {
+          method: "POST",
+          body: { branchId, name: name.trim(), mode },
+        });
+        if (!saveKey(key)) {
+          setProblem("storage");
+          setPending(false);
+          return;
+        }
+        keyed.current = true;
       }
+      // Whoever stands at the counter must not find the owner's account open
+      if (!mine) await api("/v1/auth/sign-out", { method: "POST", body: {} });
       // A full load: the screen starts fresh with the device's key
       window.location.assign(screenPath(mode));
     } catch (e) {
-      setProblem(e instanceof ApiError && e.status === 403 ? "notAllowed" : "failed");
+      setProblem(
+        keyed.current
+          ? "stillSignedIn"
+          : e instanceof ApiError && e.status === 403
+            ? "notAllowed"
+            : "failed",
+      );
       setPending(false);
     }
   }
@@ -120,25 +138,27 @@ export function SetupForm({
                   ["counter", t("useCounter"), t("useCounterHint")],
                   ["order_qr", t("useOrderQr"), t("useOrderQrHint")],
                 ] as const
-              ).map(([value, label, hint]) => (
-                <label
-                  key={value}
-                  className="flex cursor-pointer items-start gap-3.5 rounded-card border-2 border-solid border-control-border p-[18px] has-[:checked]:border-pearl has-[:checked]:bg-surface"
-                >
-                  <input
-                    type="radio"
-                    name="setup-use"
-                    value={value}
-                    checked={mode === value}
-                    onChange={() => setMode(value)}
-                    className="m-0 mt-0.5 size-6 accent-pearl"
-                  />
-                  <span>
-                    <b className="block text-lg font-semibold">{label}</b>
-                    <span className="text-[15px] text-text-secondary">{hint}</span>
-                  </span>
-                </label>
-              ))}
+              )
+                .filter(([value]) => orderQr || value !== "order_qr")
+                .map(([value, label, hint]) => (
+                  <label
+                    key={value}
+                    className="flex cursor-pointer items-start gap-3.5 rounded-card border-2 border-solid border-control-border p-[18px] has-[:checked]:border-pearl has-[:checked]:bg-surface"
+                  >
+                    <input
+                      type="radio"
+                      name="setup-use"
+                      value={value}
+                      checked={mode === value}
+                      onChange={() => setMode(value)}
+                      className="m-0 mt-0.5 size-6 accent-pearl"
+                    />
+                    <span>
+                      <b className="block text-lg font-semibold">{label}</b>
+                      <span className="text-[15px] text-text-secondary">{hint}</span>
+                    </span>
+                  </label>
+                ))}
             </fieldset>
             <div className="flex flex-col gap-2">
               <label htmlFor="setup-name" className="text-base font-semibold">
@@ -161,6 +181,15 @@ export function SetupForm({
               ) : null}
               <Hint id={ids.nameHint}>{t("nameHint")}</Hint>
             </div>
+            <label className="flex min-h-16 cursor-pointer items-center gap-3.5 text-[17px] font-medium">
+              <input
+                type="checkbox"
+                checked={mine}
+                onChange={(e) => setMine(e.target.checked)}
+                className="m-0 size-6 shrink-0 accent-pearl"
+              />
+              {t("mine")}
+            </label>
             {problem && problem !== "nameRequired" ? (
               <ErrorText id={ids.formError} alert>
                 {t(problem)}

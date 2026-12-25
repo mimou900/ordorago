@@ -463,7 +463,9 @@
       "useCounter": "Écran du comptoir",
       "useCounterHint": "Pour les clients : affiche les numéros prêts. Rien à toucher.",
       "useOrderQr": "Écran QR de commande",
-      "useOrderQrHint": "Face au client, à la caisse : affiche le code de sa nouvelle commande."
+      "useOrderQrHint": "Face au client, à la caisse : affiche le code de sa nouvelle commande.",
+      "mine": "C’est mon propre appareil : me garder connecté",
+      "stillSignedIn": "La tablette est prête, mais vous y êtes encore connecté. Appuyez encore sur Commencer."
     },
     "cancel": {
       "pinTitle": "Saisissez votre code",
@@ -1235,7 +1237,9 @@
     "wait": "Votre code arrive",
     "notYet": "Pas encore de tablette. Tapez d’abord le code dessus.",
     "again": "Réessayer",
-    "failed": "Ça n’a pas marché. Vérifiez la connexion et réessayez."
+    "failed": "Ça n’a pas marché. Vérifiez la connexion et réessayez.",
+    "howEmail": "Sur la tablette, ouvrez <b>{address}</b> et connectez-vous avec votre e-mail",
+    "notYetEmail": "Pas encore de tablette. Connectez-vous d’abord dessus."
   },
   "testOrder": {
     "try": "Essayez avec votre téléphone",

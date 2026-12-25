@@ -39,6 +39,18 @@ describe("connect your tablet", () => {
     expect((await axe(container)).violations).toEqual([]);
   });
 
+  it("sends the tablet to sign in by email when the server has no codes yet", async () => {
+    vi.stubGlobal("location", { assign });
+    mockApi(devices("old"), { status: 404, body: { code: "not_found" } }, devices("old", "new"));
+    const { container } = render();
+    expect(await screen.findByText("ordorago.com/staff/setup")).toBeTruthy();
+    expect(screen.getByText(/sign in with your email/)).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect((await axe(container)).violations).toEqual([]);
+    fireEvent.click(screen.getByRole("button", { name: "Tablet connected" }));
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("/owner"));
+  });
+
   it("moves on only once a new tablet is really there", async () => {
     vi.stubGlobal("location", { assign });
     mockApi(devices("old"), code("724186"), devices("old"), devices("old", "new"));
