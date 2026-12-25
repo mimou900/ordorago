@@ -14,24 +14,23 @@
     "emailLabel": "Votre e-mail",
     "submit": "Recevoir un code par e‑mail",
     "sending": "Envoi…",
-    "newHere": "Nouveau sur ORDORAGO ? Le même code crée votre compte.",
     "errors": {
       "invalidEmail": "Saisissez une adresse e‑mail complète, par exemple anna@restaurant.fr.",
       "rateLimited": "Trop de codes envoyés à cette adresse. Utilisez le dernier e‑mail ou réessayez dans {minutes} minutes.",
       "generic": "Le code n'a pas été envoyé. Vérifiez votre connexion et réessayez."
     },
-    "startSubmit": "30 jours gratuits"
+    "startSubmit": "30 jours gratuits",
+    "plans": "Voir les offres, dès {price, number, ::currency/EUR precision-integer} par mois"
   },
   "checkEmail": {
     "title": "Consultez vos e-mails.",
     "lede": "Envoyé à <strong>{email}</strong>",
     "codeLabel": "Code à 6 chiffres",
     "checking": "Vérification du code…",
-    "deviceHint": "Rien reçu ? Regardez dans vos courriers indésirables, ou revenez corriger l'adresse.",
     "change": "Changer d'adresse",
     "resend": "Recevoir un nouveau code",
     "resendIn": "Nouveau code possible dans {seconds} s",
-    "resent": "Un nouveau code arrive. Utilisez le dernier e‑mail.",
+    "resent": "Un nouveau code arrive. Prenez le dernier e‑mail et regardez aussi dans les indésirables.",
     "errors": {
       "invalid": "Ce code n'est pas le bon. Vérifiez le dernier e‑mail et saisissez-le à nouveau.",
       "expired": "Ce code a expiré. Demandez-en un nouveau ci-dessous.",

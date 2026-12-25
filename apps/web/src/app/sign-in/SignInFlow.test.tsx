@@ -24,6 +24,8 @@ describe("sign in", () => {
     renderWithIntl(<SignInFlow locales={["en"]} start />);
     expect(screen.getByRole("heading", { name: "Let’s get your counter ringing." })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Start free for 30 days" })).toBeTruthy();
+    const plans = screen.getByRole("link", { name: "See plans, from €19 a month" });
+    expect(plans.getAttribute("href")).toBe("/en#pricing");
   });
 
   it("shows the compact language button with an accessible name", () => {
@@ -42,6 +44,17 @@ describe("sign in", () => {
     );
     fireEvent.keyDown(document, { key: "Escape" });
     expect(button.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("keeps the address through the reload that changes the language, then forgets it", async () => {
+    sessionStorage.setItem(
+      "ordorago:sign-in",
+      JSON.stringify({ email: "anna@kepykla.lt", sentTo: "anna@kepykla.lt" }),
+    );
+    renderWithIntl(<SignInFlow locales={["en"]} />);
+    expect(await screen.findByRole("heading", { name: "Check your email." })).toBeTruthy();
+    expect(screen.getByText("anna@kepykla.lt")).toBeTruthy();
+    expect(sessionStorage.getItem("ordorago:sign-in")).toBeNull();
   });
 
   it("never puts the address in the URL, even when pressed before the script is ready", () => {

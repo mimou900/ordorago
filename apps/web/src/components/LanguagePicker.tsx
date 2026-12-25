@@ -20,10 +20,13 @@ export function LanguagePicker({
   locales,
   tall,
   solid,
+  beforeReload,
 }: {
   locales: readonly Locale[];
   tall?: boolean;
   solid?: boolean;
+  /** The page loads again in the new language: the moment to keep what was typed. */
+  beforeReload?: () => void;
 }) {
   const t = useTranslations("common");
   const current = useLocale() as Locale;
@@ -75,6 +78,7 @@ export function LanguagePicker({
     }
     startTransition(async () => {
       await setLocale(next);
+      beforeReload?.();
       // A full reload: html lang and dir must change too (Arabic is RTL),
       // and a soft refresh after the server action was seen to be dropped
       // On the website the language is in the address (/lt/support): go to the same page there
@@ -97,7 +101,7 @@ export function LanguagePicker({
         aria-controls={menuId}
         disabled={pending}
         onClick={() => setOpen((o) => !o)}
-        className={`inline-flex cursor-pointer items-center gap-1.5 rounded-pill leading-none font-semibold ${solid ? "h-[46px] border-0 bg-pearl px-3.5 text-base text-ink" : `${tall ? "h-16" : "h-11"} border-[1.5px] border-control-border bg-transparent px-2.5 text-[13px] tracking-[0.04em] text-pearl transition-colors duration-150 hover:border-text-tertiary aria-expanded:border-pearl`}`}
+        className={`inline-flex cursor-pointer items-center rounded-pill leading-none whitespace-nowrap font-semibold ${solid ? "h-12 gap-2.5 border-0 bg-pearl px-4 text-base text-ink" : `${tall ? "h-16" : "h-11"} gap-2 border-[1.5px] border-control-border bg-transparent px-3 text-[13px] tracking-[0.04em] text-pearl transition-colors duration-150 hover:border-text-tertiary aria-expanded:border-pearl`}`}
       >
         <svg
           width="18"
@@ -114,16 +118,16 @@ export function LanguagePicker({
         </svg>
         <span aria-hidden="true">{solid ? NATIVE_NAMES[current] : current.toUpperCase()}</span>
         <svg
-          width="12"
-          height="12"
+          width="16"
+          height="16"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
-          strokeWidth="2.6"
+          strokeWidth="2.4"
           strokeLinecap="round"
           strokeLinejoin="round"
           aria-hidden="true"
-          className={`${solid ? "" : "text-text-tertiary"} transition-transform duration-200 ${open ? "rotate-180" : ""}`}
+          className={`flex-none ${solid ? "" : "text-text-tertiary"} transition-transform duration-200 ${open ? "rotate-180" : ""}`}
         >
           <path d="M6 9l6 6 6-6" />
         </svg>
@@ -131,7 +135,7 @@ export function LanguagePicker({
       <ul
         id={menuId}
         hidden={!open}
-        className="language-menu absolute end-0 top-[calc(100%+8px)] z-50 m-0 flex min-w-[200px] list-none flex-col gap-0.5 rounded-[20px] bg-surface p-1.5 shadow-[0_24px_60px_-16px_rgb(0_0_0/0.5)]"
+        className="language-menu absolute end-0 top-[calc(100%+8px)] z-50 m-0 flex max-h-[min(340px,70dvh)] min-w-[220px] list-none overflow-y-auto overscroll-contain flex-col gap-0.5 rounded-[20px] bg-surface p-1.5 shadow-[0_24px_60px_-16px_rgb(0_0_0/0.5)]"
       >
         {locales.map((locale) => {
           const isCurrent = locale === current;
@@ -142,7 +146,7 @@ export function LanguagePicker({
                 lang={locale}
                 aria-current={isCurrent || undefined}
                 onClick={() => choose(locale)}
-                className={`flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-[14px] border-0 px-3 text-start text-[15px] font-medium text-pearl hover:bg-ink focus-visible:bg-ink ${isCurrent ? "bg-ink" : "bg-transparent"}`}
+                className={`flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-[14px] border-0 px-3 text-start text-base font-medium text-pearl hover:bg-ink focus-visible:bg-ink ${isCurrent ? "bg-ink" : "bg-transparent"}`}
               >
                 <span
                   aria-hidden="true"

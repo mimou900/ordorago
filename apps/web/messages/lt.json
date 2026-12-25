@@ -14,24 +14,23 @@
     "emailLabel": "Jūsų el. paštas",
     "submit": "Atsiųsti kodą el. paštu",
     "sending": "Siunčiama…",
-    "newHere": "Naujas ORDORAGO naudotojas? Tas pats kodas sukuria paskyrą.",
     "errors": {
       "invalidEmail": "Įveskite visą el. pašto adresą, pvz., ona@restoranas.lt.",
       "rateLimited": "Šiuo adresu išsiųsta per daug kodų. Naudokite naujausią laišką arba bandykite po {minutes} min.",
       "generic": "Kodas neišsiųstas. Patikrinkite ryšį ir bandykite dar kartą."
     },
-    "startSubmit": "30 dienų nemokamai"
+    "startSubmit": "30 dienų nemokamai",
+    "plans": "Žiūrėti planus, nuo {price, number, ::currency/EUR precision-integer} per mėnesį"
   },
   "checkEmail": {
     "title": "Patikrinkite el. paštą.",
     "lede": "Išsiųsta <strong>{email}</strong>",
     "codeLabel": "6 skaitmenų kodas",
     "checking": "Tikriname kodą…",
-    "deviceHint": "Nieko negavote? Patikrinkite šlamšto aplanką arba grįžkite ir pataisykite adresą.",
     "change": "Keisti adresą",
     "resend": "Siųsti naują kodą",
     "resendIn": "Naują kodą galėsite gauti po {seconds} s",
-    "resent": "Naujas kodas jau keliauja. Naudokite naujausią laišką.",
+    "resent": "Naujas kodas jau pakeliui. Naudokite naujausią laišką, pažiūrėkite ir šlamšto aplanke.",
     "errors": {
       "invalid": "Kodas neteisingas. Patikrinkite naujausią laišką ir įveskite dar kartą.",
       "expired": "Šio kodo galiojimas baigėsi. Paprašykite naujo žemiau.",

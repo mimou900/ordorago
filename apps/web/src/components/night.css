@@ -10,7 +10,8 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  min-height: 100dvh;
+  /* Opened with the keyboard already up, a phone still gets its usual shape, from its width */
+  min-height: max(100dvh, var(--tallest, 0px), 160cqi);
   padding: max(26px, env(safe-area-inset-top)) 22px max(22px, env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
@@ -97,6 +98,15 @@
 .night-field > input[aria-invalid="true"] {
   border-color: #ff5a4e;
 }
+.night-plans {
+  justify-self: center;
+  text-align: center;
+}
+/* The browser brings a field into view with its button, not alone at the keyboard's edge */
+.night-field > input,
+.digits > input {
+  scroll-margin-block: 24px 110px;
+}
 .night-go {
   min-height: 60px;
   width: 100%;
@@ -164,6 +174,13 @@
 }
 .digits > input:disabled ~ b {
   opacity: 0.5;
+}
+
+/* A phone on its side: as tall as it is */
+@container (min-width: 500px) {
+  .night {
+    min-height: max(100dvh, var(--tallest, 0px));
+  }
 }
 
 @container (min-width: 760px) {

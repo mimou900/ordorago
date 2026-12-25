@@ -14,24 +14,23 @@
     "emailLabel": "Your email",
     "submit": "Email me a code",
     "sending": "Sending…",
-    "newHere": "New to ORDORAGO? The same code creates your account.",
     "errors": {
       "invalidEmail": "Enter a full email address, like anna@restaurant.com.",
       "rateLimited": "Too many codes sent to this address. Use the latest email, or try again in {minutes} minutes.",
       "generic": "The code wasn't sent. Check your connection and try again."
     },
-    "startSubmit": "Start free for 30 days"
+    "startSubmit": "Start free for 30 days",
+    "plans": "See plans, from {price, number, ::currency/EUR precision-integer} a month"
   },
   "checkEmail": {
     "title": "Check your email.",
     "lede": "Sent to <strong>{email}</strong>",
     "codeLabel": "6-digit code",
     "checking": "Checking the code…",
-    "deviceHint": "Nothing there? Check your spam folder, or go back to fix the address.",
     "change": "Change address",
     "resend": "Send a new code",
     "resendIn": "Send a new code in {seconds} s",
-    "resent": "A new code is on its way. Use the latest email.",
+    "resent": "A new code is on its way. Use the latest email, and look in spam too.",
     "errors": {
       "invalid": "That code isn't right. Check the latest email and type it again.",
       "expired": "This code has expired. Send a new one below.",
