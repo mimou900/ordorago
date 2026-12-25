@@ -459,8 +459,13 @@
       "useCounterHint": "Pour les clients : montre les numéros prêts.",
       "useOrderQr": "Écran QR de commande",
       "useOrderQrHint": "Pour les clients à la caisse : montre le code QR de leur nouvelle commande.",
-      "mine": "C’est mon appareil : rester connecté",
-      "stillSignedIn": "La tablette est prête, mais vous y êtes encore connecté. Appuyez encore sur Commencer."
+      "stillSignedIn": "La tablette est prête, mais vous y êtes encore connecté. Appuyez encore sur Commencer.",
+      "whose": "À qui est cet appareil ?",
+      "onlyMine": "Rien qu’à moi",
+      "onlyMineHint": "Votre compte reste ouvert ici.",
+      "shared": "Partagé au comptoir",
+      "sharedHint": "Nous fermons votre compte ici : personne d’autre ne pourra l’ouvrir.",
+      "whoseMissing": "Choisissez à qui est cet appareil."
     },
     "cancel": {
       "pinTitle": "Saisissez votre code",

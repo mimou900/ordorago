@@ -523,8 +523,9 @@ Decisions needed before or during the build. When one is answered, move it to
       they type. The field starts empty: a wrong guess left in place would refuse real customers.
     - *How busy* speaks of people waiting, not orders per hour, with one suggested start.
     - *Staff screen*: what it is for, two numbered steps, and the page sees the screen arrive by
-      itself, so "Tablet connected" is no longer a button. "Use this device" keeps the owner
-      signed in and brings them back to setting up. Every step can wait ("I'll do this later").
+      itself, so "Tablet connected" is no longer a button. "Use this device" asks whose device
+      it is, with nothing chosen: on their own the owner stays signed in and comes back to
+      setting up; on the shared one they are signed out. Every step can wait ("I'll do this later").
     - *Test order*: only the current step is coloured, one sentence says what to do, and an owner
       with a single phone has their own way.
     - One word for one thing: QR code, staff screen, team, screens.

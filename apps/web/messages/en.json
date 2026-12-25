@@ -459,8 +459,13 @@
       "useCounterHint": "For customers: shows which numbers are ready.",
       "useOrderQr": "Order QR screen",
       "useOrderQrHint": "For customers at the till: shows the QR code of their new order.",
-      "mine": "This is my own device: keep me signed in",
-      "stillSignedIn": "The tablet is ready, but you are still signed in on it. Press Start again."
+      "stillSignedIn": "The tablet is ready, but you are still signed in on it. Press Start again.",
+      "whose": "Whose device is this?",
+      "onlyMine": "Only mine",
+      "onlyMineHint": "You stay signed in.",
+      "shared": "Shared at the counter",
+      "sharedHint": "We sign you out, so nobody can open your account.",
+      "whoseMissing": "Choose whose device this is."
     },
     "cancel": {
       "pinTitle": "Enter your PIN",

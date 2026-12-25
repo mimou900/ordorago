@@ -459,8 +459,13 @@
       "useCounterHint": "Klientams: rodo paruoštus numerius.",
       "useOrderQr": "Užsakymo QR ekranas",
       "useOrderQrHint": "Klientams prie kasos: rodo naujo užsakymo QR kodą.",
-      "mine": "Tai mano įrenginys: likti prisijungus",
-      "stillSignedIn": "Planšetė paruošta, bet joje vis dar esate prisijungę. Dar kartą paspauskite „Pradėti“."
+      "stillSignedIn": "Planšetė paruošta, bet joje vis dar esate prisijungę. Dar kartą paspauskite „Pradėti“.",
+      "whose": "Kieno šis įrenginys?",
+      "onlyMine": "Tik mano",
+      "onlyMineHint": "Paskyra čia liks atidaryta.",
+      "shared": "Bendras prie prekystalio",
+      "sharedHint": "Paskyrą čia uždarysime, kad niekas kitas jos neatidarytų.",
+      "whoseMissing": "Pasirinkite, kieno šis įrenginys."
     },
     "cancel": {
       "pinTitle": "Įveskite PIN kodą",

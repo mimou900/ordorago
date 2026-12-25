@@ -572,45 +572,6 @@ a.shop-go {
   font-weight: 700;
 }
 
-/* A yes or no, the whole line to tap */
-.shop-switch {
-  min-height: 64px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 0 4px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.shop-switch > input {
-  appearance: none;
-  flex: none;
-  position: relative;
-  width: 62px;
-  height: 38px;
-  margin: 0;
-  border: 2px solid var(--color-control-border);
-  border-radius: 99px;
-  cursor: pointer;
-}
-.shop-switch > input::before {
-  content: "";
-  position: absolute;
-  inset-block: 4px;
-  inset-inline-start: 4px;
-  width: 26px;
-  border-radius: 50%;
-  background: var(--color-control-border);
-}
-.shop-switch > input:checked {
-  border-color: var(--color-pearl);
-  background: var(--color-pearl);
-}
-.shop-switch > input:checked::before {
-  inset-inline: auto 4px;
-  background: var(--color-ink);
-}
 /* The setup guide: the next step big, in the shop's colour; the others a line each */
 .guide-count {
   display: flex;
