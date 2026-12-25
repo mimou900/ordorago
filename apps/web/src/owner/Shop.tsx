@@ -72,6 +72,26 @@ function Street({ look }: { look: Drawn }) {
   );
 }
 
+/**
+ * Where the dishes stand in the window: x, y, width. The first is the biggest and the only one
+ * that moves; up to four others stand beside it, all on the same shelf.
+ */
+function inWindow(others: number): (readonly [number, number, number])[] {
+  if (others === 0) return [[82, 172, 136]];
+  if (others === 1)
+    return [
+      [60, 184, 118],
+      [168, 216, 72],
+    ];
+  const small = [
+    [156, 233, 42],
+    [198, 233, 42],
+    [156, 190, 42],
+    [198, 190, 42],
+  ] as const;
+  return [[60, 196, 100], ...small.slice(0, others)];
+}
+
 export function Shop({
   look,
   name,
@@ -109,9 +129,14 @@ export function Shop({
           rx="12"
           fill={dark ? look.plate : WINDOW_LIT}
         />
-        <svg x="82" y={dark ? 170 : 172} width="136" height="94">
-          <Dish key={look.kind} art={look.art} moving />
-        </svg>
+        {inWindow(look.more.length).map(([x, y, w], i) => {
+          const dish = i === 0 ? look : look.more[i - 1];
+          return dish ? (
+            <svg key={dish.kind} x={x} y={y - (dark ? 2 : 0)} width={w} height={w * 0.691}>
+              <Dish art={dish.art} moving={i === 0} />
+            </svg>
+          ) : null;
+        })}
         <rect x="50" y="262" width="200" height="12" rx="6" fill={sign} />
         <path d="M264 288V180a12 12 0 0 1 12-12h58a12 12 0 0 1 12 12v108z" fill={sign} />
         <rect x="276" y="180" width="58" height="62" rx="8" fill={dark ? "#fbd3db" : WINDOW_LIT} />

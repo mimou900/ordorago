@@ -1,7 +1,7 @@
 // One part of the settings: a big card that says what it is and what it is set to now. Tap to
 // open it; opening another closes it, so there is never a long form.
 import type { ReactNode } from "react";
-import { PALETTES } from "@/owner/dishes";
+import { foodOf, type FoodKind } from "@ordorago/shared/foods";
 import { paletteStyle } from "@/owner/look";
 
 const ICONS = {
@@ -42,9 +42,9 @@ const ICONS = {
 } as const;
 export type FoldIcon = keyof typeof ICONS;
 
-export function Disc({ icon, colours }: { icon: FoldIcon; colours: keyof typeof PALETTES }) {
+export function Disc({ icon, colours }: { icon: FoldIcon; colours: FoodKind }) {
   return (
-    <span className="set-disc" style={paletteStyle(PALETTES[colours])}>
+    <span className="set-disc" style={paletteStyle(foodOf(colours))}>
       <svg
         width="26"
         height="26"
@@ -71,7 +71,7 @@ export function Fold({
   children,
 }: {
   icon: FoldIcon;
-  colours: keyof typeof PALETTES;
+  colours: FoodKind;
   title: string;
   /** What it is set to, in a few letters. */
   now?: ReactNode;

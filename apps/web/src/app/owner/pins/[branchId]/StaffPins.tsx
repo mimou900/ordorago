@@ -7,7 +7,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { ErrorText } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
-import { PALETTES } from "@/owner/dishes";
+import { foodOf } from "@ordorago/shared/foods";
 import { paletteStyle } from "@/owner/look";
 import { GoButton } from "@/owner/ShopPage";
 import { newPin } from "./pin";
@@ -81,7 +81,7 @@ export function StaffPins({ branchId, timeZone }: { branchId: string; timeZone: 
   const colour = (id: string) => {
     const known = colourOf.current;
     if (!known.has(id)) known.set(id, COLOURS[known.size % COLOURS.length] ?? "cafe");
-    return paletteStyle(PALETTES[known.get(id) ?? "cafe"]);
+    return paletteStyle(foodOf(known.get(id) ?? "cafe"));
   };
 
   function open(person: Person | null) {

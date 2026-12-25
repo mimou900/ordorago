@@ -60,8 +60,8 @@ async function colleague(orgId: string, role: "manager" | "staff", branchIds: st
 describe("what the restaurant cooks", () => {
   it("is chosen at sign-up, or later by the owner", async () => {
     const { cookie, org } = await restaurant({ foodKind: "kebab" });
-    expect(org.look).toEqual({ foodKind: "kebab", dish: null, tint: null });
-    const look = { foodKind: "other", dish: "Falafel", tint: "noodles" };
+    expect(org.look).toEqual({ foodKind: "kebab", also: [], dish: null, tint: null });
+    const look = { foodKind: "other", also: ["pizza", "burger"], dish: "Falafel", tint: "noodles" };
     const res = await call("PATCH", `/v1/organizations/${org.id}`, cookie, { look });
     expect(res.statusCode, res.body).toBe(200);
     expect(res.json()).toMatchObject({ look, name: "Kebabinė", role: "owner" });
@@ -71,7 +71,7 @@ describe("what the restaurant cooks", () => {
     const pizza = await call("PATCH", `/v1/organizations/${org.id}`, cookie, {
       look: { foodKind: "pizza" },
     });
-    expect(pizza.json().look).toEqual({ foodKind: "pizza", dish: null, tint: null });
+    expect(pizza.json().look).toEqual({ foodKind: "pizza", also: [], dish: null, tint: null });
   });
 
   it("is null until chosen, and an unknown kind is refused", async () => {

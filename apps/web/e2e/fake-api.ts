@@ -349,7 +349,7 @@ async function staffRoute(req: IncomingMessage, res: ServerResponse, path: strin
       counterCode: "e2ecdunt",
       restaurant: {
         name: "Kebabinė Užupis",
-        look: { foodKind: "kebab", dish: null, tint: null },
+        look: { foodKind: "kebab", also: [], dish: null, tint: null },
       },
       branch: {
         id: STAFF_BRANCH,
@@ -572,6 +572,7 @@ async function ownerRoute(req: IncomingMessage, res: ServerResponse, path: strin
         look: shop
           ? {
               foodKind: shop === "first" ? "cafe" : shop,
+              also: [],
               dish: shop === "other" ? "Falafel" : null,
               tint: shop === "other" ? "noodles" : null,
             }

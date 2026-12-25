@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { CSSProperties, ReactNode } from "react";
 import { getOrganizations, serverGet, type Branch, type Organization } from "@/lib/server-api";
-import { PALETTES } from "@/owner/dishes";
+import { foodOf, type FoodKind } from "@ordorago/shared/foods";
 import { draw, paletteStyle } from "@/owner/look";
 import { ShopPage } from "@/owner/ShopPage";
 import { ReviewStatus } from "./ReviewStatus";
@@ -124,7 +124,7 @@ export default async function OwnerHome({
   const branch = branches.find((b) => b.id === location) ?? (branches[0] as Branch);
   const org = orgs.find((o) => o.id === branch.orgId) ?? (orgs[0] as Organization);
   const today = await serverGet<TodayState>(`/v1/branches/${branch.id}/today`).catch(() => null);
-  const colours = (kind: keyof typeof PALETTES) => paletteStyle(PALETTES[kind]);
+  const colours = (kind: FoodKind) => paletteStyle(foodOf(kind));
   const look = draw(org.look);
   const plan = org.role === "owner" ? org.plan?.plan : undefined;
   return (

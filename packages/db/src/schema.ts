@@ -133,6 +133,8 @@ export const organizations = pgTable("organizations", {
    * (decision 62; values in packages/shared/src/looks.ts). Null until chosen.
    */
   foodKind: text("food_kind").$type<FoodKind>(),
+  /** The other foods they sell (decision 70). Empty for one, and for everybody of before. */
+  moreFoods: text("more_foods").array().$type<FoodKind[]>().notNull().default([]),
   dish: text("dish"),
   tint: text("tint").$type<Tint>(),
   reviewStatus: reviewStatus("review_status").notNull().default("pending"),

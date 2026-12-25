@@ -119,6 +119,7 @@ export function deviceRoutes(
         org: {
           name: schema.organizations.name,
           foodKind: schema.organizations.foodKind,
+          moreFoods: schema.organizations.moreFoods,
           dish: schema.organizations.dish,
           tint: schema.organizations.tint,
         },
