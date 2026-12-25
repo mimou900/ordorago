@@ -503,7 +503,7 @@ async function ownerRoute(req: IncomingMessage, res: ServerResponse, path: strin
       orders: 42,
       hours: [3, 5, 9, 12, 7, 2, 4].map((orders, i) => ({ hour: 9 + i, orders })),
     },
-    [`/v1/branches/${OWNER_BRANCH}`]: { ...ownerBranch, counterCode: "e2eowner" },
+    [`/v1/branches/${OWNER_BRANCH}`]: { ...ownerBranch, counterCode: "e2eqwner" },
     [`/v1/branches/${OWNER_BRANCH}/setup`]: {
       reviewStatus: status,
       standPrintedAt: null,

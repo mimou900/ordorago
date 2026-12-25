@@ -20,12 +20,7 @@ afterEach(() => {
 
 const render = (initial: SetupState) =>
   renderWithIntl(
-    <SetupGuide
-      orgName="Kepykla"
-      branch={{ id: "b1", name: "Vilnius" }}
-      testNumber="34"
-      initial={initial}
-    />,
+    <SetupGuide orgName="Kepykla" branch={{ id: "b1", name: "Vilnius" }} initial={initial} />,
   );
 
 /** The step whose title is `title`, as a list item. */
@@ -126,7 +121,9 @@ describe("the setup guide", () => {
     );
     render({ ...fresh, reviewStatus: "approved", standPrintedAt: "x", tablets: 1 });
     expect(screen.getByText("Waiting for your test order…")).toBeTruthy();
-    expect(screen.getByText(/Type number/).textContent).toContain("34");
+    expect(screen.getByRole("link", { name: "Start the test order" }).getAttribute("href")).toBe(
+      "/owner/test?location=b1",
+    );
     expect(fetchMock).not.toHaveBeenCalled();
     await act(async () => {
       await vi.advanceTimersByTimeAsync(POLL_MS);

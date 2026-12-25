@@ -168,6 +168,16 @@
   color: var(--color-ink-fixed);
 }
 
+/* The test order that is ready: the phone, its tick and the rings */
+.shop-page .try-phone[data-ready] {
+  background: var(--color-signal-lime);
+  color: var(--color-ink-fixed);
+}
+.try-tick,
+.try-rings {
+  color: var(--color-signal-lime);
+}
+
 /* Counter screen (docs/design/counter-and-team.html): ready numbers are Ink on lime tiles */
 @layer components {
   .ready-title {

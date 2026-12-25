@@ -101,13 +101,10 @@ const linkButton =
 export function SetupGuide({
   orgName,
   branch,
-  testNumber,
   initial,
 }: {
   orgName: string;
   branch: { id: string; name: string };
-  /** A number the location accepts, for the test order. */
-  testNumber: string;
   initial: SetupState;
 }) {
   const t = useTranslations("guide");
@@ -211,14 +208,11 @@ export function SetupGuide({
     ),
     test: (
       <>
-        <ol className="mt-2 mb-0 ps-[18px] text-[15px] text-text-secondary">
-          <li className="mb-1.5">{t("test.how1")}</li>
-          <li className="mb-1.5">
-            {t.rich("test.how2", { number: testNumber, b: (c) => <b dir="ltr">{c}</b> })}
-          </li>
-          <li className="mb-1.5">{t("test.how3", { number: testNumber })}</li>
-          <li>{t("test.how4")}</li>
-        </ol>
+        <div className="mt-3">
+          <a href={`/owner/test?location=${branch.id}`} className={linkButton}>
+            {t("test.open")}
+          </a>
+        </div>
         <p className="mt-2 mb-0 flex items-center gap-2.5 text-[15px] text-text-secondary">
           <span aria-hidden="true" className="size-2.5 shrink-0 amber-dot rounded-full bg-amber" />
           {t("test.waiting")}

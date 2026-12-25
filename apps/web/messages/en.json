@@ -217,11 +217,8 @@
       "title": "Test order with your phone",
       "sub": "Do what a customer will do, then press READY like your staff.",
       "done": "Your test order rang",
-      "how1": "Scan the QR stand with your phone.",
-      "how2": "Type number <b>{number}</b> and follow it.",
-      "how3": "On the tablet, press READY on order {number}.",
-      "how4": "Your phone rings. Tap “I'm coming”.",
-      "waiting": "Waiting for your test order…"
+      "waiting": "Waiting for your test order…",
+      "open": "Start the test order"
     },
     "live": {
       "title": "Go live",
@@ -243,7 +240,8 @@
     "locationSettings": "Location settings",
     "stand": "QR stand",
     "invite": "Invitation",
-    "orderQr": "Order QR screen"
+    "orderQr": "Order QR screen",
+    "testOrder": "Test order"
   },
   "customer": {
     "titles": {
@@ -1237,5 +1235,24 @@
     "notYet": "No tablet yet. Type the code on it first.",
     "again": "Try again",
     "failed": "That didn’t go through. Check your connection and try again."
+  },
+  "testOrder": {
+    "try": "Try it with your phone",
+    "now": "Now press READY",
+    "rings": "It rings!",
+    "type": "Scan the code, then type <b>{number}</b>.",
+    "scanMe": "Scan me",
+    "qr": "QR code of your counter",
+    "order": "Your order",
+    "preparing": "Being prepared",
+    "ready": "Your order is ready!",
+    "steps": {
+      "scan": "Scan",
+      "press": "READY",
+      "ring": "It rings"
+    },
+    "done": "Done",
+    "here": "Try it here",
+    "open": "Open my restaurant"
   }
 }

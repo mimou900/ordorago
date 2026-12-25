@@ -217,11 +217,8 @@
       "title": "Commande test avec votre téléphone",
       "sub": "Faites comme un client, puis appuyez sur PRÊTE comme votre équipe.",
       "done": "Votre commande test a sonné",
-      "how1": "Scannez le présentoir QR avec votre téléphone.",
-      "how2": "Tapez le numéro <b>{number}</b> et suivez-le.",
-      "how3": "Sur la tablette, appuyez sur PRÊTE pour la commande {number}.",
-      "how4": "Votre téléphone sonne. Touchez « J'arrive ».",
-      "waiting": "En attente de votre commande test…"
+      "waiting": "En attente de votre commande test…",
+      "open": "Lancer la commande d’essai"
     },
     "live": {
       "title": "Passer en service",
@@ -243,7 +240,8 @@
     "locationSettings": "Réglages de l'établissement",
     "stand": "Présentoir QR",
     "invite": "Invitation",
-    "orderQr": "Écran QR de commande"
+    "orderQr": "Écran QR de commande",
+    "testOrder": "Commande d’essai"
   },
   "customer": {
     "titles": {
@@ -1237,5 +1235,24 @@
     "notYet": "Pas encore de tablette. Tapez d’abord le code dessus.",
     "again": "Réessayer",
     "failed": "Ça n’a pas marché. Vérifiez la connexion et réessayez."
+  },
+  "testOrder": {
+    "try": "Essayez avec votre téléphone",
+    "now": "Appuyez sur PRÊTE",
+    "rings": "Ça sonne !",
+    "type": "Scannez le code, puis tapez <b>{number}</b>.",
+    "scanMe": "Scannez-moi",
+    "qr": "Code QR de votre comptoir",
+    "order": "Votre commande",
+    "preparing": "En préparation",
+    "ready": "Votre commande est prête !",
+    "steps": {
+      "scan": "Scanner",
+      "press": "PRÊTE",
+      "ring": "Ça sonne"
+    },
+    "done": "Fait",
+    "here": "Essayer ici",
+    "open": "Ouvrir mon restaurant"
   }
 }

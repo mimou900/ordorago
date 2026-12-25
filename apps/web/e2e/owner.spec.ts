@@ -111,3 +111,39 @@ for (const width of [360, 390]) {
     }
   });
 }
+
+test("the test order, from the scan to the ring", async ({ page }) => {
+  await signInAs(page, "approved");
+  const order = { id: "o1", number: "34", status: "WAITING", readyPendingUntil: null };
+  let open: object[] = [];
+  const answer = (json: unknown) => ({
+    json,
+    headers: {
+      "access-control-allow-origin": new URL(page.url()).origin,
+      "access-control-allow-credentials": "true",
+      "access-control-allow-headers": "content-type",
+    },
+  });
+  await page.route(`**/v1/branches/${BRANCH}/orders`, (route) => route.fulfill(answer(open)));
+  await page.route("**/v1/orders/o1/ready", (route) => {
+    open = [{ ...order, status: "READY" }];
+    return route.fulfill(answer({ ...order, readyPendingUntil: "2026-12-25T10:00:03Z" }));
+  });
+  for (const [width, height] of [
+    [320, 568],
+    [390, 780],
+    [820, 1180],
+    [1280, 800],
+  ] as const) {
+    open = [];
+    await page.setViewportSize({ width, height });
+    await page.goto(`/owner/test?location=${BRANCH}`);
+    await expect(page.getByRole("img", { name: "QR code of your counter" })).toBeVisible();
+    expect(await fitsWidth(page)).toBe(true);
+    open = [order];
+    await page.getByRole("button", { name: "READY" }).click();
+    await expect(page.getByRole("heading", { name: "It rings!" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Open my restaurant" })).toBeVisible();
+    expect(await fitsWidth(page)).toBe(true);
+  }
+});
