@@ -176,10 +176,10 @@
 .plan-tick {
   box-sizing: content-box;
   position: absolute;
-  inset-inline-end: 12px;
-  bottom: 12px;
-  width: 18px;
-  padding: 6px;
+  inset-inline-end: 8px;
+  top: 8px;
+  width: 16px;
+  padding: 5px;
   border: 2px solid #f6f4ee;
   border-radius: 50%;
   background: #14161f;
@@ -269,7 +269,7 @@
   }
   .plan-tick {
     top: 14px;
-    bottom: auto;
+    inset-inline-end: 14px;
   }
   .plans-end {
     grid-template-columns: 1fr minmax(280px, 420px);
