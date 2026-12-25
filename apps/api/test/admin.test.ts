@@ -98,7 +98,7 @@ describe("checking a restaurant", () => {
   it("approves once, and tells the owner", async () => {
     const shop = await restaurant();
     const res = await decide(shop.id, "approved");
-    expect(res.json()).toEqual({ reviewStatus: "approved", plan: "trial" });
+    expect(res.json()).toEqual({ reviewStatus: "approved", plan: "trial", emailed: true });
     expect(ctx.reviewDecisions.at(-1)).toMatchObject({ to: shop.email, approved: true });
     expect((await decide(shop.id, "rejected")).json().code).toBe("already_started");
     expect((await toCheck()).map((o) => o.id)).not.toContain(shop.id);
@@ -113,7 +113,10 @@ describe("checking a restaurant", () => {
       fields: ["phone", "address"],
     });
     expect(ctx.fixRequests.at(-1)).toMatchObject({ to: shop.email, fields: ["address", "phone"] });
-    expect((await toCheck()).map((o) => o.id)).not.toContain(shop.id);
+    // Still in the list, so nobody is forgotten, with what we wait for
+    expect((await toCheck()).find((o) => o.id === shop.id)).toMatchObject({
+      fix: ["address", "phone"],
+    });
     const mine = async () => (await call("GET", "/v1/organizations", shop.cookie)).json()[0];
     expect((await mine()).fix).toEqual(["address", "phone"]);
 
@@ -137,7 +140,68 @@ describe("checking a restaurant", () => {
   });
 });
 
+it("a correction can't hide that they had their free days", async () => {
+  const same = { address: `Testo g. ${unique()}, Vilnius` };
+  // Both sign up before either is decided
+  const first = await restaurant(same);
+  const second = await restaurant(same);
+  await decide(first.id, "approved");
+  await call("POST", `/v1/admin/organizations/${second.id}/ask-fix`, us, { fields: ["address"] });
+  await call("POST", `/v1/organizations/${second.id}/fix`, second.cookie, {
+    address: "Kita g. 99, Kaunas",
+  });
+  expect((await toCheck()).find((o) => o.id === second.id)).toMatchObject({ earlier: first.name });
+  expect((await decide(second.id, "approved")).json().plan).toBe("free");
+});
+
+it("only one of two decisions sent together counts, and one email leaves", async () => {
+  const shop = await restaurant();
+  const both = await Promise.all([decide(shop.id, "approved"), decide(shop.id, "rejected")]);
+  expect(both.map((r) => r.statusCode).sort()).toEqual([200, 409]);
+  expect(ctx.reviewDecisions.filter((d) => d.to === shop.email)).toHaveLength(1);
+});
+
+it("an email that fails does not undo what was saved, and we are told", async () => {
+  const shop = await restaurant();
+  const { sendReviewDecision, sendFixRequest } = ctx.mailer;
+  const fail = async () => {
+    throw new Error("no email today");
+  };
+  Object.assign(ctx.mailer, { sendReviewDecision: fail, sendFixRequest: fail });
+  try {
+    const url = `/v1/admin/organizations/${shop.id}/ask-fix`;
+    const asked = await call("POST", url, us, { fields: ["phone"] });
+    expect(asked.json()).toEqual({ fix: ["phone"], emailed: false });
+    expect((await decide(shop.id, "approved")).json()).toMatchObject({ emailed: false });
+  } finally {
+    Object.assign(ctx.mailer, { sendReviewDecision, sendFixRequest });
+  }
+});
+
 describe("a paused restaurant", () => {
+  it("customers keep the order they have; nobody opens a new one", async () => {
+    const shop = await restaurant();
+    const branch = await branchOf(shop);
+    await decide(shop.id, "approved");
+    await call("POST", `/v1/branches/${branch}/orders`, shop.cookie, { number: "12" });
+    const [qr] = await ctx.db
+      .select({ code: schema.qrCodes.shortCode })
+      .from(schema.qrCodes)
+      .where(eq(schema.qrCodes.branchId, branch));
+    const page = `/v1/public/branches/${qr?.code}`;
+    await call("POST", `/v1/admin/organizations/${shop.id}/pause`, us, { paused: true });
+    expect((await call("GET", page)).statusCode).toBe(200);
+    const joined = await call("POST", `${page}/connect`, undefined, { number: "12" });
+    expect(joined.statusCode, joined.body).toBe(200);
+    const { token } = joined.json() as { token: string };
+    const share = await call("POST", `/v1/public/orders/${token}/share`);
+    const { ticket } = share.json() as { ticket: string };
+    const friend = await call("POST", `${page}/connect`, undefined, { ticket });
+    expect(friend.statusCode, friend.body).toBe(200);
+    const fresh = await call("POST", `${page}/connect`, undefined, { number: "13" });
+    expect(fresh.json().code).toBe("restaurant_paused");
+  });
+
   it("takes no new orders, and finishes the open ones", async () => {
     const shop = await restaurant();
     const branch = await branchOf(shop);

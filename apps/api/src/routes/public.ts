@@ -34,7 +34,7 @@ import { z } from "zod";
 import { loadCustomerView, type CustomerViewResult } from "../customer-view.ts";
 import type { Counters } from "../counter.ts";
 import { ApiError, notFound } from "../errors.ts";
-import { isPaused, reviewStatusOfBranch } from "../review.ts";
+import { isPaused, paused, reviewStatusOfBranch } from "../review.ts";
 import { linksOf } from "./branches.ts";
 import type { Live } from "../live/index.ts";
 import type { OrderQr, Ticket } from "../order-qr.ts";
@@ -145,13 +145,9 @@ export function publicRoutes(
   async function branchByCode(code: string) {
     if (!CODE.test(code)) throw notFound("Branch not found.");
     const branch = await findBranchByCode(db, code);
-    // A restaurant ORDORAGO hasn't approved yet has no customer page (decision 49),
-    // nor one we paused (decision 65); a phone that has its order keeps it
-    if (
-      !branch ||
-      (await reviewStatusOfBranch(db, branch.id)) !== "approved" ||
-      (await isPaused(db, branch.id))
-    ) {
+    // A restaurant ORDORAGO hasn't approved yet has no customer page (decision 49).
+    // One we paused keeps it: people with an open order still follow it (decision 65)
+    if (!branch || (await reviewStatusOfBranch(db, branch.id)) !== "approved") {
       throw notFound("Branch not found.");
     }
     return { branch, code: code.toLowerCase() };
@@ -212,6 +208,22 @@ export function publicRoutes(
     return { mine: count.hits, release };
   }
 
+  /** An open order has this number today, so typing it joins that one. */
+  async function isOpen(branchId: string, number: string, serviceDate: string) {
+    const [open] = await db
+      .select({ id: schema.orders.id })
+      .from(schema.orders)
+      .where(
+        and(
+          eq(schema.orders.branchId, branchId),
+          eq(schema.orders.number, number),
+          eq(schema.orders.serviceDate, serviceDate),
+          inArray(schema.orders.status, ["WAITING", "READY"]),
+        ),
+      );
+    return open !== undefined;
+  }
+
   async function capNewOrders(
     branchId: string,
     number: string,
@@ -231,18 +243,7 @@ export function publicRoutes(
       );
     const n = recent?.n ?? 0;
     if (n < newOrdersPerMinute) return;
-    const [open] = await db
-      .select({ id: schema.orders.id })
-      .from(schema.orders)
-      .where(
-        and(
-          eq(schema.orders.branchId, branchId),
-          eq(schema.orders.number, number),
-          eq(schema.orders.serviceDate, serviceDate),
-          inArray(schema.orders.status, ["WAITING", "READY"]),
-        ),
-      );
-    if (open) return;
+    if (await isOpen(branchId, number, serviceDate)) return;
     // `mine` includes this request: refuse once it already opened OPENED_BEFORE_REFUSED here
     if (n < newOrdersPerMinute * HARD_CAP_FACTOR && mine <= OPENED_BEFORE_REFUSED) return;
     throw new ApiError(429, "branch_busy", "Lots of orders right now. Try again in a moment.");
@@ -297,6 +298,13 @@ export function publicRoutes(
           "This number does not match the restaurant's order numbers.",
           { reason: parsed.error },
         );
+      }
+      // A paused restaurant takes no new orders; joining one that is open still works
+      if (
+        (await isPaused(db, branch.id)) &&
+        !(await isOpen(branch.id, parsed.number, serviceDate))
+      ) {
+        throw paused();
       }
       const { mine, release } = await reserveNewOrder(branch.id, request.ip);
       let result: Awaited<ReturnType<typeof insertOrder>>;

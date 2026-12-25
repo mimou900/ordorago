@@ -218,7 +218,8 @@
         "rateLimited": "Trop d'essais depuis ce réseau. Patientez une minute, puis réessayez.",
         "busy": "Beaucoup de commandes en ce moment. Patientez un instant, puis réessayez.",
         "generic": "La connexion a échoué. Vérifiez votre réseau et réessayez.",
-        "expired": "Ce code n'est plus valable. Saisissez le numéro de votre ticket."
+        "expired": "Ce code n'est plus valable. Saisissez le numéro de votre ticket.",
+        "paused": "Les nouvelles commandes sont en pause ici. Demandez au comptoir."
       }
     },
     "loading": "Chargement de votre commande…",
@@ -1454,7 +1455,9 @@
       "none": "Aucune pour l’instant",
       "late": "Des alertes attendent depuis plus d’une minute",
       "ms": "Répond en {ms, number} ms"
-    }
+    },
+    "waitingOwner": "{name} doit encore corriger ses informations",
+    "noEmail": "Enregistré, mais l’e-mail n’est pas parti. Écrivez vous-même au propriétaire."
   },
   "fix": {
     "title": "Encore une chose",

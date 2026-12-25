@@ -218,7 +218,8 @@
         "rateLimited": "Too many tries from this network. Wait a minute, then try again.",
         "busy": "Lots of orders right now. Wait a moment, then try again.",
         "generic": "We couldn't connect. Check your signal and try again.",
-        "expired": "This code is too old. Enter the number on your receipt."
+        "expired": "This code is too old. Enter the number on your receipt.",
+        "paused": "New orders are paused here. Ask at the counter."
       }
     },
     "loading": "Loading your order…",
@@ -1454,7 +1455,9 @@
       "none": "None yet",
       "late": "Alerts have waited more than a minute",
       "ms": "Answers in {ms, number} ms"
-    }
+    },
+    "waitingOwner": "Waiting for {name} to correct the details",
+    "noEmail": "Saved, but the email did not leave. Write to the owner yourself."
   },
   "fix": {
     "title": "One more thing",

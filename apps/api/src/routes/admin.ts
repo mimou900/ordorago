@@ -19,9 +19,9 @@ import { serviceDateFor } from "@ordorago/shared/service-date";
 import type { FastifyInstance, FastifyRequest, onRequestHookHandler } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
-import { ApiError, notFound } from "../errors.ts";
+import { notFound } from "../errors.ts";
 import type { Mailer } from "../mailer.ts";
-import { decideReview, listPending, reviewLocale } from "../review.ts";
+import { alreadyDecided, decideReview, listPending, reviewLocale } from "../review.ts";
 import { callerOf } from "../session.ts";
 import { toLookDto } from "./organizations.ts";
 
@@ -62,9 +62,7 @@ export function adminRoutes(
       .from(schema.organizations)
       .where(eq(schema.organizations.id, orgId));
     if (!org) throw notFound("Organization not found.");
-    if (org.reviewStatus !== "pending") {
-      throw new ApiError(409, "already_started", "This is decided already.");
-    }
+    if (org.reviewStatus !== "pending") throw alreadyDecided();
     return org;
   }
 
@@ -79,9 +77,9 @@ export function adminRoutes(
             and(eq(schema.memberships.role, "owner"), inArray(schema.memberships.orgId, orgIds)),
           );
 
-  /** Restaurants waiting for us. One we asked to correct something waits for its owner instead. */
+  /** Restaurants waiting for us, and those we asked to correct something (`fix`). */
   r.get("/v1/admin/to-check", { onRequest }, async () => {
-    const pending = (await listPending(db)).filter((o) => o.fixAsked.length === 0);
+    const pending = await listPending(db);
     const earlierIds = pending.flatMap((o) => o.earlierOrgId ?? o.similarOrgId ?? []);
     const names = earlierIds.length
       ? await db
@@ -105,6 +103,7 @@ export function adminRoutes(
       earlier: nameOf(o.earlierOrgId),
       similar: nameOf(o.similarOrgId),
       newOwner: o.newOwnerAt !== null,
+      fix: o.fixAsked,
     }));
   });
 
@@ -219,9 +218,22 @@ export function adminRoutes(
       const { orgId } = request.params;
       await pendingOrg(orgId);
       const { decision, newOwner } = request.body;
-      const result = await decideReview({ db, mailer, webUrl, orgId, decision, newOwner });
+      const result = await decideReview({
+        db,
+        mailer,
+        webUrl,
+        orgId,
+        decision,
+        newOwner,
+        onlyPending: true,
+        emailFailed: (err) => request.log.error({ err, orgId }, "decision email not sent"),
+      });
       request.log.info({ orgId, decision, by: callerOf(request).userId }, "restaurant decided");
-      return { reviewStatus: result?.org.reviewStatus, plan: result?.org.plan };
+      return {
+        reviewStatus: result?.org.reviewStatus,
+        plan: result?.org.plan,
+        emailed: result?.emailed === result?.owners,
+      };
     },
   );
 
@@ -233,24 +245,34 @@ export function adminRoutes(
     },
     async (request) => {
       const { orgId } = request.params;
-      const org = await pendingOrg(orgId);
+      await pendingOrg(orgId);
       const fields = FIX_FIELDS.filter((f) => request.body.fields.includes(f));
-      await db
+      const [org] = await db
         .update(schema.organizations)
         .set({ fixAsked: fields, updatedAt: new Date() })
         .where(
           and(eq(schema.organizations.id, orgId), eq(schema.organizations.reviewStatus, "pending")),
-        );
+        )
+        .returning();
+      // Decided at the same moment: nobody is asked to correct anything
+      if (!org) throw alreadyDecided();
+      request.log.info({ orgId, fields, by: callerOf(request).userId }, "correction asked");
+      let emailed = true;
       for (const { email } of await ownersOf([orgId])) {
-        await mailer.sendFixRequest({
-          to: email,
-          locale: reviewLocale(org.country),
-          orgName: org.name,
-          fields,
-          url: `${new URL(webUrl).origin}/owner`,
-        });
+        try {
+          await mailer.sendFixRequest({
+            to: email,
+            locale: reviewLocale(org.country),
+            orgName: org.name,
+            fields,
+            url: `${new URL(webUrl).origin}/owner`,
+          });
+        } catch (err) {
+          emailed = false;
+          request.log.error({ err, orgId }, "correction email not sent");
+        }
       }
-      return { fix: fields };
+      return { fix: fields, emailed };
     },
   );
 

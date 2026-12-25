@@ -846,6 +846,7 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
       }
       if (res.status === 410) return "expired";
       if (res.status === 400) return "format";
+      if (res.status === 403) return "paused";
       if (res.status === 429) {
         // The restaurant is flooded with new numbers (decision 39), or this network is
         const answer = (await res.json().catch(() => null)) as { code?: string } | null;

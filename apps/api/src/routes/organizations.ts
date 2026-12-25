@@ -103,7 +103,7 @@ export function organizationRoutes(
    */
   r.post(
     "/v1/organizations",
-    { onRequest: signedIn, schema: { body: organizationCreateSchema, organizationFixSchema } },
+    { onRequest: signedIn, schema: { body: organizationCreateSchema } },
     async (request, reply) => {
       const caller = callerOf(request);
       const { look, ...details } = request.body;
@@ -258,9 +258,14 @@ export function organizationRoutes(
           throw new ApiError(400, "invalid_request", "Fill in everything we asked for.");
         }
         const now = new Date();
+        // A corrected number or address must not hide that they had their free days before
+        const earlierOrgId =
+          org.earlierOrgId ??
+          (await earlierRestaurant(tx, org)) ??
+          (await earlierRestaurant(tx, { ...org, ...asked }));
         const [row] = (await tx
           .update(schema.organizations)
-          .set({ ...asked, fixAsked: [], submittedAt: now, updatedAt: now })
+          .set({ ...asked, earlierOrgId, fixAsked: [], submittedAt: now, updatedAt: now })
           .where(eq(schema.organizations.id, orgId))
           .returning()) as [typeof schema.organizations.$inferSelect];
         return row;

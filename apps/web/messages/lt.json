@@ -218,7 +218,8 @@
         "rateLimited": "Per daug bandymų iš šio tinklo. Palaukite minutę ir bandykite dar kartą.",
         "busy": "Šiuo metu labai daug užsakymų. Palaukite akimirką ir bandykite dar kartą.",
         "generic": "Nepavyko prisijungti. Patikrinkite ryšį ir bandykite dar kartą.",
-        "expired": "Šis kodas nebegalioja. Įveskite numerį iš čekio."
+        "expired": "Šis kodas nebegalioja. Įveskite numerį iš čekio.",
+        "paused": "Nauji užsakymai čia sustabdyti. Klauskite prie prekystalio."
       }
     },
     "loading": "Įkeliamas jūsų užsakymas…",
@@ -1454,7 +1455,9 @@
       "none": "Dar nebuvo",
       "late": "Pranešimai laukia ilgiau nei minutę",
       "ms": "Atsako per {ms, number} ms"
-    }
+    },
+    "waitingOwner": "{name}: laukiame pataisytų duomenų",
+    "noEmail": "Išsaugota, bet laiškas neišsiųstas. Parašykite savininkui patys."
   },
   "fix": {
     "title": "Dar vienas dalykas",

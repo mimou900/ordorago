@@ -16,6 +16,7 @@ const org: ToCheck = {
   earlier: null,
   similar: null,
   newOwner: false,
+  fix: [],
 };
 const odd = (change: Partial<ToCheck>) =>
   checksOf({ ...org, ...change })

@@ -1,5 +1,6 @@
 // What the admin API answers (apps/api/src/routes/admin.ts)
 import type { Look } from "@ordorago/shared/looks";
+import type { FixField } from "@ordorago/shared/schemas";
 import type { Plan } from "@ordorago/shared/plan";
 
 export interface ToCheck {
@@ -16,6 +17,8 @@ export interface ToCheck {
   earlier: string | null;
   similar: string | null;
   newOwner: boolean;
+  /** What we asked the owner to correct: we wait for them. */
+  fix: FixField[];
 }
 
 export interface Restaurant {

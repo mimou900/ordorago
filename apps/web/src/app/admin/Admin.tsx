@@ -49,7 +49,9 @@ export function Admin(props: {
   const router = useRouter();
   const [view, setView] = useState<View>({ tab: "check", id: null });
   const [pending, setPending] = useState<Pending | null>(null);
-  const [failed, setFailed] = useState(false);
+  /** On its way: it can't be undone any more. */
+  const [sending, setSending] = useState(false);
+  const [problem, setProblem] = useState<"failed" | "noEmail" | null>(null);
   const waiting = useRef<Pending | null>(null);
 
   useEffect(() => {
@@ -67,17 +69,24 @@ export function Admin(props: {
     const now = waiting.current;
     if (!now) return;
     waiting.current = null;
-    const ok = await fetch(`${API_URL}/v1/admin/organizations/${now.orgId}/${now.path}`, {
+    setSending(true);
+    const outcome = await fetch(`${API_URL}/v1/admin/organizations/${now.orgId}/${now.path}`, {
       method: "POST",
       credentials: "include",
       keepalive: true,
       headers: { "content-type": "application/json" },
       body: JSON.stringify(now.body),
     }).then(
-      (r) => r.ok,
-      () => false,
+      async (r) => {
+        if (!r.ok) return "failed";
+        const answer = (await r.json().catch(() => null)) as { emailed?: boolean } | null;
+        return answer?.emailed === false ? "noEmail" : null;
+      },
+      () => "failed" as const,
     );
-    setFailed(!ok);
+    setProblem(outcome);
+    // The next one may be waiting already
+    if (!waiting.current) setSending(false);
     // Together with the fresh list, so a decided restaurant never flashes back
     startTransition(() => {
       router.refresh();
@@ -100,7 +109,8 @@ export function Admin(props: {
     // One waits at a time: the earlier one can't be undone any more
     void send();
     waiting.current = next;
-    setFailed(false);
+    setSending(false);
+    setProblem(null);
     setPending(next);
     location.hash = back;
   };
@@ -111,11 +121,15 @@ export function Admin(props: {
 
   // Shown as it will be, until it is undone
   const decided = pending && pending.path !== "pause" ? pending.orgId : null;
-  const toCheck = props.toCheck.filter((o) => o.id !== decided);
+  const toCheck = props.toCheck.filter((o) => o.id !== decided && o.fix.length === 0);
+  const asked = props.toCheck.filter((o) => o.id !== decided && o.fix.length > 0);
   const restaurants = props.restaurants.map((r) =>
     pending?.path === "pause" && pending.orgId === r.id ? { ...r, paused: !r.paused } : r,
   );
-  const checking = view.tab === "check" ? toCheck.find((o) => o.id === view.id) : undefined;
+  const checking =
+    view.tab === "check"
+      ? props.toCheck.find((o) => o.id === view.id && o.id !== decided)
+      : undefined;
   const one = view.tab === "all" ? restaurants.find((r) => r.id === view.id) : undefined;
 
   return (
@@ -138,19 +152,21 @@ export function Admin(props: {
         ) : view.tab === "health" ? (
           <HealthList health={props.health} now={props.now} />
         ) : (
-          <Home toCheck={toCheck} restaurants={restaurants} health={props.health} />
+          <Home toCheck={toCheck} asked={asked} restaurants={restaurants} health={props.health} />
         )}
       </main>
       <div className="admin-undo" role="status">
         {pending ? (
           <p>
             <span>{pending.text}</span>
-            <button type="button" onClick={undo}>
-              {t("undo")}
-            </button>
+            {sending ? null : (
+              <button type="button" onClick={undo}>
+                {t("undo")}
+              </button>
+            )}
           </p>
-        ) : failed ? (
-          <p>{t("failed")}</p>
+        ) : problem ? (
+          <p>{t(problem)}</p>
         ) : null}
       </div>
     </div>
@@ -196,10 +212,12 @@ function Card({
 
 function Home({
   toCheck,
+  asked,
   restaurants,
   health,
 }: {
   toCheck: ToCheck[];
+  asked: ToCheck[];
   restaurants: Restaurant[];
   health: Health;
 }) {
@@ -249,6 +267,12 @@ function Home({
               [format.number(orders), t("ordersToday", { count: orders })],
             ]}
           />
+          {asked.map((o) => (
+            <a key={o.id} href={`#check/${o.id}`} className="admin-line">
+              <i data-state="warn" />
+              {t("waitingOwner", { name: o.name })}
+            </a>
+          ))}
           {restaurants
             .filter((r) => r.fewScans && !r.paused)
             .map((r) => (

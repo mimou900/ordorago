@@ -19,6 +19,7 @@ const waiting: ToCheck = {
   earlier: "Smash Bros",
   similar: null,
   newOwner: true,
+  fix: [],
 };
 const open: Restaurant = {
   id: "b1",
@@ -94,6 +95,19 @@ it("sends what is waiting when the page is closed, and nothing after an undo", a
     decision: "approved",
     newOwner: true,
   });
+});
+
+it("offers no undo for what is already on its way, and says when the email did not leave", async () => {
+  let answer = (_: Response) => {};
+  vi.stubGlobal("fetch", () => new Promise<Response>((done) => (answer = done)));
+  vi.useFakeTimers();
+  show("check/a1");
+  fireEvent.click(screen.getByRole("button", { name: "Refuse" }));
+  expect(screen.getByRole("button", { name: "Undo" })).toBeTruthy();
+  await act(() => vi.advanceTimersByTimeAsync(8100));
+  expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+  await act(async () => answer(new Response(JSON.stringify({ emailed: false }))));
+  expect(screen.getByText(/the email did not leave/)).toBeTruthy();
 });
 
 it("says so when it could not be saved", async () => {

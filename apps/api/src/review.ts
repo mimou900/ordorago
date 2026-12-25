@@ -31,9 +31,12 @@ export async function reviewStatusOfBranch(
 /** Refuses a new order at a restaurant we paused (decision 65). Open orders can be finished. */
 export async function requireOpenBranch(db: Database, branchId: string) {
   if (await isPaused(db, branchId)) {
-    throw new ApiError(403, "restaurant_paused", "This restaurant is paused. Write to ORDORAGO.");
+    throw paused();
   }
 }
+
+export const paused = () =>
+  new ApiError(403, "restaurant_paused", "This restaurant is paused. Write to ORDORAGO.");
 
 export async function isPaused(db: Database, branchId: string): Promise<boolean> {
   const [row] = await db
@@ -63,6 +66,9 @@ export async function earlierRestaurant(
   return earlier.find((e) => e.id !== org.id && sameRestaurant(e, org))?.id ?? null;
 }
 
+export const alreadyDecided = () =>
+  new ApiError(409, "already_started", "This is decided already.");
+
 /** The language of the review emails: the restaurant's country, else English. */
 export const reviewLocale = (country: string): EmailLocale =>
   country === "LT" ? "lt" : country === "FR" ? "fr" : "en";
@@ -79,8 +85,12 @@ export async function decideReview(options: {
   decision: "approved" | "rejected";
   /** We checked that a returning restaurant has a new owner: new free days (decision 64). */
   newOwner?: boolean;
+  /** Refuses one that was decided already, so two people can't both decide (409). */
+  onlyPending?: boolean;
+  /** An email that did not leave: the decision stands. Without this, the error is thrown. */
+  emailFailed?: (error: unknown) => void;
 }) {
-  const { db, mailer, webUrl, orgId, decision, newOwner } = options;
+  const { db, mailer, webUrl, orgId, decision, newOwner, onlyPending, emailFailed } = options;
   const now = new Date();
   const org = await db.transaction(async (tx) => {
     // One decision at a time: two accounts of one restaurant can't both be the first
@@ -90,6 +100,7 @@ export async function decideReview(options: {
       .from(schema.organizations)
       .where(eq(schema.organizations.id, orgId))
       .for("update");
+    if (onlyPending && before && before.reviewStatus !== "pending") throw alreadyDecided();
     // The free days start now, so nobody loses any while waiting (decision 65). A restaurant
     // that had them already goes on Free, unless we found it has a new owner: the owner's word
     // alone gives nothing. Decided once: approving again never gives new days
@@ -133,16 +144,23 @@ export async function decideReview(options: {
     .innerJoin(schema.user, eq(schema.user.id, schema.memberships.userId))
     .where(and(eq(schema.memberships.orgId, orgId), eq(schema.memberships.role, "owner")));
   const locale = reviewLocale(org.country);
+  let emailed = 0;
   for (const owner of owners) {
-    await mailer.sendReviewDecision({
-      to: owner.email,
-      locale,
-      orgName: org.name,
-      approved: decision === "approved",
-      url: `${new URL(webUrl).origin}/owner`,
-    });
+    try {
+      await mailer.sendReviewDecision({
+        to: owner.email,
+        locale,
+        orgName: org.name,
+        approved: decision === "approved",
+        url: `${new URL(webUrl).origin}/owner`,
+      });
+      emailed += 1;
+    } catch (error) {
+      if (!emailFailed) throw error;
+      emailFailed(error);
+    }
   }
-  return { org, emailed: owners.length };
+  return { org, emailed, owners: owners.length };
 }
 
 /** Restaurants waiting for a decision, oldest first, with their owners' addresses. */

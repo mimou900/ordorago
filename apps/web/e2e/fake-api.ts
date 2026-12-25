@@ -521,6 +521,7 @@ const ADMIN_ANSWERS = () => {
     earlier: null,
     similar: null,
     newOwner: false,
+    fix: [],
   };
   const open = {
     country: "LT",

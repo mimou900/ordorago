@@ -2,16 +2,14 @@
 import { expect, test, type Page } from "@playwright/test";
 
 async function as(page: Page, cookies: Record<string, string>) {
-  await page
-    .context()
-    .addCookies(
-      Object.entries({
-        "e2e-owner": "approved",
-        "e2e-shop": "kebab",
-        NEXT_LOCALE: "en",
-        ...cookies,
-      }).map(([name, value]) => ({ name, value, domain: "127.0.0.1", path: "/" })),
-    );
+  await page.context().addCookies(
+    Object.entries({
+      "e2e-owner": "approved",
+      "e2e-shop": "kebab",
+      NEXT_LOCALE: "en",
+      ...cookies,
+    }).map(([name, value]) => ({ name, value, domain: "127.0.0.1", path: "/" })),
+  );
 }
 const sideways = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
