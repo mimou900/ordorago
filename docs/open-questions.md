@@ -451,8 +451,8 @@ Decisions needed before or during the build. When one is answered, move it to
     purpose: fields have a thin edge (contrast, rule 6), dishes stop moving after a few seconds,
     and the details we check (decision 49) have their own step. Setting up without our manual check (decision 49) is a separate decision,
     still open. Screens: `docs/design/restaurant-area.html`.
-63. **One printed code opens the customer's own order** (2026-12-24, approved by the founder; not
-    built yet; changes decision 56): no second screen for customers and nothing to type. Staff add
+63. **One printed code opens the customer's own order** (2026-12-24, approved by the founder;
+    built 2026-12-25; changes decision 56): no second screen for customers and nothing to type. Staff add
     each order, on any phone, tablet or computer. One order at a time waits for its scan, and the
     printed code opens that one. Staff see "34 not scanned yet"; they add the next order after the
     scan, or with one tap on "Skip 34, add 35". The customer confirms with one tap, "Yes, 34 is
@@ -464,8 +464,10 @@ Decisions needed before or during the build. When one is answered, move it to
     owner picks a setup by how busy the counter is: one printed code (up to about 40 orders an
     hour), two codes, at the till and where people wait (40 to 100), or numbered paper tickets,
     each with its own code (above 100). These limits come from a simulation with guessed scan
-    times; check them in the first restaurants. The iPhone App Clip needs an update. Screens:
-    `docs/design/counter-code.html`.
+    times; check them in the first restaurants. The iPhone App Clip still asks for the
+    number and needs an update. Tickets are printed 12 to an A4 sheet from "QR stand". A scan holds
+    only a random id until the customer confirms; the order's token comes with the yes. The rule is
+    one module, `packages/shared/src/scan.ts`. Screens: `docs/design/counter-code.html`.
 64. **Counter, staff, team, order count and trials** (2026-12-24, approved by the founder;
     the counter and staff screens are built, the rest is not yet). An order waiting for more than 2 hours
     leaves the counter screen, not the staff's list: made-up numbers can't hold places there. **Red only means cancelled or an error**: the counter screen is dark, with lime

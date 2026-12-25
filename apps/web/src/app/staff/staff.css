@@ -245,6 +245,7 @@
 .staff-code {
   inline-size: min(92vw, 460px);
   max-block-size: 96dvh;
+  margin: auto;
   box-sizing: border-box;
   padding: 20px;
   border: 0;
@@ -276,14 +277,18 @@
 .staff-code button {
   inline-size: 100%;
 }
-@media (max-width: 480px) {
-  .staff-scan {
-    flex-wrap: wrap;
-    row-gap: 4px;
-    padding-inline-end: 20px;
-    padding-block-end: 12px;
-  }
+/* On a phone the button is its picture: the numbers need the room */
+@media (max-width: 560px) {
   .staff-scan button {
-    inline-size: 100%;
+    inline-size: 64px;
+    padding: 0;
+  }
+  .staff-scan button span {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }

@@ -50,7 +50,7 @@ import { CancelDialog } from "./CancelDialog";
 import { CodeDialog } from "./CodeDialog";
 import { NumberBar } from "./NumberBar";
 import { OrderTile } from "./OrderTile";
-import { outlineButton, staffButton, Tick } from "./parts";
+import { outlineButton, QrIcon, staffButton, Tick } from "./parts";
 import "./staff.css";
 
 type Phase = "loading" | "notSetUp" | "signedOut" | "queue";
@@ -822,7 +822,8 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
           disabled={offline}
           onClick={() => void showCode(pointedAt)}
         >
-          {t("scan.show")}
+          <QrIcon />
+          <span>{t("scan.show")}</span>
         </button>
       </section>
     ) : null;

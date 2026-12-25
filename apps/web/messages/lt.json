@@ -681,7 +681,11 @@
     "hint": "Spausdinama A6 formatu arba išsaugokite PDF spausdinimo lange.",
     "scan": "Nuskenuokite ir sekite užsakymą",
     "noApp": "Be programėlės",
-    "qr": "QR kodas adresui {url}"
+    "qr": "QR kodas adresui {url}",
+    "sheets": "Lapai",
+    "previous": "Ankstesni {count}",
+    "next": "Kiti {count}",
+    "ticketsHint": "Spausdina 12 bilietų viename A4 lape. Kirpkite pagal linijas."
   },
   "invite": {
     "title": "Valdyti {branch}",

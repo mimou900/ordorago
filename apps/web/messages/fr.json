@@ -681,7 +681,11 @@
     "hint": "S'imprime en A6, ou enregistrez-le en PDF depuis la fenêtre d'impression.",
     "scan": "Scannez pour suivre votre commande",
     "noApp": "Sans application",
-    "qr": "QR code pour {url}"
+    "qr": "QR code pour {url}",
+    "sheets": "Feuilles",
+    "previous": "{count} précédents",
+    "next": "{count} suivants",
+    "ticketsHint": "Imprime 12 tickets par feuille A4. Coupez le long des lignes."
   },
   "invite": {
     "title": "Gérer {branch}",

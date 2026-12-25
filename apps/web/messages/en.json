@@ -681,7 +681,11 @@
     "hint": "Prints on A6, or save it as a PDF from the print dialog.",
     "scan": "Scan to follow your order",
     "noApp": "No app",
-    "qr": "QR code for {url}"
+    "qr": "QR code for {url}",
+    "sheets": "Sheets",
+    "previous": "{count} before",
+    "next": "Next {count}",
+    "ticketsHint": "Prints 12 on each A4 sheet. Cut along the lines."
   },
   "invite": {
     "title": "Manage {branch}",
