@@ -1,14 +1,17 @@
 "use client";
 
-// The order QR screen (decision 56, docs/design/order-qr-screen.html Q1 to Q5): a tablet at
-// the till, facing the customer, with the QR code of their own order. One scan opens the
+// The order QR screen (decision 56): a tablet at the till, facing the customer, with the QR code
+// of their own order, in the restaurant's colours with its shop while it waits (decision 62). One scan opens the
 // waiting page. Nothing here can be tapped. A code never outlives the connection: without it
 // the screen can't know whether the code is still the right one.
+import type { Look } from "@ordorago/shared/looks";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Wordmark } from "@/components/Wordmark";
 import { API_URL, ApiError } from "@/lib/api";
 import { qrSvg } from "@/lib/qr";
+import { draw, paletteStyle } from "@/owner/look";
+import { Dish, Shop } from "@/owner/Shop";
 import {
   deviceApi,
   deviceHeaders,
@@ -19,6 +22,7 @@ import {
 } from "@/staff/device";
 import { readStream, StreamRefused } from "@/staff/sse";
 import { useScreenOn } from "@/staff/useScreenOn";
+import "./till.css";
 
 export interface OrderQrTexts {
   yourOrder: string;
@@ -35,6 +39,8 @@ export interface OrderQrTexts {
 
 type ScreenInfo = DeviceInfo & {
   counterCode: string;
+  /** Missing from an API older than this screen. */
+  restaurant?: { name: string; look: Look | null };
   branch: DeviceInfo["branch"] & { defaultLocale: string; logoUrl: string | null };
 };
 
@@ -242,7 +248,7 @@ export function OrderQrScreen({
     second ? (
       <p
         lang={secondLocale}
-        className="m-0 mt-2.5 text-[clamp(17px,2.3vmax,26px)] leading-[1.3] font-medium text-text-secondary"
+        className="m-0 mt-2.5 text-[clamp(17px,2.3vmax,26px)] leading-[1.3] font-medium till-soft"
       >
         {text(second)}
       </p>
@@ -258,28 +264,35 @@ export function OrderQrScreen({
       ) : null}
     </>
   );
+  const place = info.restaurant?.name ?? branch.name;
+  const look = info.restaurant?.look ? draw(info.restaurant.look) : null;
+  const shop = look ? <Shop look={look} name={place} /> : null;
   const headline =
     "m-0 font-display text-[clamp(30px,5vmax,56px)] leading-[1.1] font-bold [overflow-wrap:anywhere]";
-  const line =
-    "m-0 mt-3 text-[clamp(18px,2.5vmax,28px)] leading-[1.3] font-medium text-text-secondary";
+  const line = "m-0 mt-3 text-[clamp(18px,2.5vmax,28px)] leading-[1.3] font-medium till-soft";
 
   return (
     <div
       lang={branch.defaultLocale}
-      className="flex min-h-dvh flex-col bg-ink px-[clamp(20px,4.6vw,56px)] pt-[clamp(18px,4vh,32px)] pb-[clamp(14px,3.4vh,26px)]"
+      style={look ? paletteStyle(look) : undefined}
+      className="till always-dark flex min-h-dvh flex-col px-[clamp(20px,4.6vw,56px)] pt-[clamp(18px,4vh,32px)] pb-[clamp(14px,3.4vh,26px)]"
     >
       <header className="flex min-w-0 items-center gap-3">
         {branch.logoUrl ? (
           <img src={branch.logoUrl} alt="" className="size-12 rounded-full object-cover" />
+        ) : look ? (
+          <span aria-hidden="true" className="till-dish">
+            <Dish art={look.art} />
+          </span>
         ) : (
           <span
             aria-hidden="true"
             className="grid size-12 flex-none place-items-center rounded-full bg-raised font-display text-lg font-bold"
           >
-            {branch.name.slice(0, 1).toUpperCase()}
+            {place.slice(0, 1).toUpperCase()}
           </span>
         )}
-        <p className="m-0 truncate font-display text-2xl font-bold">{branch.name}</p>
+        <p className="m-0 truncate font-display text-2xl font-bold">{place}</p>
       </header>
 
       <main id="main" aria-live="polite" className="grid flex-1 items-center py-5">
@@ -287,7 +300,7 @@ export function OrderQrScreen({
           {view === "code" && offer && qr ? (
             <div className="grid items-center gap-[clamp(20px,4.6vw,48px)] landscape:grid-cols-[minmax(0,1fr)_auto] portrait:justify-items-center portrait:text-center">
               <div className="min-w-0">
-                <p className="m-0 text-[clamp(17px,2.3vmax,26px)] leading-[1.2] font-medium text-text-secondary">
+                <p className="m-0 text-[clamp(17px,2.3vmax,26px)] leading-[1.2] font-medium till-soft">
                   {inline((w) => w.yourOrder)}
                 </p>
                 <h1 className="m-0 mt-1.5 mb-[clamp(12px,2.4vmax,24px)] font-display text-[clamp(72px,14vmax,168px)] leading-[0.95] font-bold tracking-[0.01em]">
@@ -310,7 +323,7 @@ export function OrderQrScreen({
                 <>
                   <span
                     aria-hidden="true"
-                    className="mb-7 grid size-32 place-items-center rounded-full bg-pearl text-ink"
+                    className="till-tick mb-7 grid size-32 place-items-center rounded-full"
                   >
                     <svg
                       width="64"
@@ -334,12 +347,14 @@ export function OrderQrScreen({
                   <h1 className={headline}>{main.offline}</h1>
                   <p className={line}>{main.offlineWhy}</p>
                   {also((w) => w.offline)}
+                  {shop}
                 </>
               ) : (
                 <>
                   <h1 className={headline}>{main.idle}</h1>
                   <p className={line}>{main.idleNext}</p>
                   {also((w) => w.idleNext)}
+                  {shop}
                 </>
               )}
             </div>
@@ -347,15 +362,17 @@ export function OrderQrScreen({
         </div>
       </main>
 
-      <footer className="flex items-center justify-between gap-6 text-base text-text-secondary">
+      <footer className="flex items-center justify-between gap-6 text-base till-soft">
         {view === "offline" ? (
-          <span role="status" className="font-semibold text-amber-text">
+          <span role="status" className="till-pill font-semibold text-amber-text">
             {t("reconnecting")}
           </span>
         ) : (
           <span>{view === "code" ? inline((w) => w.noApp) : null}</span>
         )}
-        <Wordmark label="ORDORAGO" />
+        <span className="till-pill">
+          <Wordmark label="ORDORAGO" />
+        </span>
       </footer>
     </div>
   );

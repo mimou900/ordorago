@@ -510,8 +510,10 @@ Decisions needed before or during the build. When one is answered, move it to
     build without a drawing first): location settings, the QR stand's page and the tablet's own
     setup stand in front of the restaurant's shop (decision 62); "not set up", the invitation and
     "page not found" use the photo of the sign-in page. Settings are cards that say what they are
-    set to and open one at a time; Save shows once something changed. These replace frames O1 to
-    O4, O6 and S5. The printed paper itself did not change.
+    set to and open one at a time; Save shows once something changed. The setup guide
+    shows the next step as one big card, a restaurant we could not check still sees its shop, and
+    the order QR screen at the till wears the restaurant's colours. These replace frames O1 to O4,
+    O6, S5, Q1 to Q5 and 3 to 7 of the setup guide. The printed paper itself did not change.
 
 ### Skills
 
