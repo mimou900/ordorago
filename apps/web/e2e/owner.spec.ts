@@ -76,7 +76,10 @@ for (const width of [360, 390]) {
       await page.goto("/owner");
       await page.getByRole("link", { name: "My restaurant" }).click();
       await page.getByRole("link", { name: "Change the look" }).click();
-      await page.getByRole("button", { name: "Something else" }).click();
+      // Theirs is chosen already
+      await expect(
+        page.getByRole("button", { name: "Something else", pressed: true }),
+      ).toBeVisible();
       await page.getByRole("button", { name: "Next" }).click();
       await expect(page.locator("svg.shop")).toContainText("Kepykla");
       expect(await fitsWidth(page)).toBe(true);
