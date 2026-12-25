@@ -1,7 +1,7 @@
 // A phone that scanned the one printed code (decision 63). Until its owner says "34 is mine",
 // the phone holds only a random scan id and sees only a number: the order's private token comes
 // with the confirmation. Which order it may open is decided in packages/shared/src/scan.ts.
-import { and, eq, isNull, schema, sql, type Database } from "@ordorago/db";
+import { and, eq, inArray, isNull, schema, sql, type Database } from "@ordorago/db";
 import { parseOrderNumber } from "@ordorago/shared/number-format";
 import { offeredOrders, resolveScan } from "@ordorago/shared/scan";
 import { branchSettingsSchema } from "@ordorago/shared/schemas";
@@ -21,6 +21,8 @@ interface Scan {
   serviceDate: string;
   /** The order on the phone's screen, not confirmed yet. */
   orderId: string | null;
+  /** They said yes and got it: a lost answer is given again, never another order. */
+  mine?: true;
   refused: string[];
 }
 
@@ -40,17 +42,28 @@ export type Scans = ReturnType<typeof createScans>;
  * first time.
  */
 export async function confirmOrder(db: Database, live: Live, order: Order): Promise<Order> {
-  if (order.confirmedAt) return order;
+  return (await confirmFirst(db, live, order)) ?? order;
+}
+
+/** The same, for a yes that only one phone may give: null when the order was taken or closed. */
+async function confirmFirst(db: Database, live: Live, order: Order): Promise<Order | null> {
+  if (order.confirmedAt) return null;
   const [saved] = await db
     .update(schema.orders)
     .set({
       confirmedAt: sql`now()`,
       scannedAt: sql`coalesce(${schema.orders.scannedAt}, now())`,
     })
-    .where(and(eq(schema.orders.id, order.id), isNull(schema.orders.confirmedAt)))
+    .where(
+      and(
+        eq(schema.orders.id, order.id),
+        isNull(schema.orders.confirmedAt),
+        inArray(schema.orders.status, ["WAITING", "READY"]),
+      ),
+    )
     .returning();
   if (saved) await live.publishStaff(saved, "confirmed");
-  return saved ?? order;
+  return saved ?? null;
 }
 
 export function createScans(deps: { db: Database; live: Live; store: ShortLived }) {
@@ -60,6 +73,9 @@ export function createScans(deps: { db: Database; live: Live; store: ShortLived 
   const read = async (id: string) => (TICKET.test(id) ? store.get<Scan>(key(id)) : null);
   const save = (id: string, seen: Stored<Scan>, next: Scan) =>
     store.swap(key(id), seen, next, SCAN_SECONDS);
+
+  const orderOf = async (orderId: string) =>
+    (await db.select().from(schema.orders).where(eq(schema.orders.id, orderId)))[0];
 
   const waitingOrders = (scan: Scan) =>
     db
@@ -111,6 +127,17 @@ export function createScans(deps: { db: Database; live: Live; store: ShortLived 
     if (saved) await live.publishStaff(saved, "unscanned");
   }
 
+  /** Gives the order to this scan, once: only the first yes gets it. */
+  async function take(id: string, order: Order): Promise<Order | null> {
+    const won = await confirmFirst(db, live, order);
+    if (!won) return null;
+    for (let attempt = 0; attempt < 8; attempt += 1) {
+      const seen = await read(id);
+      if (!seen || (await save(id, seen, { ...seen.value, orderId: order.id, mine: true }))) break;
+    }
+    return won;
+  }
+
   /** What this scan shows now, after `change`. Null when the scan is unknown or too old. */
   async function settle(
     id: string,
@@ -125,9 +152,11 @@ export function createScans(deps: { db: Database; live: Live; store: ShortLived 
           .select()
           .from(schema.orders)
           .where(eq(schema.orders.id, scan.orderId));
-        // Ready before they tapped: their phone rings, whatever they were about to say
+        if (scan.mine && order) return { order };
+        // Ready before they tapped: their phone rings, unless another phone said yes to it
         if (order?.status === "READY") {
-          return { order: await confirmOrder(db, live, order) };
+          const won = await take(id, order);
+          if (won) return { order: won };
         }
         if (order?.status === "WAITING" && !order.confirmedAt) {
           if (scan !== seen.value && !(await save(id, seen, scan))) continue;
@@ -174,12 +203,13 @@ export function createScans(deps: { db: Database; live: Live; store: ShortLived 
       return { scan: id, result: (await settle(id)) as ScanResult };
     },
 
-    /** "Not my number." */
-    async refuse(id: string) {
+    /** "Not my number", about the number on the phone: it may have changed meanwhile. */
+    async refuse(id: string, number: string) {
       for (let attempt = 0; attempt < 8; attempt += 1) {
         const seen = await read(id);
         const orderId = seen?.value.orderId;
-        if (!seen || !orderId) return settle(id);
+        if (!seen || !orderId || seen.value.mine) return settle(id);
+        if ((await orderOf(orderId))?.number !== number) return settle(id);
         const refused = [...seen.value.refused, orderId];
         if (!(await save(id, seen, { ...seen.value, orderId: null, refused }))) continue;
         await release(orderId);
@@ -207,15 +237,15 @@ export function createScans(deps: { db: Database; live: Live; store: ShortLived 
       return settle(id, (now) => ({ ...now, orderId: order.id }));
     },
 
-    /** "Yes, 34 is mine": the order to follow, or what to show when it is gone meanwhile. */
-    async confirm(id: string): Promise<ScanResult | null> {
-      const now = await settle(id);
-      if (!now || "order" in now || now.view.state !== "order") return now;
-      const orderId = (await read(id))?.value.orderId;
-      const [order] = orderId
-        ? await db.select().from(schema.orders).where(eq(schema.orders.id, orderId))
-        : [];
-      return order ? { order: await confirmOrder(db, live, order) } : now;
+    /**
+     * "Yes, 34 is mine": the order to follow, or what to show when it is gone meanwhile. Only
+     * ever about the number they read: a yes to 34 never opens 35.
+     */
+    async confirm(id: string, number: string): Promise<ScanResult | null> {
+      const scan = (await read(id))?.value;
+      const order = scan?.orderId && !scan.mine ? await orderOf(scan.orderId) : undefined;
+      const won = order?.number === number ? await take(id, order) : null;
+      return won ? { order: won } : settle(id);
     },
   };
 }

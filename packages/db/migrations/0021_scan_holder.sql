@@ -1,0 +1,1 @@
+CREATE INDEX "short_lived_order_id_idx" ON "short_lived" USING btree (("value"->>'orderId'));

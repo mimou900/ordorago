@@ -10,6 +10,7 @@ import {
   signIn,
   type TestContext,
 } from "./helpers.ts";
+import { SCANNED_PER_ADDRESS } from "../src/routes/public.ts";
 
 let ctx: TestContext;
 let cookie: string;
@@ -95,12 +96,17 @@ async function counter() {
     scan: async () => {
       const first = (await call("POST", `/v1/public/branches/${counterCode}/scan`)).json();
       const url = `/v1/public/scans/${first.scan}`;
-      const say = async (payload: object) => (await call("POST", url, { payload })).json();
+      let shown: string = first.number ?? "";
+      const see = <T extends { number?: string }>(answer: T) => {
+        shown = answer.number ?? shown;
+        return answer;
+      };
+      const say = async (payload: object) => see((await call("POST", url, { payload })).json());
       return {
         first,
-        look: async () => (await call("GET", url)).json(),
-        yes: () => say({ action: "yes" }),
-        no: () => say({ action: "no" }),
+        look: async () => see((await call("GET", url)).json()),
+        yes: (number = shown) => say({ action: "yes", number }),
+        no: (number = shown) => say({ action: "no", number }),
         pick: (number: string) => say({ action: "pick", number }),
       };
     },
@@ -244,6 +250,76 @@ describe("one printed code", () => {
       .set({ status: "COLLECTED", collectedAt: new Date(), closedAt: new Date() })
       .where(inArray(schema.orders.publicToken, [token]));
     expect((await call("POST", `/v1/public/orders/${token}/share`)).statusCode).toBe(409);
+  });
+
+  it("a yes or no to a number that has gone never means the next order", async () => {
+    const c = await counter();
+    const wrong = await c.add("34");
+    const phone = await c.scan();
+    await set(wrong, { status: "CANCELLED", closedAt: new Date() });
+    await c.add("35");
+    expect(await phone.yes("034")).toEqual({ state: "order", number: "035" });
+    expect(await phone.no("034")).toEqual({ state: "order", number: "035" });
+    expect(await c.seen()).toEqual({ "035": "scanned" });
+  });
+
+  it("a yes whose answer got lost gives the same order again", async () => {
+    const c = await counter();
+    await c.add("34");
+    const phone = await c.scan();
+    const { token } = await phone.yes();
+    await c.add("35");
+    expect((await phone.yes("034")).token).toBe(token);
+    expect((await phone.no("034")).token).toBe(token);
+    expect((await phone.look()).token).toBe(token);
+    expect((await c.seen())["035"]).toBe("waiting");
+  });
+
+  it("an order somebody said yes to never rings on another phone", async () => {
+    const c = await counter();
+    const id = await c.add("34");
+    const [a, b] = [await c.scan(), await c.scan()];
+    await a.yes();
+    await set(id, { status: "READY", readyAt: new Date() });
+    expect(await b.look()).toEqual({ state: "early" });
+    expect(await a.look()).toMatchObject({ state: "following", order: { status: "READY" } });
+  });
+
+  it("one address can't take every order: after ten it types the number", async () => {
+    const c = await counter();
+    const ip = freshIp();
+    const post = (url: string, payload?: object) =>
+      ctx.app.inject({
+        method: "POST",
+        url,
+        remoteAddress: ip,
+        headers: { origin: WEB_URL },
+        ...(payload ? { payload } : {}),
+      });
+    const answers: string[] = [];
+    for (let n = 1; n <= SCANNED_PER_ADDRESS + 1; n += 1) {
+      await c.add(String(n));
+      const { scan, number } = (await post(`/v1/public/branches/${c.code}/scan`)).json();
+      const said = await post(`/v1/public/scans/${scan}`, { action: "yes", number });
+      answers.push(said.json().state);
+    }
+    expect(answers.slice(0, -1).every((s) => s === "following")).toBe(true);
+    expect(answers.at(-1)).toBe("type");
+    expect((await c.scan()).first.state).toBe("order");
+  });
+
+  it("a forwarded ticket opens nothing once the order is over", async () => {
+    const c = await counter();
+    const id = await c.add("34");
+    const { ticket } = (await c.act(id, "code")).json();
+    const closed = (minutesAgo: number) => {
+      const at = new Date(Date.now() - minutesAgo * 60_000);
+      return set(id, { status: "COLLECTED", collectedAt: at, closedAt: at });
+    };
+    await closed(1);
+    expect((await c.connect({ ticket })).statusCode).toBe(200);
+    await closed(3);
+    expect((await c.connect({ ticket })).json().code).toBe("ticket_expired");
   });
 
   it("an unknown or malformed scan says to scan again, and learns nothing", async () => {

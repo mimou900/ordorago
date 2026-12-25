@@ -116,6 +116,8 @@ const CHECK_AFTER_FAILURE_MS = 15_000;
 
 /** An order staff are about to add opens on its own: asked this often (decision 63). */
 const SCAN_CHECK_MS = 3_000;
+/** After about 20 seconds without an order: typing its number becomes the main button. */
+const EARLY_LONG_ANSWERS = 7;
 const SCAN_ID = /^[a-z2-9]{12}$/;
 
 /** Waits between tries to open a scanned order when the network fails. */
@@ -173,6 +175,7 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
   let scan: string | null = null;
   let scanTimer: number | null = null;
   let scanGeneration = 0;
+  let earlyAnswers = 0;
   // The private star rating on the collected screen (no Google review link set)
   let rating: RatingState = "idle";
   /** The star the customer chose here, kept if the server's view does not have it yet. */
@@ -716,7 +719,12 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
       const same = screen.kind === "pick" && screen.numbers.join() === answer.numbers.join();
       if (!same) show({ kind: "pick", numbers: answer.numbers });
     } else if (answer.state === "early") {
-      if (screen.kind !== "early") show({ kind: "early" });
+      if (screen.kind !== "early") {
+        earlyAnswers = 0;
+        show({ kind: "early", long: false });
+      } else if (!screen.long && ++earlyAnswers >= EARLY_LONG_ANSWERS) {
+        show({ kind: "early", long: true });
+      }
     } else if (screen.kind !== "connect") connectForm();
   }
 
@@ -790,7 +798,7 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
     const { number } = screen;
     const permission = askForAlerts();
     show({ kind: "confirm", number, sending: true });
-    const answered = await askScan({ action: "yes" });
+    const answered = await askScan({ action: "yes", number });
     if (!answered && screen.kind === "confirm") {
       show({ kind: "confirm", number, sending: false });
       announce(t("connect.errors.generic"), "assertive");
@@ -1054,7 +1062,9 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
         void mine();
         break;
       case "not-mine":
-        void askScan({ action: "no" });
+        if (screen.kind === "confirm") {
+          void askScan({ action: "no", number: screen.number });
+        }
         break;
       case "pick":
         void askScan({ action: "pick", number: target.getAttribute("data-number") ?? "" });

@@ -96,10 +96,21 @@ const connectBody = z.union([
 
 const scanParams = z.object({ scan: z.string().max(64) });
 const scanBody = z.discriminatedUnion("action", [
-  z.strictObject({ action: z.literal("yes") }),
-  z.strictObject({ action: z.literal("no") }),
+  // The number they answered about, so a late answer never means another order
+  z.strictObject({ action: z.literal("yes"), number: z.string().max(64) }),
+  z.strictObject({ action: z.literal("no"), number: z.string().max(64) }),
   z.strictObject({ action: z.literal("pick"), number: z.string().max(64) }),
 ]);
+
+/**
+ * Orders one address may say yes to by scanning. A yes takes the order from the next scan, so
+ * nobody can sit at home and take them all; past it, typing the number still works.
+ */
+export const SCANNED_PER_ADDRESS = 10;
+const SCANNED_WINDOW_MS = 10 * 60_000;
+/** How long a ticket still opens its order after the order closed. */
+const TICKET_AFTER_MS = 2 * 60_000;
+const byGroup = (request: { ip: string }) => addressGroup(request.ip);
 
 const ticketExpired = () =>
   new ApiError(410, "ticket_expired", "This code is no longer valid. Ask for a new one.");
@@ -261,7 +272,10 @@ export function publicRoutes(
             .select()
             .from(schema.orders)
             .where(eq(schema.orders.id, record.orderId));
-          if (!order) throw ticketExpired();
+          // A forwarded link is worth nothing once the order is over; a moment for the undo
+          const over =
+            order?.closedAt && now.getTime() - order.closedAt.getTime() > TICKET_AFTER_MS;
+          if (!order || over) throw ticketExpired();
           if (order.status === "WAITING") await confirmOrder(db, live, order);
           return reply.send({ token: order.publicToken, order: await viewOf(order.id) });
         }
@@ -334,7 +348,7 @@ export function publicRoutes(
     "/v1/public/branches/:code/scan",
     {
       schema: { params: codeParams },
-      config: { rateLimit: { max: 30, timeWindow: "1 minute" } },
+      config: { rateLimit: { max: 30, timeWindow: "1 minute", keyGenerator: byGroup } },
     },
     async (request) => {
       const { branch } = await branchByCode(request.params.code);
@@ -357,18 +371,22 @@ export function publicRoutes(
     "/v1/public/scans/:scan",
     {
       schema: { params: scanParams, body: scanBody },
-      config: { rateLimit: { max: 60, timeWindow: "1 minute" } },
+      config: { rateLimit: { max: 60, timeWindow: "1 minute", keyGenerator: byGroup } },
     },
     async (request) => {
       const { scan } = request.params;
-      const { body } = request;
-      return scanAnswer(
-        await (body.action === "yes"
-          ? scans.confirm(scan)
-          : body.action === "no"
-            ? scans.refuse(scan)
-            : scans.pick(scan, body.number)),
-      );
+      const { action, number } = request.body;
+      if (action === "pick") return scanAnswer(await scans.pick(scan, number));
+      if (action === "no") return scanAnswer(await scans.refuse(scan, number));
+      const key = `scanned:${addressGroup(request.ip)}`;
+      const count = await counters.up(key, SCANNED_WINDOW_MS);
+      if (count.hits > SCANNED_PER_ADDRESS) {
+        await counters.down(key, count);
+        return { state: "type" };
+      }
+      const result = await scans.confirm(scan, number);
+      if (!result || !("order" in result)) await counters.down(key, count);
+      return scanAnswer(result);
     },
   );
 
@@ -377,7 +395,7 @@ export function publicRoutes(
     "/v1/public/orders/:token/share",
     {
       schema: { params: tokenParams },
-      config: { rateLimit: { max: 30, timeWindow: "1 minute" } },
+      config: { rateLimit: { max: 30, timeWindow: "1 minute", keyGenerator: byGroup } },
     },
     async (request) => {
       const order = await orderByToken(request.params.token);

@@ -51,7 +51,8 @@ export type Screen =
   /** The one printed code: is this order yours, which of these, or not added yet. */
   | { kind: "confirm"; number: string; sending: boolean }
   | { kind: "pick"; numbers: string[] }
-  | { kind: "early" }
+  /** `long`: waited a while, so typing the number is offered as a button. */
+  | { kind: "early"; long: boolean }
   | { kind: "share"; order: OrderView; ticket: string }
   | { kind: "order"; order: OrderView; comingError: boolean; sending: boolean };
 
@@ -454,13 +455,15 @@ ${top(ctx, "")}
 </div>`;
 }
 
+const mainButton = (action: string, label: string) =>
+  `<button class="primary" type="button" data-action="${action}">${escapeHtml(label)}</button>`;
+
 /** The alert card and what goes in the footer with it (one option at a time). */
 function alertCard(ctx: RenderContext): { card: string; action: string } {
   const { t } = ctx;
   const card = (key: string, icon: string, title: string, body: string) =>
     `<div class="card alert" data-alert="${key}"><span class="ic" aria-hidden="true">${icon}</span><p><b>${escapeHtml(title)}</b><span>${escapeHtml(body)}</span></p></div>`;
-  const primary = (action: string, label: string) =>
-    `<button class="primary" type="button" data-action="${action}">${escapeHtml(label)}</button>`;
+  const primary = mainButton;
   switch (ctx.alerts ?? "none") {
     case "offerPush":
       return {
@@ -541,7 +544,7 @@ ${top(ctx, languagePicker(ctx))}
 </div>`;
 }
 
-function earlyScreen(ctx: RenderContext) {
+function earlyScreen(ctx: RenderContext, s: Extract<Screen, { kind: "early" }>) {
   const { t } = ctx;
   return `<div class="screen">
 ${top(ctx, languagePicker(ctx))}
@@ -549,7 +552,7 @@ ${top(ctx, languagePicker(ctx))}
 ${waitingArt("pan")}
 <div>${heading(t("scan.early"), "title")}<p class="lede">${escapeHtml(t("scan.earlyHint"))}</p></div>
 </div>
-<div class="foot">${textLink("type", t("scan.type"))}</div>
+<div class="foot">${s.long ? mainButton("type", t("scan.type")) : textLink("type", t("scan.type"))}</div>
 </div>`;
 }
 
@@ -746,7 +749,7 @@ export function renderScreen(screen: Screen, ctx: RenderContext): string {
     case "pick":
       return pickScreen(ctx, screen);
     case "early":
-      return earlyScreen(ctx);
+      return earlyScreen(ctx, screen);
     case "share":
       return shareScreen(ctx, screen);
     case "order": {

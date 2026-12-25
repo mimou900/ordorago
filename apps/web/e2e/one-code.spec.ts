@@ -71,7 +71,9 @@ test("staff: skip who doesn't scan, or turn the order's own code round", async (
   await page.setViewportSize({ width: 393, height: 659 });
   // Its own numbers: browsers share the fake server
   const base =
-    700 + ["chromium", "webkit", "firefox"].findIndex((b) => info.project.name.startsWith(b)) * 20;
+    700 +
+    ["chromium", "webkit", "firefox"].findIndex((b) => info.project.name.startsWith(b)) * 20 +
+    info.retry * 5;
   const [first, second, third] = [base, base + 1, base + 2].map(String);
   await page.goto("/staff");
   const find = page.getByRole("textbox");

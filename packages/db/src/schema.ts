@@ -565,5 +565,9 @@ export const shortLived = pgTable(
     version: integer("version").notNull().default(1),
     expiresAt: at("expires_at").notNull(),
   },
-  (t) => [index("short_lived_expires_at_idx").on(t.expiresAt)],
+  (t) => [
+    index("short_lived_expires_at_idx").on(t.expiresAt),
+    // "Not my number": does another phone still have this order open?
+    index("short_lived_order_id_idx").on(sql`(${t.value}->>'orderId')`),
+  ],
 ).enableRLS();

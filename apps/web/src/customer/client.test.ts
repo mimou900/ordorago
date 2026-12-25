@@ -1407,6 +1407,15 @@ describe("the one printed code (decision 63)", () => {
     expect(heading()).toContain("#034");
   });
 
+  it("still nothing after a while: typing the number becomes the button", async () => {
+    answer(START, ok({ scan: SCAN, state: "early" }));
+    for (let i = 0; i < 9; i += 1) answer(LOOK, ok({ state: "early" }));
+    await open();
+    expect(root.querySelector(".foot .primary")).toBeNull();
+    await vi.advanceTimersByTimeAsync(24_500);
+    expect(root.querySelector(".foot .primary")?.textContent).toBe("Type my number");
+  });
+
   it("not my number: choose from the newest", async () => {
     answer(START, ok({ scan: SCAN, state: "order", number: "035" }));
     answer(SAY, ok({ state: "pick", numbers: ["034"] }), ok({ state: "order", number: "034" }));
