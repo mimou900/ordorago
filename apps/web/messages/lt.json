@@ -217,11 +217,8 @@
       "title": "Bandomasis užsakymas savo telefonu",
       "sub": "Padarykite tai, ką darys klientas, tada paspauskite PARUOŠTA kaip darbuotojai.",
       "done": "Jūsų bandomasis užsakymas suskambo",
-      "how1": "Nuskaitykite QR stovelį telefonu.",
-      "how2": "Įveskite numerį <b>{number}</b> ir sekite jį.",
-      "how3": "Planšetėje paspauskite PARUOŠTA prie užsakymo {number}.",
-      "how4": "Telefonas suskamba. Palieskite „Jau einu“.",
-      "waiting": "Laukiame jūsų bandomojo užsakymo…"
+      "waiting": "Laukiame jūsų bandomojo užsakymo…",
+      "open": "Pradėti bandomąjį užsakymą"
     },
     "live": {
       "title": "Pradėkite dirbti",
@@ -243,7 +240,8 @@
     "locationSettings": "Vietos nustatymai",
     "stand": "QR stovelis",
     "invite": "Kvietimas",
-    "orderQr": "Užsakymo QR ekranas"
+    "orderQr": "Užsakymo QR ekranas",
+    "testOrder": "Bandomasis užsakymas"
   },
   "customer": {
     "titles": {
@@ -1237,5 +1235,24 @@
     "notYet": "Planšetės dar nėra. Pirmiausia įveskite joje kodą.",
     "again": "Bandyti dar kartą",
     "failed": "Nepavyko. Patikrinkite ryšį ir bandykite dar kartą."
+  },
+  "testOrder": {
+    "try": "Išbandykite su savo telefonu",
+    "now": "Spauskite PARUOŠTA",
+    "rings": "Skamba!",
+    "type": "Nuskaitykite kodą ir įveskite <b>{number}</b>.",
+    "scanMe": "Nuskaitykite",
+    "qr": "Jūsų kasos QR kodas",
+    "order": "Jūsų užsakymas",
+    "preparing": "Ruošiamas",
+    "ready": "Jūsų užsakymas paruoštas!",
+    "steps": {
+      "scan": "Nuskaityti",
+      "press": "PARUOŠTA",
+      "ring": "Skamba"
+    },
+    "done": "Atlikta",
+    "here": "Bandyti čia",
+    "open": "Atidaryti mano restoraną"
   }
 }

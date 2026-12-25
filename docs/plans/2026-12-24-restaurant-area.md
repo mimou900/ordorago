@@ -27,7 +27,8 @@ New restaurants are still checked by us before they take orders (decisions 49 an
 | restaurant-area | Start (login), email code | matches; "See plans" joins with the plan page |
 | restaurant-area | What do you cook, something else, name on the sign | matches |
 | restaurant-area | Connect the tablet, code on the tablet | matches (a scanned code still needs one press on Next, so a link can never join a tablet to someone else's restaurant) |
-| restaurant-area | How busy, order numbers, test order | not built |
+| restaurant-area | Test order | matches, with a real order; one line says which number to type, and "Try it here" for an owner with only one device |
+| restaurant-area | How busy, order numbers | not built |
 | restaurant-area | Owner home | matches; "free days left" joins with the trial |
 | restaurant-area | Plans, after the free days | not built |
 | counter-and-team | Counter screen | matches, with the restaurant's dish and name; a second language and the sound button are added |

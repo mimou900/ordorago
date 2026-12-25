@@ -433,6 +433,120 @@
   color: var(--own-page);
 }
 
+/* The test order: the owner's phone, and the three things that happen */
+a.shop-go {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  text-decoration: none;
+}
+.try-phone {
+  position: relative;
+  width: 220px;
+  height: 300px;
+  padding: 24px 14px;
+  border: 9px solid #0b0c12;
+  border-bottom: 0;
+  border-radius: 38px 38px 0 0;
+  background: #14161f;
+  color: #f6f4ee;
+  text-align: center;
+  box-shadow: 0 20px 50px -12px #0009;
+}
+.try-phone p {
+  margin: 0;
+  font: 700 19px/1.15 var(--font-display);
+}
+.try-phone b {
+  display: block;
+  margin: 26px 0 8px;
+  font: 700 74px/1 var(--font-display);
+  letter-spacing: -0.04em;
+}
+.try-phone img {
+  display: block;
+  width: 88%;
+  height: auto;
+  margin: 18px auto 0;
+  border-radius: 14px;
+}
+.try-phone .try-amber {
+  color: #f2b64d;
+}
+.try-phone[data-ready] b {
+  margin-top: 10px;
+}
+.try-tick {
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  margin: 4px auto 14px;
+  border-radius: 50%;
+  background: #14161f;
+}
+.try-tick svg {
+  width: 32px;
+}
+/* It rings three times, like the phone, then rests */
+.try-rings {
+  position: absolute;
+  bottom: 70px;
+  inset-inline-start: calc(50% - 150px);
+  width: 300px;
+  height: 300px;
+}
+.try-rings i {
+  position: absolute;
+  inset: 0;
+  border: 8px solid;
+  border-radius: 50%;
+  opacity: 0;
+  animation: try-ring 1.8s ease-out 3;
+}
+.try-rings i + i {
+  inset: -50px;
+  animation-delay: 0.3s;
+}
+@keyframes try-ring {
+  from {
+    transform: scale(0.72);
+    opacity: 0.7;
+  }
+  to {
+    transform: scale(1.25);
+    opacity: 0;
+  }
+}
+.try-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  font: 600 14px/1.2 var(--font-ui);
+  text-align: center;
+}
+.try-steps li {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 8px;
+  border-radius: 20px;
+  padding: 14px 4px;
+  background: var(--own-soft);
+  overflow-wrap: anywhere;
+}
+.try-steps svg {
+  width: 34px;
+  height: 34px;
+}
+.try-steps li[data-done] {
+  background: var(--shop-card);
+  color: var(--shop-ink);
+}
+
 /* The dish in the shop window moves once when it appears, then rests (under five seconds) */
 .dish {
   display: block;
@@ -516,6 +630,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .dish,
+  .try-rings i,
   .dish * {
     animation: none !important;
   }
@@ -523,6 +638,30 @@
 
 /* Tablets and computers: the work on one side, the shop on the other; at home the shop first */
 @container (min-width: 760px) {
+  .try-phone {
+    width: 330px;
+    height: 470px;
+    padding-top: 46px;
+    border-width: 12px;
+    border-radius: 54px 54px 0 0;
+  }
+  .try-phone p {
+    font-size: 27px;
+  }
+  .try-phone b {
+    margin-top: 40px;
+    font-size: 120px;
+  }
+  .try-tick {
+    width: 90px;
+    height: 90px;
+  }
+  .try-rings {
+    bottom: 60px;
+    inset-inline-start: calc(50% - 260px);
+    width: 520px;
+    height: 520px;
+  }
   .shop-code {
     font-size: 62px;
   }
@@ -530,6 +669,11 @@
     display: grid;
     grid-template-columns: 43fr 57fr;
     align-items: start;
+    /* An upright tablet is taller than the work: it sits in the middle */
+    align-content: center;
+  }
+  .shop-home .shop-split {
+    align-content: start;
   }
   .shop-home .shop-split {
     grid-template-columns: 1.08fr 1fr;

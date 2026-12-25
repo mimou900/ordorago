@@ -2,7 +2,6 @@ import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 import type { CSSProperties, ReactNode } from "react";
 import { serverGet, type Branch, type Organization } from "@/lib/server-api";
-import { previewNumber } from "@/lib/setup";
 import { PALETTES } from "@/owner/dishes";
 import { draw, paletteStyle } from "@/owner/look";
 import { ShopPage } from "@/owner/ShopPage";
@@ -110,7 +109,6 @@ export default async function OwnerHome({
         <SetupGuide
           orgName={starting.name}
           branch={{ id: next.id, name: next.name }}
-          testNumber={previewNumber(next.settings.numberFormat) ?? "1"}
           initial={setup}
         />
         {signOut}
