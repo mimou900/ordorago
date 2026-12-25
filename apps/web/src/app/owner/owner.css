@@ -135,6 +135,26 @@
 .shop-page .shop-go:focus-visible {
   outline-color: var(--color-pearl);
 }
+/* The second choice under the main button */
+.shop-second {
+  min-height: 54px;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  border: 2px solid var(--color-control-border);
+  border-radius: 99px;
+  padding: 6px 16px;
+  background: none;
+  color: inherit;
+  font: 700 16px/1.2 var(--font-ui);
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+.shop-second:disabled {
+  opacity: 0.6;
+}
 .shop-end {
   margin-top: 6px;
   display: grid;

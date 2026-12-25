@@ -2,6 +2,7 @@
 // edit this file, run `pnpm --filter @ordorago/db db:generate`, commit the migration.
 import { ORDER_STATUSES } from "@ordorago/shared/orders";
 import type { FoodKind, Tint } from "@ordorago/shared/looks";
+import type { Plan } from "@ordorago/shared/plan";
 import type { BranchSettings } from "@ordorago/shared/schemas";
 import { sql } from "drizzle-orm";
 import {
@@ -21,6 +22,7 @@ import {
   timestamp,
   uniqueIndex,
   uuid,
+  type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
@@ -107,7 +109,16 @@ export const organizations = pgTable("organizations", {
   id: uuid("id").primaryKey().defaultRandom(),
   name: text("name").notNull(),
   country: char("country", { length: 2 }).notNull(),
-  plan: text("plan").notNull().default("pilot"),
+  /** Values and meaning in packages/shared/src/plan.ts. "pilot": from before the plans. */
+  plan: text("plan").$type<Plan>().notNull().default("pilot"),
+  /** The 30 free days (decision 64) start when ORDORAGO approves; one trial per restaurant. */
+  trialEndsAt: at("trial_ends_at"),
+  /** An earlier account of the same restaurant (company number or address) had its free days. */
+  earlierOrgId: uuid("earlier_org_id").references((): AnyPgColumn => organizations.id, {
+    onDelete: "set null",
+  }),
+  /** They said the restaurant has a new owner: we look at it when we check them. */
+  newOwnerAt: at("new_owner_at"),
   stripeCustomerId: text("stripe_customer_id"),
   // Business details sent at onboarding, used only to check the restaurant is real. Never
   // shown to customers. Business data, not customer data (rule 4 is about customers).

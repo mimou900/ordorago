@@ -1,7 +1,7 @@
 // Restaurant review from the command line (decision 49), for ORDORAGO staff only: it needs
 // the database URL, so only someone with server access can run it.
 //   pnpm --filter @ordorago/api review list
-//   pnpm --filter @ordorago/api review approve <organization id>
+//   pnpm --filter @ordorago/api review approve <organization id> [--new-owner]
 //   pnpm --filter @ordorago/api review reject <organization id>
 import { existsSync } from "node:fs";
 import { connect } from "@ordorago/db";
@@ -13,8 +13,10 @@ const envFile = new URL("../../../../.env", import.meta.url);
 if (existsSync(envFile)) process.loadEnvFile(envFile);
 
 const usage =
-  "Usage: review list | review approve <organization id> | review reject <organization id>";
-const [command, orgId] = process.argv.slice(2);
+  "Usage: review list | review approve <organization id> [--new-owner] | review reject <organization id>";
+const [command, orgId, flag] = process.argv.slice(2);
+// A mistyped flag must not quietly decide something else
+const known = flag === undefined || (flag === "--new-owner" && command === "approve");
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const env = parseEnv(process.env);
@@ -32,11 +34,27 @@ try {
           `  link:    ${oneLine(r.websiteUrl ?? "-")}`,
           `  phone:   ${oneLine(r.phone ?? "-")}`,
           `  company: ${oneLine(r.companyNumber ?? "none given")}`,
+          ...(r.earlierOrgId
+            ? [
+                `  RETURNING: had its free days as ${r.earlierOrgId}` +
+                  (r.newOwnerAt
+                    ? "; says it has a new owner. Checked? Approve with --new-owner for new free days"
+                    : ""),
+              ]
+            : []),
+          ...(r.similarOrgId
+            ? [`  LOOK: the same company number, in another country, as ${r.similarOrgId}`]
+            : []),
           `  owners:  ${r.owners.join(", ")}`,
         ].join("\n"),
       );
     }
-  } else if ((command === "approve" || command === "reject") && orgId && uuid.test(orgId)) {
+  } else if (
+    (command === "approve" || command === "reject") &&
+    orgId &&
+    uuid.test(orgId) &&
+    known
+  ) {
     const mailer = createMailer(env, { warn: (...args: unknown[]) => console.warn(...args) });
     const result = await decideReview({
       db,
@@ -44,13 +62,14 @@ try {
       webUrl: env.WEB_URL,
       orgId,
       decision: command === "approve" ? "approved" : "rejected",
+      newOwner: flag === "--new-owner",
     });
     if (!result) {
       console.error(`No organization ${orgId}.`);
       process.exitCode = 1;
     } else {
       console.log(
-        `${result.org.name} is now ${result.org.reviewStatus}; emailed ${result.emailed} owner(s).`,
+        `${result.org.name} is now ${result.org.reviewStatus} (plan: ${result.org.plan}); emailed ${result.emailed} owner(s).`,
       );
     }
   } else {

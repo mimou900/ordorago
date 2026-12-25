@@ -1,5 +1,15 @@
-import { and, count, ensureCounterCode, eq, inArray, schema, type Database } from "@ordorago/db";
+import {
+  and,
+  count,
+  ensureCounterCode,
+  eq,
+  inArray,
+  isNotNull,
+  schema,
+  type Database,
+} from "@ordorago/db";
 import { lookSchema } from "@ordorago/shared/looks";
+import { planState } from "@ordorago/shared/plan";
 import { branchCreateSchema, organizationCreateSchema } from "@ordorago/shared/schemas";
 import type { FastifyInstance, onRequestHookHandler } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
@@ -7,6 +17,7 @@ import { z } from "zod";
 import { canCreateBranch, canEditOrganization } from "../authz.ts";
 import { ApiError, forbidden, isUniqueViolation, notFound } from "../errors.ts";
 import type { Mailer } from "../mailer.ts";
+import { earlierRestaurant } from "../review.ts";
 import { callerOf } from "../session.ts";
 import { toBranchDto } from "./branches.ts";
 
@@ -35,6 +46,14 @@ const toOrganizationDto = (
   submittedAt: o.submittedAt?.toISOString() ?? null,
   reviewedAt: o.reviewedAt?.toISOString() ?? null,
   look: toLookDto(o),
+  // The plan is between ORDORAGO and the owner
+  ...(role === "owner"
+    ? {
+        plan: planState(o, new Date()),
+        /** Had its free days already (decision 64), and has not said yet how to go on. */
+        returning: o.plan === "new" && o.earlierOrgId !== null && o.newOwnerAt === null,
+      }
+    : {}),
 });
 
 export function organizationRoutes(
@@ -81,6 +100,11 @@ export function organizationRoutes(
             ...details,
             ...look,
             companyNumber: details.companyNumber ?? null,
+            plan: "new",
+            earlierOrgId: await earlierRestaurant(tx, {
+              ...details,
+              companyNumber: details.companyNumber ?? null,
+            }),
             reviewStatus: "pending",
             submittedAt: new Date(),
           })
@@ -104,6 +128,7 @@ export function organizationRoutes(
           websiteUrl: org.websiteUrl ?? "",
           phone: org.phone ?? "",
           companyNumber: org.companyNumber,
+          returning: org.earlierOrgId !== null,
           ownerEmail: owner?.email ?? "",
         });
       } catch (error) {
@@ -145,6 +170,44 @@ export function organizationRoutes(
         .set({ ...request.body.look, updatedAt: new Date() })
         .where(eq(schema.organizations.id, orgId))
         .returning()) as [typeof schema.organizations.$inferSelect];
+      return toOrganizationDto(updated, role);
+    },
+  );
+
+  /**
+   * A returning restaurant (decision 64) says how it goes on: on Free, or as a new owner, which
+   * we look at when we check them. Owners only, and only while that question is open.
+   */
+  r.post(
+    "/v1/organizations/:orgId/start",
+    {
+      onRequest: signedIn,
+      schema: {
+        params: z.object({ orgId: z.uuid() }),
+        body: z.object({ as: z.enum(["free", "new-owner"]) }),
+      },
+    },
+    async (request) => {
+      const { memberships } = callerOf(request);
+      const { orgId } = request.params;
+      const role = memberships.find((m) => m.orgId === orgId)?.role;
+      if (!role) throw notFound("Organization not found.");
+      if (!canEditOrganization(memberships, orgId)) throw forbidden();
+      const [updated] = await db
+        .update(schema.organizations)
+        .set({
+          ...(request.body.as === "free" ? { plan: "free" as const } : { newOwnerAt: new Date() }),
+          updatedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(schema.organizations.id, orgId),
+            eq(schema.organizations.plan, "new"),
+            isNotNull(schema.organizations.earlierOrgId),
+          ),
+        )
+        .returning();
+      if (!updated) throw new ApiError(409, "already_started", "This is decided already.");
       return toOrganizationDto(updated, role);
     },
   );

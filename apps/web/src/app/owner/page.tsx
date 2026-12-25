@@ -66,6 +66,7 @@ export default async function OwnerHome({
 }) {
   const orgs = (await serverGet<Organization[]>("/v1/organizations")) ?? [];
   if (orgs.length === 0) redirect("/owner/setup");
+  if (orgs.some((o) => o.returning && o.role === "owner")) redirect("/owner/welcome");
   const branches = (await serverGet<Branch[]>("/v1/branches")) ?? [];
   if (branches.length === 0) redirect("/owner/setup/location");
 
@@ -122,6 +123,7 @@ export default async function OwnerHome({
   const today = await serverGet<TodayState>(`/v1/branches/${branch.id}/today`).catch(() => null);
   const colours = (kind: keyof typeof PALETTES) => paletteStyle(PALETTES[kind]);
   const look = draw(org.look);
+  const plan = org.role === "owner" ? org.plan?.plan : undefined;
   return (
     <ShopPage
       look={look}
@@ -133,6 +135,13 @@ export default async function OwnerHome({
             stage: (
               <div className="shop-stage-bar">
                 <span className="shop-pill">{ts("open")}</span>
+                {plan && plan !== "pilot" ? (
+                  <a href={`/owner/plan?location=${branch.id}`} className="shop-pill">
+                    {org.plan?.daysLeft
+                      ? ts("freeDays", { count: org.plan.daysLeft })
+                      : ts(`plans.${plan}`)}
+                  </a>
+                ) : null}
               </div>
             ),
           }

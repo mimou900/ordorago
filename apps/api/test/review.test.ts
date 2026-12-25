@@ -93,6 +93,7 @@ describe("signing a restaurant up", () => {
     expect(ctx.reviewRequests.at(-1)).toMatchObject({
       orgId: org.id,
       name: "Kepykla",
+      returning: false,
       ownerEmail: email,
     });
   });

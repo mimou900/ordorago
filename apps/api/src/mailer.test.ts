@@ -109,6 +109,7 @@ describe("review emails (decision 49)", () => {
       websiteUrl: "https://kepykla.lt",
       phone: "+370 612 34567",
       companyNumber: null,
+      returning: false,
       ownerEmail: "owner@example.com",
     });
     expect(request.subject).not.toMatch(/[\r\n]/);

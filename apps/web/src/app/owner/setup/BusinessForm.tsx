@@ -92,7 +92,7 @@ export function BusinessForm({
     setPending(true);
     setFailed(false);
     try {
-      await api("/v1/organizations", {
+      const org = await api<{ returning?: boolean }>("/v1/organizations", {
         method: "POST",
         body: {
           look,
@@ -104,7 +104,7 @@ export function BusinessForm({
           ...(companyNumber.trim() ? { companyNumber: companyNumber.trim() } : {}),
         },
       });
-      router.push("/owner/setup/location");
+      router.push(org.returning ? "/owner/welcome" : "/owner/setup/location");
     } catch {
       setFailed(true);
       setPending(false);

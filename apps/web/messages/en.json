@@ -112,7 +112,15 @@
     "qr": "My QR code",
     "screens": "Screens",
     "team": "Team",
-    "mine": "My restaurant"
+    "mine": "My restaurant",
+    "freeDays": "{count, plural, one {# free day left} other {# free days left}}",
+    "plans": {
+      "new": "Not started",
+      "trial": "Free days",
+      "free": "Free",
+      "pro": "Pro",
+      "own": "Personalised"
+    }
   },
   "review": {
     "rejectedTitle": "We couldn't check your restaurant",
@@ -182,7 +190,9 @@
     "stand": "QR stand",
     "invite": "Invitation",
     "orderQr": "Order QR screen",
-    "testOrder": "Test order"
+    "testOrder": "Test order",
+    "plan": "Your plan",
+    "welcome": "Welcome back"
   },
   "customer": {
     "titles": {
@@ -1256,5 +1266,22 @@
     },
     "back": "Back",
     "pickup": "Collect it at the counter"
+  },
+  "plan": {
+    "count": "Orders scanned by customers",
+    "ofToday": "{count, number} of {limit, number} today",
+    "ofMonth": "{count, number} of {limit, number} this month",
+    "today": "today",
+    "rule": "Each order counts once, when the customer scans it.",
+    "busy": "A busy day is fine. We never stop your orders during service.",
+    "back": "Back to my restaurant"
+  },
+  "welcome": {
+    "title": "Welcome back",
+    "lede": "This restaurant has already had its 30 free days. Your history is still here.",
+    "old": "Open my old account",
+    "free": "Start on Free",
+    "newOwner": "I’m the new owner",
+    "failed": "That didn’t work. Try again."
   }
 }

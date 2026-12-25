@@ -94,7 +94,7 @@ describe("what the restaurant cooks", () => {
       .select()
       .from(schema.organizations)
       .where(eq(schema.organizations.id, org.id));
-    expect(row).toMatchObject({ foodKind: "cafe", reviewStatus: "pending", plan: "pilot" });
+    expect(row).toMatchObject({ foodKind: "cafe", reviewStatus: "pending", plan: "new" });
   });
 
   it("belongs to the owner: not to a manager, a stranger or a visitor", async () => {
