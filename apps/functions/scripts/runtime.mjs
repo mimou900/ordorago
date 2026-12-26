@@ -77,6 +77,7 @@ const logos = [
   picture(deflateSync(pixels)),
   picture(Buffer.concat([deflateSync(pixels), Buffer.from("a hidden file")])),
   picture(deflateSync(pixels.subarray(1))),
+  picture(deflateSync(pixels).subarray(0, -2)),
   picture(deflateSync(Buffer.alloc(100e6))),
 ];
 const given = {
@@ -153,7 +154,11 @@ try {
   });
   assert.equal(message.toString(), "Ready 42");
 
-  assert.deepEqual(got.logos, [true, false, false, false], "logos: good, hidden, short, huge");
+  assert.deepEqual(
+    got.logos,
+    [true, false, false, false, false],
+    "logos: good, hidden, short, cut, huge",
+  );
 
   assert.equal(got.stripe, true, "a real Stripe event is refused");
   assert.equal(got.forged, false, "a changed Stripe event is taken");

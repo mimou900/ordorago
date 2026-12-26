@@ -8,7 +8,17 @@ export const LOGO_SIZE = 256;
 export const LOGO_MAX_BYTES = 300 * 1024;
 
 const SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
-const KEPT = new Set(["IHDR", "PLTE", "tRNS", "IDAT", "IEND", "sRGB", "gAMA", "cHRM"]);
+/** What a picture needs, and the most bytes each may have: no room for anything else in it. */
+const KEPT = new Map([
+  ["IHDR", 13],
+  ["PLTE", 768],
+  ["tRNS", 256],
+  ["sRGB", 1],
+  ["gAMA", 4],
+  ["cHRM", 32],
+  ["IDAT", LOGO_MAX_BYTES],
+  ["IEND", 0],
+]);
 
 /** The picture alone, or null when this is not one whole square PNG of our size. */
 export function plainLogo(bytes: Uint8Array): Uint8Array<ArrayBuffer> | null {
@@ -18,7 +28,7 @@ export function plainLogo(bytes: Uint8Array): Uint8Array<ArrayBuffer> | null {
   const kept = new Uint8Array(bytes.length);
   kept.set(SIGNATURE);
   let to = SIGNATURE.length;
-  let picture = false;
+  const seen = new Set<string>();
   for (let at = to, n = 0; at + 12 <= bytes.length; n += 1) {
     const length = view.getUint32(at);
     const end = at + 12 + length;
@@ -30,13 +40,16 @@ export function plainLogo(bytes: Uint8Array): Uint8Array<ArrayBuffer> | null {
         return null;
       }
     }
-    if (KEPT.has(type)) {
+    const most = KEPT.get(type);
+    if (most !== undefined) {
+      // Only the picture itself may come in several parts
+      if (length > most || (type !== "IDAT" && seen.has(type))) return null;
+      seen.add(type);
       kept.set(bytes.subarray(at, end), to);
       to += end - at;
     }
-    if (type === "IDAT") picture = true;
     // Whatever follows the end is not the picture
-    if (type === "IEND") return picture && length === 0 ? kept.slice(0, to) : null;
+    if (type === "IEND") return seen.has("IDAT") ? kept.slice(0, to) : null;
     at = end;
   }
   return null;
