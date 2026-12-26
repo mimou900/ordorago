@@ -7,6 +7,7 @@
   "scripts": {
     "bundle": "node scripts/bundle.mjs",
     "check": "node scripts/check.mjs",
+    "runtime": "node scripts/runtime.mjs",
     "migrate": "node scripts/migrate.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",

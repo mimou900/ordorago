@@ -4,12 +4,15 @@ import { createPrivateKey } from "node:crypto";
 import { APP_BUNDLE_ID, APP_CLIP_BUNDLE_ID } from "@ordorago/shared/apple";
 import { z } from "zod";
 
+/** The same curve: Node's name for it, and the one Supabase's runtime gives. */
+const P256 = new Set(["prime256v1", "p256"]);
+
 /** The .p8 file, base64 on one line, decoded to PEM if it holds a P-256 private key. */
 function p8(value: string): string | null {
   const pem = Buffer.from(value, "base64").toString("utf8");
   try {
     const key = createPrivateKey(pem);
-    return key.asymmetricKeyType === "ec" && key.asymmetricKeyDetails?.namedCurve === "prime256v1"
+    return key.asymmetricKeyType === "ec" && P256.has(key.asymmetricKeyDetails?.namedCurve ?? "")
       ? pem
       : null;
   } catch {

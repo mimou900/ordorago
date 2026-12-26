@@ -102,6 +102,9 @@ jobs:
         run: pnpm --filter @ordorago/functions bundle
       - name: Start both
         run: pnpm --filter @ordorago/functions check
+      # Supabase's runtime is not Node: what we send to Apple is checked inside it
+      - name: Alerts in Supabase's runtime
+        run: pnpm --filter @ordorago/functions runtime
 
   browsers:
     name: Browsers (Chromium, WebKit, Firefox)
