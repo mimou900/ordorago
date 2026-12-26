@@ -337,8 +337,9 @@ struct ReadyScreen: View {
   }
 }
 
-/// Collected, cancelled and expired: what happened, then "Track another order". Collected
-/// also invites a Google review or private stars (`ThanksSection`), in a scroll view.
+/// Collected, cancelled and expired: what happened. The next order starts with a new
+/// scan, so there is no button for it. Collected also invites a Google review or private
+/// stars (`ThanksSection`), in a scroll view.
 struct EndScreen: View {
   @Bindable var model: OrderModel
   let t: Strings
@@ -362,14 +363,6 @@ struct EndScreen: View {
             .frame(maxWidth: .infinity, alignment: .leading)
           }
           .scrollBounceBehavior(.basedOnSize)
-          // One primary per screen: with the review button, this one is a text link
-          if case .review = model.invitation {
-            Button(t("customer.trackAnother")) { Task { await model.newOrder() } }
-              .font(.ui(16, weight: .semibold)).underline()
-              .frame(maxWidth: .infinity, minHeight: 44)
-          } else {
-            PrimaryButton(title: t("customer.trackAnother")) { Task { await model.newOrder() } }
-          }
           PoweredBy(t: t)
         }
       } else {
@@ -377,7 +370,6 @@ struct EndScreen: View {
           Spacer()
           summary
           Spacer()
-          PrimaryButton(title: t("customer.trackAnother")) { Task { await model.newOrder() } }
           PoweredBy(t: t)
         }
       }

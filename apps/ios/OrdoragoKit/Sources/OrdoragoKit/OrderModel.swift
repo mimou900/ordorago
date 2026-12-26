@@ -138,7 +138,7 @@ public final class OrderModel {
     await resume()
     // Scanned again with the last order over: they are here for a new one
     // (not from an order's own old code: that is no scan of the printed one)
-    if ticket == nil, scanned, branch?.scan == true, token == nil || screen.isFinal || screen == .collected {
+    if ticket == nil, scanned, token == nil || screen.isFinal || screen == .collected {
       await newOrder()
     }
   }

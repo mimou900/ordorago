@@ -132,9 +132,9 @@ const flush = async () => {
 };
 const pages: { stop(): void }[] = [];
 
-function start(saved = false) {
+function start(saved = false, fresh = false) {
   if (saved) store.set("ordorago:order:demqr234", JSON.stringify({ token: TOKEN, at: now }));
-  const page = startCustomerPage(root, config, env());
+  const page = startCustomerPage(root, config, { ...env(), fresh });
   pages.push(page);
   return page;
 }
@@ -453,20 +453,49 @@ describe("resuming on this phone", () => {
     expect(source.closed).toBe(true);
   });
 
-  it("after Collected the customer can track another order (the phone keeps it a day)", async () => {
-    // Found on the staging phone run: a collected order reopened from the saved token had
-    // no way back to Connect, so the next visit the same day was stuck on it
+  // Found on the staging phone run: a collected order reopened from the saved token had no
+  // way back to Connect, so the next visit the same day was stuck on it
+  const collectedAnswer = () =>
     answer(`GET /v1/public/orders/${TOKEN}`, {
       status: 200,
       body: view({ status: "COLLECTED", queuePosition: null }),
     });
-    start(true);
+
+  it("scanning again after Collected starts a new order; a reload keeps the thanks", async () => {
+    collectedAnswer();
+    const page = start(true);
     await flush();
     expect(text()).toContain("Collected.");
-    (root.querySelector('[data-action="again"]') as HTMLElement).click();
+    expect(root.querySelector("form")).toBeNull();
+    page.stop();
+    collectedAnswer();
+    start(false, true);
+    await flush();
     expect(root.querySelector("form")).not.toBeNull();
     expect(store.has("ordorago:order:demqr234")).toBe(false);
   });
+
+  it.each(["reload", "come back to"])(
+    "to %s the page much later is a new visit, without a button",
+    async (how) => {
+      collectedAnswer();
+      const page = start(true);
+      await flush();
+      now += 14 * 60_000;
+      collectedAnswer();
+      document.dispatchEvent(new Event("visibilitychange"));
+      await flush();
+      expect(text()).toContain("Collected.");
+      now += 2 * 60_000;
+      if (how === "reload") {
+        page.stop();
+        collectedAnswer();
+        start();
+      } else document.dispatchEvent(new Event("visibilitychange"));
+      await flush();
+      expect(root.querySelector("form")).not.toBeNull();
+    },
+  );
 });
 
 describe("decision 35: the page never relies on the live stream alone", () => {
@@ -1242,15 +1271,6 @@ describe("collected: the private star rating", () => {
     lastStream().emit("order", view({ status: "COLLECTED", queuePosition: null }));
     await flush();
     expect(root.querySelectorAll(".stars label.on")).toHaveLength(5);
-  });
-
-  it("starting over drops a rating not sent yet", async () => {
-    await collected();
-    choose(1);
-    (root.querySelector('[data-action="again"]') as HTMLElement).click();
-    await vi.advanceTimersByTimeAsync(1_000);
-    await flush();
-    expect(calls).not.toContain(PUT);
   });
 });
 

@@ -275,7 +275,6 @@
       "title": "La commande n° {number} n'est plus suivie",
       "lede": "Si vous attendez encore, demandez au comptoir."
     },
-    "trackAnother": "Suivre une autre commande",
     "reconnecting": {
       "title": "Reconnexion…",
       "detail": "Dernière mise à jour à {time}. Votre commande est toujours suivie."

@@ -275,7 +275,6 @@
       "title": "Order #{number} is no longer tracked",
       "lede": "If you're still waiting, ask at the counter."
     },
-    "trackAnother": "Track another order",
     "reconnecting": {
       "title": "Reconnecting…",
       "detail": "Last update at {time}. Your order is still tracked."

@@ -275,7 +275,6 @@
       "title": "Užsakymas Nr. {number} nebesekamas",
       "lede": "Jei vis dar laukiate, paklauskite prie prekystalio."
     },
-    "trackAnother": "Sekti kitą užsakymą",
     "reconnecting": {
       "title": "Jungiamasi iš naujo…",
       "detail": "Paskutinis atnaujinimas {time}. Jūsų užsakymas vis dar sekamas."
