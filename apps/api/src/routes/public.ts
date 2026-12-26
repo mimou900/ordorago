@@ -36,7 +36,7 @@ import { logoUrlFor } from "../logo.ts";
 import { loadCustomerView, type CustomerViewResult } from "../customer-view.ts";
 import type { Counters } from "../counter.ts";
 import { ApiError, notFound } from "../errors.ts";
-import { reviewStatusOfBranch } from "../review.ts";
+import { requireMayOpen, reviewStatusOfBranch } from "../review.ts";
 import { linksOf } from "./branches.ts";
 import type { Live } from "../live/index.ts";
 import type { OrderQr, Ticket } from "../order-qr.ts";
@@ -156,7 +156,8 @@ export function publicRoutes(
   async function branchByCode(code: string) {
     if (!CODE.test(code)) throw notFound("Branch not found.");
     const branch = await findBranchByCode(db, code);
-    // A restaurant ORDORAGO hasn't approved yet has no customer page (decision 49)
+    // A restaurant ORDORAGO hasn't approved yet has no customer page (decision 49).
+    // One we paused keeps it: people with an open order still follow it (decision 65)
     if (!branch || (await reviewStatusOfBranch(db, branch.id)) !== "approved") {
       throw notFound("Branch not found.");
     }
@@ -368,6 +369,8 @@ export function publicRoutes(
   ) {
     const now = new Date();
     const serviceDate = serviceDateFor(branch.timezone, now);
+    // A paused restaurant takes no new orders; joining one that is open still works
+    await requireMayOpen(db, branch.id, number, serviceDate);
     const { mine, release } = await reserveNewOrder(branch.id, request.ip);
     let result: Awaited<ReturnType<typeof insertOrder>>;
     try {

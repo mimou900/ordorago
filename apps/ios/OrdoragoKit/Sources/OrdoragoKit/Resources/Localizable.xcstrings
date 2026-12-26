@@ -346,6 +346,29 @@
         }
       }
     },
+    "customer.connect.errors.paused": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New orders are paused here. Ask at the counter."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les nouvelles commandes sont en pause ici. Demandez au comptoir."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nauji užsakymai čia sustabdyti. Klauskite prie prekystalio."
+          }
+        }
+      }
+    },
     "customer.loading": {
       "extractionState": "manual",
       "localizations": {

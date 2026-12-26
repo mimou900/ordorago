@@ -1,5 +1,6 @@
 // Server components only: next/headers cannot be imported into the browser bundle.
 import type { Plan } from "@ordorago/shared/plan";
+import type { FixField } from "@ordorago/shared/schemas";
 import type { Look } from "@ordorago/shared/looks";
 import { cookies } from "next/headers";
 import { rememberedLook } from "@/owner/look-cookie";
@@ -52,6 +53,10 @@ export interface Organization {
   plan?: { plan: Plan; daysLeft: number | null; trialOver: boolean; limit: PlanLimit | null };
   /** Had its free days before and has not said yet how to go on. */
   returning?: boolean;
+  /** What we asked the owner to correct before we decide (decision 65). */
+  fix?: FixField[];
+  /** We paused it: no new orders. */
+  paused?: boolean;
 }
 
 /** The restaurant's own logo (decision 73), and whether its plan has one. */

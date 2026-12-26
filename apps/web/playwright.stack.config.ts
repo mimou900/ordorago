@@ -1,5 +1,5 @@
 // The end-to-end suite against the real stack (Task 19): the API, the worker, Postgres
-// Redis, and the production build of the web app. The other suite (playwright.config.ts)
+// and the production build of the web app. The other suite (playwright.config.ts)
 // covers the three browser engines against a fake API; this one proves the pieces work
 // together, so it runs in Chromium only.
 //   pnpm --filter @ordorago/web test:e2e:stack   (needs `docker compose up -d`)

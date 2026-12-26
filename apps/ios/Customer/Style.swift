@@ -20,8 +20,7 @@ struct TopBar: View {
         Button(action: goHome) {
           Image(systemName: "chevron.backward")
             .font(.system(size: 18, weight: .semibold))
-            .frame(width: 44, height: 44)
-            .background(Circle().fill(onLime ? Brand.ink.opacity(0.1) : Brand.surface))
+            .roundControl(onLime: onLime)
         }
         .accessibilityLabel(t("customer.app.home"))
       }
@@ -34,12 +33,39 @@ struct TopBar: View {
         Button(action: onMute) {
           Image(systemName: muted ? "speaker.slash" : "speaker.wave.2")
             .font(.system(size: 18, weight: .semibold))
-            .frame(width: 44, height: 44)
-            .background(Circle().fill(onLime ? Brand.ink.opacity(0.1) : Brand.surface))
+            .roundControl(onLime: onLime)
         }
         .accessibilityLabel(t(muted ? "customer.sound.unmute" : "customer.sound.mute"))
       }
     }
+  }
+}
+
+extension View {
+  /// A round button in the top bar, as iOS draws its own back button: Liquid Glass from iOS 26,
+  /// a filled circle with an edge before it. 44 points, the smallest target Apple asks for.
+  @ViewBuilder func roundControl(onLime: Bool) -> some View {
+    let sized = frame(width: 44, height: 44).contentShape(Circle())
+    let fill = onLime ? Brand.ink.opacity(0.1) : Brand.surface
+    if #available(iOS 26.0, *) {
+      sized.glassEffect(.regular.tint(fill).interactive(), in: .circle)
+    } else {
+      sized
+        .background(Circle().fill(fill))
+        .overlay(Circle().strokeBorder(onLime ? Brand.ink.opacity(0.35) : Brand.controlBorder, lineWidth: 1))
+    }
+  }
+
+  /// Back to the app's home the other two ways people know: a swipe from the leading edge, and
+  /// VoiceOver's two-finger scrub. In right-to-left languages the button is there for it.
+  func goesHome(_ home: @escaping @MainActor () -> Void) -> some View {
+    environment(\.goHome, home)
+      .simultaneousGesture(
+        DragGesture(minimumDistance: 24, coordinateSpace: .global).onEnded { drag in
+          let across = drag.translation.width
+          if drag.startLocation.x < 24, across > 80, across > abs(drag.translation.height) * 2 { home() }
+        })
+      .accessibilityAction(.escape, home)
   }
 }
 
