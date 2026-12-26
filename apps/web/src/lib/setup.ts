@@ -2,28 +2,86 @@
 import type { Locale } from "@ordorago/shared/locales";
 import { parseOrderNumber, type NumberFormat } from "@ordorago/shared/number-format";
 
-export const COUNTRIES = ["LT", "FR", "LV", "EE"] as const;
-export type Country = (typeof COUNTRIES)[number];
+/**
+ * Where a restaurant can sign up: Europe, with what a new location starts with, its languages
+ * (those that are live; English always) and its time zone. Names come from the browser
+ * (Intl.DisplayNames), in every language. Russia and Belarus are left out: EU sanctions.
+ */
+const EUROPE = {
+  AL: [[], "Europe/Tirane"],
+  AD: [["es", "fr"], "Europe/Andorra"],
+  AM: [["ru"], "Asia/Yerevan"],
+  AT: [["de"], "Europe/Vienna"],
+  AZ: [["ru"], "Asia/Baku"],
+  BE: [["fr"], "Europe/Brussels"],
+  BA: [[], "Europe/Sarajevo"],
+  BG: [[], "Europe/Sofia"],
+  HR: [[], "Europe/Zagreb"],
+  CY: [[], "Asia/Nicosia"],
+  CZ: [[], "Europe/Prague"],
+  DK: [[], "Europe/Copenhagen"],
+  EE: [["et"], "Europe/Tallinn"],
+  FO: [[], "Atlantic/Faroe"],
+  FI: [[], "Europe/Helsinki"],
+  FR: [["fr"], "Europe/Paris"],
+  GE: [[], "Asia/Tbilisi"],
+  DE: [["de"], "Europe/Berlin"],
+  GI: [["es"], "Europe/Gibraltar"],
+  GR: [[], "Europe/Athens"],
+  GG: [[], "Europe/Guernsey"],
+  HU: [[], "Europe/Budapest"],
+  IS: [[], "Atlantic/Reykjavik"],
+  IE: [[], "Europe/Dublin"],
+  IM: [[], "Europe/Isle_of_Man"],
+  IT: [["it"], "Europe/Rome"],
+  JE: [[], "Europe/Jersey"],
+  XK: [[], "Europe/Belgrade"],
+  LV: [["lv"], "Europe/Riga"],
+  LI: [["de"], "Europe/Vaduz"],
+  LT: [["lt"], "Europe/Vilnius"],
+  LU: [["fr", "de"], "Europe/Luxembourg"],
+  MT: [[], "Europe/Malta"],
+  MD: [["ru"], "Europe/Chisinau"],
+  MC: [["fr"], "Europe/Monaco"],
+  ME: [[], "Europe/Podgorica"],
+  NL: [[], "Europe/Amsterdam"],
+  MK: [[], "Europe/Skopje"],
+  NO: [[], "Europe/Oslo"],
+  PL: [["pl"], "Europe/Warsaw"],
+  PT: [["pt"], "Europe/Lisbon"],
+  RO: [[], "Europe/Bucharest"],
+  SM: [["it"], "Europe/San_Marino"],
+  RS: [[], "Europe/Belgrade"],
+  SK: [[], "Europe/Bratislava"],
+  SI: [[], "Europe/Ljubljana"],
+  ES: [["es"], "Europe/Madrid"],
+  SE: [[], "Europe/Stockholm"],
+  CH: [["de", "fr", "it"], "Europe/Zurich"],
+  TR: [[], "Europe/Istanbul"],
+  UA: [["uk"], "Europe/Kyiv"],
+  GB: [[], "Europe/London"],
+  VA: [["it"], "Europe/Vatican"],
+} as const satisfies Record<string, readonly [readonly Locale[], string]>;
 
-const countryDefaults: Record<Country, { languages: Locale[]; timezone: string }> = {
-  LT: { languages: ["lt", "en"], timezone: "Europe/Vilnius" },
-  FR: { languages: ["fr", "en"], timezone: "Europe/Paris" },
-  LV: { languages: ["lv", "en"], timezone: "Europe/Riga" },
-  EE: { languages: ["et", "en"], timezone: "Europe/Tallinn" },
-};
+export type Country = keyof typeof EUROPE;
+export const COUNTRIES = Object.keys(EUROPE) as Country[];
+export const isCountry = (code: string): code is Country => Object.hasOwn(EUROPE, code);
 
 /** Languages and time zone for a new location, keeping only languages that are live. */
 export function defaultsFor(country: string, live: readonly Locale[]) {
-  const d = countryDefaults[country as Country] ?? countryDefaults.LT;
-  const languages = d.languages.filter((l) => live.includes(l));
+  const [spoken, timezone] = EUROPE[isCountry(country) ? country : "LT"];
+  const languages = [...spoken, "en" as const].filter((l) => live.includes(l));
   return {
     languages: languages.length > 0 ? languages : (["en"] as Locale[]),
-    timezone: d.timezone,
+    timezone,
   };
 }
 
-/** Country preselected on the business step, from the interface language. */
-export const countryForLocale = (locale: string): Country => (locale === "fr" ? "FR" : "LT");
+/** Chosen before they touch it: where their connection comes from, else by their language. */
+export const countryFor = (connection: string | null, locale: string): Country => {
+  const here = connection?.toUpperCase() ?? "";
+  return isCountry(here) ? here : locale === "fr" ? "FR" : "LT";
+};
 
 /** Time zones offered: the country's, the browser's, then the pilot markets. */
 export function timezoneOptions(preferred: string, browser?: string): string[] {

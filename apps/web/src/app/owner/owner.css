@@ -404,6 +404,213 @@ a.shop-go {
   border-color: var(--color-coral-text);
 }
 
+/* A country, a phone number with its code, an address picked from a list */
+.shop-pick {
+  position: relative;
+  width: 100%;
+  height: 66px;
+  border: 2px solid var(--color-control-border);
+  border-radius: 20px;
+  padding-block: 24px 4px;
+  padding-inline: 18px 44px;
+  background-color: var(--own-soft);
+  color: var(--color-pearl);
+  text-align: start;
+  cursor: pointer;
+}
+.shop-pick > span {
+  position: absolute;
+  inset-inline: 20px;
+  top: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+.shop-pick > b {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font: 700 20px/34px var(--font-display);
+}
+.shop-pick i,
+.country-list li i {
+  font-style: normal;
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", var(--font-ui);
+}
+.shop-pick::after {
+  content: "";
+  position: absolute;
+  inset-inline-end: 22px;
+  top: calc(50% - 7px);
+  width: 9px;
+  height: 9px;
+  border: solid var(--color-text-tertiary);
+  border-width: 0 2.5px 2.5px 0;
+  transform: rotate(45deg);
+}
+.shop-pick:focus-visible {
+  border-color: var(--color-pearl);
+}
+.phone-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px;
+}
+.shop-pick-code {
+  width: auto;
+  padding: 0;
+  padding-inline: 14px 34px;
+}
+.shop-pick-code > b {
+  display: flex;
+  gap: 8px;
+}
+.shop-pick-code::after {
+  inset-inline-end: 15px;
+}
+.country-list {
+  box-sizing: border-box;
+  width: min(100vw, 480px);
+  max-width: none;
+  height: min(100dvh, 680px);
+  max-height: none;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 28px;
+  background: var(--own-page);
+  color: var(--color-pearl);
+  overflow: hidden;
+}
+.country-list::backdrop {
+  background: var(--color-veil);
+}
+.country-box {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 16px 0;
+}
+.country-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.country-top h2 {
+  margin: 0;
+  padding-inline-start: 4px;
+  font: 700 24px/1.2 var(--font-display);
+}
+.country-top button {
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--own-soft);
+  color: var(--color-pearl);
+  cursor: pointer;
+}
+.country-top svg {
+  width: 22px;
+}
+.country-list ul {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0 0 16px;
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.country-list li button {
+  width: 100%;
+  min-height: 54px;
+  border: 0;
+  border-radius: 16px;
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: none;
+  color: var(--color-pearl);
+  font: 600 17px/1.25 var(--font-ui);
+  text-align: start;
+  cursor: pointer;
+}
+.country-list li button:is(:hover, [aria-current]) {
+  background: var(--own-soft);
+}
+.country-list li button:focus-visible {
+  outline-offset: -3px;
+}
+.country-list li i {
+  flex: none;
+  width: 28px;
+  font-size: 22px;
+}
+.country-list li span {
+  flex: 1;
+}
+.country-list li bdi {
+  color: var(--color-text-secondary);
+}
+.country-list p {
+  margin: 0;
+}
+.country-list p:not(:empty) {
+  padding: 0 4px 24px;
+  color: var(--color-text-secondary);
+}
+/* Over the page, never in it: a button under a finger must not move when the list closes */
+.address-list {
+  position: absolute;
+  z-index: 3;
+  inset: 72px 0 auto;
+  border: 2px solid var(--color-control-border);
+  border-radius: 20px;
+  padding: 6px;
+  background: var(--own-soft);
+  box-shadow: 0 24px 60px -16px rgb(0 0 0 / 0.5);
+}
+.address-list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.address-list li {
+  min-height: 54px;
+  border-radius: 14px;
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  cursor: pointer;
+}
+.address-list li:is(:hover, [aria-selected="true"]) {
+  background: var(--own-page);
+}
+.address-list li[aria-selected="true"] {
+  box-shadow: inset 0 0 0 2px var(--color-pearl);
+}
+.address-list b {
+  font-size: 17px;
+}
+.address-list li span {
+  font-size: 15px;
+  color: var(--color-text-secondary);
+}
+.address-list p {
+  margin: 0;
+  padding: 6px 12px 4px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
 /* What do you cook? */
 .shop-kinds {
   flex: 1;

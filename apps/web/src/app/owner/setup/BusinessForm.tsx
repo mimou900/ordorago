@@ -1,24 +1,28 @@
 "use client";
 
 import type { Look } from "@ordorago/shared/looks";
-import { businessLinkSchema, businessPhoneSchema } from "@ordorago/shared/schemas";
+import { businessLinkSchema } from "@ordorago/shared/schemas";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { ErrorText, Hint } from "@/components/ui";
 import { api } from "@/lib/api";
 import { COUNTRIES, type Country } from "@/lib/setup";
+import { readPhone, type PhoneProblem } from "@/lib/phone";
+import { AddressField, type AddressSearch } from "@/owner/AddressField";
 import { BackButton } from "@/owner/BackButton";
+import { CountryPicker } from "@/owner/CountryPicker";
 import { draw } from "@/owner/look";
 import { rememberLook } from "@/owner/look-cookie";
+import { PhoneField, type TypedPhone } from "@/owner/PhoneField";
 import { GoButton, SETUP_STEPS, ShopPage, Steps } from "@/owner/ShopPage";
 
-type Field = "name" | "address" | "websiteUrl" | "phone";
-/** First the sign: name and address. Then what we need to check them. */
-const PARTS: readonly (readonly Field[])[] = [
-  ["name", "address"],
-  ["websiteUrl", "phone"],
-];
+type Field = "name" | "address" | "websiteUrl";
+/**
+ * First the sign: name, country and address (the country first, so that addresses there can be
+ * suggested). Then what we need to check them.
+ */
+const PARTS: readonly (readonly Field[])[] = [["name", "address"], ["websiteUrl"]];
 
 /** "kepykla.lt" → "https://kepykla.lt": people rarely type the scheme. */
 export function withHttps(link: string) {
@@ -35,7 +39,6 @@ export function businessProblems(values: Record<Field, string>) {
   if (!businessLinkSchema.safeParse(withHttps(values.websiteUrl)).success) {
     problems.websiteUrl = true;
   }
-  if (!businessPhoneSchema.safeParse(values.phone).success) problems.phone = true;
   return problems;
 }
 
@@ -43,10 +46,13 @@ export function businessProblems(values: Record<Field, string>) {
 // The name goes up on the shop's sign as it is typed (docs/design/restaurant-area.html).
 export function BusinessForm({
   defaultCountry,
+  addressSearch = null,
   look,
   onBack,
 }: {
   defaultCountry: Country;
+  /** Address suggestions, when they are switched on. */
+  addressSearch?: AddressSearch | null;
   look: Look;
   onBack: () => void;
 }) {
@@ -57,10 +63,11 @@ export function BusinessForm({
     name: "",
     address: "",
     websiteUrl: "",
-    phone: "",
   });
   const [companyNumber, setCompanyNumber] = useState("");
   const [country, setCountry] = useState<Country>(defaultCountry);
+  const [phone, setPhone] = useState<TypedPhone>({ text: "", country: defaultCountry });
+  const [phoneProblem, setPhoneProblem] = useState<PhoneProblem | null>(null);
   const [problems, setProblems] = useState<Partial<Record<Field, true>>>({});
   const [failed, setFailed] = useState(false);
   const [part, setPart] = useState<0 | 1>(0);
@@ -69,8 +76,8 @@ export function BusinessForm({
     name: useRef<HTMLInputElement>(null),
     address: useRef<HTMLInputElement>(null),
     websiteUrl: useRef<HTMLInputElement>(null),
-    phone: useRef<HTMLInputElement>(null),
   };
+  const phoneRef = useRef<HTMLInputElement>(null);
   const base = useId();
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), [part]);
@@ -91,6 +98,12 @@ export function BusinessForm({
       setPart(1);
       return;
     }
+    const read = readPhone(phone.text, phone.country);
+    if (!read.ok) {
+      setPhoneProblem(read.problem);
+      phoneRef.current?.focus();
+      return;
+    }
     setPending(true);
     setFailed(false);
     try {
@@ -107,7 +120,7 @@ export function BusinessForm({
           country,
           address: values.address.trim(),
           websiteUrl: withHttps(values.websiteUrl),
-          phone: values.phone.trim(),
+          phone: read.e164,
           ...(companyNumber.trim() ? { companyNumber: companyNumber.trim() } : {}),
         },
       });
@@ -136,8 +149,8 @@ export function BusinessForm({
     field: Field,
     props: {
       autoComplete: string;
-      type?: "text" | "url" | "tel";
-      inputMode?: "text" | "url" | "tel";
+      type?: "text" | "url";
+      inputMode?: "text" | "url";
       maxLength: number;
       hint?: boolean;
       placeholder?: string;
@@ -191,27 +204,32 @@ export function BusinessForm({
         {part === 0 ? (
           <>
             {textField("name", { autoComplete: "organization", maxLength: 120 })}
-            {textField("address", { autoComplete: "street-address", maxLength: 300 })}
+            <div className="flex flex-col gap-2">
+              <CountryPicker
+                label={t("countryLabel")}
+                value={country}
+                options={COUNTRIES}
+                describedBy={hintId("country")}
+                onChange={(next) => {
+                  setCountry(next);
+                  // The phone is most likely from there too, unless they already typed one
+                  if (!phone.text.trim()) setPhone({ text: "", country: next });
+                }}
+              />
+              <Hint id={hintId("country")}>{t("countryHint")}</Hint>
+            </div>
+            <AddressField
+              label={t("addressLabel")}
+              value={values.address}
+              onChange={(address) => setValues((v) => ({ ...v, address }))}
+              country={country}
+              search={addressSearch}
+              error={problems.address ? t("errors.address") : null}
+              inputRef={refs.address}
+            />
           </>
         ) : (
           <>
-            <div className="flex flex-col gap-2">
-              <label className="shop-field">
-                <span>{t("countryLabel")}</span>
-                <select
-                  value={country}
-                  onChange={(e) => setCountry(e.target.value as Country)}
-                  aria-describedby={hintId("country")}
-                >
-                  {COUNTRIES.map((c) => (
-                    <option key={c} value={c}>
-                      {t(`countries.${c}`)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <Hint id={hintId("country")}>{t("countryHint")}</Hint>
-            </div>
             {textField("websiteUrl", {
               autoComplete: "url",
               type: "url",
@@ -220,12 +238,14 @@ export function BusinessForm({
               hint: true,
               placeholder: "https://",
             })}
-            {textField("phone", {
-              autoComplete: "tel",
-              type: "tel",
-              inputMode: "tel",
-              maxLength: 30,
-            })}
+            <PhoneField
+              label={t("phoneLabel")}
+              value={phone}
+              onChange={setPhone}
+              problem={phoneProblem}
+              onProblem={setPhoneProblem}
+              inputRef={phoneRef}
+            />
             <label className="shop-field">
               <span>
                 {t.rich("companyLabel", {

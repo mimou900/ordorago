@@ -83,6 +83,7 @@ Losing `PUSH_ENCRYPTION_KEY` makes the saved phone alerts unreadable, and changi
 pair cuts off every subscribed browser: keep a copy of `.env.production` in a password manager.
 
 Vercel (Production): `API_URL`, `SITE_ORIGIN`, `APP_ORIGIN`, `VAPID_PUBLIC_KEY`. None is secret.
+Optional: `ADDRESS_SEARCH_URL` (address suggestions at sign-up, decision 77; empty is off).
 
 ## Watching it
 

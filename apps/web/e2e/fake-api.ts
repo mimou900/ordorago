@@ -236,6 +236,20 @@ const server = createServer(async (req, res) => {
     return;
   }
 
+  // The address service (Photon): one street of Vilnius, and its number 8
+  if (req.method === "GET" && path === "/photon/api/") {
+    const typed = new URL(req.url ?? "", "http://fake").searchParams.get("q") ?? "";
+    const place = { city: "Vilnius", postcode: "01403", countrycode: "LT" };
+    const found = /\d/.test(typed)
+      ? [{ ...place, type: "house", street: "Pilies g.", housenumber: "8" }]
+      : [{ ...place, type: "street", name: "Pilies g." }];
+    send(res, 200, {
+      type: "FeatureCollection",
+      features: /^pil/i.test(typed) ? found.map((properties) => ({ properties })) : [],
+    });
+    return;
+  }
+
   if (req.method === "GET" && path === "/__test/subscriptions") {
     send(res, 200, { count: subscriptions });
     return;

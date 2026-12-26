@@ -1,5 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
+import { addressHelp } from "@/lib/address-help";
+import { isCountry } from "@/lib/setup";
 import { serverGet, type Organization } from "@/lib/server-api";
 import { draw } from "@/owner/look";
 import { ShopPage } from "@/owner/ShopPage";
@@ -16,7 +18,12 @@ export default async function FixPage() {
   if (!org?.fix) redirect("/owner");
   return (
     <ShopPage look={draw(org.look)} name={org.name}>
-      <FixForm orgId={org.id} fields={org.fix} />
+      <FixForm
+        orgId={org.id}
+        fields={org.fix}
+        country={isCountry(org.country) ? org.country : "LT"}
+        addressSearch={await addressHelp()}
+      />
     </ShopPage>
   );
 }

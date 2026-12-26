@@ -2,7 +2,8 @@
   "common": {
     "languageLabel": "Langue : {language}",
     "logo": "ORDORAGO",
-    "skipToContent": "Aller au contenu"
+    "skipToContent": "Aller au contenu",
+    "languageSearch": "Chercher une langue"
   },
   "signIn": {
     "title": "Faites sonner votre comptoir.",
@@ -42,16 +43,10 @@
     "nameLabel": "Nom du restaurant",
     "countryLabel": "Pays",
     "countryHint": "Définit vos langues et votre fuseau horaire. Vous pourrez les modifier pour chaque établissement.",
-    "countries": {
-      "LT": "Lituanie",
-      "FR": "France",
-      "LV": "Lettonie",
-      "EE": "Estonie"
-    },
     "addressLabel": "Adresse",
     "websiteUrlLabel": "Site web ou lien Google Maps",
     "websiteUrlHint": "N'importe quelle page publique qui montre votre restaurant.",
-    "phoneLabel": "Téléphone de l'établissement",
+    "phoneLabel": "Téléphone",
     "companyLabel": "Numéro de TVA ou SIRET <optional>(facultatif)</optional>",
     "why": "Vos clients ne voient jamais votre téléphone ni votre numéro d'entreprise. Nous les utilisons seulement pour vérifier que votre restaurant existe.",
     "submit": "Envoyer pour vérification",
@@ -60,11 +55,29 @@
       "name": "Indiquez le nom de votre entreprise.",
       "address": "Indiquez l'adresse de votre restaurant.",
       "websiteUrl": "Indiquez un lien qui commence par https://, comme votre page Google Maps.",
-      "phone": "Indiquez un numéro joignable, avec au moins 6 chiffres.",
       "generic": "Votre entreprise n'a pas été enregistrée. Vérifiez votre connexion et réessayez."
     },
     "thatsUs": "C’est nous",
     "checkTitle": "Aidez-nous à vous vérifier"
+  },
+  "contact": {
+    "search": "Chercher un pays",
+    "none": "Aucun pays de ce nom.",
+    "close": "Fermer",
+    "code": "Indicatif : {country}, {code}",
+    "codes": "Indicatif du pays",
+    "phoneExample": "Par exemple {number}",
+    "phone": {
+      "empty": "Entrez un numéro où nous pouvons vous appeler.",
+      "letters": "Un numéro n'a que des chiffres. Retirez les lettres.",
+      "short": "Ce numéro est trop court pour le {code}. Il manque un chiffre ?",
+      "long": "Ce numéro est trop long pour le {code}. Un chiffre en trop ?",
+      "wrong": "Aucun numéro en {code} ne ressemble à celui-ci. Vérifiez les chiffres et l'indicatif."
+    },
+    "addresses": "{count, plural, =0 {Aucune suggestion} one {# suggestion} other {# suggestions}}",
+    "addressList": "Adresses proposées",
+    "addNumber": "Ajoutez le numéro",
+    "credit": "Adresses : OpenStreetMap"
   },
   "owner": {
     "account": "Mon compte",
@@ -1215,6 +1228,7 @@
           "p2": "Supabase fait tourner nos serveurs, nos tâches de fond et notre base de données sur Amazon Web Services à Francfort, en Allemagne.",
           "p3": "Stripe encaisse les abonnements des restaurants. Les clients d’un restaurant ne paient jamais par notre intermédiaire.",
           "p4": "Resend envoie les e-mails de connexion depuis sa région européenne.",
+          "addresses": "Quand un restaurateur saisit son adresse à l'inscription, Photon, géré par komoot GmbH en Allemagne, propose des adresses d'OpenStreetMap. Il reçoit les mots saisis et l'adresse IP du navigateur, rien d'autre. Les clients ne l'utilisent jamais.",
           "p5": "Apple, Google, Mozilla et Microsoft acheminent les notifications vers les téléphones et les navigateurs, selon votre appareil. Ils peuvent traiter l’adresse d’alerte hors de l’UE.",
           "p6": "Certaines de ces sociétés sont établies aux États-Unis. Lorsque des données quittent l’UE, elles s’appuient sur le cadre de protection des données UE–États-Unis ou sur les clauses contractuelles types de la Commission européenne."
         },
@@ -1598,15 +1612,14 @@
       "companyNumber": "Numéro d’entreprise ou de TVA",
       "address": "Adresse",
       "websiteUrl": "Site web ou lien Google Maps",
-      "phone": "Téléphone du restaurant"
+      "phone": "Téléphone"
     },
     "send": "Renvoyer",
     "failed": "Cela n’a pas marché. Réessayez.",
     "errors": {
       "companyNumber": "Indiquez votre numéro d’entreprise.",
       "address": "Indiquez l’adresse complète.",
-      "websiteUrl": "Indiquez un lien qui commence par https://",
-      "phone": "Indiquez un numéro où vous joindre."
+      "websiteUrl": "Indiquez un lien qui commence par https://"
     }
   }
 }

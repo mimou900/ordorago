@@ -2,7 +2,8 @@
   "common": {
     "languageLabel": "Kalba: {language}",
     "logo": "ORDORAGO",
-    "skipToContent": "Pereiti prie turinio"
+    "skipToContent": "Pereiti prie turinio",
+    "languageSearch": "Ieškoti kalbos"
   },
   "signIn": {
     "title": "Tegul jūsų užsakymai skamba.",
@@ -42,12 +43,6 @@
     "nameLabel": "Restorano pavadinimas",
     "countryLabel": "Šalis",
     "countryHint": "Nustato kalbas ir laiko juostą. Kiekvienam padaliniui jas galėsite pakeisti.",
-    "countries": {
-      "LT": "Lietuva",
-      "FR": "Prancūzija",
-      "LV": "Latvija",
-      "EE": "Estija"
-    },
     "addressLabel": "Adresas",
     "websiteUrlLabel": "Svetainė arba „Google Maps“ nuoroda",
     "websiteUrlHint": "Bet kuris viešas puslapis, kuriame matyti jūsų restoranas.",
@@ -60,11 +55,29 @@
       "name": "Įveskite įmonės pavadinimą.",
       "address": "Įveskite restorano adresą.",
       "websiteUrl": "Įveskite nuorodą, prasidedančią https://, pvz., „Google Maps“ puslapį.",
-      "phone": "Įveskite telefono numerį, kuriuo galime paskambinti (bent 6 skaitmenys).",
       "generic": "Įmonė neišsaugota. Patikrinkite ryšį ir bandykite dar kartą."
     },
     "thatsUs": "Tai mes",
     "checkTitle": "Padėkite jus patikrinti"
+  },
+  "contact": {
+    "search": "Ieškoti šalies",
+    "none": "Tokios šalies nėra.",
+    "close": "Uždaryti",
+    "code": "Šalies kodas: {country}, {code}",
+    "codes": "Šalies kodas",
+    "phoneExample": "Pavyzdžiui, {number}",
+    "phone": {
+      "empty": "Įveskite telefono numerį, kuriuo galime paskambinti.",
+      "letters": "Telefono numeryje būna tik skaitmenys. Ištrinkite raides.",
+      "short": "Šis numeris per trumpas kodui {code}. Gal trūksta skaitmens?",
+      "long": "Šis numeris per ilgas kodui {code}. Gal yra per daug skaitmenų?",
+      "wrong": "Tokio numerio su kodu {code} nebūna. Patikrinkite skaitmenis ir šalies kodą."
+    },
+    "addresses": "{count, plural, =0 {Pasiūlymų nėra} one {# pasiūlymas} few {# pasiūlymai} many {# pasiūlymo} other {# pasiūlymų}}",
+    "addressList": "Siūlomi adresai",
+    "addNumber": "Pridėkite namo numerį",
+    "credit": "Adresai: OpenStreetMap"
   },
   "owner": {
     "account": "Mano paskyra",
@@ -1215,6 +1228,7 @@
           "p2": "„Supabase“ Frankfurte, Vokietijoje, „Amazon Web Services“ debesyje veikia mūsų serveriai, foninės užduotys ir duomenų bazė.",
           "p3": "„Stripe“ priima restoranų prenumeratos mokėjimus. Restorano klientai per mus niekada nemoka.",
           "p4": "„Resend“ siunčia prisijungimo laiškus iš savo ES regiono.",
+          "addresses": "Kai restorano savininkas registruodamasis rašo adresą, „Photon“, kurį Vokietijoje valdo „komoot GmbH“, siūlo adresus iš „OpenStreetMap“. Jis gauna tik įvestus žodžius ir naršyklės IP adresą. Klientai juo niekada nesinaudoja.",
           "p5": "„Apple“, „Google“, „Mozilla“ ir „Microsoft“, priklausomai nuo jūsų įrenginio, pristato pranešimus į telefonus ir naršykles. Pranešimų adresą jie gali tvarkyti už ES ribų.",
           "p6": "Kai kurios iš šių bendrovių įsikūrusios Jungtinėse Valstijose. Kai duomenys perduodami už ES ribų, jos remiasi ES ir JAV duomenų privatumo sistema arba Europos Komisijos standartinėmis sutarčių sąlygomis."
         },
@@ -1605,8 +1619,7 @@
     "errors": {
       "companyNumber": "Įrašykite įmonės kodą.",
       "address": "Įrašykite visą adresą.",
-      "websiteUrl": "Įrašykite nuorodą, prasidedančią https://",
-      "phone": "Įrašykite numerį, kuriuo galime paskambinti."
+      "websiteUrl": "Įrašykite nuorodą, prasidedančią https://"
     }
   }
 }

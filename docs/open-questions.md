@@ -634,3 +634,16 @@ Decisions needed before or during the build. When one is answered, move it to
     buttons in the bottom"): signing out is in a round account button in the other top corner,
     "I'll do this later" is there too while setting up, and what can be done with a plan is a list.
     The end of a page holds its one main button and nothing that leads away from it.
+77. **Signing up from anywhere in Europe** (2026-12-26, asked for by the founder). The country comes first,
+    already set to where the connection is (Vercel's header, read and never stored), from a list of
+    53 that is searched by any name a country has. Russia and Belarus are left out (EU sanctions).
+    A phone number has its own country code, any in the world. Spaces, dashes, brackets, `00`, and
+    the 0 dialled at home are taken out for the owner; a pasted number brings its own country; what
+    can't be a number is explained when they leave the box. Stored as `+37061234567`. The rules are a
+    table from Google's libphonenumber (`apps/web/src/lib/phone-rules.ts`), no new dependency.
+    A language menu with more than 8 languages is alphabetical and searchable; the customer page
+    turns its row into a menu above 4.
+    **Pending, the founder's yes:** address suggestions while typing, from Photon (OpenStreetMap,
+    komoot GmbH, Germany; free, no account, no promise that it is always up). Built and switched off:
+    set `ADDRESS_SEARCH_URL=https://photon.komoot.io/api/` on Vercel. The privacy page then says so by
+    itself. Any address can always be typed by hand.

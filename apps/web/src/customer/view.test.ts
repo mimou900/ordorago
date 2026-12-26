@@ -586,3 +586,21 @@ describe("collected: a Google review, the restaurant's pages, or private stars",
     expect(tl("thanks.star", { count: 3 })).toBe("3 žvaigždutės iš 5");
   });
 });
+
+describe("many languages", () => {
+  it("are a menu that opens without a script, each in its own name", async () => {
+    const names = { lt: "Lietuvių", fr: "Français", en: "English", pl: "Polski", ar: "العربية" };
+    const languages = Object.entries(names).map(([locale, name]) => ({
+      locale,
+      name,
+      current: locale === "en",
+    }));
+    const connect: Screen = { kind: "connect", number: "", error: null, sending: false };
+    const page = mount(renderScreen(connect, ctx({ languages: languages as never })));
+    expect(page.querySelector("details.langs summary")?.textContent).toBe("EN");
+    const links = [...page.querySelectorAll("details.langs a")];
+    expect(links.map((a) => a.textContent)).toEqual(Object.values(names));
+    expect(links[4]?.getAttribute("href")).toBe("?lang=ar");
+    expect((await axe(page)).violations).toEqual([]);
+  });
+});

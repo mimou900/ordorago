@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { defaultsFor, makeSlug, previewNumber, timezoneOptions, formatFromReceipt } from "./setup";
+import {
+  COUNTRIES,
+  countryFor,
+  defaultsFor,
+  makeSlug,
+  previewNumber,
+  timezoneOptions,
+  formatFromReceipt,
+} from "./setup";
+import { LAUNCH_LOCALES } from "@ordorago/shared/locales";
+import { isPhoneCountry } from "./phone";
 
 describe("makeSlug", () => {
   const fixed = () => "x1y2z";
@@ -35,6 +45,27 @@ describe("defaultsFor", () => {
 
   it("falls back to English when none of the country's languages is live", () => {
     expect(defaultsFor("EE", ["lt", "fr"]).languages).toEqual(["en"]);
+  });
+});
+
+describe("the countries of Europe", () => {
+  it("each start with a real time zone, a phone code and a name", () => {
+    expect(COUNTRIES).toHaveLength(53);
+    const names = new Intl.DisplayNames(["en"], { type: "region" });
+    for (const country of COUNTRIES) {
+      const { timezone, languages } = defaultsFor(country, LAUNCH_LOCALES);
+      expect(() => new Intl.DateTimeFormat("en", { timeZone: timezone })).not.toThrow();
+      expect(languages).toContain("en");
+      expect(names.of(country)).not.toBe(country);
+      expect(isPhoneCountry(country)).toBe(true);
+    }
+  });
+
+  it("starts with the one the visitor is in, else the one of their language", () => {
+    expect(countryFor("PL", "en")).toBe("PL");
+    expect(countryFor("lt", "fr")).toBe("LT");
+    expect(countryFor("US", "fr")).toBe("FR");
+    expect(countryFor(null, "en")).toBe("LT");
   });
 });
 

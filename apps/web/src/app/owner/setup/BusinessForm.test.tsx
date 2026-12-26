@@ -53,7 +53,6 @@ describe("your business", () => {
     const fetchMock = mockApi({ status: 201, body: { id: "x" } });
     renderWithIntl(<BusinessForm {...props} />);
     fill();
-    fireEvent.change(screen.getByLabelText("Country"), { target: { value: "FR" } });
     fireEvent.change(screen.getByLabelText(/VAT or company number/), {
       target: { value: " FR40303265045 " },
     });
@@ -62,10 +61,10 @@ describe("your business", () => {
     expect(bodyOf(fetchMock.mock.calls[0] as unknown[])).toEqual({
       look: props.look,
       name: "Kepykla UAB",
-      country: "FR",
+      country: "LT",
       address: "Pilies g. 12, Vilnius",
       websiteUrl: "https://maps.app.goo.gl/kepykla",
-      phone: "+370 612 34567",
+      phone: "+37061234567",
       companyNumber: "FR40303265045",
     });
   });
@@ -109,9 +108,12 @@ describe("your business", () => {
     expect(
       screen.getByText("Enter a link that starts with https://, like your Google Maps page."),
     ).toBeTruthy();
-    expect(
-      screen.getByText("Enter a phone number we can call, with at least 6 digits."),
-    ).toBeTruthy();
+    fireEvent.change(link, { target: { value: "kepykla.lt" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send for review" }));
+    const phone = screen.getByLabelText("Business phone");
+    expect(phone.getAttribute("aria-invalid")).toBe("true");
+    expect(document.activeElement).toBe(phone);
+    expect(screen.getByText("A phone number has only digits. Take the letters out.")).toBeTruthy();
     expect((await axe(container)).violations).toEqual([]);
   });
 
@@ -134,6 +136,44 @@ describe("your business", () => {
     expect(
       await screen.findByText("Your business wasn't saved. Check your connection and try again."),
     ).toBeTruthy();
+  });
+});
+
+describe("where they are", () => {
+  const pick = (button: RegExp, search: string, country: RegExp) => {
+    fireEvent.click(screen.getByRole("button", { name: button }));
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: search } });
+    fireEvent.click(screen.getByRole("button", { name: country }));
+  };
+
+  it("another country changes the phone code with it, and both are sent", async () => {
+    const fetchMock = mockApi({ status: 201, body: { id: "x" } });
+    renderWithIntl(<BusinessForm {...props} />);
+    // In its own language, on a page in English
+    pick(/^Country/, "deutsch", /Germany/);
+    expect(screen.getByRole("button", { name: /^Country/ }).textContent).toContain("Germany");
+    const change = (label: string, value: string) =>
+      fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    change("Restaurant name", "Imbiss");
+    change("Address", "Torstr. 1, Berlin");
+    fireEvent.click(screen.getByRole("button", { name: "That’s us" }));
+    expect(screen.getByRole("button", { name: "Country code: Germany, +49" })).toBeTruthy();
+    change("Website or Google Maps link", "imbiss.de");
+    change("Business phone", "0151 / 234 567 89");
+    fireEvent.click(screen.getByRole("button", { name: "Send for review" }));
+    await waitFor(() => expect(push).toHaveBeenCalled());
+    expect(bodyOf(fetchMock.mock.calls[0] as unknown[])).toMatchObject({
+      country: "DE",
+      phone: "+4915123456789",
+    });
+  });
+
+  it("the list has no accessibility violations", async () => {
+    const { container } = renderWithIntl(<BusinessForm {...props} />);
+    fireEvent.click(screen.getByRole("button", { name: /^Country/ }));
+    expect((await axe(container)).violations).toEqual([]);
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "zzz" } });
+    expect(screen.getByText("No country with that name.")).toBeTruthy();
   });
 });
 
