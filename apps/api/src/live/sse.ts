@@ -1,7 +1,13 @@
 // A Server-Sent Events response: named events with JSON data, a ping-event heartbeat, and a
 // maximum lifetime after which the browser reconnects (and staff streams re-check sign-in).
 import { PassThrough } from "node:stream";
-import type { FastifyReply } from "fastify";
+import type { FastifyReply, FastifyRequest } from "fastify";
+
+/**
+ * Takes a stream over from Fastify, for a host without Node's own HTTP server (the Edge
+ * Function): it sends `body` on with these headers, and destroys it when the page went away.
+ */
+export type HandOver = (request: FastifyRequest, headers: Headers, body: PassThrough) => void;
 
 export interface EventStream {
   readonly closed: boolean;
@@ -22,7 +28,7 @@ const PADDING = `:${" ".repeat(2048)}\n\n`;
 
 export function openEventStream(
   reply: FastifyReply,
-  options: { heartbeatMs: number; maxMs: number; retryMs?: number },
+  options: { heartbeatMs: number; maxMs: number; retryMs?: number; handOver?: HandOver },
 ): EventStream {
   const body = new PassThrough();
   const callbacks: (() => void)[] = [];
@@ -33,7 +39,13 @@ export function openEventStream(
     .header("cache-control", "no-store, no-transform")
     // Tells nginx-style proxies not to buffer the stream
     .header("x-accel-buffering", "no");
-  void reply.send(body);
+  if (options.handOver) {
+    const headers = new Headers();
+    for (const [name, value] of Object.entries(reply.getHeaders()))
+      if (value !== undefined) headers.set(name, String(value));
+    reply.hijack();
+    options.handOver(reply.request, headers, body);
+  } else void reply.send(body);
 
   const write = (chunk: string) => {
     if (!closed) body.write(chunk);
@@ -52,6 +64,7 @@ export function openEventStream(
   const heartbeat = setInterval(() => write("event: ping\ndata: {}\n\n"), options.heartbeatMs);
   const lifetime = setTimeout(close, options.maxMs);
   reply.raw.on("close", close);
+  body.on("close", close);
   write(`retry: ${options.retryMs ?? RETRY_MS}\n\n`);
   write(PADDING);
 

@@ -31,18 +31,24 @@ export interface ConnectOptions {
   directUrl?: string;
   /** Closes a pooled connection after this many idle seconds; by default it stays open. */
   idleSeconds?: number;
-  /** Supabase's Edge Functions run Node code on Deno, which lacks a fast path of Node's sockets. */
-  edge?: boolean;
+  /** Opens the connections itself, where Node's own sockets don't work (the Edge Functions). */
+  socket?: (hostname: string, port: number) => Promise<postgres.SocketLike>;
 }
 
 /** Opens a connection pool. Call `close` on shutdown so the process can exit. */
 export function connect(url: string, options: ConnectOptions = {}) {
-  const common = { onnotice: () => {}, ...(options.edge ? { onread: false } : {}) };
+  const { socket } = options;
+  const common = {
+    onnotice: () => {},
+    ...(socket ? { socket: (_: unknown, host: string, port: number) => socket(host, port) } : {}),
+  };
   const client = postgres(url, {
     ...common,
     max: options.max ?? 10,
     ...(options.idleSeconds ? { idle_timeout: options.idleSeconds } : {}),
-    ...(options.directUrl ? { prepare: false } : {}),
+    // Supabase's pooler loses track when queries are sent before the last one was answered, and
+    // then both sides wait for ever
+    ...(options.directUrl ? { prepare: false, max_pipeline: 1 } : {}),
   });
   // Opens nothing by itself: LISTEN has one connection of its own, only while it is needed
   const listener = options.directUrl ? postgres(options.directUrl, { ...common, max: 1 }) : client;

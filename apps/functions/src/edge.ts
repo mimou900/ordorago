@@ -2,9 +2,10 @@
 // the door.
 import { createHash, timingSafeEqual } from "node:crypto";
 import { connect } from "@ordorago/db";
+import { openSocket, type Net } from "./socket.ts";
 
 interface EdgeGlobals {
-  Deno: { serve(handler: (request: Request) => Response | Promise<Response>): unknown };
+  Deno: Net & { serve(handler: (request: Request) => Response | Promise<Response>): unknown };
   /** Keeps the function alive for work that goes on after its answer. */
   EdgeRuntime: { waitUntil(work: Promise<unknown>): void };
 }
@@ -45,11 +46,19 @@ export function databaseUrls(settings: Settings): { pooled: string; direct: stri
 }
 
 export const openDatabase = (urls: { pooled: string; direct: string }, max: number) =>
-  connect(urls.pooled, { directUrl: urls.direct, max, idleSeconds: 20, edge: true });
+  connect(urls.pooled, {
+    directUrl: urls.direct,
+    max,
+    idleSeconds: 20,
+    // `supabase start` runs one database, without encryption, for both
+    socket: (hostname, port) =>
+      openSocket(edge.Deno, { hostname, port, secure: urls.pooled !== urls.direct }),
+  });
 
 /** The settings with the address our own checks ask for. */
 export const settingsFor = (settings: Settings, databaseUrl: string): Settings => ({
   ...settings,
-  NODE_ENV: "production",
+  // A trial project says "development": sign-in codes then go to its log, not by email
+  NODE_ENV: settings.NODE_ENV ?? "production",
   DATABASE_URL: databaseUrl,
 });

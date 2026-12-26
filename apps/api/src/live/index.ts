@@ -5,7 +5,7 @@ import { HEARTBEAT_MS, liveChannel, type LiveMessage } from "@ordorago/shared/li
 import type { FastifyBaseLogger, FastifyReply } from "fastify";
 import { CustomerFeed } from "./customer-feed.ts";
 import { LiveHub } from "./hub.ts";
-import { openEventStream, type EventStream } from "./sse.ts";
+import { openEventStream, type EventStream, type HandOver } from "./sse.ts";
 
 export interface LiveOptions {
   /** Channel prefix; the worker publishes under the same one. */
@@ -15,6 +15,8 @@ export interface LiveOptions {
   maxStreamMs?: number;
   /** How long a browser waits before it reconnects. */
   retryMs?: number;
+  /** Set where streams don't leave through Node's HTTP server. */
+  handOver?: HandOver;
 }
 
 export type Live = ReturnType<typeof createLive>;
@@ -41,6 +43,7 @@ export function createLive(deps: {
         heartbeatMs: options.heartbeatMs ?? HEARTBEAT_MS,
         maxMs: options.maxStreamMs ?? MAX_STREAM_MS,
         ...(options.retryMs ? { retryMs: options.retryMs } : {}),
+        ...(options.handOver ? { handOver: options.handOver } : {}),
       });
       open.add(stream);
       stream.onClose(() => open.delete(stream));

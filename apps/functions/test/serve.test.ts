@@ -1,14 +1,15 @@
 // The bridge between an Edge Function's requests and the API, live streams included.
 import Fastify, { type FastifyInstance } from "fastify";
-import { PassThrough } from "node:stream";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createHandler } from "../src/serve.ts";
+import { openEventStream, type EventStream } from "@ordorago/api/sse";
+import { createHandler, createStreams } from "../src/serve.ts";
 
 const secret = "s".repeat(40);
 let app: FastifyInstance;
 let handle: ReturnType<typeof createHandler>;
 let left = 0;
-let stream: PassThrough;
+let stream: EventStream;
+const streams = createStreams();
 
 beforeAll(async () => {
   app = Fastify();
@@ -30,16 +31,18 @@ beforeAll(async () => {
     reply.type("image/png").send(Buffer.from([0, 255, 137, 80])),
   );
   app.get("/v1/stream", (_request, reply) => {
-    stream = new PassThrough();
-    reply.raw.on("close", () => {
-      left += 1;
-      stream.end();
+    void reply.header("access-control-allow-origin", "https://app.example");
+    stream = openEventStream(reply, {
+      heartbeatMs: 60_000,
+      maxMs: 60_000,
+      retryMs: 500,
+      handOver: streams.handOver,
     });
-    void reply.type("text/event-stream").send(stream);
-    stream.write("event: order\ndata: {}\n\n");
+    stream.onClose(() => (left += 1));
+    stream.send("order", { n: 1 });
   });
   await app.ready();
-  handle = createHandler(app, { proxySecret: secret, basePath: "/api" });
+  handle = createHandler(app, { proxySecret: secret, basePath: "/api", streams });
 });
 afterAll(() => app.close());
 
@@ -49,7 +52,8 @@ const ask = (path: string, init: RequestInit = {}, headers: Record<string, strin
       ...init,
       headers: {
         "x-ordorago-proxy": secret,
-        "x-forwarded-for": "203.0.113.7, 10.0.0.1",
+        "x-vercel-forwarded-for": "203.0.113.7",
+        "x-forwarded-for": "198.51.100.9",
         ...headers,
       },
     }),
@@ -59,7 +63,7 @@ describe("the door", () => {
   it.each([
     ["no secret", { "x-ordorago-proxy": "" }],
     ["a wrong secret", { "x-ordorago-proxy": "t".repeat(40) }],
-    ["no visitor address", { "x-forwarded-for": "" }],
+    ["no visitor address", { "x-vercel-forwarded-for": "" }],
   ])("answers 404 with %s", async (_what, headers) => {
     const res = await ask("/v1/echo", {}, headers);
     expect(res.status).toBe(404);
@@ -69,7 +73,7 @@ describe("the door", () => {
   it("answers 404 outside the API's own path", async () => {
     const res = await handle(
       new Request("https://project.supabase.co/apiother/v1/echo", {
-        headers: { "x-ordorago-proxy": secret, "x-forwarded-for": "203.0.113.7" },
+        headers: { "x-ordorago-proxy": secret, "x-vercel-forwarded-for": "203.0.113.7" },
       }),
     );
     expect(res.status).toBe(404);
@@ -84,7 +88,7 @@ describe("a request", () => {
       { "content-type": "application/json", cookie: "s=1", "x-real-ip": "198.51.100.1" },
     );
     expect(res.status).toBe(200);
-    const seen = await res.json();
+    const seen = (await res.json()) as { url: string; headers: Record<string, string> };
     expect(seen).toMatchObject({ method: "POST", ip: "203.0.113.7", body: { n: 1 } });
     expect(seen.url).toBe("/v1/echo?a=1+2");
     expect(seen.headers.cookie).toBe("s=1");
@@ -102,7 +106,7 @@ describe("a request", () => {
       { method: "POST", body: new Uint8Array([0, 200, 255]) },
       { "content-type": "image/png" },
     );
-    expect((await sent.json()).body).toEqual([0, 200, 255]);
+    expect(((await sent.json()) as { body: number[] }).body).toEqual([0, 200, 255]);
     const got = await ask("/v1/picture");
     expect([...new Uint8Array(await got.arrayBuffer())]).toEqual([0, 255, 137, 80]);
   });
@@ -115,23 +119,50 @@ describe("a request", () => {
 });
 
 describe("a live stream", () => {
+  const readAll = (res: Response) => {
+    const reader = (res.body as ReadableStream<Uint8Array>).getReader();
+    const decoder = new TextDecoder();
+    let text = "";
+    /** Reads on until `part` came, or the stream ended. */
+    const until = async (part: string) => {
+      while (!text.includes(part)) {
+        const { value, done } = await reader.read();
+        if (done) return false;
+        text += decoder.decode(value, { stream: true });
+      }
+      return true;
+    };
+    return { reader, until };
+  };
+
   it("sends each event as it happens and ends with the app's stream", async () => {
     const res = await ask("/v1/stream");
-    const reader = (res.body as ReadableStream<Uint8Array>).getReader();
-    const read = async () => new TextDecoder().decode((await reader.read()).value);
-    expect(await read()).toContain("event: order");
-    stream.write("event: ping\ndata: {}\n\n");
-    expect(await read()).toContain("event: ping");
-    stream.end();
-    expect((await reader.read()).done).toBe(true);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toContain("text/event-stream");
+    expect(res.headers.get("access-control-allow-origin")).toBe("https://app.example");
+    const { until } = readAll(res);
+    expect(await until("retry: 500")).toBe(true);
+    expect(await until('event: order\ndata: {"n":1}')).toBe(true);
+    stream.send("order", { n: 2 });
+    expect(await until('data: {"n":2}')).toBe(true);
+    stream.close();
+    expect(await until("never")).toBe(false);
   });
 
   it("tells the app when the page went away", async () => {
     const before = left;
-    const res = await ask("/v1/stream");
-    const reader = (res.body as ReadableStream<Uint8Array>).getReader();
-    await reader.read();
+    const { reader, until } = readAll(await ask("/v1/stream"));
+    await until("event: order");
     await reader.cancel();
     await expect.poll(() => left).toBe(before + 1);
+    expect(stream.closed).toBe(true);
+  });
+
+  it("keeps many open at once, each its own, and forgets the finished ones", async () => {
+    const answers = await Promise.all(Array.from({ length: 20 }, () => ask("/v1/stream")));
+    expect(await Promise.all(answers.map((r) => readAll(r).until('"n":1')))).toEqual(
+      Array.from({ length: 20 }, () => true),
+    );
+    expect(streams.waiting.size).toBe(0);
   });
 });
