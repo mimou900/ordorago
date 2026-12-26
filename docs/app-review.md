@@ -29,8 +29,8 @@ Leave this restaurant out of any real use. Its orders go READY with nobody cooki
 
 **Notes** (paste and fill in the link):
 
-> ORDORAGO replaces restaurant pagers. A customer scans the QR code at the counter, types
-> the number on their receipt, and the phone rings when the order is ready. There are no
+> ORDORAGO replaces restaurant pagers. A customer scans the QR code at the counter, their
+> order opens, and the phone rings when it is ready. There are no
 > accounts and nothing to buy in the app. Restaurants subscribe on our website as
 > businesses (guideline 3.1.3(c)).
 >
@@ -39,7 +39,8 @@ Leave this restaurant out of any real use. Its orders go READY with nobody cooki
 >
 > 1. Scan the attached QR code with the Camera, or open <link>. The App Clip opens. In the
 >    full app, tap "Scan" or type the code printed under the QR code.
-> 2. Enter any order number, for example 42, and tap the button to follow it.
+> 2. In a restaurant the order now opens by itself. Nobody creates orders at the review
+>    counter, so tap "Type my number", enter any number, for example 42, and follow it.
 > 3. Allow notifications when iOS asks.
 > 4. Lock the phone. About a minute later the order turns READY: the phone rings with a
 >    pager sound and vibrates every 5 seconds.

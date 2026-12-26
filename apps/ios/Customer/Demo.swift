@@ -35,7 +35,7 @@ final class DemoService: OrderService {
     return decode("""
       {"number":"034","since":"2026-12-13T12:35:00Z","status":"\(status)","acknowledged":\(ack),"recalled":\(recalled),
        "queuePosition":\(queue),"cancelReason":\(reason),"branch":{"code":"gbd7byn4",
-       "name":"Kepykla","logoUrl":null,"pickupText":"Collect it at the counter"}}
+       "name":"Kepykla","logoUrl":null,"pickupText":"\(Demo.pickupText)"}}
       """)
   }
 
@@ -44,7 +44,7 @@ final class DemoService: OrderService {
     // "collected" has a Google review link; "collectedStars" has none, so it asks for stars
     let review = screen == "collected" ? "\"https://g.page/r/kepykla/review\"" : "null"
     return decode("""
-      {"code":"gbd7byn4","name":"Kepykla","logoUrl":null,"pickupText":"Collect it at the counter",
+      {"code":"gbd7byn4","name":"Kepykla","logoUrl":null,"pickupText":"\(Demo.pickupText)",
        "defaultLocale":"en","languages":["lt","fr","en"],"scan":\(scanning),"near":\(screen == "place"),
        "links":{"review":\(review),"instagram":"https://www.instagram.com/kepykla",
        "facebook":"https://www.facebook.com/kepykla","tiktok":null,"website":"https://kepykla.lt/"}}
@@ -96,7 +96,7 @@ struct CardGallery: View {
   private static let since = Date().addingTimeInterval(-372)  // "Waiting 6:12"
   private let info = OrderCardInfo(
     code: "gbd7byn4", number: "034", branchName: "Kepykla",
-    pickupText: "Collect it at the counter", language: Demo.language, since: CardGallery.since)
+    pickupText: Demo.pickupText, language: Demo.language, since: CardGallery.since)
 
   private func state(_ status: OrderStatus, ack: Bool = false, recalled: Bool = false,
                      reason: String? = nil) -> OrderCardState {
@@ -155,6 +155,15 @@ struct CardGallery: View {
 }
 
 extension Demo {
+  /// The restaurant's own words, so written in the language its customers read.
+  static var pickupText: String {
+    switch language {
+    case "fr": "À retirer au comptoir"
+    case "lt": "Atsiimkite prie prekystalio"
+    default: "Collect it at the counter"
+    }
+  }
+
   static var language: String {
     let args = ProcessInfo.processInfo.arguments
     guard let i = args.firstIndex(of: "-AppleLanguages"), i + 1 < args.count else { return "en" }

@@ -1,0 +1,259 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>ORDORAGO: App Store pictures</title>
+<!-- One picture at a time: page.html?lang=en&shot=1. render.mjs makes them all.
+     Screens are real ones, photographed by .github/workflows/ios.yml. -->
+<style>
+  @font-face {
+    font-family: Outfit;
+    font-weight: 100 900;
+    src: url("../../../apps/ios/OrdoragoKit/Sources/OrdoragoKit/Resources/Fonts/Outfit[wght].ttf");
+  }
+  @font-face {
+    font-family: Inter;
+    font-weight: 100 900;
+    src: url("../../../apps/ios/OrdoragoKit/Sources/OrdoragoKit/Resources/Fonts/Inter[opsz,wght].ttf");
+  }
+  :root {
+    --ink: #14161f;
+    --pearl: #f6f4ee;
+    --lime: #c8f031;
+    --amber: #f2b64d;
+  }
+  * {
+    box-sizing: border-box;
+    margin: 0;
+  }
+  body {
+    background: #000;
+  }
+  .shot {
+    position: relative;
+    overflow: hidden;
+    background: var(--ink);
+    color: var(--pearl);
+    width: var(--w);
+    height: var(--h);
+    font-family: Inter;
+  }
+  .shot > * {
+    position: absolute;
+  }
+  h1 {
+    font: 700 158px/1.02 Outfit;
+    letter-spacing: -0.035em;
+    inset-inline: 92px;
+    top: 150px;
+    text-wrap: balance;
+    z-index: 5;
+  }
+  h1 span {
+    display: block;
+  }
+  .pearl {
+    background: var(--pearl);
+    color: var(--ink);
+  }
+  .lime {
+    background: var(--lime);
+    color: var(--ink);
+  }
+
+  .phone {
+    width: var(--pw);
+    aspect-ratio: 1320 / 2868;
+    border-radius: calc(var(--pw) * 0.145);
+    background: var(--ink);
+    z-index: 3;
+    box-shadow:
+      0 0 0 calc(var(--pw) * 0.018) #05060a,
+      0 0 0 calc(var(--pw) * 0.0235) #5b5d66,
+      0 0 0 calc(var(--pw) * 0.026) #17181d,
+      0 90px 130px -30px rgb(0 0 0 / 0.55);
+  }
+  .phone img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    border-radius: inherit;
+  }
+  .phone::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 1.45%;
+    width: 28.5%;
+    height: 3.9%;
+    translate: -50%;
+    border-radius: 99px;
+    background: #000;
+  }
+
+  .rings {
+    border-radius: 50%;
+    translate: -50% -50%;
+    border: 10px solid var(--ink);
+  }
+
+  .stand {
+    background: var(--pearl);
+    color: var(--ink);
+    border-radius: 60px;
+    text-align: center;
+    padding: 74px 70px 0;
+    box-shadow: 0 70px 110px -20px rgb(0 0 0 / 0.6);
+  }
+  .stand svg {
+    width: 100%;
+    display: block;
+  }
+  .stand b {
+    font: 700 74px/1 Outfit;
+    letter-spacing: -0.02em;
+    display: block;
+    margin-bottom: 52px;
+    text-wrap: balance;
+  }
+
+  .photo {
+    inset: auto 0 300px;
+    height: 2060px;
+    background: url("photo.webp") 55% 100% / cover;
+    mask-image: linear-gradient(transparent, #000 30%, #000 80%, transparent);
+  }
+  .shade {
+    inset: auto 0 0;
+    height: 1000px;
+    background: linear-gradient(transparent, rgb(20 22 31 / 0.8) 70%);
+  }
+  .card {
+    width: 1184px;
+    left: 68px;
+    z-index: 4;
+    border-radius: 88px;
+    overflow: hidden;
+    box-shadow:
+      0 60px 120px -10px rgb(0 0 0 / 0.75),
+      0 0 0 2px rgb(255 255 255 / 0.1);
+  }
+  .card div {
+    background-size: calc(1320 / 1232 * 100%);
+  }
+
+  .wide {
+    --w: 3840px;
+  }
+  .wide .card {
+    width: 1500px;
+    left: 1170px;
+    border-radius: 108px;
+    box-shadow: none;
+  }
+  .wide h1 {
+    inset-inline: 836px;
+    text-align: center;
+    font-size: 208px;
+  }
+  .lock {
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+    overflow: hidden;
+    position: relative;
+    text-align: center;
+    background: radial-gradient(120% 70% at 80% 0%, #4a4552 0%, #262835 45%, #14161f 100%);
+  }
+  .lock p {
+    font: 500 calc(var(--pw) * 0.052) Inter;
+    margin-top: 21%;
+  }
+  .lock time {
+    font: 600 calc(var(--pw) * 0.25)/1 Outfit;
+    letter-spacing: -0.02em;
+    display: block;
+  }
+  .lock .card {
+    position: absolute;
+    width: 94%;
+    left: 3%;
+    border-radius: calc(var(--pw) * 0.062);
+    box-shadow: 0 30px 60px rgb(0 0 0 / 0.4);
+  }
+</style>
+<div id="root"></div>
+<script type="module">
+  const q = new URLSearchParams(location.search);
+  const lang = q.get("lang") ?? "en";
+  const shot = q.get("shot") ?? "1";
+  // Two short lines at most: people read a store page at a glance
+  const words = {
+    en: {
+      1: ["Scan.", "That’s it."],
+      2: ["Go sit", "down."],
+      3: ["It rings when it’s ready."],
+      4: ["Right on your Lock Screen."],
+      5: ["Say you’re coming."],
+      6: ["No account needed."],
+      stand: "Scan to track your order",
+      search: "Your phone is the pager.",
+      day: "Monday, June 9",
+    },
+    fr: {
+      1: ["Scannez.", "C’est tout."],
+      2: ["Allez vous", "asseoir."],
+      3: ["Il sonne quand c’est prêt."],
+      4: ["Sur votre écran verrouillé."],
+      5: ["Dites que vous arrivez."],
+      6: ["Aucun compte à créer."],
+      stand: "Scannez pour suivre votre commande",
+      search: "Votre téléphone est le bipeur.",
+      day: "Lundi 9 juin",
+    },
+  }[lang];
+  const title = (n) => `<h1>${words[n].map((l) => `<span>${l}</span>`).join("")}</h1>`;
+  const phone = (screen, style) =>
+    `<div class="phone" style="${style}"><img src="screens/${lang}-${screen}.webp" alt=""></div>`;
+  // The card alone, cut out of the real "cards" screen: [top, height] there, in its own pixels
+  const CARD = { preparing: [396, 442], ready: [881, lang === "fr" ? 536 : 502] };
+  const card = (which, style = "") => {
+    const [top, height] = CARD[which];
+    return `<div class="card" style="${style}"><svg viewBox="44 ${top} 1232 ${height}" style="display:block;width:100%">
+      <image href="screens/${lang}-cards.webp" width="1320" height="2868"/></svg></div>`;
+  };
+  const rings = (x, y, sizes, color = "var(--ink)") =>
+    sizes
+      .map(
+        (s, i) => `<div class="rings" style="left:${x}px;top:${y}px;width:${s}px;height:${s}px;
+      border-color:${color};opacity:${0.3 - i * 0.075}"></div>`,
+      )
+      .join("");
+  const qr = await fetch("qr.svg").then((r) => r.text());
+
+  const shots = {
+    1: () => `${title(1)}
+      <div class="stand" style="width:800px;height:1010px;left:70px;top:560px;rotate:-7deg"><b>${words.stand}</b>${qr}</div>
+      ${phone("confirm", "--pw:860px;left:370px;top:900px;rotate:5deg")}`,
+    2: () =>
+      `<div class="photo"></div><div class="shade"></div>${title(2)}${card("preparing", "bottom:130px")}`,
+    3: () =>
+      `${rings(660, 1830, [1240, 1620, 2040, 2500])}${title(3)}${phone("ready", "--pw:900px;left:210px;top:830px;rotate:-4deg")}`,
+    4: () => `${title(4)}<div class="phone" style="--pw:1080px;left:120px;top:720px"><div class="lock">
+      <p>${words.day}</p><time>9:41</time>${card("ready", "top:46%")}</div></div>`,
+    5: () => `${title(5)}${phone("onTheWay", "--pw:900px;left:210px;top:830px;rotate:4deg")}`,
+    6: () => `${title(6)}${phone("homeOrders", "--pw:960px;left:180px;top:830px")}`,
+    // Apple's product page header, 21:9: the middle 1646 × 661 always shows, no words needed
+    header: () =>
+      `${rings(1920, 823, [1900, 2440, 3080, 3840], "var(--lime)")}${card("ready", "top:823px;translate:0 -50%")}`,
+    // In search results, 3:2: the middle 2168 × 1030 always shows
+    search: () => `${rings(1920, 1500, [1900, 2480, 3160, 3960], "var(--lime)")}
+      <h1 style="top:${lang === "fr" ? 780 : 760}px${lang === "fr" ? ";font-size:156px" : ""}">${words.search}</h1>${card("ready", "top:1100px")}`,
+  };
+  const size =
+    { header: "3840px;--h:1646px", search: "3840px;--h:2560px" }[shot] ?? "1320px;--h:2868px";
+  const tone = { 3: "lime", 5: "pearl", header: "wide", search: "wide" }[shot] ?? "";
+  document.querySelector("#root").innerHTML =
+    `<div class="shot ${tone}" style="--w:${size}">${shots[shot]()}</div>`;
+  await document.fonts.ready;
+  await Promise.all([...document.images].map((i) => i.decode()));
+  document.body.dataset.ready = "1";
+</script>

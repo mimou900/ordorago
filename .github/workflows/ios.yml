@@ -81,7 +81,8 @@ jobs:
           xcodebuild build -project Ordorago.xcodeproj -scheme OrdoragoClip \
             -destination "id=$udid" -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet
           xcrun simctl install "$udid" "$(find build/Build/Products -maxdepth 2 -name OrdoragoClip.app | head -1)"
-          xcrun simctl status_bar "$udid" override --time 12:41 --batteryState charged --batteryLevel 100
+          xcrun simctl status_bar "$udid" override --time 9:41 --batteryState discharging \
+            --batteryLevel 100 --cellularMode active --cellularBars 4 --wifiBars 3 --operatorName ""
           mkdir -p shots
           shoot() {
             xcrun simctl terminate "$udid" com.ordorago.app.Clip 2>/dev/null || true
@@ -92,12 +93,14 @@ jobs:
           for screen in connect confirm pick early place preparing preparingSmall recalled ready onTheWay collected collectedStars cancelled expired notFound cards cards2; do
             shoot en "$screen"
           done
-          shoot fr ready
           shoot fr place
-          shoot lt confirm
           shoot lt collectedStars
+          # The App Store page is made from these (docs/design/app-store)
+          for screen in confirm ready onTheWay cards; do
+            shoot fr "$screen"
+          done
+          shoot lt confirm
           shoot lt preparing
-          shoot fr cards
           shoot lt cards
           # The full app (Task 21a): its home, with and without orders, and the alerts offer
           xcodebuild build -project Ordorago.xcodeproj -scheme Ordorago \
