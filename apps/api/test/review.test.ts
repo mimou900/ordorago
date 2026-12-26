@@ -1,6 +1,6 @@
 // Restaurant review (decision 49): a new restaurant sends its business details, waits as
 // "pending", and can't set up tablets or take orders until ORDORAGO approves it.
-import { eq, schema } from "@ordorago/db";
+import { ensureCounterCode, eq, schema } from "@ordorago/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { decideReview, listPending, reviewLocale } from "../src/review.ts";
 import { BUSINESS, WEB_URL, buildTestApp, freshIp, signIn, type TestContext } from "./helpers.ts";
@@ -57,12 +57,12 @@ async function signUp(details: Record<string, unknown> = {}) {
       },
     })
   ).json() as { id: string };
-  const [qr] = await ctx.db
-    .select()
-    .from(schema.qrCodes)
-    .where(eq(schema.qrCodes.branchId, branch.id));
-  return { email, owner, org, branch, code: qr?.shortCode ?? "" };
+  return { email, owner, org, branch };
 }
+const codesOf = async (branchId: string) =>
+  (await ctx.db.select().from(schema.qrCodes).where(eq(schema.qrCodes.branchId, branchId))).map(
+    (qr) => qr.shortCode,
+  );
 
 const decide = (orgId: string, decision: "approved" | "rejected") =>
   decideReview({ db: ctx.db, mailer: ctx.mailer, webUrl: WEB_URL, orgId, decision });
@@ -141,8 +141,13 @@ describe("while pending", () => {
     expect(res.json().code).toBe("restaurant_pending");
   });
 
-  it("has no customer page, so its QR takes no orders", async () => {
-    const { code } = await signUp();
+  it("has no QR code; one from before decision 79 opens no customer page", async () => {
+    const { owner, branch } = await signUp();
+    expect(await codesOf(branch.id)).toEqual([]);
+    const read = await call("GET", `/v1/branches/${branch.id}`, { cookie: owner.cookie });
+    expect(read.json().counterCode).toBeNull();
+    expect(await codesOf(branch.id)).toEqual([]);
+    const code = await ensureCounterCode(ctx.db, branch.id);
     expect((await call("GET", `/v1/public/branches/${code}`)).statusCode).toBe(404);
     const res = await call("POST", `/v1/public/branches/${code}/connect`, {
       payload: { number: "12" },
@@ -162,8 +167,10 @@ describe("the review", () => {
   });
 
   it("approval opens tablets and the customer page, and emails the owner", async () => {
-    const { owner, org, branch, code, email } = await signUp();
+    const { owner, org, branch, email } = await signUp();
     const result = await decide(org.id, "approved");
+    const [code] = await codesOf(branch.id);
+    expect(code).toMatch(/^[a-z0-9]{8}$/);
     expect(result?.org.reviewStatus).toBe("approved");
     expect(result?.org.reviewedAt).toBeInstanceOf(Date);
     expect(ctx.reviewDecisions.at(-1)).toMatchObject({

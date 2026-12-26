@@ -1,6 +1,7 @@
 // Our admin page (decision 65): only for our own addresses; check, ask for a fix, pause, health.
-import { eq, isNull, schema } from "@ordorago/db";
+import { and, eq, isNull, schema } from "@ordorago/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { notDeleted, stillThere } from "../src/delete-restaurant.ts";
 import { BUSINESS, WEB_URL, buildTestApp, freshIp, signIn, type TestContext } from "./helpers.ts";
 
 const ADMIN = "us@ordorago.test";
@@ -70,6 +71,13 @@ describe("who may open it", () => {
       ],
       ["POST", `/v1/admin/organizations/${shop.id}/ask-fix`, { fields: ["phone"] }],
       ["POST", `/v1/admin/organizations/${shop.id}/pause`, { paused: true }],
+      ["GET", `/v1/admin/organizations/${shop.id}/payments`],
+      [
+        "POST",
+        `/v1/admin/organizations/${shop.id}/refund`,
+        { payment: "ch_1", cents: 1, stop: true },
+      ],
+      ["POST", `/v1/admin/organizations/${shop.id}/delete`, { name: shop.name }],
     ] as const;
     for (const [method, url, body] of routes) {
       expect((await call(method, url, undefined, body)).statusCode, url).toBe(401);
@@ -298,4 +306,135 @@ it("health says what was measured", async () => {
     .limit(1);
   const onTime = !oldest || Date.now() - oldest.at.getTime() < 60_000;
   expect((await read()).alertsOnTime).toBe(onTime);
+});
+
+describe("deleting a restaurant (decision 82)", () => {
+  const remove = (id: string, name: string) =>
+    call("POST", `/v1/admin/organizations/${id}/delete`, us, { name });
+  const accountOf = (email: string) =>
+    ctx.db.select().from(schema.user).where(eq(schema.user.email, email));
+
+  it("only with its own name, and not while customers wait", async () => {
+    const shop = await restaurant();
+    const branch = await branchOf(shop);
+    await decide(shop.id, "approved");
+    expect((await remove(shop.id, "Another name")).json().code).toBe("other_name");
+    await call("POST", `/v1/branches/${branch}/orders`, shop.cookie, { number: "12" });
+    expect((await remove(shop.id, shop.name)).json().code).toBe("open_orders");
+    expect((await call("GET", "/v1/branches", shop.cookie)).json()).toHaveLength(1);
+    // Refused: it takes orders as before
+    const next = await call("POST", `/v1/branches/${branch}/orders`, shop.cookie, { number: "13" });
+    expect(next.statusCode, next.body).toBe(201);
+    await ctx.db
+      .update(schema.orders)
+      .set({ status: "EXPIRED", closedAt: new Date() })
+      .where(eq(schema.orders.branchId, branch));
+    expect((await remove(shop.id, ` ${shop.name.toUpperCase()} `)).statusCode).toBe(200);
+  });
+
+  it("takes everything that says whose it was, and keeps the order history", async () => {
+    const shop = await restaurant();
+    const branch = await branchOf(shop);
+    await decide(shop.id, "approved");
+    const [qr] = await ctx.db
+      .select()
+      .from(schema.qrCodes)
+      .where(eq(schema.qrCodes.branchId, branch));
+    const order = (
+      await call("POST", `/v1/branches/${branch}/orders`, shop.cookie, { number: "7" })
+    ).json() as { id: string };
+    await ctx.db
+      .update(schema.orders)
+      .set({ status: "EXPIRED", closedAt: new Date() })
+      .where(eq(schema.orders.id, order.id));
+    expect((await remove(shop.id, shop.name)).json()).toEqual({ deleted: true });
+
+    const [org] = await ctx.db
+      .select()
+      .from(schema.organizations)
+      .where(eq(schema.organizations.id, shop.id));
+    expect(org).toMatchObject({
+      name: "-",
+      reviewStatus: "rejected",
+      address: null,
+      phone: null,
+      websiteUrl: null,
+      companyNumber: null,
+    });
+    const [place] = await ctx.db
+      .select()
+      .from(schema.branches)
+      .where(eq(schema.branches.id, branch));
+    expect(place).toMatchObject({ name: "-", slug: `deleted-${branch}` });
+    expect((await call("GET", `/v1/public/branches/${qr?.shortCode}`)).statusCode).toBe(404);
+    // The owner's account went with it, and so did their sign-in
+    expect(await accountOf(shop.email)).toHaveLength(0);
+    expect((await call("GET", "/v1/organizations", shop.cookie)).statusCode).toBe(401);
+    const events = await ctx.db
+      .select()
+      .from(schema.orderEvents)
+      .where(eq(schema.orderEvents.orderId, order.id));
+    expect(events.length).toBeGreaterThan(0);
+    const listed = (await call("GET", "/v1/admin/restaurants", us)).json() as { id: string }[];
+    expect(listed.map((o) => o.id)).not.toContain(shop.id);
+    expect((await remove(shop.id, "-")).statusCode).toBe(404);
+    // A request that was already on its way writes nothing back
+    await expect(stillThere(ctx.db, shop.id)).rejects.toMatchObject({ statusCode: 404 });
+    const late = await ctx.db
+      .update(schema.organizations)
+      .set({ foodKind: "pizza" })
+      .where(and(eq(schema.organizations.id, shop.id), notDeleted))
+      .returning();
+    expect(late).toHaveLength(0);
+  });
+
+  it("a delete that is refused leaves our own pause as it was", async () => {
+    const shop = await restaurant();
+    const branch = await branchOf(shop);
+    await decide(shop.id, "approved");
+    await call("POST", `/v1/branches/${branch}/orders`, shop.cookie, { number: "9" });
+    const at = new Date("2026-01-02T03:04:05Z");
+    const org = eq(schema.organizations.id, shop.id);
+    await ctx.db.update(schema.organizations).set({ pausedAt: at }).where(org);
+    expect((await remove(shop.id, shop.name)).statusCode).toBe(409);
+    const [after] = await ctx.db.select().from(schema.organizations).where(org);
+    expect(after?.pausedAt).toEqual(at);
+  });
+
+  it("an account with another restaurant stays, and so does ours", async () => {
+    const shop = await restaurant();
+    const second = (
+      await call("POST", "/v1/organizations", shop.cookie, {
+        ...BUSINESS,
+        name: `Kita ${unique()}`,
+        country: "LT",
+        address: `Kita g. ${unique()}, Kaunas`,
+        companyNumber: String(300_000_000 + Math.floor(Math.random() * 99_999_999)),
+      })
+    ).json() as { id: string };
+    expect((await remove(shop.id, shop.name)).statusCode).toBe(200);
+    expect(await accountOf(shop.email)).toHaveLength(1);
+    const left = (await call("GET", "/v1/organizations", shop.cookie)).json() as { id: string }[];
+    expect(left.map((o) => o.id)).toEqual([second.id]);
+
+    const ours = (
+      await call("POST", "/v1/organizations", us, {
+        ...BUSINESS,
+        name: `Mūsų ${unique()}`,
+        country: "LT",
+        address: `Mūsų g. ${unique()}, Vilnius`,
+        companyNumber: String(300_000_000 + Math.floor(Math.random() * 99_999_999)),
+      })
+    ).json() as { id: string; name: string };
+    expect((await remove(ours.id, ours.name)).statusCode).toBe(200);
+    expect(await accountOf(ADMIN)).toHaveLength(1);
+  });
+
+  it("a restaurant that never paid has no payments", async () => {
+    const shop = await restaurant();
+    const url = `/v1/admin/organizations/${shop.id}`;
+    expect((await call("GET", `${url}/payments`, us)).json()).toEqual({ payments: [] });
+    const bad = { payment: "../customers/cus_1", cents: 1, stop: false };
+    expect((await call("POST", `${url}/refund`, us, bad)).statusCode).toBe(400);
+  });
 });

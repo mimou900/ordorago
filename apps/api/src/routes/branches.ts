@@ -20,6 +20,7 @@ import type { FastifyInstance, onRequestHookHandler } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { canEditBranch, canEditOrganization, canSeeBranch } from "../authz.ts";
+import { stillThere } from "../delete-restaurant.ts";
 import { ApiError, forbidden, isUniqueViolation, notFound } from "../errors.ts";
 import type { OrderQr } from "../order-qr.ts";
 import { requireApprovedBranch, reviewStatusOfBranch } from "../review.ts";
@@ -114,7 +115,11 @@ export function branchRoutes(
       );
     return {
       ...toBranchDto(branch),
-      counterCode: await ensureCounterCode(db, branch.id),
+      // No code before we checked the restaurant (decision 79)
+      counterCode:
+        (await reviewStatusOfBranch(db, branch.id)) === "approved"
+          ? await ensureCounterCode(db, branch.id)
+          : null,
       ratings: {
         days: RATINGS_DAYS,
         count: ratings?.count ?? 0,
@@ -146,11 +151,15 @@ export function branchRoutes(
       }
 
       try {
-        const [updated] = (await db
-          .update(schema.branches)
-          .set({ ...fields, ...linkColumns(links), settings, updatedAt: new Date() })
-          .where(eq(schema.branches.id, branch.id))
-          .returning()) as [BranchRow];
+        const updated = await db.transaction(async (tx) => {
+          await stillThere(tx, branch.orgId);
+          const [row] = (await tx
+            .update(schema.branches)
+            .set({ ...fields, ...linkColumns(links), settings, updatedAt: new Date() })
+            .where(eq(schema.branches.id, branch.id))
+            .returning()) as [BranchRow];
+          return row;
+        });
         // A code on the order QR screen may no longer fit the new settings. The settings are
         // saved either way: the screen also puts itself right within its next check
         if (settingsUpdate?.orderQr || settingsUpdate?.numberFormat) {
@@ -287,12 +296,13 @@ export function branchRoutes(
     },
   );
 
-  /** "I've printed it": the guide can't see paper, so the owner says so. Kept on repeat. */
+  /** The owner took their QR code: downloaded or printed. The first time is kept. */
   r.post(
     "/v1/branches/:branchId/stand-printed",
     { onRequest: signedIn, schema: { params } },
     async (request) => {
       const branch = await editableBranch(callerOf(request).memberships, request.params.branchId);
+      await requireApprovedBranch(db, branch.id);
       const [updated] = (await db
         .update(schema.branches)
         .set({

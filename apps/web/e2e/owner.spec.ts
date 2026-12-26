@@ -34,14 +34,19 @@ for (const width of [360, 390]) {
       await expect(page.getByRole("heading", { level: 1, name: /^Set up Kepykla/ })).toBeVisible();
       await expect(page.getByText("2 of 6 done")).toBeVisible();
       await expect(page.getByText("We're checking your restaurant")).toBeVisible();
-      await expect(page.getByRole("link", { name: "Open my QR code" })).toBeVisible();
+      await expect(page.getByText("We make it once we've checked your restaurant.")).toBeVisible();
+      await expect(page.getByRole("link", { name: "Download my QR code" })).toHaveCount(0);
+      // Nor by its address
+      await page.goto("/owner/locations/b0000000-0000-4000-8000-0000000000e2/stand");
+      await expect(page).toHaveURL(/\/owner$/);
       expect(await fitsWidth(page)).toBe(true);
     });
 
     test("the setup guide once approved", async ({ page }) => {
       await signInAs(page, "approved");
       await page.goto("/owner");
-      await expect(page.getByRole("button", { name: "I've printed it" })).toBeVisible();
+      await expect(page.getByRole("link", { name: "Download my QR code" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "I'll do this later" })).toBeVisible();
       expect(await fitsWidth(page)).toBe(true);
     });
 

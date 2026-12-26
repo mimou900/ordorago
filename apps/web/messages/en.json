@@ -159,11 +159,11 @@
       "title": "Location"
     },
     "stand": {
-      "title": "Print your QR code",
+      "title": "Get your QR code",
       "sub": "Customers scan it to follow their order.",
-      "done": "Printed",
-      "open": "Open my QR code",
-      "printed": "I've printed it"
+      "done": "You have it",
+      "open": "Download my QR code",
+      "locked": "We make it once we've checked your restaurant."
     },
     "tablet": {
       "title": "Connect your staff screen",
@@ -183,7 +183,8 @@
       "title": "Go live",
       "sub": "Put your QR code on the counter and tell your team. That's it.",
       "go": "We're live"
-    }
+    },
+    "later": "I'll do this later"
   },
   "titles": {
     "signIn": "Sign in",
@@ -777,13 +778,15 @@
     },
     "copies": "{count, plural, one {# on an A4 sheet.} other {# on an A4 sheet. Cut along the lines.}}",
     "needsA3": "Your printer needs A3 paper. If not, send it to a print shop.",
-    "download": "Or take the file",
+    "download": "Download",
     "forShop": "For a print shop",
     "forShopHint": "PDF ready to print, with 3 mm to cut",
-    "pdfHint": "To print later or send by email",
     "picture": "Picture",
     "pictureHint": "PNG, for a screen or a message",
-    "failed": "The file couldn't be made. Try a smaller size."
+    "failed": "The file couldn't be made. Try a smaller size.",
+    "downloadHint": "A PDF to print whenever you like, or to send by email",
+    "otherWays": "Other ways",
+    "printNow": "Print now"
   },
   "invite": {
     "title": "Manage {branch}",
@@ -1030,12 +1033,10 @@
       "offerBadge": "Founding offer: 30 days of Pro free",
       "ctaStart": "Start free",
       "pricing": {
-        "monthTitle": "Try it free for 30 days.",
-        "monthSub": "Then stop any time.",
-        "yearTitle": "A whole year for less.",
-        "yearSub": "From {price} a month.",
-        "twoTitle": "Your first 3 months are on us.",
-        "twoSub": "Then from {price} a month for 2 years.",
+        "title": "Free for {count, plural, one {# day} other {# days}}. No card.",
+        "monthSub": "Then from {price} a month. Stop any time.",
+        "yearSub": "Then from {price} a month, paid for the year.",
+        "twoSub": "Then from {price} a month, with {count, plural, one {# extra month} other {# extra months}} free.",
         "length": "How long",
         "month": "Monthly",
         "year": "1 year",
@@ -1047,7 +1048,6 @@
         },
         "save": "Save {share, number, percent}",
         "before": "Monthly price: {price}",
-        "aMonth": "a month",
         "total": "{price} once, for {count, plural, one {# month} other {# months}}.",
         "thenYear": "Then {price} a year.",
         "eachMonth": "Paid each month.",
@@ -1088,7 +1088,10 @@
         "sureStand": "Free QR stand by post",
         "sureBack": "Money back for 30 days after you pay",
         "small": "10 orders a day or fewer? It’s free for you, forever.",
-        "fine": "Launch offer for our first 100 restaurants. You start with 30 free days and pay nothing before you choose a plan. Prices without VAT. Savings are compared with paying monthly. After 1 or 2 years it renews yearly at the 1-year price, and we email you before."
+        "fine": "Launch offer for our first 100 restaurants. You start with 30 free days and pay nothing before you choose a plan. Prices without VAT. Savings are compared with paying monthly. After 1 or 2 years it renews yearly at the 1-year price, and we email you before.",
+        "extra": "+{count, plural, one {# month} other {# months}} free",
+        "forDays": "for {count, plural, one {# day} other {# days}}",
+        "thenPrice": "then <was></was><b>{price}</b> a month"
       },
       "marquee": {
         "a": "No app to install",
@@ -1426,7 +1429,7 @@
     "before": "Monthly price: {price}",
     "covers": "{count, plural, one {# month} other {# months}}",
     "thenYear": "Then {price} a year",
-    "thenMonth": "Then every month",
+    "thenMonth": "Then {price} a month",
     "design": "Plus {price} once for the design",
     "vat": "Prices without VAT",
     "soon": "You can’t pay here yet. Nothing is charged, and your orders keep running.",
@@ -1439,7 +1442,7 @@
     "today": "today",
     "firstOn": "{price} on {date}",
     "firstAfter": "{price} after your 30 free days",
-    "addCard": "Add my card",
+    "addCard": "Add my card, €0 today",
     "choose": "Choose {plan}",
     "pay": "Pay by card",
     "safe": "Cancel any time before then and you pay nothing.",
@@ -1464,7 +1467,20 @@
     "error": "That didn’t work. Try again in a moment.",
     "pick": "Choose your plan",
     "addLogo": "Add your logo",
-    "changeLogo": "Change your logo"
+    "changeLogo": "Change your logo",
+    "freeTitle": "Start free for {count, plural, one {# day} other {# days}}",
+    "freeUntil": "Free until {date}",
+    "freeSub": "You pay nothing today. Stay only if it works for you.",
+    "extra": "+{count, plural, one {# month} other {# months}} free",
+    "save": "Save {share, number, percent}",
+    "forDays": "for {count, plural, one {# day} other {# days}}",
+    "untilDay": "until {date}",
+    "thenPrice": "then <was></was><b>{price}</b> a month",
+    "thenBranch": "then <was></was><b>{price}</b> a month per branch",
+    "designIn": "Includes {price} once for the design",
+    "noCard": "No card needed. When your free days end, you choose if you stay.",
+    "startFree": "Start my {count, plural, one {# free day} other {# free days}}",
+    "withoutCard": "Start free without a card"
   },
   "logo": {
     "title": "Your logo",
@@ -1589,7 +1605,7 @@
     "writeOwner": "Email the owner",
     "pause": "Pause this restaurant",
     "start": "Start again",
-    "pauseNote": "Pausing stops new orders. Orders already open can be finished. A plan with a card keeps running: stop it in Stripe if needed.",
+    "pauseNote": "Pausing stops new orders. Orders already open can be finished. A paid plan keeps running.",
     "pausedNote": "It takes no new orders now.",
     "health": {
       "orders": "Orders",
@@ -1603,7 +1619,32 @@
     },
     "waitingOwner": "Waiting for {name} to correct the details",
     "noEmail": "Saved, but the email did not leave. Write to the owner yourself.",
-    "notSettled": "Saved, but Stripe was not told yet. Check this restaurant’s plan in Stripe."
+    "notSettled": "Saved, but Stripe was not told yet. Check this restaurant’s plan in Stripe.",
+    "payments": {
+      "title": "Payments",
+      "none": "No payments yet",
+      "unknown": "Payments can’t be shown: Stripe did not answer or is not connected.",
+      "back": "{price} given back",
+      "refund": "Refund",
+      "sure": "Give {price} back to {name}?",
+      "note": "It goes back to their card, usually in 5 to 10 working days. This can’t be undone.",
+      "stop": "Refund and stop the plan",
+      "only": "Refund, keep the plan",
+      "yes": "Refund",
+      "failed": "That did not fully go through. Look at the amounts above before you try again.",
+      "end": "Stop the plan"
+    },
+    "delete": {
+      "open": "Delete this restaurant",
+      "sure": "Delete {name} for good?",
+      "note": "Their QR codes stop working, their tablets sign out, any paid plan ends, and their details and account are erased. Payments are not given back: refund first if you need to. This can’t be undone.",
+      "type": "Type the restaurant’s name to confirm",
+      "yes": "Delete for good",
+      "openOrders": "Customers are waiting for orders there. Try again once they are finished.",
+      "failed": "It was not deleted. Try again in a moment."
+    },
+    "refunded": "{name}: money given back",
+    "deleted": "{name} is deleted"
   },
   "fix": {
     "title": "One more thing",

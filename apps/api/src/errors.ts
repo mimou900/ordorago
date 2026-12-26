@@ -46,6 +46,10 @@ export type ErrorCode =
   // Only a collected order can be rated, for a day (review links task)
   | "not_ratable"
   // Card payments (decision 71)
+  | "amount_changed"
+  | "already_refunded"
+  | "other_name"
+  | "open_orders"
   | "payments_off"
   | "payments_unavailable"
   | "already_paying"

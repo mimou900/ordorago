@@ -248,6 +248,77 @@ a.admin-card:active {
   color: var(--color-text-secondary);
   text-align: center;
 }
+.admin-money {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+.admin-money p,
+.admin-sure p {
+  margin: 0;
+  font-size: 15px;
+  color: var(--color-text-secondary);
+}
+.admin :is(.admin-money, .admin-sure) p[role="alert"] {
+  color: var(--color-coral-text);
+  font-weight: 600;
+}
+.admin-money li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 60px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--adm-soft);
+}
+.admin-money li b {
+  font: 700 19px var(--font-display);
+}
+.admin-back {
+  display: block;
+  font-weight: 600;
+}
+.admin-sure {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+  padding: 18px 16px;
+  border-radius: 24px;
+  background: var(--adm-soft);
+  text-align: center;
+}
+.admin .admin-sure > b {
+  font: 700 21px/1.2 var(--font-display);
+  overflow-wrap: anywhere;
+}
+.admin-sure label {
+  width: 100%;
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+  text-align: start;
+}
+.admin-sure .admin-search {
+  border-color: var(--color-control-border);
+  background: var(--adm-page);
+}
+.admin-delete {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 58px;
+  border: 2px solid currentColor;
+  border-radius: 99px;
+  background: none;
+  color: var(--color-coral-text);
+  font: 700 18px/1.2 var(--font-ui);
+  cursor: pointer;
+}
+.admin-delete:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
 .admin-checks li {
   display: grid;
   grid-template-columns: 28px 1fr auto;

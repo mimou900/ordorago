@@ -784,7 +784,8 @@ async function ownerRoute(req: IncomingMessage, res: ServerResponse, path: strin
     },
     [`/v1/branches/${OWNER_BRANCH}`]: {
       ...ownerBranch,
-      counterCode: "e2eqwner",
+      // Made once the restaurant is approved (decision 79)
+      counterCode: status === "approved" ? "e2eqwner" : null,
       // How customers join (decision 63): cookie `e2e-counter=two|tickets`
       settings: {
         ...ownerBranch.settings,

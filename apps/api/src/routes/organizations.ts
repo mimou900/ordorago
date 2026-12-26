@@ -20,6 +20,7 @@ import type { FastifyInstance, FastifyRequest, onRequestHookHandler } from "fast
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { canCreateBranch, canEditOrganization } from "../authz.ts";
+import { notDeleted, stillThere } from "../delete-restaurant.ts";
 import { ApiError, forbidden, isUniqueViolation, notFound } from "../errors.ts";
 import type { Mailer } from "../mailer.ts";
 import { earlierRestaurant } from "../review.ts";
@@ -184,11 +185,12 @@ export function organizationRoutes(
       const role = memberships.find((m) => m.orgId === orgId)?.role;
       if (!role) throw notFound("Organization not found.");
       if (!canEditOrganization(memberships, orgId)) throw forbidden();
-      const [updated] = (await db
+      const [updated] = await db
         .update(schema.organizations)
         .set({ ...lookColumns(request.body.look), updatedAt: new Date() })
-        .where(eq(schema.organizations.id, orgId))
-        .returning()) as [typeof schema.organizations.$inferSelect];
+        .where(and(eq(schema.organizations.id, orgId), notDeleted))
+        .returning();
+      if (!updated) throw notFound("Organization not found.");
       return toOrganizationDto(updated, role);
     },
   );
@@ -296,13 +298,16 @@ export function organizationRoutes(
       }
       if (!canCreateBranch(caller.memberships, orgId)) throw forbidden();
       try {
-        // The branch and its counter QR code exist together, so every branch can be reached
+        // Once approved, the branch and its counter QR code exist together, so every branch can be
+        // reached. Before that there is no code: decideReview() makes it (decision 79)
         const branch = await db.transaction(async (tx) => {
+          // Approved at this very moment: one of the two makes the code
+          const org = await stillThere(tx, orgId);
           const [created] = (await tx
             .insert(schema.branches)
             .values({ ...request.body, orgId })
             .returning()) as [typeof schema.branches.$inferSelect];
-          await ensureCounterCode(tx, created.id);
+          if (org.reviewStatus === "approved") await ensureCounterCode(tx, created.id);
           return created;
         });
         return reply.status(201).send(toBranchDto(branch));

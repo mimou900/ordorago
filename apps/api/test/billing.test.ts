@@ -560,3 +560,102 @@ describe("without Stripe keys", () => {
     }
   });
 });
+
+describe("money back and closing (decision 82)", () => {
+  /** A restaurant that paid its first month. */
+  async function payer() {
+    const s = await shop();
+    await s.choose("pro", "month");
+    await s.addCard();
+    await s.decide();
+    await s.becomes("active");
+    const customer = (await s.org()).stripeCustomerId as string;
+    return { ...s, customer, charge: stripe.charge(customer, 3900) };
+  }
+  const refund = (orgId: string, payment: string, cents: number, stop: boolean) =>
+    billing.refund(orgId, { payment, cents, stop });
+
+  it("refund only: the money goes back, the plan goes on", async () => {
+    const s = await payer();
+    expect(await billing.payments(s.id)).toMatchObject([
+      { id: s.charge.id, cents: 3900, refundedCents: 0, currency: "eur" },
+    ]);
+    await refund(s.id, s.charge.id, 3900, false);
+    expect(s.charge.amount_refunded).toBe(3900);
+    expect((await s.org()).plan).toBe("pro");
+    expect((await s.subs())[0]?.status).toBe("active");
+    await expect(refund(s.id, s.charge.id, 3900, false)).rejects.toMatchObject({
+      code: "already_refunded",
+    });
+  });
+
+  it("refund and stop: the plan ends now and never starts again by itself", async () => {
+    const s = await payer();
+    await refund(s.id, s.charge.id, 3900, true);
+    expect(s.charge.amount_refunded).toBe(3900);
+    expect((await s.subs()).map((x) => x.status)).toEqual(["canceled"]);
+    // What is left of the free days, else Free: not Pro any more
+    expect((await s.org()).plan).not.toBe("pro");
+    await billing.settle(s.id);
+    expect(await s.subs()).toHaveLength(1);
+  });
+
+  it("stopped halfway: asking again gives nothing back twice and ends the plan", async () => {
+    const s = await payer();
+    await refund(s.id, s.charge.id, 3900, false);
+    await refund(s.id, s.charge.id, 3900, true);
+    expect(s.charge.amount_refunded).toBe(3900);
+    expect((await s.subs()).map((x) => x.status)).toEqual(["canceled"]);
+  });
+
+  it("the plan ends before the money goes back, so a lost answer never charges again", async () => {
+    const s = await payer();
+    const before = stripe.calls.length;
+    await refund(s.id, s.charge.id, 3900, true);
+    const order = stripe.calls.slice(before).map((c) => `${c.method} ${c.path.split("/")[1]}`);
+    expect(order.indexOf("DELETE subscriptions")).toBeLessThan(order.indexOf("POST refunds"));
+    await refund(s.id, s.charge.id, 0, true);
+    expect(s.charge.amount_refunded).toBe(3900);
+  });
+
+  it("two taps together give it back once", async () => {
+    const s = await payer();
+    const both = await Promise.allSettled([
+      refund(s.id, s.charge.id, 3900, false),
+      refund(s.id, s.charge.id, 3900, false),
+    ]);
+    expect(both.map((r) => r.status).sort()).toEqual(["fulfilled", "rejected"]);
+    expect(s.charge.amount_refunded).toBe(3900);
+  });
+
+  it("never another restaurant's payment, nor another amount than was shown", async () => {
+    const s = await payer();
+    const other = await payer();
+    await expect(refund(s.id, other.charge.id, 3900, true)).rejects.toMatchObject({
+      statusCode: 404,
+    });
+    await expect(refund(s.id, s.charge.id, 100, true)).rejects.toMatchObject({
+      code: "amount_changed",
+    });
+    expect(other.charge.amount_refunded + s.charge.amount_refunded).toBe(0);
+    expect((await s.org()).plan).toBe("pro");
+  });
+
+  it("closing ends the plan and forgets the card; again is fine", async () => {
+    const s = await payer();
+    expect(await billing.close(s.id)).toBe(s.customer);
+    expect((await s.subs()).map((x) => x.status)).toEqual(["canceled"]);
+    expect(stripe.gone.has(s.customer)).toBe(true);
+    expect(await billing.close(s.id)).toBe(s.customer);
+  });
+
+  it("without Stripe's key, a restaurant known there can't be closed", async () => {
+    const s = await payer();
+    const off = createBilling({
+      env: { STRIPE_API_URL: stripe.url, WEB_URL },
+      db: ctx.db,
+      log: { error: () => {} },
+    });
+    await expect(off.close(s.id)).rejects.toMatchObject({ code: "payments_off" });
+  });
+});

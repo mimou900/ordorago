@@ -50,7 +50,7 @@ export function LocationSettings({
   lookOf = null,
   look,
 }: {
-  branch: Branch & { timezone: string };
+  branch: Branch & { timezone: string; counterCode?: string | null };
   allowed: boolean;
   locales: readonly Locale[];
   /** The restaurant whose look may be changed from here. */
@@ -584,7 +584,7 @@ export function LocationSettings({
               </div>
             </form>
             <div className="set">
-              <Counter branchId={branch.id} />
+              <Counter branchId={branch.id} hasCode={branch.counterCode !== null} />
               <Managers branchId={branch.id} />
             </div>
           </>
@@ -826,7 +826,7 @@ function NumberField({
 }
 
 /** Frame O2: tablets and screens, staff PINs, the QR stand. */
-function Counter({ branchId }: { branchId: string }) {
+function Counter({ branchId, hasCode }: { branchId: string; hasCode: boolean }) {
   const t = useTranslations("settings");
   const locale = useLocale();
   const [devices, setDevices] = useState<Device[] | null>(null);
@@ -925,13 +925,15 @@ function Counter({ branchId }: { branchId: string }) {
         </span>
         {arrow}
       </a>
-      <a href={`/owner/locations/${branchId}/stand`} className="set-row">
-        <Disc icon="qr" colours="other" />
-        <span className="set-what">
-          <b>{t("stand")}</b>
-        </span>
-        {arrow}
-      </a>
+      {hasCode ? (
+        <a href={`/owner/locations/${branchId}/stand`} className="set-row">
+          <Disc icon="qr" colours="other" />
+          <span className="set-what">
+            <b>{t("stand")}</b>
+          </span>
+          {arrow}
+        </a>
+      ) : null}
     </>
   );
 }

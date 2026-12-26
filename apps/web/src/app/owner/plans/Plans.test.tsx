@@ -12,11 +12,12 @@ it("shows what each choice costs, and that nothing can be paid yet", async () =>
   );
   expect((await axe(container)).violations).toEqual([]);
   expect(screen.getByText("23 January", { exact: false })).toBeTruthy();
-  expect(screen.getByText("27 months")).toBeTruthy();
+  expect(screen.getByText("24 months")).toBeTruthy();
+  expect(screen.getAllByText("+3 months free")).toHaveLength(2);
   fireEvent.click(screen.getByRole("radio", { name: "Monthly" }));
   expect(screen.getByText("Plus €290 once for the design")).toBeTruthy();
   fireEvent.click(screen.getByRole("radio", { name: /Multi-branch/ }));
-  expect(screen.getByText("Then every month")).toBeTruthy();
+  expect(screen.getByText("Then €35 a month")).toBeTruthy();
   expect(screen.queryByText(/for the design/)).toBeNull();
   expect(screen.queryByRole("button")).toBeNull();
 });
@@ -58,25 +59,47 @@ describe("choosing a plan while signing up", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Monthly" }));
     // The first payment has the design in it: 99 + 290
     expect(screen.getByText("€389 after your 30 free days")).toBeTruthy();
-    expect(screen.getByText("€0")).toBeTruthy();
+    expect(screen.getByText("Includes €290 once for the design")).toBeTruthy();
+    expect(screen.getByText("Then €99 a month")).toBeTruthy();
     expect((await axe(container)).violations).toEqual([]);
-    fireEvent.click(screen.getByRole("button", { name: "Add my card" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add my card, €0 today" }));
     await vi.waitFor(() => expect(assign).toHaveBeenCalledWith("https://checkout.stripe.com/x"));
     expect(bodyOf(fetchMock.mock.calls[0] as unknown[])).toEqual({
       plan: "own",
       term: "month",
       freeDays: true,
     });
-    expect(screen.getByRole("link", { name: "Decide later" }).getAttribute("href")).toBe(
-      "/owner/setup/location",
+    expect(
+      screen.getByRole("link", { name: "Start free without a card" }).getAttribute("href"),
+    ).toBe("/owner/setup/location");
+  });
+
+  it("the free days come before any price (decision 80)", () => {
+    show();
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Start free for 30 days");
+    // Every plan starts at nothing, with the later price under it
+    expect(screen.getAllByText("for 30 days")).toHaveLength(3);
+    expect(screen.getAllByText("€0")).toHaveLength(4);
+    const pro = screen.getByRole("radio", { name: /^Pro/ }).closest("label");
+    expect(pro?.textContent).toContain("Save 51%");
+    expect(pro?.textContent).toContain("€19 a month");
+  });
+
+  it("once the free days run, says until when", () => {
+    renderWithIntl(
+      <Plans name="Jonas" look={draw(null)} starts="23 January" orgId="o1" billing={billing} />,
     );
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Free until 23 January");
+    expect(screen.getAllByText("until 23 January")).toHaveLength(3);
   });
 
   it("before cards open, the choice is kept and signing up goes on", async () => {
     mockApi({ status: 200, body: { url: null } });
     show({ ready: false });
-    expect(screen.getByText(/You can.t pay here yet/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Choose Personalised" }));
+    // Free first here too, though no card can be given yet
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Start free for 30 days");
+    expect(screen.getByText(/No card needed/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Start my 30 free days" }));
     await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/owner/setup/location"));
   });
 
@@ -89,7 +112,7 @@ describe("choosing a plan while signing up", () => {
   it("says so when it didn't work", async () => {
     mockApi({ status: 502 });
     show();
-    fireEvent.click(screen.getByRole("button", { name: "Add my card" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add my card, €0 today" }));
     expect((await screen.findByRole("alert")).textContent).toContain("didn’t work");
   });
 });

@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import { bodyOf, mockApi, renderWithIntl } from "../../../test/render";
@@ -38,12 +38,12 @@ const open: Restaurant = {
   tablets: 1,
 };
 
-function show(hash: string) {
+function show(hash: string, over: Partial<Restaurant> = {}) {
   window.location.hash = hash;
   return renderWithIntl(
     <Admin
       toCheck={[waiting]}
-      restaurants={[open]}
+      restaurants={[{ ...open, ...over }]}
       health={{ databaseMs: 3, lastOrderAt: null, lastAlertAt: null, alertsOnTime: false }}
       now={Date.parse("2026-12-25T10:00:00Z")}
     />,
@@ -128,10 +128,96 @@ it("says when Stripe could not be told", async () => {
 });
 
 it("says so when it could not be saved", async () => {
-  mockApi({ status: 500 });
+  mockApi({ status: 200, body: { payments: [] } }, { status: 500 });
   vi.useFakeTimers();
   show("all/b1");
   fireEvent.click(screen.getByRole("button", { name: "Pause this restaurant" }));
   await act(() => vi.advanceTimersByTimeAsync(8100));
   expect(screen.getByText("That was not saved. Try again.")).toBeTruthy();
+});
+
+const payment = {
+  id: "ch_1",
+  cents: 45600,
+  refundedCents: 0,
+  currency: "eur",
+  paidAt: "2026-12-20T10:00:00Z",
+};
+const pathOf = (call: unknown) => String((call as unknown[])[0]);
+
+it("a refund asks first, and can stop the plan with it", async () => {
+  const fetchMock = mockApi(
+    { status: 200, body: { payments: [payment] } },
+    { status: 200, body: { refunded: true } },
+    { status: 200, body: { payments: [{ ...payment, refundedCents: 45600 }] } },
+  );
+  const { container } = show("all/b1", { plan: "pro", daysLeft: null });
+  fireEvent.click(await screen.findByRole("button", { name: "Refund" }));
+  expect(screen.getByText("Give €456.00 back to Noodle Box?")).toBeTruthy();
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+  expect((await axe(container)).violations).toEqual([]);
+  fireEvent.click(screen.getByRole("button", { name: "Refund and stop the plan" }));
+  await waitFor(() => expect(screen.getByText("€456.00 given back")).toBeTruthy());
+  expect(pathOf(fetchMock.mock.calls[1])).toMatch(/\/b1\/refund$/);
+  expect(bodyOf(fetchMock.mock.calls[1] as unknown[])).toEqual({
+    payment: "ch_1",
+    cents: 45600,
+    stop: true,
+  });
+  expect(screen.getByText("Noodle Box: money given back")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Refund" })).toBeNull();
+});
+
+it("says so when a refund did not go through, or payments can't be read", async () => {
+  mockApi(
+    { status: 200, body: { payments: [payment] } },
+    { status: 502, body: {} },
+    { status: 502, body: {} },
+  );
+  show("all/b1");
+  fireEvent.click(await screen.findByRole("button", { name: "Refund" }));
+  // On free days there is no plan to stop
+  expect(screen.queryByRole("button", { name: /stop the plan/ })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Refund" }));
+  expect((await screen.findByRole("alert")).textContent).toMatch(/not|can’t/);
+});
+
+it("deleting needs the restaurant's name, and says when customers are waiting", async () => {
+  const fetchMock = mockApi(
+    { status: 200, body: { payments: [] } },
+    { status: 409, body: { code: "open_orders" } },
+    { status: 200, body: { deleted: true } },
+  );
+  const { container } = show("all/b1");
+  fireEvent.click(screen.getByRole("button", { name: "Delete this restaurant" }));
+  const yes = screen.getByRole("button", { name: "Delete for good" }) as HTMLButtonElement;
+  expect(yes.disabled).toBe(true);
+  const name = screen.getByLabelText("Type the restaurant’s name to confirm");
+  fireEvent.change(name, { target: { value: "Noodle" } });
+  expect(yes.disabled).toBe(true);
+  fireEvent.change(name, { target: { value: "noodle box " } });
+  expect((await axe(container)).violations).toEqual([]);
+  fireEvent.click(yes);
+  expect((await screen.findByRole("alert")).textContent).toMatch(/Customers are waiting/);
+  fireEvent.click(yes);
+  await waitFor(() => expect(screen.getByText("Noodle Box is deleted")).toBeTruthy());
+  expect(pathOf(fetchMock.mock.calls[2])).toMatch(/\/b1\/delete$/);
+  expect(window.location.hash).toBe("#all");
+});
+
+it("money back but the plan not stopped: it can still be stopped", async () => {
+  const back = { ...payment, refundedCents: 45600 };
+  const fetchMock = mockApi(
+    { status: 200, body: { payments: [payment] } },
+    { status: 502, body: {} },
+    { status: 200, body: { payments: [back] } },
+    { status: 200, body: { refunded: true } },
+    { status: 200, body: { payments: [back] } },
+  );
+  show("all/b1", { plan: "pro", daysLeft: null });
+  fireEvent.click(await screen.findByRole("button", { name: "Refund" }));
+  fireEvent.click(screen.getByRole("button", { name: "Refund and stop the plan" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Stop the plan" }));
+  await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(5));
+  expect(bodyOf(fetchMock.mock.calls[3] as unknown[])).toMatchObject({ cents: 0, stop: true });
 });

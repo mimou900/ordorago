@@ -1,5 +1,5 @@
 // Our own admin page (decision 65, docs/design/admin.html): check restaurants, see them all,
-// pause one, and see that everything runs. Only for the addresses in ADMIN_EMAILS, signed in
+// pause one, give money back or delete one (decision 82), and see that everything runs. Only for the addresses in ADMIN_EMAILS, signed in
 // with a code sent there; for everyone else these routes do not exist (404).
 import {
   and,
@@ -19,6 +19,8 @@ import { serviceDateFor } from "@ordorago/shared/service-date";
 import type { FastifyInstance, FastifyRequest, onRequestHookHandler } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
+import type { Billing } from "../billing.ts";
+import { deleteRestaurant } from "../delete-restaurant.ts";
 import { notFound } from "../errors.ts";
 import type { Mailer } from "../mailer.ts";
 import { alreadyDecided, decideReview, listPending, reviewLocale } from "../review.ts";
@@ -40,11 +42,10 @@ export function adminRoutes(
     mailer: Mailer;
     webUrl: string;
     admins: string[];
-    /** Starts the free days at Stripe, or ends everything there (decision 71). */
-    settle: (orgId: string) => Promise<void>;
+    billing: Billing;
   },
 ) {
-  const { db, signedIn, mailer, webUrl, admins, settle } = deps;
+  const { db, signedIn, mailer, webUrl, admins, billing } = deps;
   const r = app.withTypeProvider<ZodTypeProvider>();
   const params = z.object({ orgId: z.uuid() });
 
@@ -230,7 +231,7 @@ export function adminRoutes(
         newOwner,
         onlyPending: true,
         seenAt: submittedAt,
-        settle,
+        settle: billing.settle,
         emailFailed: (err) => request.log.error({ err, orgId }, "decision email not sent"),
       });
       if (result && !result.settled)
@@ -304,6 +305,50 @@ export function adminRoutes(
       if (!org) throw notFound("Organization not found.");
       request.log.info({ orgId, paused, by: callerOf(request).userId }, "restaurant paused");
       return { paused };
+    },
+  );
+
+  r.get(
+    "/v1/admin/organizations/:orgId/payments",
+    { onRequest, schema: { params } },
+    async (request) => ({ payments: await billing.payments(request.params.orgId) }),
+  );
+
+  /** Gives money back to the card it came from. It can't be undone: the page asks first. */
+  r.post(
+    "/v1/admin/organizations/:orgId/refund",
+    {
+      onRequest,
+      schema: {
+        params,
+        body: z.object({
+          // Goes into Stripe's address: an id and nothing else
+          payment: z.string().regex(/^(ch|py)_[A-Za-z0-9]{1,250}$/),
+          cents: z.int().min(0),
+          stop: z.boolean(),
+        }),
+      },
+    },
+    async (request) => {
+      const { orgId } = request.params;
+      const what = { orgId, ...request.body, by: callerOf(request).userId };
+      // Before too: the money may go back and the next step fail
+      request.log.warn(what, "refund asked");
+      await billing.refund(orgId, request.body);
+      request.log.warn(what, "payment refunded");
+      return { refunded: true };
+    },
+  );
+
+  /** For good. The name is typed to confirm, and checked here too. */
+  r.post(
+    "/v1/admin/organizations/:orgId/delete",
+    { onRequest, schema: { params, body: z.object({ name: z.string().min(1).max(200) }) } },
+    async (request) => {
+      const { orgId } = request.params;
+      await deleteRestaurant({ db, billing, orgId, name: request.body.name, admins });
+      request.log.warn({ orgId, by: callerOf(request).userId }, "restaurant deleted");
+      return { deleted: true };
     },
   );
 }

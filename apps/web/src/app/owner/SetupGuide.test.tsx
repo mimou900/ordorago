@@ -33,11 +33,11 @@ const render = (initial: SetupState, putOff: PutOff[] = []) =>
 const step = (title: string) => screen.getByText(title).closest("li") as HTMLElement;
 
 describe("stepStates", () => {
-  it("while pending: the stand is next, the rest waits for our check", () => {
+  it("while pending: everything after the location waits for our check", () => {
     expect(stepStates(fresh)).toEqual({
       business: "done",
       location: "done",
-      stand: "now",
+      stand: "locked",
       tablet: "locked",
       test: "locked",
       live: "locked",
@@ -95,30 +95,29 @@ describe("the setup guide", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Set up Kepykla" })).toBeTruthy();
     expect(screen.getByText("2 of 6 done")).toBeTruthy();
     expect(screen.getByText("We're checking your restaurant")).toBeTruthy();
-    expect(step("Print your QR code").getAttribute("aria-current")).toBe("step");
+    expect(step("Get your QR code").textContent).toContain(
+      "We make it once we've checked your restaurant.",
+    );
     expect(step("Connect your staff screen").textContent).toContain(
       "Opens once we've checked your restaurant.",
     );
-    expect(screen.getAllByRole("img", { name: "Not yet" })).toHaveLength(3);
-    expect(screen.getByRole("link", { name: "Open my QR code" }).getAttribute("href")).toBe(
-      "/owner/locations/b1/stand",
-    );
-    // No tablet link while we check
+    expect(screen.getAllByRole("img", { name: "Not yet" })).toHaveLength(4);
+    // No code and no tablet while we check (decision 79)
+    expect(screen.queryByRole("link", { name: "Download my QR code" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Connect a screen" })).toBeNull();
     expect((await axe(container)).violations).toEqual([]);
   });
 
-  it('"I\'ve printed it" marks the stand and moves on', async () => {
-    const fetchMock = mockApi(
-      { status: 200, body: {} },
-      { status: 200, body: { ...fresh, reviewStatus: "approved", standPrintedAt: "x" } },
-    );
+  it("once approved, offers the QR code, which can also wait", () => {
     render({ ...fresh, reviewStatus: "approved" });
-    fireEvent.click(screen.getByRole("button", { name: "I've printed it" }));
-    await waitFor(() => expect(screen.getByText("3 of 6 done")).toBeTruthy());
-    expect(String((fetchMock.mock.calls[0] as unknown[] | undefined)?.[0])).toContain(
-      "/v1/branches/b1/stand-printed",
+    expect(step("Get your QR code").getAttribute("aria-current")).toBe("step");
+    expect(screen.getByRole("link", { name: "Download my QR code" }).getAttribute("href")).toBe(
+      "/owner/locations/b1/stand",
     );
+    fireEvent.click(screen.getByRole("button", { name: "I'll do this later" }));
+    // Put off, not done; still one tap away
+    expect(screen.getByText("2 of 6 done")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Download my QR code" })).toBeTruthy();
     expect(step("Connect your staff screen").getAttribute("aria-current")).toBe("step");
     expect(screen.getByRole("link", { name: "Connect a screen" }).getAttribute("href")).toBe(
       "/owner/tablet?location=b1",
@@ -203,8 +202,14 @@ describe("the setup guide", () => {
 
   it("says when a step could not be saved", async () => {
     mockApi({ status: 500, body: {} });
-    render({ ...fresh, reviewStatus: "approved" });
-    fireEvent.click(screen.getByRole("button", { name: "I've printed it" }));
+    render({
+      ...fresh,
+      reviewStatus: "approved",
+      standPrintedAt: "x",
+      tablets: 1,
+      testOrderReady: true,
+    });
+    fireEvent.click(screen.getByRole("button", { name: "We're live" }));
     expect(
       await screen.findByText("That didn't save. Check your connection and try again."),
     ).toBeTruthy();

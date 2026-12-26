@@ -159,9 +159,7 @@ test("the menu leads to a section", async ({ page }) => {
   await page.getByRole("button", { name: "Menu" }).click();
   await page.locator("#site-menu").getByRole("link", { name: "Pricing" }).click();
   await expect(page.locator("#site-menu")).toBeHidden();
-  await expect(
-    page.getByRole("heading", { name: "Your first 3 months are on us." }),
-  ).toBeInViewport();
+  await expect(page.getByRole("heading", { name: "Free for 30 days. No card." })).toBeInViewport();
 });
 
 test("Start free opens the restaurant's sign-up, with the founding offer", async ({ page }) => {

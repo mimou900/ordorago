@@ -2,6 +2,7 @@
 // no new service; every new picture gets a new address, so phones can keep the old one for ever.
 import { randomUUID } from "node:crypto";
 import { eq, schema, sql, type Database } from "@ordorago/db";
+import { stillThere } from "./delete-restaurant.ts";
 import { LOGO_SIZE, plainLogo } from "@ordorago/shared/logo";
 
 /**
@@ -61,10 +62,13 @@ export function createLogos({ db, apiUrl }: { db: Database; apiUrl: string }) {
       const id = randomUUID();
       const url = new URL(`/v1/public/logos/${id}.png`, apiUrl).href;
       const row = { id, url, png, updatedAt: new Date() };
-      await db
-        .insert(schema.logos)
-        .values({ orgId, ...row })
-        .onConflictDoUpdate({ target: schema.logos.orgId, set: row });
+      await db.transaction(async (tx) => {
+        await stillThere(tx, orgId);
+        await tx
+          .insert(schema.logos)
+          .values({ orgId, ...row })
+          .onConflictDoUpdate({ target: schema.logos.orgId, set: row });
+      });
     },
 
     async remove(orgId: string) {

@@ -4,6 +4,8 @@ import {
   createMailer,
   oneLine,
   pickEmailLocale,
+  renderFixEmail,
+  renderInvitationEmail,
   renderReviewDecisionEmail,
   renderReviewRequestEmail,
   renderSignInCodeEmail,
@@ -63,6 +65,18 @@ describe("createMailer in development", () => {
   });
 });
 
+const REQUEST = {
+  orgId: "00000000-0000-4000-8000-000000000000",
+  name: "Kepykla",
+  country: "LT",
+  address: "Pilies g. 12",
+  websiteUrl: "https://kepykla.lt",
+  phone: "+370 612 34567",
+  companyNumber: null,
+  returning: false,
+  ownerEmail: "owner@example.com",
+};
+
 describe("review emails (decision 49)", () => {
   it.each(["en", "fr", "lt"] as const)(
     "approval in %s names the restaurant and links /owner",
@@ -72,12 +86,26 @@ describe("review emails (decision 49)", () => {
         locale,
         orgName: "Kepykla",
         approved: true,
+        freeDays: true,
         url: "https://ordorago.com/owner",
       });
       expect(subject).toContain("Kepykla");
       expect(text).toContain("https://ordorago.com/owner");
+      expect(text).toContain("30");
     },
   );
+
+  it("promises free days only when they start", () => {
+    const { text } = renderReviewDecisionEmail({
+      to: "owner@example.com",
+      locale: "en",
+      orgName: "Kepykla",
+      approved: true,
+      freeDays: false,
+      url: "https://ordorago.com/owner",
+    });
+    expect(text).not.toContain("free days");
+  });
 
   it("a rejection carries no link, only a way to reply", () => {
     const { text } = renderReviewDecisionEmail({
@@ -85,6 +113,7 @@ describe("review emails (decision 49)", () => {
       locale: "en",
       orgName: "Kepykla",
       approved: false,
+      freeDays: false,
       url: "https://ordorago.com/owner",
     });
     expect(text).not.toContain("https://");
@@ -97,22 +126,70 @@ describe("review emails (decision 49)", () => {
       locale: "en",
       orgName: "Kepykla\nBcc: x@evil.example",
       approved: true,
+      freeDays: true,
       url: "https://ordorago.com/owner",
     });
     expect(subject).not.toMatch(/[\r\n]/);
-    const request = renderReviewRequestEmail({
-      orgId: "00000000-0000-4000-8000-000000000000",
-      name: "Kepykla\nApprove: rm -rf",
-      country: "LT",
-      address: "Pilies g. 12",
-      websiteUrl: "https://kepykla.lt",
-      phone: "+370 612 34567",
-      companyNumber: null,
-      returning: false,
-      ownerEmail: "owner@example.com",
-    });
+    const request = renderReviewRequestEmail(
+      { ...REQUEST, name: "Kepykla\nApprove: rm -rf" },
+      "https://app.ordorago.com",
+    );
     expect(request.subject).not.toMatch(/[\r\n]/);
     expect(request.text).not.toContain("\nApprove: rm");
     expect(request.text).toContain("Company number: none given");
+  });
+
+  it("the request has one button: View, to this restaurant on the admin page", () => {
+    const { html, text } = renderReviewRequestEmail(REQUEST, "https://app.ordorago.com");
+    const url = `https://app.ordorago.com/admin?check=${REQUEST.orgId}`;
+    expect(text).toContain(`View:\n${url}`);
+    expect(html.match(/<a [^>]*>[^<]*<\/a>/g)).toHaveLength(1);
+    expect(html).toContain(`<a href="${url}"`);
+    expect(html).toContain(">View</a>");
+  });
+
+  it("what an owner typed never becomes HTML, in any email", () => {
+    const evil = `<img src=x onerror=alert(1)>"'&`;
+    const common = { to: "a@example.com", locale: "en", url: "https://ordorago.com/x" } as const;
+    for (const { html } of [
+      renderReviewRequestEmail(
+        {
+          ...REQUEST,
+          name: evil,
+          address: evil,
+          websiteUrl: evil,
+          phone: evil,
+          companyNumber: evil,
+          ownerEmail: evil,
+        },
+        "https://app.ordorago.com",
+      ),
+      renderReviewDecisionEmail({ ...common, orgName: evil, approved: true, freeDays: true }),
+      renderReviewDecisionEmail({ ...common, orgName: evil, approved: false, freeDays: false }),
+      renderFixEmail({ ...common, orgName: evil, fields: ["address"] }),
+      renderInvitationEmail({
+        ...common,
+        inviterName: evil,
+        inviterEmail: evil,
+        branchName: evil,
+        orgName: evil,
+        validDays: 7,
+      }),
+    ]) {
+      expect(html).not.toContain("<img");
+      expect(html).toContain("&lt;img");
+    }
+  });
+
+  it("a button only ever leads to a web address", () => {
+    expect(() =>
+      renderFixEmail({
+        to: "a@example.com",
+        locale: "en",
+        orgName: "x",
+        fields: ["address"],
+        url: "javascript:alert(1)",
+      }),
+    ).toThrow();
   });
 });

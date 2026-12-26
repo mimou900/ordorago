@@ -32,7 +32,7 @@ describe("sign in", () => {
     const assign = vi.fn();
     vi.stubGlobal("location", { assign });
     mockApi({ status: 200, body: {} }, { status: 200, body: {} });
-    renderWithIntl(<SignInFlow locales={["en"]} tablet />);
+    renderWithIntl(<SignInFlow locales={["en"]} next="/staff/setup" />);
     typeEmail("owner@example.com");
     submit();
     await screen.findByLabelText("6-digit code");

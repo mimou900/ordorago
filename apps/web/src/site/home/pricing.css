@@ -67,6 +67,10 @@
   font: 600 17px var(--font-ui);
   cursor: pointer;
 }
+.offer-terms small {
+  display: block;
+  font-size: 14px;
+}
 .offer-terms [aria-pressed="true"] {
   background: #f6f4ee;
   color: #14161f;
@@ -202,13 +206,16 @@
   font: 700 74px/0.95 var(--font-display);
   letter-spacing: -0.05em;
 }
-.offer-price s {
-  font: 500 28px var(--font-display);
-  text-decoration-thickness: 2px;
-}
 .offer-price small {
-  font-size: 16px;
+  font: 700 23px var(--font-display);
+}
+.offer-then {
+  margin: 0;
+  font-size: 18px;
   font-weight: 500;
+}
+.offer-then b {
+  font: 700 24px var(--font-display);
 }
 .offer-pay {
   min-height: 2.9em;

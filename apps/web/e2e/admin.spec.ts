@@ -24,6 +24,11 @@ for (const [what, width, height] of [
     await as(page, { "e2e-admin": "1" });
     const sent: string[] = [];
     await page.route("**/v1/admin/organizations/**", async (route) => {
+      if (route.request().method() === "GET") {
+        const paid = { cents: 45600, refundedCents: 0, currency: "eur" };
+        const payments = [{ ...paid, id: "ch_1", paidAt: "2026-12-20T10:00:00Z" }];
+        return route.fulfill({ status: 200, json: { payments } });
+      }
       sent.push(route.request().url().split("/organizations/")[1] ?? "");
       await route.fulfill({ status: 200, json: {} });
     });
@@ -60,6 +65,14 @@ for (const [what, width, height] of [
     await page.getByRole("button", { name: "Pause this restaurant" }).click();
     await expect(page.getByText("Noodle Box is paused")).toBeVisible();
     await shot("paused");
+    await page.getByRole("button", { name: "Refund" }).click();
+    await expect(page.getByText("Give €456.00 back to Noodle Box?")).toBeVisible();
+    await shot("refund");
+    await page.getByRole("button", { name: "Back" }).click();
+    await page.getByRole("button", { name: "Delete this restaurant" }).click();
+    await expect(page.getByRole("button", { name: "Delete for good" })).toBeDisabled();
+    await shot("delete");
+    await page.getByRole("button", { name: "Back" }).click();
     // The page's back button works, and a new decision sends the one before
     await page.goBack();
     await expect(page.getByRole("heading", { name: "Restaurants" })).toBeVisible();
@@ -101,4 +114,18 @@ test("the owner corrects only what we asked, with the right keyboard", async ({ 
     address: "Pilies g. 3, Vilnius",
     phone: "+37060011111",
   });
+});
+
+test("the email's View button: straight to the restaurant, by way of signing in", async ({
+  page,
+}) => {
+  const id = "00000000-0000-4000-8000-000000000000";
+  await page.goto(`/admin?check=${id}`);
+  await expect(page).toHaveURL(new RegExp(`/sign-in\\?admin=${id}$`));
+  // Anything but a restaurant's id is dropped
+  await page.goto("/admin?check=//evil.example");
+  await expect(page).toHaveURL(/\/sign-in\?admin$/);
+  await as(page, { "e2e-admin": "1" });
+  await page.goto(`/admin?check=${id}`);
+  await expect(page).toHaveURL(new RegExp(`/admin#check/${id}$`));
 });

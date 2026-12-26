@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { putOff, putOffFrom } from "./put-off";
+import { laterFrom, laterIn, putOff, putOffFrom } from "./put-off";
 
 const read = (name: string) =>
   document.cookie
@@ -18,4 +18,12 @@ it("remembers the steps put off, for one location only", () => {
 
 it("ignores anything that is not a step that can wait", () => {
   expect(putOffFrom("p1", () => "live.tablet.<b>")).toEqual(["tablet"]);
+});
+
+it("the steps travel in the address, and only steps that can wait come back", () => {
+  expect(laterIn(["tablet", "test"])).toBe("later=tablet.test");
+  expect(laterFrom("tablet.test")).toEqual(["tablet", "test"]);
+  expect(laterFrom("live.<b>")).toEqual([]);
+  expect(laterFrom(["tablet"])).toEqual([]);
+  expect(laterFrom(undefined)).toEqual([]);
 });
