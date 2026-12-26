@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 // The live project's version: its functions report "supabase-edge-runtime-1.75.0"
-const IMAGE = "public.ecr.aws/supabase/edge-runtime:v1.75.0";
+const IMAGE = "ghcr.io/supabase/edge-runtime:v1.75.0";
 const PORT = 9777;
 const at = (path) => fileURLToPath(new URL(path, import.meta.url));
 const docker = (...args) => execFileSync("docker", args, { encoding: "utf8" }).trim();
