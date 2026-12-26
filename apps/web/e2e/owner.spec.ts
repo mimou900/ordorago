@@ -45,6 +45,26 @@ for (const width of [360, 390]) {
       expect(await fitsWidth(page)).toBe(true);
     });
 
+    test("without a tablet, setting up goes on to the test order, then to going live", async ({
+      page,
+    }) => {
+      await signInAs(page, "approved");
+      await page
+        .context()
+        .addCookies([{ name: "e2e-printed", value: "1", domain: "127.0.0.1", path: "/" }]);
+      await page.goto("/owner");
+      await page.getByRole("link", { name: "Connect a screen" }).click();
+      await page.getByRole("link", { name: "I’ll do this later" }).click();
+      await expect(page.getByRole("heading", { name: "Try it with your phone" })).toBeVisible();
+      await page.getByRole("link", { name: "I’ll do this later" }).click();
+      await expect(page.getByRole("button", { name: "We're live" })).toBeVisible();
+      await expect(page.locator("[aria-current=step]")).toContainText("Go live");
+      expect(await fitsWidth(page)).toBe(true);
+      // What was put off is one tap away
+      await page.getByRole("link", { name: "Connect a screen" }).click();
+      await expect(page).toHaveURL(/\/owner\/tablet/);
+    });
+
     test("a restaurant we could not check", async ({ page }) => {
       await signInAs(page, "rejected");
       await page.goto("/owner");

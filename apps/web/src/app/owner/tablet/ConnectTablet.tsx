@@ -11,18 +11,22 @@ import { qrSvg } from "@/lib/qr";
 import type { Drawn } from "@/owner/look";
 import { BackButton } from "@/owner/BackButton";
 import { GoButton, SETUP_STEPS, ShopPage, Later, Steps } from "@/owner/ShopPage";
+import { putOff } from "../put-off";
 
 const LOOK_EVERY_MS = 3_000;
 
 export function ConnectTablet({
   branchId,
   settingUp,
+  afterLater,
   look,
   name,
   address,
 }: {
   branchId: string;
   settingUp: boolean;
+  /** Where "I'll do this later" goes: the next step. */
+  afterLater: string;
   look: Drawn;
   name: string;
   /** What the tablet opens, e.g. https://ordorago.com/tablet */
@@ -116,7 +120,11 @@ export function ConnectTablet({
       look={look}
       name={name}
       back={<BackButton href="/owner" label={t("back")} />}
-      corner={settingUp && !connected ? <Later label={t("later")} /> : undefined}
+      corner={
+        settingUp && !connected ? (
+          <Later label={t("later")} href={afterLater} onClick={() => putOff(branchId, "tablet")} />
+        ) : undefined
+      }
       stage={
         settingUp ? (
           <Steps now={5} total={SETUP_STEPS} label={ts("step", { now: 5, total: SETUP_STEPS })} />

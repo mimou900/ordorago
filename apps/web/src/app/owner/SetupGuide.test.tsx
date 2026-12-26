@@ -2,6 +2,7 @@ import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { axe } from "vitest-axe";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { mockApi, refresh, renderWithIntl } from "../../../test/render";
+import type { PutOff } from "./put-off";
 import { POLL_MS, SetupGuide, stepStates, type SetupState } from "./SetupGuide";
 
 const fresh: SetupState = {
@@ -18,9 +19,14 @@ afterEach(() => {
   refresh.mockClear();
 });
 
-const render = (initial: SetupState) =>
+const render = (initial: SetupState, putOff: PutOff[] = []) =>
   renderWithIntl(
-    <SetupGuide orgName="Kepykla" branch={{ id: "b1", name: "Vilnius" }} initial={initial} />,
+    <SetupGuide
+      orgName="Kepykla"
+      branch={{ id: "b1", name: "Vilnius" }}
+      initial={initial}
+      putOff={putOff}
+    />,
   );
 
 /** The step whose title is `title`, as a list item. */
@@ -61,6 +67,25 @@ describe("stepStates", () => {
       tablet: "done",
       test: "todo",
     });
+  });
+
+  it("a step put off gives its place to the next one, until it is done", () => {
+    const open = { ...fresh, reviewStatus: "approved", standPrintedAt: "x" } as const;
+    expect(stepStates(open, ["tablet"])).toMatchObject({
+      tablet: "later",
+      test: "now",
+      live: "todo",
+    });
+    expect(stepStates(open, ["tablet", "test"])).toMatchObject({
+      tablet: "later",
+      test: "later",
+      live: "now",
+    });
+    expect(stepStates({ ...open, tablets: 1 }, ["tablet"])).toMatchObject({
+      tablet: "done",
+      test: "now",
+    });
+    expect(stepStates(fresh, ["tablet"])).toMatchObject({ tablet: "locked" });
   });
 });
 
@@ -157,6 +182,23 @@ describe("the setup guide", () => {
     expect(String((fetchMock.mock.calls[0] as unknown[] | undefined)?.[0])).toContain(
       "/v1/branches/b1/live",
     );
+  });
+
+  it("goes on without the steps put off, and keeps a way back to each", async () => {
+    const { container } = render({ ...fresh, reviewStatus: "approved", standPrintedAt: "x" }, [
+      "tablet",
+      "test",
+    ]);
+    expect(step("Go live").getAttribute("aria-current")).toBe("step");
+    expect(screen.getByRole("button", { name: "We're live" })).toBeTruthy();
+    expect(screen.getByText("3 of 6 done")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Connect a screen" }).getAttribute("href")).toBe(
+      "/owner/tablet?location=b1",
+    );
+    expect(screen.getByRole("link", { name: "Start the test order" }).getAttribute("href")).toBe(
+      "/owner/test?location=b1",
+    );
+    expect((await axe(container)).violations).toEqual([]);
   });
 
   it("says when a step could not be saved", async () => {

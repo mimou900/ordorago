@@ -131,6 +131,19 @@ describe("AddressField", () => {
     expect(screen.getByRole("option").textContent).toContain("Pilies g. 9");
   });
 
+  it("offers nothing once the whole address is typed: the button below stays free", async () => {
+    const mock = service(answer(street), answer({ ...house, postcode: "01403" }));
+    renderWithIntl(<Address />);
+    // A street alone still needs its number
+    type("Pilies g.");
+    await wait();
+    expect(screen.getByRole("option")).toBeTruthy();
+    type("pilies g. 8, 01403 vilnius");
+    await wait();
+    expect(mock).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole("option")).toBeNull();
+  });
+
   it("Escape closes it, and a service that is down is never in the way", async () => {
     service(answer(street), new Error("offline"));
     renderWithIntl(<Address />);
