@@ -892,7 +892,7 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
           const res = await request(`/v1/public/orders/${o.token}/acknowledge`, { method: "POST" });
           const order = res.ok ? ((await res.json()) as OrderView) : null;
           // "On the way" only once the counter knows, and never over news that came meanwhile
-          if (order if (order) otherChanged(o, order);if (order) otherChanged(o, order); o.order.status === "READY") otherChanged(o, order);
+          if (order && o.order.status === "READY") otherChanged(o, order);
         } catch {
           // It comes on the screen next, with its own button
         }
