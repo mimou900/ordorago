@@ -45,9 +45,7 @@ export function connect(url: string, options: ConnectOptions = {}) {
     ...(options.directUrl ? { prepare: false } : {}),
   });
   // Opens nothing by itself: LISTEN has one connection of its own, only while it is needed
-  const listener = options.directUrl
-    ? postgres(options.directUrl, { ...common, max: 1 })
-    : client;
+  const listener = options.directUrl ? postgres(options.directUrl, { ...common, max: 1 }) : client;
   const live: LiveBus = {
     async publish(channel, message) {
       await client`select pg_notify(${channel}, ${message})`;

@@ -5,10 +5,14 @@
   "type": "module",
   "description": "ORDORAGO background jobs: READY commits, the outbox reader; alerts and reminders later",
   "exports": {
+    "./apns": "./src/apns.ts",
+    "./env": "./src/env.ts",
     "./queue": "./src/queue.ts",
     "./jobs": "./src/jobs.ts",
     "./log": "./src/log.ts",
-    "./live": "./src/live.ts"
+    "./live": "./src/live.ts",
+    "./setup": "./src/setup.ts",
+    "./tick": "./src/tick.ts"
   },
   "scripts": {
     "dev": "node --watch src/main.ts",

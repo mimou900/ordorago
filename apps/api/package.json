@@ -4,6 +4,11 @@
   "private": true,
   "type": "module",
   "description": "ORDORAGO REST API: auth, organizations, branches (Phase 0)",
+  "exports": {
+    "./app": "./src/app.ts",
+    "./env": "./src/env.ts",
+    "./logging": "./src/logging.ts"
+  },
   "scripts": {
     "dev": "node --watch src/server.ts",
     "start": "node src/server.ts",
