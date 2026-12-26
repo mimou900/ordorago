@@ -20,7 +20,9 @@ const MAX_ORDERS = 10;
 const VIBRATION = [200, 100, 200, 400, 500];
 
 self.addEventListener("install", () => self.skipWaiting());
-self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
+self.addEventListener("activate", (event) =>
+  event.waitUntil(Promise.all([self.clients.claim(), clean()])),
+);
 
 function validApi(url) {
   try {
@@ -36,10 +38,7 @@ self.addEventListener("message", (event) => {
   const data = event.data || {};
   if (data.type === "order" && CODE.test(data.code) && TOKEN.test(data.token)) {
     event.waitUntil(
-      change(data.code, (orders) => [
-        { token: data.token, at: Date.now() },
-        ...orders.filter((o) => o.token !== data.token),
-      ]),
+      change(data.code, (orders) => [known(data), ...orders.filter((o) => o.token !== data.token)]),
     );
   } else if (data.type === "forget" && CODE.test(data.code)) {
     // A page from before several orders names no order: it means the only one
@@ -50,6 +49,23 @@ self.addEventListener("message", (event) => {
     );
   }
 });
+
+/** An order from the page: since when it is kept, never later than now. */
+function known({ token, at }) {
+  const now = Date.now();
+  return { token, at: typeof at === "number" && at <= now ? at : now };
+}
+
+/** Counters not visited again: their orders go too, a day after they were saved. */
+async function clean() {
+  const cache = await caches.open(STORE);
+  for (const request of await cache.keys()) {
+    const code = String(request.url || request)
+      .split("/")
+      .pop();
+    if (CODE.test(code)) await change(code, (orders) => orders);
+  }
+}
 
 /** One change at a time: two messages at once must not lose an order. */
 let changing = Promise.resolve();

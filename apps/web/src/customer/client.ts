@@ -53,7 +53,7 @@ export interface PushBridge {
   /** Registers the service worker, tells it this order, and subscribes with the server key. */
   subscribe(
     publicKey: string,
-    order: { code: string; token: string; api: string },
+    order: { code: string; token: string; at: number },
   ): Promise<unknown>;
   /** Tells the service worker this phone no longer follows this order. */
   forget(code: string, token: string): void;
@@ -148,7 +148,9 @@ const MAX_OTHERS = 9;
 /** Staff can take a Collected back this long (rule 12): until then it is only hidden. */
 const TAKE_BACK_MS = 2 * 60 * 1000;
 /** The other orders have their own streams; one that went quiet is asked for this often. */
-const OTHERS_CHECK_MS = 20_000;
+const OTHERS_CHECK_MS = 6_000;
+/** A stream that has not said anything yet: checked sooner, as it may be held back. */
+const OTHERS_SILENT_MS = 12_000;
 /** The stars' thank-you is read before the last screen comes. */
 const RATED_PAUSE_MS = 900;
 const MUTE_KEY = "ordorago:muted";
@@ -175,22 +177,38 @@ interface Other {
   /** Null until the server has answered. */
   order: OrderView | null;
   alertsOn: boolean;
+  pushFailed: boolean;
   source: EventSource | null;
+  /** Its stream has delivered something since it was opened. */
+  live: boolean;
   heard: number;
   /** When it was seen collected: hidden, and dropped once it can't come back. */
   over: number | null;
 }
 
+const aside = (token: string, at: number, more: Partial<Other> = {}): Other => ({
+  token,
+  at,
+  order: null,
+  alertsOn: false,
+  pushFailed: false,
+  source: null,
+  live: false,
+  heard: 0,
+  over: null,
+  ...more,
+});
+
 function readOthers(env: Pick<Env, "storage" | "now">, code: string): Other[] {
   try {
     const saved = JSON.parse(env.storage?.getItem(othersKey(code)) ?? "[]") as unknown;
     if (!Array.isArray(saved)) return [];
-    return (saved as { token?: unknown; at?: unknown }[]).flatMap(({ token, at }) =>
+    return (saved as Record<string, unknown>[]).flatMap(({ token, at, over }) =>
       typeof token === "string" &&
       TOKEN.test(token) &&
       typeof at === "number" &&
       env.now() - at <= KEEP_MS
-        ? [{ token, at, order: null, alertsOn: false, source: null, heard: 0, over: null }]
+        ? [aside(token, at, { over: typeof over === "number" ? over : null })]
         : [],
     );
   } catch {
@@ -454,7 +472,9 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
       screen = { ...screen, order };
       return;
     }
-    const sameOrder = screen.kind === "order" ? screen : null;
+    const sameOrder =
+      screen.kind === "order" && screen.order.number === order.number ? screen : null;
+    const wasRinging = screenKey(screen) === "ready";
     show({ kind: "order", order, comingError: false, sending: sameOrder?.sending ?? false });
     if (isFinal(order)) closeStream();
     noteOver();
@@ -463,6 +483,9 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
       pagerOn = false;
       letScreenSleep();
     }
+    // Taken back or collected; "I'm coming" answers the others itself
+    if (wasRinging && !order.acknowledged) nextCall();
+    else if (wasRinging && order.status !== "READY") nextCall();
   }
 
   function setReconnecting(value: boolean) {
@@ -584,16 +607,29 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
     const key = config.pushKey;
     if (!push || !key || !token || !followingOpenOrder()) return;
     const mine = token;
+    // "Change number" while the phone was asking: that order gets no alerts
+    const dropped = () => token !== mine && !others.some((o) => o.token === mine);
+    const setFailed = () => {
+      const other = others.find((o) => o.token === mine);
+      if (other) other.pushFailed = true;
+      else if (token === mine) pushFailed = true;
+    };
     let changed = false;
     try {
       const answer = await permission;
       if (answer !== "granted") {
         // Refused: offer pager mode. Dismissed without an answer: offer alerts again
-        if (answer === "denied") pushFailed = true;
+        if (answer === "denied") setFailed();
         changed = true;
         return;
       }
-      const subscription = await push.subscribe(key, { code: branch.code, token: mine, api });
+      if (dropped()) return;
+      const at = others.find((o) => o.token === mine)?.at ?? savedAt();
+      const subscription = await push.subscribe(key, { code: branch.code, token: mine, at });
+      if (dropped()) {
+        forgetAlerts(mine);
+        return;
+      }
       if (!subscription) throw new Error("no subscription");
       const res = await request(`/v1/public/orders/${mine}/subscriptions`, {
         method: "POST",
@@ -606,7 +642,7 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
       changed = true;
     } catch {
       // No alerts on this phone: the page offers pager mode instead
-      pushFailed = true;
+      setFailed();
       changed = true;
     } finally {
       if (changed && token === mine && followingOpenOrder()) changeCard();
@@ -618,7 +654,10 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
       pagerOn = false;
       letScreenSleep();
     }
-    if (token) forgetAlerts(token);
+    if (token) {
+      forgetAlerts(token);
+      unsave(token);
+    }
     letGo();
   }
 
@@ -634,14 +673,23 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
   function letGo() {
     closeStream();
     setReconnecting(false);
+    // Another tab may keep its own order there by now
+    if (savedEntry().token === token) safeSet(storageKey(branch.code), null);
     token = null;
     latest = null;
     overSince = null;
     alertsOn = false;
+    pushFailed = false;
     rating = "idle";
     chosenRating = null;
     ratingGeneration += 1;
-    safeSet(storageKey(branch.code), null);
+  }
+
+  /** The order now on the screen. One another tab kept there meanwhile is put aside. */
+  function saveCurrent(current: string, at: number) {
+    const there = readSavedToken(env, branch.code);
+    if (there && there !== current) save(there, savedAt());
+    safeSet(storageKey(branch.code), JSON.stringify({ token: current, at }));
   }
 
   // ------------------------------------------------------------ several orders at once
@@ -656,16 +704,37 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
     return [...open.filter(ready), ...open.filter((o) => !ready(o))];
   }
 
-  function saveOthers() {
-    const kept = others.map(({ token, at }) => ({ token, at }));
-    safeSet(othersKey(branch.code), kept.length ? JSON.stringify(kept) : null);
+  // Scanning again opens another tab with the same saved orders: each change is made to what
+  // is saved now, so no tab writes over the orders of another
+  function writeOthers(kept: { token: string; at: number; over: number | null }[]) {
+    const small = kept.map(({ token, at, over }) => ({ token, at, over: over ?? undefined }));
+    safeSet(othersKey(branch.code), small.length ? JSON.stringify(small) : null);
+  }
+  function save(kept: string, at: number, over: number | null = null) {
+    const rest = readOthers(env, branch.code).filter((o) => o.token !== kept);
+    writeOthers([{ token: kept, at, over }, ...rest]);
+  }
+  function unsave(gone: string) {
+    writeOthers(readOthers(env, branch.code).filter((o) => o.token !== gone));
   }
 
   function drop(o: Other) {
     o.source?.close();
     o.source = null;
     others = others.filter((x) => x !== o);
-    saveOthers();
+    unsave(o.token);
+  }
+
+  /** Followed from now on without being on the screen. */
+  function putAside(o: Other) {
+    others = [o, ...others];
+    save(o.token, o.at, o.over);
+    for (const old of others.slice(MAX_OTHERS)) {
+      forgetAlerts(old.token);
+      drop(old);
+    }
+    listen(o);
+    watchOthers();
   }
 
   /** Puts the order on the screen aside: it is still followed, and still rings. */
@@ -675,32 +744,18 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
       forget();
       return;
     }
-    const aside: Other = {
-      token,
-      at: savedAt(),
-      order: latest,
-      alertsOn,
-      source: null,
-      heard: env.now(),
-      over: latest?.status === "COLLECTED" ? env.now() : null,
-    };
+    const over = latest?.status === "COLLECTED" ? env.now() : null;
+    const o = aside(token, savedAt(), { order: latest, alertsOn, pushFailed, over });
     letGo();
-    others = [aside, ...others];
-    for (const old of others.slice(MAX_OTHERS)) {
-      forgetAlerts(old.token);
-      drop(old);
-    }
-    saveOthers();
-    listen(aside);
-    watchOthers();
+    putAside(o);
   }
 
   function openOther(o: Known) {
     stopScan();
     drop(o);
     shelve();
-    ({ token, alertsOn } = o);
-    safeSet(storageKey(branch.code), JSON.stringify({ token, at: o.at }));
+    ({ token, alertsOn, pushFailed } = o);
+    saveCurrent(o.token, o.at);
     apply(o.order);
     if (followingOpenOrder()) openStream();
   }
@@ -731,8 +786,11 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
     o.source?.close();
     const source = new env.EventSource(`${api}/v1/public/orders/${o.token}/stream`);
     o.source = source;
+    o.live = false;
+    o.heard = env.now();
     source.addEventListener("order", (event) => {
       if (o.source !== source) return;
+      o.live = true;
       try {
         otherChanged(o, JSON.parse((event as MessageEvent<string>).data) as OrderView);
       } catch {
@@ -740,6 +798,8 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
       }
     });
     source.addEventListener("ping", () => {
+      if (o.source !== source) return;
+      o.live = true;
       o.heard = env.now();
     });
     source.addEventListener("end", () => source.close());
@@ -750,16 +810,21 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
     if (othersTimer !== null || others.length === 0) return;
     othersTimer = env.setTimeout(() => {
       othersTimer = null;
-      const quiet = (o: Other) => env.now() - o.heard > STALE_AFTER_MS;
-      void checkOthers(others.filter(quiet)).then(watchOthers);
+      const quiet = (o: Other) =>
+        env.now() - o.heard > (o.live ? STALE_AFTER_MS : OTHERS_SILENT_MS) || tooLate(o);
+      void checkOthers(others.filter(quiet), false).then(watchOthers);
     }, OTHERS_CHECK_MS);
   }
 
-  async function checkOthers(which: readonly Other[] = others) {
+  /** Collected, and staff can't take it back any more. */
+  const tooLate = (o: Other) => o.over !== null && env.now() - o.over > TAKE_BACK_MS;
+
+  /** Asks for each now. `reopen`: after a lock, no stream from before is trusted. */
+  async function checkOthers(which: readonly Other[] = others, reopen = true) {
     await Promise.all(
       which.map(async (o) => {
-        // Collected, and too late to be taken back: gone from this phone
-        if (o.over !== null && env.now() - o.over > TAKE_BACK_MS) {
+        // Gone from this phone
+        if (tooLate(o)) {
           forgetAlerts(o.token);
           drop(o);
           return;
@@ -767,12 +832,17 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
         try {
           const res = await request(`/v1/public/orders/${o.token}`);
           if (!others.includes(o)) return;
-          if (res.status === 404) drop(o);
-          if (!res.ok) return;
-          listen(o);
+          if (res.status === 404) {
+            forgetAlerts(o.token);
+            drop(o);
+          }
+          if (!res.ok) throw new Error(String(res.status));
+          // A stream that never spoke is held back on the way: another would be too
+          if (reopen || o.live || !o.source || o.source.readyState === 2) listen(o);
           otherChanged(o, (await res.json()) as OrderView);
         } catch {
-          // No signal: the next check asks again
+          // No signal, or asked too often: the next check waits its turn
+          o.heard = env.now();
         }
       }),
     );
@@ -784,14 +854,17 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
     o.order = order;
     o.heard = env.now();
     const known = o as Known;
-    // The same order again (a second scan), or one that was over before this visit
+    // The same order again (a second scan)
     const twice = token !== null && latest?.number === order.number;
-    if (twice || order.status === "EXPIRED" || (order.status === "COLLECTED" && !was)) {
-      if (!twice) forgetAlerts(o.token);
+    if (twice || order.status === "EXPIRED") {
+      if (o.token !== token) forgetAlerts(o.token);
       drop(o);
     } else if (was?.status !== order.status) {
       const ringing = screenKey(screen) === "ready";
-      o.over = order.status === "COLLECTED" ? env.now() : null;
+      // Collected is hidden at once, and kept until staff can no longer take it back
+      const over = order.status === "COLLECTED" ? (o.over ?? env.now()) : null;
+      if (over !== o.over) save(o.token, o.at, over);
+      o.over = over;
       if (order.status === "READY" && !order.acknowledged && !ringing) {
         // Found when the page opens: it is on the screen, without a sudden noise
         ringNext = was !== null;
@@ -801,7 +874,7 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
       // Bad news is never left in a list; a pickup gets its end screen when nothing else is open
       if (
         (order.status === "CANCELLED" && !ringing) ||
-        (order.status === "COLLECTED" && screen.kind === "orders")
+        (order.status === "COLLECTED" && was && screen.kind === "orders")
       ) {
         openOther(known);
         return;
@@ -812,21 +885,39 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
   }
 
   /** One walk to the counter answers every order that waits there. */
-  function comingForAll() {
-    for (const o of shownOthers()) {
-      if (o.order.status !== "READY" || o.order.acknowledged) continue;
-      o.order = { ...o.order, acknowledged: true };
-      request(`/v1/public/orders/${o.token}/acknowledge`, { method: "POST" }).catch(() => {
-        // The counter still sees the first one; this one can be told from its own screen
-      });
-    }
+  async function comingForAll() {
+    await Promise.all(
+      calling().map(async (o) => {
+        try {
+          const res = await request(`/v1/public/orders/${o.token}/acknowledge`, { method: "POST" });
+          // "On the way" only once the counter knows
+          if (res.ok) otherChanged(o, (await res.json()) as OrderView);
+        } catch {
+          // It comes on the screen next, with its own button
+        }
+      }),
+    );
+    nextCall();
+  }
+
+  /** Ready, and nobody has said they are coming. */
+  const calling = () =>
+    shownOthers().filter((o) => o.order.status === "READY" && !o.order.acknowledged);
+
+  /** An order that turned ready while another one was ringing gets its turn. */
+  function nextCall() {
+    const [next] = calling();
+    if (!next || !token || screenKey(screen) === "ready") return;
+    ringNext = true;
+    openOther(next);
   }
 
   /** The end screen's question is answered or not wanted: thank you, and that was it. */
   function finish() {
     if (screen.kind !== "order" || screen.order.status !== "COLLECTED") return;
     // Opened again later, it is a new visit (over long ago); until then staff can take it back
-    safeSet(storageKey(branch.code), JSON.stringify({ token, at: savedAt(), over: 1 }));
+    if (savedEntry().token === token)
+      safeSet(storageKey(branch.code), JSON.stringify({ token, at: savedAt(), over: 1 }));
     show({ kind: "after" });
   }
 
@@ -972,12 +1063,24 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
     const again = others.find(
       (o) => o.token === answer.token || o.order?.number === answer.order.number,
     );
-    if (again) drop(again);
+    if (again) {
+      if (again.token !== answer.token) forgetAlerts(again.token);
+      drop(again);
+    }
     // The one on the screen stays followed, unless it is this same order
-    if (token === answer.token || latest?.number === answer.order.number) letGo();
+    const same = token === answer.token || latest?.number === answer.order.number;
+    if (!same && token && screenKey(screen) === "ready") {
+      // An order is ringing: the new one waits its turn behind it
+      putAside(aside(answer.token, env.now(), { order: answer.order }));
+      env.dropTicket?.();
+      render();
+      return;
+    }
+    if (same && token && token !== answer.token) forgetAlerts(token);
+    if (same) letGo();
     else shelve();
     token = answer.token;
-    safeSet(storageKey(branch.code), JSON.stringify({ token, at: env.now() }));
+    saveCurrent(token, env.now());
     // Settled, by scan or by typing: a reload follows this order, not an old code
     env.dropTicket?.();
     apply(answer.order);
@@ -1342,15 +1445,16 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
     render();
     try {
       const res = await request(`/v1/public/orders/${asked}/acknowledge`, { method: "POST" });
-      if (res.ok) comingForAll();
-      if (token !== asked) return;
       if (res.ok) {
         const order = (await res.json()) as OrderView;
-        if (token !== asked) return;
-        screen = { ...current, sending: false };
-        apply(order);
+        if (token === asked) {
+          screen = { ...current, sending: false };
+          apply(order);
+        }
+        await comingForAll();
         return;
       }
+      if (token !== asked) return;
       if (res.status === 409) {
         // No longer READY (recalled meanwhile): show what is true now
         screen = { ...current, sending: false };
@@ -1434,15 +1538,18 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
   function noteOver() {
     if (over() === (overSince !== null)) return;
     overSince = over() ? env.now() : null;
-    const raw = safeGet(storageKey(branch.code));
-    if (!raw || !token) return;
-    const saved = JSON.parse(raw) as Record<string, unknown>;
+    const saved = savedEntry();
+    if (!token || saved.token !== token) return;
     safeSet(storageKey(branch.code), JSON.stringify({ ...saved, over: overSince ?? undefined }));
   }
 
   // `readSavedToken` read the same entry: it is JSON
   function savedEntry() {
-    return JSON.parse(safeGet(storageKey(branch.code)) ?? "{}") as { over?: unknown; at?: unknown };
+    return JSON.parse(safeGet(storageKey(branch.code)) ?? "{}") as {
+      token?: unknown;
+      over?: unknown;
+      at?: unknown;
+    };
   }
   function savedOver(): number | null {
     const { over } = savedEntry();
@@ -1608,7 +1715,7 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
 
   if (token || others.length || env.ticket || env.number || branch.scan) {
     render();
-    void (async () => {
+    const begin = async () => {
       if (env.ticket) await openTicket(env.ticket);
       else if (env.number) await openNumberedTicket(env.number);
       else if (token) {
@@ -1616,15 +1723,24 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
         if (followingOpenOrder()) openStream();
         // Scanned again with the last order over: they are here for a new one. The end
         // screens have no button for it
+        const before = token;
+        const done = !token || (env.fresh && over()) || longOver();
         if (others.length) await checkOthers();
+        // Another order called, or they tapped meanwhile: that stays
+        if (token !== before) return;
         // Several, and none is calling them: all of them, not the one seen last
-        if (!token || (env.fresh && over()) || longOver()) await newVisit();
+        if (done) await newVisit();
         else if (waiting() && shownOthers().length) home();
       } else {
         await checkOthers();
         // One of them was ready: it is on the screen already
-        if (!token) await newVisit();
+        if (!token && screen.kind === "loading") await newVisit();
       }
+    };
+    void (async () => {
+      await begin();
+      // What is too old to follow is not kept either
+      writeOthers(readOthers(env, branch.code));
       // A ticket or a number opened its own order: now the ones before it
       if (others.some((o) => !o.order)) await checkOthers();
       watchOthers();
@@ -1795,7 +1911,7 @@ export function browserPush(win: Window): PushBridge | null {
       const registration = await nav.serviceWorker.ready;
       // The worker learns only which order to acknowledge; the API address comes from the
       // server (/sw-config.json), never from the page
-      registration.active?.postMessage({ type: "order", code: order.code, token: order.token });
+      registration.active?.postMessage({ type: "order", ...order });
       const existing = await registration.pushManager.getSubscription();
       const subscription =
         existing ??

@@ -30,6 +30,7 @@ function worker() {
       put: async (key: string, res: Response) => void store.set(key, await res.text()),
       match: async (key: string) => (store.has(key) ? new Response(store.get(key)) : undefined),
       delete: async (key: string) => store.delete(key),
+      keys: async () => [...store.keys()].map((url) => ({ url })),
     }),
   };
   const self = {
@@ -283,6 +284,18 @@ describe("the I'm coming button", () => {
     click("coming");
     await w.settle();
     expect(w.fetches.map((f) => f.url)).toEqual([`${API}/v1/public/orders/${OTHER}/acknowledge`]);
+  });
+
+  it("a day counts from when the order began, and other counters are cleaned up too", async () => {
+    const began = clock.now - 20 * 3600_000;
+    w.dispatch("message", { data: { type: "order", code: CODE, token: OTHER, at: began } });
+    await w.settle();
+    expect(w.store.size).toBe(1);
+    clock.now += 5 * 3600_000;
+    w.dispatch("activate", {});
+    await w.settle();
+    expect(w.store.size).toBe(0);
+    clock.now -= 5 * 3600_000;
   });
 
   it("still knows an order saved before several were possible", async () => {

@@ -977,11 +977,22 @@ describe("web push (Task 15): one Allow tap at Connect", () => {
     expect(bridge.subscribe).toHaveBeenCalledWith(KEY, {
       code: "demqr234",
       token: TOKEN,
-      api: API,
+      at: now,
     });
     expect(calls).toContain(`POST /v1/public/orders/${TOKEN}/subscriptions`);
     const init = fakeFetch.mock.calls.find((c) => String(c[0]).endsWith("/subscriptions"))?.[1];
     expect(JSON.parse(String(init?.body))).toEqual({ subscription: SUB, locale: "en" });
+  });
+
+  it("the number is changed while the phone still asks: that order gets no alerts", async () => {
+    let allow: (p: "granted") => void = () => undefined;
+    bridge.ask.mockImplementation(() => new Promise((resolve) => (allow = resolve)));
+    await connectWith();
+    (root.querySelector('[data-action="change"]') as HTMLElement).click();
+    allow("granted");
+    await flush();
+    expect(bridge.subscribe).not.toHaveBeenCalled();
+    expect(calls).not.toContain(`POST /v1/public/orders/${TOKEN}/subscriptions`);
   });
 
   it("the prompt starts before the server answers (browsers allow it only right after a tap)", async () => {
@@ -1756,7 +1767,7 @@ describe("several orders at the same counter", () => {
     expect(root.querySelector(".ready-number")?.textContent).toContain("035");
   });
 
-  it("opened again: every open order, and the finished ones are gone", async () => {
+  it("opened again: every open order; a finished one is hidden, then gone", async () => {
     store.set("ordorago:order:demqr234", JSON.stringify({ token: TOKEN, at: now }));
     const third = "CcCcCcCcCcCcCcCcCcCcCc";
     store.set(
@@ -1780,8 +1791,113 @@ describe("several orders at the same counter", () => {
       "034",
       "035",
     ]);
-    expect(store.get(ORDERS)).not.toContain(third);
+    // Older than a day: not kept at all
+    expect(store.get(ORDERS)).not.toContain("DdDd");
     expect(calls).toHaveLength(3);
+    // Staff can still take the third back for two minutes
+    now += 3 * 60_000;
+    answer(`GET /v1/public/orders/${TOKEN}`, { status: 200, body: view() });
+    answer(`GET /v1/public/orders/${SECOND}`, { status: 200, body: view({ number: "035" }) });
+    await vi.advanceTimersByTimeAsync(7_000);
+    expect(store.get(ORDERS)).not.toContain(third);
+  });
+
+  // ---- the findings of the security review
+  const NEW = "NnNnNnNnNnNnNnNnNnNnNn";
+  /** Adds one more order by its number; its answer can come late. */
+  function add(number: string, reply: Answer) {
+    tap('[data-action="add"]');
+    answer("POST /v1/public/branches/demqr234/connect", reply);
+    (root.querySelector("#number") as HTMLInputElement).value = number;
+    root
+      .querySelector("form")
+      ?.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+  }
+
+  it("a new order's late answer never silences the one that rings", async () => {
+    await connected();
+    let late: (a: { status: number; body: unknown }) => void = () => undefined;
+    add("36", new Promise((resolve) => (late = resolve)));
+    await flush();
+    streamOf(TOKEN).emit("order", view({ status: "READY" }));
+    await flush();
+    late({ status: 201, body: { token: NEW, order: view({ number: "036" }) } });
+    await flush();
+    expect(root.querySelector(".ready-number")?.textContent).toContain("034");
+    chime.play.mockClear();
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(chime.play).toHaveBeenCalled();
+    expect(store.get(ORDERS)).toContain(NEW);
+    expect(streamOf(NEW)).toBeDefined();
+  });
+
+  it("ready while another one rang: it gets its turn when that one is over", async () => {
+    for (const next of ["COLLECTED", "WAITING"] as const) {
+      await two();
+      streamOf(SECOND).emit("order", view({ number: "035", status: "READY" }));
+      await flush();
+      streamOf(TOKEN).emit("order", view({ status: "READY" }));
+      await flush();
+      chime.play.mockClear();
+      streamOf(SECOND).emit("order", view({ number: "035", status: next }));
+      await flush();
+      expect(root.querySelector(".ready-number")?.textContent).toContain("034");
+      expect(chime.play).toHaveBeenCalled();
+      for (const page of pages.splice(0)) page.stop();
+      store.clear();
+      FakeEventSource.all = [];
+    }
+  });
+
+  it("the next order's button works while the answer for the first is on its way", async () => {
+    await two();
+    streamOf(SECOND).emit("order", view({ number: "035", status: "READY" }));
+    await flush();
+    answer(`POST /v1/public/orders/${SECOND}/acknowledge`, new Promise(() => undefined));
+    tap('[data-action="coming"]');
+    streamOf(SECOND).emit("order", view({ number: "035", status: "COLLECTED" }));
+    streamOf(TOKEN).emit("order", view({ status: "READY" }));
+    await flush();
+    const button = root.querySelector('[data-action="coming"]') as HTMLButtonElement;
+    expect(root.querySelector(".ready-number")?.textContent).toContain("034");
+    expect(button.disabled || button.getAttribute("aria-disabled") === "true").toBe(false);
+  });
+
+  it("one I'm coming the counter didn't hear is asked again, never shown as sent", async () => {
+    await two();
+    streamOf(SECOND).emit("order", view({ number: "035", status: "READY" }));
+    await flush();
+    streamOf(TOKEN).emit("order", view({ status: "READY" }));
+    await flush();
+    answer(`POST /v1/public/orders/${SECOND}/acknowledge`, {
+      status: 200,
+      body: view({ number: "035", status: "READY", acknowledged: true }),
+    });
+    answer(`POST /v1/public/orders/${TOKEN}/acknowledge`, { status: 429 });
+    tap('[data-action="coming"]');
+    await flush();
+    expect(root.querySelector(".ready-number")?.textContent).toContain("034");
+    expect(root.querySelector('[data-action="coming"]')).not.toBeNull();
+  });
+
+  it("another tab's orders are never written over", async () => {
+    await connected();
+    // The other tab: its own order on the screen, one more put aside
+    store.set("ordorago:order:demqr234", JSON.stringify({ token: SECOND, at: now }));
+    store.set(ORDERS, JSON.stringify([{ token: NEW, at: now }]));
+    tap('[data-action="change"]');
+    await flush();
+    expect(store.get("ordorago:order:demqr234")).toContain(SECOND);
+    expect(store.get(ORDERS)).toContain(NEW);
+  });
+
+  it("a stream that never says anything: the order is asked for within 20 seconds", async () => {
+    await two();
+    now += 13_000;
+    answer(`GET /v1/public/orders/${TOKEN}`, { status: 200, body: view({ status: "READY" }) });
+    await vi.advanceTimersByTimeAsync(18_000);
+    await flush();
+    expect(root.querySelector(".ready-number")?.textContent).toContain("034");
   });
 
   it("the same order twice is one order", async () => {
