@@ -9,8 +9,19 @@ import { edge } from "../../src/edge.ts";
 
 interface Given {
   sealed: string;
+  /** The same with one bit changed: opening it must fail. */
+  tampered: string;
   subscription: { endpoint: string; keys: { p256dh: string; auth: string } };
   stripe: { body: string; header: string; secret: string };
+}
+
+function refuses(open: () => string): boolean {
+  try {
+    open();
+    return false;
+  } catch {
+    return true;
+  }
 }
 
 async function toApple(apns: Parameters<typeof apnsSender>[0]) {
@@ -43,6 +54,7 @@ edge.Deno.serve(async (request) => {
     return Response.json({
       apple: await toApple(apns),
       opened: openSecret(key, given.sealed),
+      tamperedRefused: refuses(() => openSecret(key, given.tampered)),
       sealed: sealSecret(key, "from the runtime"),
       hash: endpointHash(key, given.subscription.endpoint),
       push: pushRequest(given.subscription, "Ready 42", {

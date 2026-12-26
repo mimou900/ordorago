@@ -8,6 +8,7 @@ import {
   randomBytes,
   type KeyObject,
   createSecretKey,
+  timingSafeEqual,
 } from "node:crypto";
 
 const VERSION = "v1";
@@ -28,10 +29,15 @@ export function secretKey(base64url: string): KeyObject {
  */
 const bytesOf = (key: KeyObject) => key.export();
 
+/** Ciphertext and tag, in one piece. */
+function encrypt(key: KeyObject, nonce: Buffer, plain: Buffer): Buffer {
+  const cipher = createCipheriv("aes-256-gcm", bytesOf(key), nonce);
+  return Buffer.concat([cipher.update(plain), cipher.final(), cipher.getAuthTag()]);
+}
+
 export function sealSecret(key: KeyObject, plain: string): string {
   const nonce = randomBytes(NONCE_BYTES);
-  const cipher = createCipheriv("aes-256-gcm", bytesOf(key), nonce);
-  const body = Buffer.concat([cipher.update(plain, "utf8"), cipher.final(), cipher.getAuthTag()]);
+  const body = encrypt(key, nonce, Buffer.from(plain, "utf8"));
   return `${VERSION}.${nonce.toString("base64url")}.${body.toString("base64url")}`;
 }
 
@@ -47,10 +53,14 @@ export function openSecret(key: KeyObject, sealed: string): string {
     throw new Error("Not a sealed value");
   const decipher = createDecipheriv("aes-256-gcm", bytesOf(key), nonce);
   decipher.setAuthTag(body.subarray(body.length - TAG_BYTES));
-  return Buffer.concat([
+  const plain = Buffer.concat([
     decipher.update(body.subarray(0, body.length - TAG_BYTES)),
     decipher.final(),
-  ]).toString("utf8");
+  ]);
+  // final() checks the tag in Node, but not in Supabase's runtime (measured 2026-12-26). Sealing
+  // the result again with the same nonce gives the same bytes only if the tag was right.
+  if (!timingSafeEqual(encrypt(key, nonce, plain), body)) throw new Error("Not a sealed value");
+  return plain.toString("utf8");
 }
 
 /**

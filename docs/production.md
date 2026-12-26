@@ -33,7 +33,8 @@ Every host under `app.ordorago.com` receives the sign-in cookie. Point nothing e
 - **A live stream** ends after 100 seconds, because a function may live 150. Screens come back at
   once and say nothing unless it takes over 2 seconds.
 - **Supabase's runtime is not Node.** Its `sign()` gives a signature Apple refuses, so Apple's key
-  signs with Web Crypto; its ciphers refuse a `KeyObject`, so they get bytes. `pnpm --filter @ordorago/functions runtime` checks all our encryption
+  signs with Web Crypto; its ciphers refuse a `KeyObject`, so they get bytes, and
+  don't check the seal when opening, so `secret-box.ts` does. `pnpm --filter @ordorago/functions runtime` checks all our encryption
   and signing inside the real runtime, in Docker (CI runs it). Add any new `node:crypto` call there.
 - **The worker** has no process of its own. Every second the database looks whether something is
   due (`supabase/schedule.sql`) and only then calls `jobs`. The checks that repeat run once a

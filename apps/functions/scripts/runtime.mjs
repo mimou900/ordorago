@@ -50,6 +50,9 @@ const settings = {
 const nonce = randomBytes(12);
 const cipher = createCipheriv("aes-256-gcm", sealing, nonce);
 const box = Buffer.concat([cipher.update("from Node"), cipher.final(), cipher.getAuthTag()]);
+const seal = (bytes) => `v1.${nonce.toString("base64url")}.${bytes.toString("base64url")}`;
+const changed = Buffer.from(box);
+changed[0] ^= 1;
 const phone = createECDH("prime256v1");
 phone.generateKeys();
 const auth = randomBytes(16);
@@ -58,7 +61,8 @@ const event = '{"id":"evt_check"}';
 const secret = "whsec_check";
 const signature = createHmac("sha256", secret).update(`${time}.${event}`).digest("hex");
 const given = {
-  sealed: `v1.${nonce.toString("base64url")}.${box.toString("base64url")}`,
+  sealed: seal(box),
+  tampered: seal(changed),
   subscription: {
     endpoint: "https://web.push.apple.com/check",
     keys: { p256dh: phone.getPublicKey("base64url"), auth: auth.toString("base64url") },
@@ -104,6 +108,7 @@ try {
   assertSigned(got.apple.slice("bearer ".length), publicKey, "Apple");
 
   assert.equal(got.opened, "from Node");
+  assert.equal(got.tamperedRefused, true, "a changed sealed value is opened");
   const [version, itsNonce, itsBox] = got.sealed.split(".");
   assert.equal(version, "v1");
   const sealed = Buffer.from(itsBox, "base64url");
