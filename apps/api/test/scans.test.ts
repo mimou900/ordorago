@@ -480,6 +480,17 @@ describe("a photo of the code, at home (decision 72)", () => {
     expect(await c.look(scan)).toMatchObject({ state: "following" });
   });
 
+  it("one scan takes one added order, however many numbers it sends at once", async () => {
+    const c = await counter();
+    await c.set({ guard: "added" });
+    // Another phone has the newest: this scan can only type
+    const { scan } = (await c.start()).json();
+    for (const n of ["1", "2", "3", "4"]) await c.add(n);
+    await Promise.all(["1", "2", "3", "4"].map((n) => c.say(scan, { action: "type", number: n })));
+    const seen = Object.values(await c.seen());
+    expect(seen.filter((s) => s === "confirmed")).toHaveLength(1);
+  });
+
   it("the half hour is counted from the scan: typing at home never makes it longer", async () => {
     const c = await counter();
     await c.set({ guard: "added", place: COUNTER });
@@ -499,8 +510,10 @@ describe("a photo of the code, at home (decision 72)", () => {
     const c = await counter();
     const { scan } = (await c.start()).json();
     await c.set({ place: COUNTER });
-    const res = await c.say(scan, { action: "type", number: "34" });
-    expect([res.statusCode, res.json().code]).toEqual([403, "place_needed"]);
+    for (const action of ["type", "yes", "pick"]) {
+      const res = await c.say(scan, { action, number: "34" });
+      expect([res.statusCode, res.json().code]).toEqual([403, "place_needed"]);
+    }
   });
 
   it("trying every number is stopped, and tells nothing after that", async () => {

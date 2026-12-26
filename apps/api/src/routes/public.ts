@@ -283,7 +283,7 @@ export function publicRoutes(
    * Its answer says whether a number is in use, so misses are counted before anything is
    * looked up, and an address with too many hears nothing more.
    */
-  async function joinAdded(
+  async function findAdded(
     request: FastifyRequest,
     branch: typeof schema.branches.$inferSelect,
     number: string,
@@ -295,9 +295,8 @@ export function publicRoutes(
     }
     const serviceDate = serviceDateFor(branch.timezone, new Date());
     const order = await openOrderOf(branch.id, number, serviceDate);
-    if (!order) return null;
-    await counters.down(key, missed);
-    return joined(request, branch, order, false, null);
+    if (order) await counters.down(key, missed);
+    return order;
   }
 
   /**
@@ -347,8 +346,9 @@ export function publicRoutes(
       if (scan && !parseOrderNumber(typed, settings.numberFormat).ok) throw ticketExpired();
       const number = numberOf(settings, typed);
       if (!scan && onlyAdded(settings)) {
-        const order = await joinAdded(request, branch, number);
-        if (!order) throw new ApiError(409, "not_added", "The counter has not added it yet.");
+        const added = await findAdded(request, branch, number);
+        if (!added) throw new ApiError(409, "not_added", "The counter has not added it yet.");
+        const order = await joined(request, branch, added, false, null);
         return reply.send({ token: order.publicToken, order: await viewOf(order.id) });
       }
       const { order, created } = await openNumber(request, branch, number, scan);
@@ -474,10 +474,19 @@ export function publicRoutes(
       const { scan } = request.params;
       const { action, number } = request.body;
       if (action === "type") return typeInto(request, scan, number);
+      if (action !== "no") mustBeInside(await scans.typing(scan));
       const answer = { yes: scans.confirm, no: scans.refuse, pick: scans.pick }[action];
       return scanAnswer(await answer(scan, number, reserveScanned(request.ip)));
     },
   );
+
+  /** Scanned before the owner turned "only inside" on: that phone is asked now. */
+  function mustBeInside(from: Awaited<ReturnType<typeof scans.typing>>) {
+    if (typeof from === "string" || from.inside) return;
+    if (branchSettingsSchema.parse(from.branch.settings).place) {
+      throw new ApiError(403, "place_needed", "Only inside the restaurant.");
+    }
+  }
 
   /**
    * A number typed on a phone that scanned here: it was inside, if the restaurant asks for
@@ -488,18 +497,15 @@ export function publicRoutes(
     const from = await scans.typing(scan);
     if (from === "over") throw scanExpired();
     if (from === "done") return scanAnswer(await scans.look(scan, reserve));
-    const { branch, inside } = from;
+    const { branch } = from;
     if ((await reviewStatusOfBranch(db, branch.id)) !== "approved") throw scanExpired();
     const settings = branchSettingsSchema.parse(branch.settings);
     const number = numberOf(settings, typed);
-    // Scanned before the owner turned this on
-    if (settings.place && !inside) {
-      throw new ApiError(403, "place_needed", "Only inside the restaurant.");
-    }
+    mustBeInside(from);
     const open = async () => (await openNumber(request, branch, number, null)).order;
     if (!onlyAdded(settings)) return scanAnswer(await scans.open(scan, open, reserve));
-    // Counted as a miss when nobody added it yet; the scan then waits for it
-    await joinAdded(request, branch, number);
+    // Only counts a miss: the scan itself takes the order, so it takes one and no more
+    await findAdded(request, branch, number);
     return scanAnswer(await scans.want(scan, number, reserve));
   }
 
