@@ -1,0 +1,17 @@
+# ORDORAGO's live server: two Edge Functions and a database (docs/production.md). Only what
+# differs from Supabase's defaults. The functions are bundled first:
+#   pnpm --filter @ordorago/functions bundle
+project_id = "ordorago"
+
+# The public web address of the tables: nothing uses it
+[api]
+enabled = false
+
+# Both check a secret of their own: callers have no Supabase account
+[functions.api]
+verify_jwt = false
+entrypoint = "./functions/api/index.js"
+
+[functions.jobs]
+verify_jwt = false
+entrypoint = "./functions/jobs/index.js"

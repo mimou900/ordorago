@@ -1,15 +1,14 @@
-// Checks that the local Postgres and Redis from docker-compose.yml are reachable at the
-// URLs in .env. Usage: pnpm services:check (from the repo root).
+// Checks that the local Postgres from docker-compose.yml is reachable at the URL
+// in .env. Usage: pnpm services:check (from the repo root).
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { probePostgres, probeRedis, type ProbeResult } from "./probes.ts";
+import { probePostgres, type ProbeResult } from "./probes.ts";
 
 const envFile = fileURLToPath(new URL("../../../.env", import.meta.url));
 if (existsSync(envFile)) process.loadEnvFile(envFile);
 
 const checks: { name: string; variable: string; run: (url: URL) => Promise<ProbeResult> }[] = [
   { name: "Postgres", variable: "DATABASE_URL", run: probePostgres },
-  { name: "Redis", variable: "REDIS_URL", run: probeRedis },
 ];
 
 let failed = false;

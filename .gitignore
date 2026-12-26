@@ -34,3 +34,9 @@ apps/ios/**/.build/
 apps/ios/**/DerivedData/
 apps/ios/build/
 apps/ios/shots/
+
+# Supabase: the bundled functions and the tool's own files
+supabase/functions/
+supabase/.temp/
+supabase/.branches/
+supabase/.env*

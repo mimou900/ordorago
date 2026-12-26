@@ -1194,8 +1194,8 @@
         "processors": {
           "title": "Kas tvarko duomenis mūsų vardu",
           "p1": "„Vercel“ talpina šią svetainę ir užsakymų puslapius serveriuose Frankfurte, Vokietijoje.",
-          "p2": "„Fly.io“ Frankfurte, Vokietijoje, veikia mūsų serveriai, foninės užduotys ir pranešimų eilė.",
-          "p3": "„Neon“ talpina mūsų duomenų bazę „Amazon Web Services“ debesyje Frankfurte, Vokietijoje.",
+          "p2": "„Supabase“ Frankfurte, Vokietijoje, „Amazon Web Services“ debesyje veikia mūsų serveriai, foninės užduotys ir duomenų bazė.",
+          "p3": "„Stripe“ priima restoranų prenumeratos mokėjimus. Restorano klientai per mus niekada nemoka.",
           "p4": "„Resend“ siunčia prisijungimo laiškus iš savo ES regiono.",
           "p5": "„Apple“, „Google“, „Mozilla“ ir „Microsoft“, priklausomai nuo jūsų įrenginio, pristato pranešimus į telefonus ir naršykles. Pranešimų adresą jie gali tvarkyti už ES ribų.",
           "p6": "Kai kurios iš šių bendrovių įsikūrusios Jungtinėse Valstijose. Kai duomenys perduodami už ES ribų, jos remiasi ES ir JAV duomenų privatumo sistema arba Europos Komisijos standartinėmis sutarčių sąlygomis."

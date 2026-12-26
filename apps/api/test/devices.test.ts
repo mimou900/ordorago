@@ -25,7 +25,7 @@ beforeAll(async () => {
   ctx = await buildTestApp({ live: { heartbeatMs: 150 } });
   await ctx.app.listen({ host: "127.0.0.1", port: 0 });
   base = `http://127.0.0.1:${(ctx.app.server.address() as AddressInfo).port}`;
-  publishOutboxRow = createLivePublisher(ctx.db, ctx.redis, ctx.prefix);
+  publishOutboxRow = createLivePublisher(ctx.db, ctx.bus, ctx.prefix);
 });
 let publishOutboxRow: ReturnType<typeof createLivePublisher>;
 afterAll(async () => {

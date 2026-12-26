@@ -9,7 +9,6 @@ import type { TestProject } from "vitest/node";
 declare module "vitest" {
   export interface ProvidedContext {
     databaseUrl: string;
-    redisUrl: string;
   }
 }
 
@@ -31,9 +30,6 @@ export default async function setup(project: TestProject) {
   testUrl.pathname = `/${name}`;
   await runMigrations(testUrl.toString());
   project.provide("databaseUrl", testUrl.toString());
-  const redisUrl = process.env.REDIS_URL;
-  if (!redisUrl) throw new Error("REDIS_URL is not set. Copy .env.example to .env.");
-  project.provide("redisUrl", redisUrl);
 
   return async () => {
     await admin.unsafe(`drop database if exists ${name} with (force)`);

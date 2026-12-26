@@ -1,7 +1,7 @@
 // Live updates over SSE (Blueprint §6, Task 13). Real HTTP streams; the worker's own publisher
 // stands in for the outbox reader, publishing each change's outbox row as it would.
 import type { AddressInfo } from "node:net";
-import { applyOrderTransition, eq, schema } from "@ordorago/db";
+import { applyOrderTransition, eq, schema, sql } from "@ordorago/db";
 import { commitReady } from "@ordorago/shared/orders";
 import { createLivePublisher } from "@ordorago/worker/live";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -37,7 +37,7 @@ beforeAll(async () => {
   ctx = await buildTestApp({ env: { TRUST_PROXY: "1" }, live: { heartbeatMs: 150 } });
   await ctx.app.listen({ host: "127.0.0.1", port: 0 });
   base = `http://127.0.0.1:${(ctx.app.server.address() as AddressInfo).port}`;
-  publishOutboxRow = createLivePublisher(ctx.db, ctx.redis, ctx.prefix);
+  publishOutboxRow = createLivePublisher(ctx.db, ctx.bus, ctx.prefix);
 });
 afterAll(async () => {
   for (const s of open) s.close();
@@ -305,7 +305,7 @@ describe("customer stream", () => {
     expect(received.indexOf(padding)).toBeLessThan(received.indexOf("event: order"));
   });
 
-  it("rebuilds the view from the database after the Redis subscriber reconnects", async () => {
+  it("rebuilds the view from the database after a lost connection comes back", async () => {
     const { token, id } = await connect();
     await makeReady(id);
     const s = await customerStream(token);
@@ -313,11 +313,11 @@ describe("customer stream", () => {
 
     // A change whose message is lost while the subscriber is disconnected
     await staff(id, "recall");
-    const list = (await ctx.redis.call("CLIENT", "LIST", "TYPE", "pubsub")) as string;
-    const line = list.split("\n").find((l) => l.includes(` name=${ctx.prefix}:live `));
-    const clientId = /(?:^|\s)id=(\d+)/.exec(line ?? "")?.[1];
-    expect(clientId).toBeDefined();
-    await ctx.redis.call("CLIENT", "KILL", "ID", clientId as string);
+    const cut = await ctx.db.execute(
+      sql`select pg_terminate_backend(pid) from pg_stat_activity
+          where query ilike ${`listen "${ctx.prefix}:live:%`}`,
+    );
+    expect(cut.length).toBe(1);
 
     expect(view(await s.next(8_000))).toMatchObject({ status: "WAITING", recalled: true });
   });

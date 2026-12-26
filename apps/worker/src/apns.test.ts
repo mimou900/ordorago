@@ -3,7 +3,8 @@ import { generateKeyPairSync, verify, type KeyObject } from "node:crypto";
 import { createServer, type Http2Server, type IncomingHttpHeaders } from "node:http2";
 import type { AddressInfo } from "node:net";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
-import { ApnsSendError, apnsSender, type ApnsMessage } from "./apns.ts";
+import { http2Transport } from "./apns-http2.ts";
+import { ApnsSendError, apnsSender, fetchTransport, type ApnsMessage } from "./apns.ts";
 
 interface Seen {
   headers: IncomingHttpHeaders;
@@ -70,6 +71,7 @@ function make(now = () => 1_800_000_000_000) {
       appTopic: "com.ordorago.app",
       url,
     },
+    http2Transport(),
     { now, timeoutMs: 500 },
   );
 }
@@ -285,10 +287,71 @@ describe("sending to APNs", () => {
         appTopic: "com.ordorago.app",
         url: "http://127.0.0.1:1",
       },
+      http2Transport(),
       { timeoutMs: 500 },
     );
     await expect(apns.send(token, ready)).rejects.toMatchObject({ statusCode: null });
     await expect(apns.send(token, ready)).rejects.toMatchObject({ statusCode: null });
     apns.close();
+  });
+});
+
+describe("over fetch (the Edge Functions)", () => {
+  const over = (fetcher: typeof fetch) =>
+    apnsSender(
+      {
+        keyId: "ABC123DEFG",
+        teamId: "ZDUL8RVQSJ",
+        privateKey: privatePem,
+        topic: "com.ordorago.app.Clip",
+        appTopic: "com.ordorago.app",
+        url: "https://api.push.apple.com",
+      },
+      fetchTransport(fetcher),
+      { now: () => 1_800_000_000_000, timeoutMs: 500 },
+    );
+
+  it("sends the same request as over node:http2", async () => {
+    const http2 = make();
+    await http2.send(token, ready);
+    http2.close();
+    let request: Request | undefined;
+    await over(async (input, init) => {
+      request = new Request(input as string, init);
+      return new Response(null, { status: 200 });
+    }).send(token, ready);
+
+    expect(request?.method).toBe("POST");
+    expect(request?.url).toBe(`https://api.push.apple.com/3/device/${token}`);
+    for (const name of [
+      "apns-topic",
+      "apns-push-type",
+      "apns-priority",
+      "apns-expiration",
+      "apns-collapse-id",
+      "content-type",
+    ])
+      expect(request?.headers.get(name)).toBe(seen[0]?.headers[name]);
+    const jwt = decodeJwt((request?.headers.get("authorization") ?? "").slice("bearer ".length));
+    expect(jwt.valid).toBe(true);
+    expect(await request?.text()).toBe(seen[0]?.body);
+  });
+
+  it("keeps Apple's status and reason", async () => {
+    const sender = over(async () => Response.json({ reason: "Unregistered" }, { status: 410 }));
+    await expect(sender.send(token, ready)).rejects.toMatchObject({
+      statusCode: 410,
+      reason: "Unregistered",
+    });
+  });
+
+  it("a failed request is a network failure that never names the phone", async () => {
+    const sender = over(async (input) => {
+      throw new Error(`could not reach ${String(input)}`);
+    });
+    const error = (await sender.send(token, ready).catch((e: unknown) => e)) as Error;
+    expect(error).toBeInstanceOf(ApnsSendError);
+    expect(error).toMatchObject({ statusCode: null });
+    expect(`${error.message} ${String(error.cause)}`).not.toContain(token);
   });
 });

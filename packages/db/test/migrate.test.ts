@@ -1,4 +1,4 @@
-// The deploy-time migrator (Fly's release step) must be safe to run on every deploy.
+// The deploy-time migrator must be safe to run on every deploy.
 import { readFileSync } from "node:fs";
 import postgres from "postgres";
 import { describe, expect, inject, it } from "vitest";

@@ -1,4 +1,4 @@
-// Live updates (Blueprint §6): what the worker and the API publish on Redis so open customer
+// Live updates (Blueprint §6): what the worker and the API publish so open customer
 // pages and staff screens update. A message only names the order that changed. The API
 // re-reads the order and builds each stream's own view, so a message never carries order
 // data and a customer stream can only ever show the customer view.

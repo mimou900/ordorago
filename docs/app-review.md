@@ -6,19 +6,18 @@ What ORDORAGO gives Apple's reviewer, and how to set it up. Background and sourc
 ## The review counter
 
 The reviewer has no restaurant and nobody stands behind the counter, so one counter
-turns its orders READY on its own, about a minute after they're placed.
+turns its orders READY on its own, one to two minutes after they're placed.
 
 1. Make one restaurant called "ORDORAGO review" with one location called "Review counter".
    Approve the restaurant (`pnpm --filter @ordorago/api review approve <id>`). Set its
    order numbers ("Order numbers on your receipts") to 1–999.
 2. Copy the location's ID (the last part of its page's address, `/owner/locations/<id>`)
-   into the worker's settings: `REVIEW_BRANCH_IDS=<id>`. On Fly:
-   `fly secrets set REVIEW_BRANCH_IDS=<id> -a ordorago-api`. The worker log then says
-   "review counter on".
+   into the server's settings: `REVIEW_BRANCH_IDS=<id>`, sent as `docs/production.md`
+   says under "Settings". The log of the `jobs` function then says "review counter on".
 3. Print its QR stand from `/owner`. You'll need the QR image and the counter link
    (`https://ordorago.com/r/<code>`) for App Store Connect.
-4. Test it yourself: scan, enter 42, lock the phone. READY should ring about a minute
-   later.
+4. Test it yourself: scan, enter 42, lock the phone. READY should ring one to
+   two minutes later.
 
 Leave this restaurant out of any real use. Its orders go READY with nobody cooking.
 

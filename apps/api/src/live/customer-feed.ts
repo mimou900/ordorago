@@ -1,4 +1,4 @@
-// Customer streams of one API instance, grouped by branch. One Redis watch per branch; on a
+// Customer streams of one API instance, grouped by branch. One watch per branch; on a
 // change, the views of the affected orders are loaded once and given to every phone that
 // follows them. Staff-only messages (a new order, the pending READY, its undo) are dropped
 // here, before any database read: a customer stream can never learn of them.

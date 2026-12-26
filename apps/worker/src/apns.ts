@@ -1,14 +1,14 @@
 // Apple Push Notification service (Task 20a, Blueprint §8): how READY reaches the App Clip on
 // a locked iPhone. Token authentication: a short JWT signed with our APNs key (ES256), reused
-// for 50 minutes as Apple asks (signing more often than every 20 minutes is refused). One
-// HTTP/2 connection is kept open and reconnected when it closes. Built on node:http2 and
-// node:crypto, so no extra dependency.
+// for 50 minutes as Apple asks (signing more often than every 20 minutes is refused). Apple
+// speaks only HTTP/2. How a request travels is a transport of its own: Node's node:http2
+// keeps one connection open and reconnects when it closes (apns-http2.ts), and the Edge
+// Functions, which have no such client, use their fetch, which does the same by itself.
 //
 // Failures throw ApnsSendError, a PushSendError: the alert loop treats both channels the
 // same way. Apple's reason ("BadDeviceToken", "Unregistered"...) is kept for the logs; the
 // device token never is.
 import { createPrivateKey, sign, type KeyObject } from "node:crypto";
-import { connect, constants, type ClientHttp2Session } from "node:http2";
 import { PushSendError } from "./push.ts";
 
 export interface ApnsConfig {
@@ -82,6 +82,38 @@ export class ApnsSendError extends PushSendError {
   }
 }
 
+export interface ApnsAnswer {
+  status: number;
+  body: string;
+}
+
+/** Carries one request to Apple. Rejects when there was no answer. */
+export interface ApnsTransport {
+  post(
+    url: { origin: string; path: string },
+    headers: Record<string, string>,
+    body: string,
+    timeoutMs: number,
+  ): Promise<ApnsAnswer>;
+  close(): void;
+}
+
+/** For runtimes whose fetch speaks HTTP/2, such as Deno. Node's does not. */
+export function fetchTransport(fetcher: typeof fetch = fetch): ApnsTransport {
+  return {
+    async post({ origin, path }, headers, body, timeoutMs) {
+      const response = await fetcher(`${origin}${path}`, {
+        method: "POST",
+        headers,
+        body,
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+      return { status: response.status, body: await response.text() };
+    },
+    close() {},
+  };
+}
+
 /** Apple asks for a new token at most every 20 min and accepts one for up to 60 min. */
 const TOKEN_LIFETIME_MS = 50 * 60_000;
 
@@ -98,13 +130,13 @@ function reasonOf(body: string): string | null {
 
 export function apnsSender(
   config: ApnsConfig,
+  transport: ApnsTransport,
   options: { now?: () => number; timeoutMs?: number } = {},
 ): ApnsSender {
   const now = options.now ?? Date.now;
   const timeoutMs = options.timeoutMs ?? 10_000;
   const key: KeyObject = createPrivateKey(config.privateKey);
   let jwt: { token: string; at: number } | null = null;
-  let session: ClientHttp2Session | null = null;
 
   function bearer(): string {
     const t = now();
@@ -118,58 +150,40 @@ export function apnsSender(
     return jwt.token;
   }
 
-  function client(): ClientHttp2Session {
-    if (session && !session.closed && !session.destroyed) return session;
-    const s = connect(config.url);
-    const forget = () => {
-      if (session === s) session = null;
-    };
-    // Errors reach the request that was waiting on it; the next send connects again
-    s.on("error", forget);
-    s.on("close", forget);
-    s.on("goaway", forget);
-    session = s;
-    return s;
-  }
-
   const topicOf = (message: ApnsMessage) =>
     message.app === "full" ? config.appTopic : config.topic;
 
-  const send: ApnsSend = (deviceToken, message) =>
-    new Promise<void>((resolve, reject) => {
-      const la = message.liveActivity;
-      const payload =
-        message.pushType === "liveactivity" && la
-          ? {
-              aps: {
-                timestamp: la.timestamp,
-                event: la.event,
-                "content-state": la.contentState,
-                ...(la.dismissalDate === undefined ? {} : { "dismissal-date": la.dismissalDate }),
-              },
-            }
-          : message.pushType === "alert"
-            ? {
-                aps: {
-                  alert: { title: message.title, body: message.body },
-                  sound: message.sound ?? "default",
-                  "interruption-level": message.interruptionLevel ?? "active",
-                },
-                ...message.data,
-              }
-            : { aps: { "content-available": 1 }, ...message.data };
-      let settled = false;
-      const done = (error?: Error) => {
-        if (settled) return;
-        settled = true;
-        if (error) reject(error);
-        else resolve();
+  const payloadOf = (message: ApnsMessage) => {
+    const la = message.liveActivity;
+    if (message.pushType === "liveactivity" && la) {
+      return {
+        aps: {
+          timestamp: la.timestamp,
+          event: la.event,
+          "content-state": la.contentState,
+          ...(la.dismissalDate === undefined ? {} : { "dismissal-date": la.dismissalDate }),
+        },
       };
-      let request;
-      try {
-        request = client().request({
-          ":method": "POST",
-          ":path": `/3/device/${deviceToken}`,
+    }
+    if (message.pushType === "alert") {
+      return {
+        aps: {
+          alert: { title: message.title, body: message.body },
+          sound: message.sound ?? "default",
+          "interruption-level": message.interruptionLevel ?? "active",
+        },
+        ...message.data,
+      };
+    }
+    return { aps: { "content-available": 1 }, ...message.data };
+  };
+
+  const send: ApnsSend = async (deviceToken, message) => {
+    let answer: ApnsAnswer;
+    try {
+      answer = await transport.post(
+        { origin: config.url, path: `/3/device/${deviceToken}` },
+        {
           authorization: `bearer ${bearer()}`,
           // Each app has its topic; the order card's is derived from it
           "apns-topic":
@@ -181,40 +195,20 @@ export function apnsSender(
           "apns-expiration": String(Math.floor(now() / 1000) + message.ttlSeconds),
           "apns-collapse-id": message.collapseId,
           "content-type": "application/json",
-        });
-      } catch {
-        done(new ApnsSendError(null, null));
-        return;
-      }
-      request.setTimeout(timeoutMs, () => {
-        request.close(constants.NGHTTP2_CANCEL);
-        done(new ApnsSendError(null, null));
-      });
-      let status: number | null = null;
-      let body = "";
-      request.setEncoding("utf8");
-      request.on("response", (headers) => {
-        status = Number(headers[":status"]);
-      });
-      request.on("data", (chunk: string) => {
-        if (body.length < 2048) body += chunk;
-      });
-      request.on("end", () => {
-        if (status === 200) return done();
-        const reason = reasonOf(body);
-        // Signed too long ago in Apple's view: sign afresh on the next send
-        if (reason === "ExpiredProviderToken") jwt = null;
-        done(new ApnsSendError(status, reason));
-      });
-      request.on("error", () => done(new ApnsSendError(null, null)));
-      request.end(JSON.stringify(payload));
-    });
-
-  return {
-    send,
-    close() {
-      session?.close();
-      session = null;
-    },
+        },
+        JSON.stringify(payloadOf(message)),
+        timeoutMs,
+      );
+    } catch {
+      // The error may name the address, which holds the device token: it is never kept
+      throw new ApnsSendError(null, null);
+    }
+    if (answer.status === 200) return;
+    const reason = reasonOf(answer.body);
+    // Signed too long ago in Apple's view: sign afresh on the next send
+    if (reason === "ExpiredProviderToken") jwt = null;
+    throw new ApnsSendError(answer.status, reason);
   };
+
+  return { send, close: () => transport.close() };
 }

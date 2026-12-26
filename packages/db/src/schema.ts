@@ -26,6 +26,9 @@ import {
   type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 
+// Every table has row level security on and no policy: only the owner of the tables, which is how
+// our servers connect, can read or write them. Supabase also offers each database over a public
+// web address; this keeps it empty-handed even if that were ever switched on.
 const bytea = customType<{ data: Buffer }>({ dataType: () => "bytea" });
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 const updatedAt = () => timestamp("updated_at", { withTimezone: true }).notNull().defaultNow();
@@ -45,7 +48,7 @@ export const user = pgTable("user", {
   locale: text("locale"),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
-});
+}).enableRLS();
 
 export const session = pgTable(
   "session",
@@ -62,7 +65,7 @@ export const session = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [index("session_user_id_idx").on(t.userId)],
-);
+).enableRLS();
 
 export const account = pgTable(
   "account",
@@ -84,7 +87,7 @@ export const account = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [index("account_user_id_idx").on(t.userId)],
-);
+).enableRLS();
 
 export const verification = pgTable(
   "verification",
@@ -97,7 +100,7 @@ export const verification = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [index("verification_identifier_idx").on(t.identifier)],
-);
+).enableRLS();
 
 // ---------------------------------------------------------------- organizations and branches
 
@@ -152,7 +155,7 @@ export const organizations = pgTable("organizations", {
   pausedAt: at("paused_at"),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
-});
+}).enableRLS();
 
 /**
  * The paid plan an owner chose and what Stripe says about it (decisions 65 and 71). The card
@@ -187,7 +190,7 @@ export const billing = pgTable("billing", {
   leaseUntil: at("lease_until"),
   leaseId: text("lease_id"),
   updatedAt: updatedAt(),
-});
+}).enableRLS();
 
 /** The restaurant's own logo (decision 73): one small PNG, checked before it is kept. */
 export const logos = pgTable("logos", {
@@ -199,13 +202,13 @@ export const logos = pgTable("logos", {
   url: text("url").notNull(),
   png: bytea("png").notNull(),
   updatedAt: updatedAt(),
-});
+}).enableRLS();
 
 /** Stripe sends an event again when in doubt: each id is handled once (decision 65). */
 export const stripeEvents = pgTable("stripe_events", {
   id: text("id").primaryKey(),
   handledAt: at("handled_at").notNull().defaultNow(),
-});
+}).enableRLS();
 
 export const branches = pgTable(
   "branches",
@@ -240,7 +243,7 @@ export const branches = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [index("branches_org_id_idx").on(t.orgId)],
-);
+).enableRLS();
 
 export const membershipRole = pgEnum("membership_role", ["owner", "manager", "staff"]);
 
@@ -262,7 +265,7 @@ export const memberships = pgTable(
     createdAt: createdAt(),
   },
   (t) => [primaryKey({ columns: [t.userId, t.orgId] })],
-);
+).enableRLS();
 
 /**
  * An owner's invitation for someone to manage one branch (Task 18c). The link carries a
@@ -298,7 +301,7 @@ export const invitations = pgTable(
     index("invitations_branch_id_idx").on(t.branchId),
     index("invitations_org_created_idx").on(t.orgId, t.createdAt),
   ],
-);
+).enableRLS();
 
 // ---------------------------------------------------------------- shared devices
 
@@ -328,7 +331,7 @@ export const devices = pgTable(
     revokedAt: at("revoked_at"),
   },
   (t) => [index("devices_branch_id_idx").on(t.branchId)],
-);
+).enableRLS();
 
 /**
  * A staff member's 4-digit PIN for one branch (Task 17b): it unlocks cancelling on a shared
@@ -357,7 +360,7 @@ export const staffPins = pgTable(
       .on(t.branchId, t.pinHash)
       .where(sql`${t.removedAt} is null`),
   ],
-);
+).enableRLS();
 
 // ---------------------------------------------------------------- orders
 
@@ -417,7 +420,7 @@ export const orders = pgTable(
     index("orders_branch_day_idx").on(t.branchId, t.serviceDate),
     index("orders_closed_at_idx").on(t.closedAt),
   ],
-);
+).enableRLS();
 
 export const actorKind = pgEnum("actor_kind", ["staff", "customer", "pos", "system"]);
 
@@ -445,7 +448,7 @@ export const orderEvents = pgTable(
     createdAt: at("created_at").notNull(),
   },
   (t) => [index("order_events_order_id_idx").on(t.orderId)],
-);
+).enableRLS();
 
 /** Written in the same transaction as the order change; read only by the worker. */
 export const outbox = pgTable(
@@ -468,7 +471,7 @@ export const outbox = pgTable(
       .on(t.id)
       .where(sql`${t.processedAt} is null`),
   ],
-);
+).enableRLS();
 
 // ---------------------------------------------------------------- reaching customers
 
@@ -512,7 +515,7 @@ export const subscriptions = pgTable(
     index("subscriptions_order_id_idx").on(t.orderId),
     index("subscriptions_endpoint_hash_idx").on(t.endpointHash),
   ],
-);
+).enableRLS();
 
 export const notificationKind = pgEnum("notification_kind", [
   "ready",
@@ -572,7 +575,7 @@ export const notifications = pgTable(
       t.attempt,
     ),
   ],
-);
+).enableRLS();
 
 export const qrKind = pgEnum("qr_kind", ["counter", "receipt"]);
 
@@ -585,10 +588,10 @@ export const qrCodes = pgTable("qr_codes", {
   /** Resolves /r/{short_code} to the branch page. */
   shortCode: text("short_code").notNull().unique(),
   createdAt: createdAt(),
-});
+}).enableRLS();
 
 // ---------------------------------------------------------------- work that waits, limits and
-// short memories (docs/plans/2026-12-24-supabase.md). They replace Redis. No names, phone
+// short memories (docs/plans/2026-12-24-supabase.md). No names, phone
 // numbers or push addresses go in them. Row-level security is on with no policy: only the
 // server's own role, which owns the tables, can read them.
 

@@ -22,6 +22,20 @@ export function loggerOptions(level: string) {
     level,
     redact: ["req.headers.cookie", "req.headers.authorization", "res.headers['set-cookie']"],
     serializers: {
+      // A failed query's error carries its values (an email address, a phone's alert address):
+      // the log gets the query's own error and where it happened, never those
+      err: (error: Error) => {
+        const cause = error.cause as { code?: string; name?: string } | undefined;
+        return {
+          type: error.name,
+          message:
+            "query" in error ? `query failed: ${cause?.code ?? cause?.name ?? ""}` : error.message,
+          stack: (error.stack ?? "")
+            .split("\n")
+            .filter((line) => /^\s+at /.test(line))
+            .join("\n"),
+        };
+      },
       // Only what we need to follow a request, with the token stripped from the URL
       req: (request: { method: string; url: string; id: string }) => ({
         id: request.id,

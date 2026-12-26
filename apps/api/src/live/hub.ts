@@ -1,48 +1,46 @@
-// One Redis subscriber per API instance. A branch's channel is subscribed while at least one
+// One LISTEN connection per API instance. A branch's channel is subscribed while at least one
 // stream watches it. All work for one branch (snapshots and messages) runs one at a time, in
 // arrival order, so a stream never sends an older view after a newer one.
+import type { LiveBus } from "@ordorago/db";
 import { liveChannel, parseLiveMessage, type LiveMessage } from "@ordorago/shared/live";
 import type { FastifyBaseLogger } from "fastify";
-import type { Redis } from "ioredis";
 
 /** A message, or a resync after the subscriber reconnected (messages may have been missed). */
 export type LiveSignal = LiveMessage | { resync: true };
 export type LiveHandler = (signal: LiveSignal) => Promise<void> | void;
 
 export class LiveHub {
-  readonly #subscriber: Redis;
+  readonly #bus: LiveBus;
   readonly #prefix: string;
   readonly #log: FastifyBaseLogger;
   readonly #handlers = new Map<string, Set<LiveHandler>>();
-  readonly #branchOf = new Map<string, string>();
   readonly #chains = new Map<string, Promise<void>>();
-  /** The SUBSCRIBE of each watched branch; a second watcher waits for it too. */
-  readonly #subscribed = new Map<string, Promise<unknown>>();
-  #connectedOnce = false;
+  /** Listening to each watched branch; a second watcher waits for it too. */
+  readonly #subscribed = new Map<string, Promise<() => Promise<void>>>();
 
-  constructor(subscriber: Redis, prefix: string, log: FastifyBaseLogger) {
-    this.#subscriber = subscriber;
+  constructor(bus: LiveBus, prefix: string, log: FastifyBaseLogger) {
+    this.#bus = bus;
     this.#prefix = prefix;
     this.#log = log;
-    subscriber.on("message", (channel: string, raw: string) => {
-      const branchId = this.#branchOf.get(channel);
-      if (!branchId) return;
-      const message = parseLiveMessage(raw);
-      if (!message) {
-        this.#log.warn({ channel }, "ignored a malformed live message");
-        return;
-      }
-      this.#deliver(branchId, message);
-    });
-    // ioredis subscribes again by itself after a reconnect; anything published meanwhile
-    // was lost, so every watcher rebuilds its view from the database.
-    subscriber.on("ready", () => {
-      if (this.#connectedOnce) {
-        for (const branchId of this.#handlers.keys()) this.#deliver(branchId, { resync: true });
-      }
-      this.#connectedOnce = true;
-    });
-    subscriber.on("error", (error: Error) => this.#log.error({ err: error }, "live subscriber"));
+  }
+
+  #subscribe(branchId: string) {
+    const channel = liveChannel(this.#prefix, branchId);
+    let listening = false;
+    return this.#bus.subscribe(
+      channel,
+      (raw) => {
+        const message = parseLiveMessage(raw);
+        if (message) this.#deliver(branchId, message);
+        else this.#log.warn({ channel }, "ignored a malformed live message");
+      },
+      () => {
+        // Back after a lost connection: anything published meanwhile was lost, so every
+        // watcher rebuilds its view from the database
+        if (listening) this.#deliver(branchId, { resync: true });
+        listening = true;
+      },
+    );
   }
 
   /** Runs `task` in the branch's queue, after everything already queued for it. */
@@ -61,29 +59,29 @@ export class LiveHub {
   /** Starts calling `handler` for the branch's changes. Resolves once subscribed. */
   async watch(branchId: string, handler: LiveHandler): Promise<() => Promise<void>> {
     let set = this.#handlers.get(branchId);
-    if (!set) {
+    let subscribed = this.#subscribed.get(branchId);
+    if (!set || !subscribed) {
       set = new Set();
       this.#handlers.set(branchId, set);
-      const channel = liveChannel(this.#prefix, branchId);
-      this.#branchOf.set(channel, branchId);
-      this.#subscribed.set(branchId, this.#subscriber.subscribe(channel));
+      subscribed = this.#subscribe(branchId);
+      this.#subscribed.set(branchId, subscribed);
     }
     set.add(handler);
     const stop = async () => {
       const current = this.#handlers.get(branchId);
       if (!current?.delete(handler) || current.size > 0) return;
       this.#handlers.delete(branchId);
-      const channel = liveChannel(this.#prefix, branchId);
-      this.#branchOf.delete(channel);
       this.#subscribed.delete(branchId);
       try {
-        await this.#subscriber.unsubscribe(channel);
+        await (
+          await subscribed
+        )();
       } catch (error) {
         this.#log.warn({ err: error, branchId }, "live unsubscribe failed");
       }
     };
     try {
-      await this.#subscribed.get(branchId);
+      await subscribed;
     } catch (error) {
       await stop();
       throw error;

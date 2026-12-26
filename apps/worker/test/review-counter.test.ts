@@ -2,7 +2,7 @@
 // own a minute after they were placed, through the state machine like a staff tap (request,
 // 3-second window, commit), each step with its event and outbox row. Other branches are never
 // touched. "Later" is a `now` in the future.
-import type { Database } from "@ordorago/db";
+import { schema, sql, type Database } from "@ordorago/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { advanceReviewOrders } from "../src/review-counter.ts";
 import { eventsFor, makeBranch, newOrder, openDb, orderRow, outboxFor } from "./helpers.ts";
@@ -38,6 +38,12 @@ describe("advanceReviewOrders", () => {
     const pending = await orderRow(db, order.id);
     expect(pending.status).toBe("WAITING");
     expect(pending.readyPendingUntil).not.toBeNull();
+    // Its commit is booked for the end of the window, whenever this check runs next
+    const booked = await db
+      .select({ name: schema.jobs.name })
+      .from(schema.jobs)
+      .where(sql`${schema.jobs.key} like ${`commit-ready-${order.id}-%`}`);
+    expect(booked).toEqual([{ name: "commit-ready" }]);
 
     // Still inside the window: not committed yet, and not tapped twice
     expect(await advanceReviewOrders(db, [review], seconds(62))).toEqual({

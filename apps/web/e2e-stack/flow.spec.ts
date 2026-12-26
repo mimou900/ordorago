@@ -1,6 +1,6 @@
 // The whole product against the real stack (Task 19, the "pilot-ready" gate): a customer's
-// phone, the staff tablet and the counter screen, with the real API, worker, Postgres and
-// Redis in between. Nothing is faked: READY commits after the server's 3-second window,
+// phone, the staff tablet and the counter screen, with the real API, worker, and Postgres
+// in between. Nothing is faked: READY commits after the server's 3-second window,
 // alerts travel through the outbox and the live streams.
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { qrSvg } from "../src/lib/qr";

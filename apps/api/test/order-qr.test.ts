@@ -327,7 +327,7 @@ describe("ORDORAGO gives the number", () => {
     await screen.until(offering("002"));
   });
 
-  it("carries on from today's newest order when Redis lost the count", async () => {
+  it("carries on from today's newest order when the count is gone", async () => {
     const l = await location("auto");
     await l.connect({ number: "57" });
     const screen = await screenOf(l);

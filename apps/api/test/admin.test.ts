@@ -1,5 +1,5 @@
 // Our admin page (decision 65): only for our own addresses; check, ask for a fix, pause, health.
-import { eq, schema } from "@ordorago/db";
+import { eq, isNull, schema } from "@ordorago/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { BUSINESS, WEB_URL, buildTestApp, freshIp, signIn, type TestContext } from "./helpers.ts";
 
@@ -254,9 +254,48 @@ describe("a paused restaurant", () => {
 });
 
 it("health says what was measured", async () => {
-  const health = (await call("GET", "/v1/admin/health", us)).json();
+  const read = async () => (await call("GET", "/v1/admin/health", us)).json();
+  const { db } = ctx;
+  const shop = await restaurant();
+  const branch = await branchOf(shop);
+  await decide(shop.id, "approved");
+  const url = `/v1/branches/${branch}/orders`;
+  const order = (await call("POST", url, shop.cookie, { number: "21" })).json() as { id: string };
+
+  const health = await read();
   expect(health.databaseMs).toBeGreaterThan(0);
   expect(Date.parse(health.lastOrderAt)).toBeGreaterThan(Date.now() - 60_000);
   expect(health.lastAlertAt).toBeNull();
-  expect(health.alertsOnTime).toBe(true);
+
+  // A message nobody sent for two minutes
+  const [event] = await db
+    .select({ id: schema.orderEvents.id })
+    .from(schema.orderEvents)
+    .where(eq(schema.orderEvents.orderId, order.id));
+  const [message] = await db
+    .insert(schema.outbox)
+    .values({
+      orderId: order.id,
+      eventId: event?.id ?? 0,
+      kind: "order.ready",
+      createdAt: new Date(Date.now() - 120_000),
+    })
+    .returning({ id: schema.outbox.id });
+  expect((await read()).alertsOnTime).toBe(false);
+
+  // Sent: it no longer counts. Other test files share this database and nothing sends their
+  // messages here, so the oldest one still waiting says what the answer must be.
+  const sent = { processedAt: new Date() };
+  await db
+    .update(schema.outbox)
+    .set(sent)
+    .where(eq(schema.outbox.id, message?.id ?? 0));
+  const [oldest] = await db
+    .select({ at: schema.outbox.createdAt })
+    .from(schema.outbox)
+    .where(isNull(schema.outbox.processedAt))
+    .orderBy(schema.outbox.createdAt)
+    .limit(1);
+  const onTime = !oldest || Date.now() - oldest.at.getTime() < 60_000;
+  expect((await read()).alertsOnTime).toBe(onTime);
 });
