@@ -80,5 +80,8 @@ export interface Branch {
     orderQr?: "staff" | "auto";
     /** How customers join (decision 63); absent on older answers. */
     counter?: "one" | "two" | "tickets";
+    /** Who can open an order (decision 72); absent on older answers. */
+    guard?: "open" | "added";
+    place?: { lat: number; lng: number } | null;
   };
 }

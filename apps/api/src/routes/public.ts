@@ -26,9 +26,10 @@ import { schedulePushVerify } from "@ordorago/worker/queue";
 import { parseOrderNumber } from "@ordorago/shared/number-format";
 import { acknowledge, type Actor } from "@ordorago/shared/orders";
 import { ratingSchema } from "@ordorago/shared/links";
+import { hereSchema, isInside } from "@ordorago/shared/place";
 import { branchSettingsSchema } from "@ordorago/shared/schemas";
 import { serviceDateFor } from "@ordorago/shared/service-date";
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { loadCustomerView, type CustomerViewResult } from "../customer-view.ts";
@@ -100,7 +101,10 @@ const scanBody = z.discriminatedUnion("action", [
   z.strictObject({ action: z.literal("yes"), number: z.string().max(64) }),
   z.strictObject({ action: z.literal("no"), number: z.string().max(64) }),
   z.strictObject({ action: z.literal("pick"), number: z.string().max(64) }),
+  z.strictObject({ action: z.literal("type"), number: z.string().max(64) }),
 ]);
+/** Where the phone is, only when the restaurant asks for it. Compared once, never kept. */
+const startBody = z.strictObject({ here: hereSchema.optional() }).nullish();
 
 /**
  * Orders one address may say yes to by scanning. A yes takes the order from the next scan, so
@@ -108,6 +112,12 @@ const scanBody = z.discriminatedUnion("action", [
  */
 export const SCANNED_PER_ADDRESS = 10;
 const SCANNED_WINDOW_MS = 10 * 60_000;
+/**
+ * Numbers one address may type at one counter that nobody added there (decision 72): enough
+ * for a full room on one Wi-Fi, far too few to try them all. Scanning still works past it.
+ */
+export const MISSES_PER_ADDRESS = 40;
+const MISSES_WINDOW_MS = 10 * 60_000;
 /** How long a ticket still opens its order after the order closed. */
 const TICKET_AFTER_MS = 2 * 60_000;
 const byGroup = (request: { ip: string }) => addressGroup(request.ip);
@@ -184,6 +194,8 @@ export function publicRoutes(
       numberFormat: settings.numberFormat,
       // The printed code finds the order itself (decision 63)
       scan: true,
+      // Only phones inside the restaurant (decision 72)
+      ...(settings.place ? { near: true } : {}),
     };
   });
 
@@ -207,6 +219,21 @@ export function publicRoutes(
     return { mine: count.hits, release };
   }
 
+  const openOrderOf = async (branchId: string, number: string, serviceDate: string) =>
+    (
+      await db
+        .select()
+        .from(schema.orders)
+        .where(
+          and(
+            eq(schema.orders.branchId, branchId),
+            eq(schema.orders.number, number),
+            eq(schema.orders.serviceDate, serviceDate),
+            inArray(schema.orders.status, ["WAITING", "READY"]),
+          ),
+        )
+    )[0];
+
   async function capNewOrders(
     branchId: string,
     number: string,
@@ -226,21 +253,50 @@ export function publicRoutes(
       );
     const n = recent?.n ?? 0;
     if (n < newOrdersPerMinute) return;
-    const [open] = await db
-      .select({ id: schema.orders.id })
-      .from(schema.orders)
-      .where(
-        and(
-          eq(schema.orders.branchId, branchId),
-          eq(schema.orders.number, number),
-          eq(schema.orders.serviceDate, serviceDate),
-          inArray(schema.orders.status, ["WAITING", "READY"]),
-        ),
-      );
-    if (open) return;
+    if (await openOrderOf(branchId, number, serviceDate)) return;
     // `mine` includes this request: refuse once it already opened OPENED_BEFORE_REFUSED here
     if (n < newOrdersPerMinute * HARD_CAP_FACTOR && mine <= OPENED_BEFORE_REFUSED) return;
     throw new ApiError(429, "branch_busy", "Lots of orders right now. Try again in a moment.");
+  }
+
+  type Settings = z.infer<typeof branchSettingsSchema>;
+
+  function numberOf(settings: Settings, typed: string): string {
+    const parsed = parseOrderNumber(typed, settings.numberFormat);
+    if (parsed.ok) return parsed.number;
+    throw new ApiError(
+      400,
+      "number_out_of_format",
+      "This number does not match the restaurant's order numbers.",
+      { reason: parsed.error },
+    );
+  }
+
+  /**
+   * Decision 72: where the counter adds every order, a typed number nobody added opens
+   * nothing. Numbered tickets are orders the customer opens, so they stay as they are.
+   */
+  const onlyAdded = (settings: Settings) =>
+    settings.guard === "added" && settings.counter !== "tickets";
+
+  /**
+   * Its answer says whether a number is in use, so misses are counted before anything is
+   * looked up, and an address with too many hears nothing more.
+   */
+  async function findAdded(
+    request: FastifyRequest,
+    branch: typeof schema.branches.$inferSelect,
+    number: string,
+  ) {
+    const key = `missed:${branch.id}:${addressGroup(request.ip)}`;
+    const missed = await counters.up(key, MISSES_WINDOW_MS);
+    if (missed.hits > MISSES_PER_ADDRESS) {
+      throw new ApiError(429, "rate_limited", "Too many numbers. Try again later.");
+    }
+    const serviceDate = serviceDateFor(branch.timezone, new Date());
+    const order = await openOrderOf(branch.id, number, serviceDate);
+    if (order) await counters.down(key, missed);
+    return order;
   }
 
   /**
@@ -253,7 +309,7 @@ export function publicRoutes(
     "/v1/public/branches/:code/connect",
     {
       schema: { params: codeParams, body: connectBody },
-      config: { rateLimit: { max: 30, timeWindow: "1 minute" } },
+      config: { rateLimit: { max: 30, timeWindow: "1 minute", keyGenerator: byGroup } },
     },
     async (request, reply) => {
       const { branch } = await branchByCode(request.params.code);
@@ -281,57 +337,82 @@ export function publicRoutes(
         }
         scan = { ticket, record };
       }
+      // A typed number says nothing about where the phone is: a scan does (decision 72)
+      if (!scan && settings.place) {
+        throw new ApiError(403, "place_needed", "Only inside the restaurant.");
+      }
       const typed = "number" in request.body ? request.body.number : (scan?.record.number ?? "");
-      const parsed = parseOrderNumber(typed, settings.numberFormat);
-      if (!parsed.ok) {
-        // The number format changed under a code that was already on the screen
-        if (scan) throw ticketExpired();
-        throw new ApiError(
-          400,
-          "number_out_of_format",
-          "This number does not match the restaurant's order numbers.",
-          { reason: parsed.error },
-        );
+      // The number format may have changed under a code that was already on the screen
+      if (scan && !parseOrderNumber(typed, settings.numberFormat).ok) throw ticketExpired();
+      const number = numberOf(settings, typed);
+      if (!scan && onlyAdded(settings)) {
+        const added = await findAdded(request, branch, number);
+        if (!added) throw new ApiError(409, "not_added", "The counter has not added it yet.");
+        const order = await joined(request, branch, added, false, null);
+        return reply.send({ token: order.publicToken, order: await viewOf(order.id) });
       }
-      const { mine, release } = await reserveNewOrder(branch.id, request.ip);
-      let result: Awaited<ReturnType<typeof insertOrder>>;
-      try {
-        // Staff put this number on the screen themselves: a flood of made-up numbers must
-        // not keep their customer out
-        if (scan?.record.mode !== "staff") {
-          await capNewOrders(branch.id, parsed.number, serviceDate, now, mine);
-        }
-        result = await insertOrder(db, {
-          branchId: branch.id,
-          number: parsed.number,
-          serviceDate,
-          source: "customer",
-          actor: customer,
-          now,
-        });
-      } catch (error) {
-        await release();
-        throw error;
-      }
-      const { order, created } = result;
-      // Joining an open order doesn't count as opening one
-      if (!created) await release();
-      // A new order appears on the staff queue at once (customers never see this change)
-      // Before the queue hears of the order, so the order QR screen confirms the scan first
-      try {
-        await orderQr.opened(branch, order, scan);
-      } catch (error) {
-        // The customer has their order; the code leaves the screen by itself later
-        request.log.error({ err: error }, "could not take an opened code off the screen");
-      }
-      // They typed it or scanned its own code: it is theirs. A new order appears on the staff
-      // queue with this, once
-      await confirmOrder(db, live, order, created ? "created" : "confirmed");
+      const { order, created } = await openNumber(request, branch, number, scan);
       return reply
         .status(created ? 201 : 200)
         .send({ token: order.publicToken, order: await viewOf(order.id) });
     },
   );
+
+  /** Opens or joins the order of this number. The number's format is checked before. */
+  async function openNumber(
+    request: FastifyRequest,
+    branch: typeof schema.branches.$inferSelect,
+    number: string,
+    scan: { ticket: string; record: Ticket } | null,
+  ) {
+    const now = new Date();
+    const serviceDate = serviceDateFor(branch.timezone, now);
+    const { mine, release } = await reserveNewOrder(branch.id, request.ip);
+    let result: Awaited<ReturnType<typeof insertOrder>>;
+    try {
+      // Staff put this number on the screen themselves: a flood of made-up numbers must
+      // not keep their customer out
+      if (scan?.record.mode !== "staff") {
+        await capNewOrders(branch.id, number, serviceDate, now, mine);
+      }
+      result = await insertOrder(db, {
+        branchId: branch.id,
+        number,
+        serviceDate,
+        source: "customer",
+        actor: customer,
+        now,
+      });
+    } catch (error) {
+      await release();
+      throw error;
+    }
+    const { order, created } = result;
+    // Joining an open order doesn't count as opening one
+    if (!created) await release();
+    return { order: await joined(request, branch, order, created, scan), created };
+  }
+
+  /** The order is this customer's: the code leaves the screen and staff see it, once. */
+  async function joined(
+    request: FastifyRequest,
+    branch: typeof schema.branches.$inferSelect,
+    order: typeof schema.orders.$inferSelect,
+    created: boolean,
+    scan: { ticket: string; record: Ticket } | null,
+  ) {
+    // A new order appears on the staff queue at once (customers never see this change)
+    // Before the queue hears of the order, so the order QR screen confirms the scan first
+    try {
+      await orderQr.opened(branch, order, scan);
+    } catch (error) {
+      // The customer has their order; the code leaves the screen by itself later
+      request.log.error({ err: error }, "could not take an opened code off the screen");
+    }
+    // They typed it or scanned its own code: it is theirs. A new order appears on the staff
+    // queue with this, once
+    return confirmOrder(db, live, order, created ? "created" : "confirmed");
+  }
 
   const reserveScanned = (ip: string) => async () => {
     const key = `scanned:${addressGroup(ip)}`;
@@ -356,12 +437,18 @@ export function publicRoutes(
   r.post(
     "/v1/public/branches/:code/scan",
     {
-      schema: { params: codeParams },
+      schema: { params: codeParams, body: startBody },
       config: { rateLimit: { max: 30, timeWindow: "1 minute", keyGenerator: byGroup } },
     },
     async (request) => {
       const { branch } = await branchByCode(request.params.code);
-      const { scan, result } = await scans.start(branch, reserveScanned(request.ip));
+      const { place } = branchSettingsSchema.parse(branch.settings);
+      if (place) {
+        const here = request.body?.here;
+        if (!here) throw new ApiError(403, "place_needed", "Only inside the restaurant.");
+        if (!isInside(place, here)) throw new ApiError(403, "too_far", "Not in the restaurant.");
+      }
+      const { scan, result } = await scans.start(branch, reserveScanned(request.ip), !!place);
       return { scan, ...(await scanAnswer(result)) };
     },
   );
@@ -386,10 +473,41 @@ export function publicRoutes(
     async (request) => {
       const { scan } = request.params;
       const { action, number } = request.body;
+      if (action === "type") return typeInto(request, scan, number);
+      if (action !== "no") mustBeInside(await scans.typing(scan));
       const answer = { yes: scans.confirm, no: scans.refuse, pick: scans.pick }[action];
       return scanAnswer(await answer(scan, number, reserveScanned(request.ip)));
     },
   );
+
+  /** Scanned before the owner turned "only inside" on: that phone is asked now. */
+  function mustBeInside(from: Awaited<ReturnType<typeof scans.typing>>) {
+    if (typeof from === "string" || from.inside) return;
+    if (branchSettingsSchema.parse(from.branch.settings).place) {
+      throw new ApiError(403, "place_needed", "Only inside the restaurant.");
+    }
+  }
+
+  /**
+   * A number typed on a phone that scanned here: it was inside, if the restaurant asks for
+   * that. A number the counter has not added yet opens by itself once it is.
+   */
+  async function typeInto(request: FastifyRequest, scan: string, typed: string) {
+    const reserve = reserveScanned(request.ip);
+    const from = await scans.typing(scan);
+    if (from === "over") throw scanExpired();
+    if (from === "done") return scanAnswer(await scans.look(scan, reserve));
+    const { branch } = from;
+    if ((await reviewStatusOfBranch(db, branch.id)) !== "approved") throw scanExpired();
+    const settings = branchSettingsSchema.parse(branch.settings);
+    const number = numberOf(settings, typed);
+    mustBeInside(from);
+    const open = async () => (await openNumber(request, branch, number, null)).order;
+    if (!onlyAdded(settings)) return scanAnswer(await scans.open(scan, open, reserve));
+    // Only counts a miss: the scan itself takes the order, so it takes one and no more
+    await findAdded(request, branch, number);
+    return scanAnswer(await scans.want(scan, number, reserve));
+  }
 
   /** "Share with a friend": a code or link to the same order, never its private token. */
   r.post(

@@ -40,6 +40,7 @@ interface PublicBranch {
   links?: BranchInfo["links"];
   /** The one printed code (decision 63); absent from an older API. */
   scan?: boolean;
+  near?: boolean;
   defaultLocale: string;
   languages: string[];
   numberFormat: BranchInfo["numberFormat"];
@@ -142,6 +143,7 @@ export async function GET(request: NextRequest, { params }: Params) {
     pickupText: branch.pickupText,
     links: branch.links ?? {},
     scan: branch.scan === true,
+    ...(branch.near === true ? { near: true } : {}),
     numberFormat: branch.numberFormat,
   };
   const languages = (offered.length > 0 ? offered : [locale]).map((l) => ({

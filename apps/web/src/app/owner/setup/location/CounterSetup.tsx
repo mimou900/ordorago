@@ -118,6 +118,8 @@ export function CounterSetup({
             languages,
             orderQr: kind === "none" ? "auto" : "staff",
             counter: way,
+            // The counter adds every order: made-up numbers never reach the staff screen
+            guard: "added",
           },
         },
       });

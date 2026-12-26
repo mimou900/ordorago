@@ -52,6 +52,7 @@ describe("setting up the counter", () => {
         languages: ["lt", "en"],
         orderQr: "staff",
         counter: "two",
+        guard: "added",
       },
     });
   });

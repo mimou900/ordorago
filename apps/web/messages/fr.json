@@ -361,7 +361,19 @@
       "shareCode": "Code QR pour suivre la commande {number}",
       "send": "Envoyer un lien",
       "sent": "Lien prêt à envoyer",
-      "back": "Retour à la {number}"
+      "back": "Retour à la {number}",
+      "notAdded": "La {number} n’est pas encore ajoutée",
+      "notAddedHint": "Elle s’ouvrira ici dès que le comptoir l’ajoute",
+      "place": {
+        "ask": "Êtes-vous dans le restaurant ?",
+        "askHint": "Votre téléphone va demander votre position. Nous la vérifions une fois, sans la garder.",
+        "here": "Oui, j’y suis",
+        "denied": "Votre position est introuvable",
+        "deniedHint": "Autorisez la position pour cette page, ou demandez au comptoir.",
+        "far": "Vous n’êtes pas dans le restaurant",
+        "farHint": "Les commandes s’ouvrent seulement sur place. Réessayez au comptoir.",
+        "again": "Réessayer"
+      }
     }
   },
   "staff": {
@@ -598,6 +610,22 @@
     "closing": "Clôture",
     "closeAfter": "Clôturer les commandes ouvertes après",
     "closeHint": "Une commande que personne n'a récupérée se clôture seule, pour repartir à zéro le lendemain. De 1 à 24 heures.",
+    "guard": {
+      "title": "Vrais clients seulement",
+      "nowOpen": "Toute personne avec le code",
+      "nowAdded": "Vos commandes ajoutées",
+      "nowInside": "Sur place seulement",
+      "lede": "Empêche d’utiliser une photo de votre code depuis chez soi.",
+      "added": "Seulement les commandes que vous ajoutez",
+      "addedHint": "Un numéro inventé n’apparaît jamais sur votre écran",
+      "inside": "Seulement dans mon restaurant",
+      "insideHint": "Le téléphone partage sa position une fois. Si quelqu’un refuse, vous l’aidez au comptoir",
+      "how": "Activez-le avec votre téléphone, debout à votre comptoir.",
+      "finding": "Recherche de votre comptoir…",
+      "found": "Votre comptoir est enregistré.",
+      "failed": "Votre position est introuvable. Autorisez-la, puis réessayez.",
+      "unsure": "Votre position n’est pas sûre. Utilisez un téléphone, près d’une fenêtre."
+    },
     "links": "Avis et réseaux sociaux",
     "linksLede": "Après avoir récupéré leur commande, les clients sont invités à laisser un avis sur Google Maps et à vous suivre. Laissez un champ vide pour le masquer.",
     "linkReview": "Lien pour laisser un avis Google Maps",

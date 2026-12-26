@@ -17,6 +17,7 @@
     "./apple": "./src/apple.ts",
     "./links": "./src/links.ts",
     "./foods": "./src/foods.ts",
+    "./place": "./src/place.ts",
     "./looks": "./src/looks.ts",
     "./plan": "./src/plan.ts",
     "./scan": "./src/scan.ts"

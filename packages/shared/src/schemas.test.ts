@@ -54,6 +54,8 @@ describe("branchSettingsSchema", () => {
       languages: ["en"],
       orderQr: "staff",
       counter: "one",
+      guard: "open",
+      place: null,
     });
   });
 

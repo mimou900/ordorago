@@ -21,6 +21,8 @@ const SCAN_COUNTERS: Record<string, object> = {
   scanqr22: { state: "order", number: "034" },
   scanqr33: { state: "pick", numbers: ["035", "034", "033"] },
   scanqr44: { state: "early" },
+  // Only inside the restaurant (decision 72): at 54.69, 25.28
+  scanqr55: { state: "order", number: "034" },
 };
 const SCAN = "23456789abcd";
 /** What the order QR screen's code carries. */
@@ -90,6 +92,13 @@ const server = createServer(async (req, res) => {
   const code = /^\/v1\/public\/branches\/([a-z0-9]{8})(\/scan|\/connect)?$/.exec(path);
   const scanCounter = SCAN_COUNTERS[code?.[1] ?? ""];
   if (req.method === "POST" && scanCounter && code?.[2] === "/scan") {
+    if (code[1] === "scanqr55") {
+      const { here } = ((await body(req)) ?? {}) as { here?: { lat: number } };
+      if (!here || Math.abs(here.lat - 54.69) > 0.002) {
+        send(res, 403, { code: here ? "too_far" : "place_needed", message: "" });
+        return;
+      }
+    }
     send(res, 200, { scan: SCAN, ...scanCounter });
     return;
   }
@@ -130,6 +139,7 @@ const server = createServer(async (req, res) => {
     send(res, 200, {
       code: code[1],
       ...(scanCounter ? { scan: true } : {}),
+      ...(code[1] === "scanqr55" ? { near: true } : {}),
       name: "Test counter",
       logoUrl: null,
       pickupText: "Collect it at the counter",
@@ -505,6 +515,9 @@ const ownerBranch = {
   standPrintedAt: null,
   liveAt: null,
   settings: {
+    guard: "added",
+    place: null,
+    counter: "one",
     numberFormat: { kind: "range", min: 1, max: 999 },
     languages: ["en", "lt"],
     autoCloseHours: 4,

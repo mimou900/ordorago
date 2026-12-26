@@ -44,6 +44,8 @@ export async function makeBranch(db: Database) {
         numberFormat: { kind: "range", min: 1, max: 999 },
         languages: ["lt"],
         orderQr: "staff",
+        guard: "open",
+        place: null,
         counter: "one",
       },
     })

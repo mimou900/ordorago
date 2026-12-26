@@ -1496,3 +1496,133 @@ describe("the one printed code (decision 63)", () => {
     expect(calls).not.toContain(START);
   });
 });
+
+// ---------------------------------------------------------------- only inside (decision 72)
+
+describe("a photo of the code, at home (decision 72)", () => {
+  const SCAN = "23456789abcd";
+  const START = "POST /v1/public/branches/demqr234/scan";
+  const LOOK = `GET /v1/public/scans/${SCAN}`;
+  const SAY = `POST /v1/public/scans/${SCAN}`;
+  const ok = (body: unknown) => ({ status: 200, body });
+  const following = { state: "following", token: TOKEN, order: view() };
+  const HERE = { lat: 54.68916, lng: 25.2798, accuracy: 20 };
+  const phone = (granted = false) => ({
+    granted: vi.fn(async () => granted),
+    here: vi.fn(async (_again: boolean) => HERE),
+  });
+  let page: ReturnType<typeof startCustomerPage>;
+  const open = async (near: boolean, extra: Partial<Env> = {}) => {
+    page = startCustomerPage(
+      root,
+      { ...config, branch: { ...config.branch, scan: true, ...(near ? { near } : {}) } },
+      { ...env(), ...extra },
+    );
+    await flush();
+  };
+  const tap = async (action: string) => {
+    (root.querySelector(`[data-action="${action}"]`) as HTMLElement).click();
+    await flush();
+  };
+  const type = async (number: string) => {
+    (root.querySelector("#number") as HTMLInputElement).value = number;
+    root
+      .querySelector("form")
+      ?.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    await flush();
+  };
+  const heading = () => root.querySelector("h1")?.textContent ?? "";
+  afterEach(() => page.stop());
+
+  it("says why before the phone asks, then opens the order", async () => {
+    const place = phone();
+    answer(START, ok({ scan: SCAN, state: "order", number: "034" }));
+    await open(true, { place });
+    expect(heading()).toBe("Are you in the restaurant?");
+    expect(place.here).not.toHaveBeenCalled();
+    expect(calls).not.toContain(START);
+    await tap("here");
+    expect(heading()).toContain("#034");
+  });
+
+  it("allowed before: no question at all", async () => {
+    answer(START, ok({ scan: SCAN, state: "order", number: "034" }));
+    await open(true, { place: phone(true) });
+    expect(heading()).toContain("#034");
+  });
+
+  it("too far, or a phone that says no: what to do, and another try", async () => {
+    const place = phone();
+    answer(
+      START,
+      { status: 403, body: { code: "too_far" } },
+      ok({ scan: SCAN, state: "order", number: "034" }),
+    );
+    await open(true, { place });
+    await tap("here");
+    expect(place.here).toHaveBeenLastCalledWith(false);
+    expect(heading()).toBe("You’re not in the restaurant");
+    place.here.mockRejectedValueOnce(new Error("denied"));
+    await tap("here");
+    // A fresh answer, not the one the phone still remembers
+    expect(place.here).toHaveBeenLastCalledWith(true);
+    expect(heading()).toBe("We couldn’t see where you are");
+    await tap("here");
+    expect(heading()).toContain("#034");
+  });
+
+  it("no location on this phone: it says what to do", async () => {
+    await open(true, { place: null });
+    await tap("here");
+    expect(heading()).toBe("We couldn’t see where you are");
+  });
+
+  it("turned on a moment ago, page not told yet: it asks then", async () => {
+    answer(START, { status: 403, body: { code: "place_needed" } });
+    await open(false, { place: phone() });
+    expect(heading()).toBe("Are you in the restaurant?");
+  });
+
+  it("a number not added yet waits, and opens by itself", async () => {
+    answer(START, ok({ scan: SCAN, state: "early" }));
+    answer("POST /v1/public/branches/demqr234/connect", {
+      status: 409,
+      body: { code: "not_added" },
+    });
+    answer(SAY, ok({ state: "early" }));
+    answer(LOOK, ok(following));
+    await open(false);
+    await tap("type");
+    await type("34");
+    expect(heading()).toBe("34 isn’t added yet");
+    await vi.advanceTimersByTimeAsync(3_100);
+    await flush();
+    expect(page.screen.kind).toBe("order");
+    expect(lastStream().url).toContain(TOKEN);
+  });
+
+  it("typed long after the scan: a new one is asked for, and the number is kept", async () => {
+    const place = phone();
+    answer(START, ok({ scan: SCAN, state: "type" }), ok({ scan: SCAN, state: "early" }));
+    answer("POST /v1/public/branches/demqr234/connect", {
+      status: 403,
+      body: { code: "place_needed" },
+    });
+    answer(SAY, { status: 410, body: { code: "scan_expired" } }, ok(following));
+    await open(true, { place });
+    await tap("here");
+    await type("34");
+    expect(heading()).toBe("Are you in the restaurant?");
+    await tap("here");
+    expect(page.screen.kind).toBe("order");
+  });
+
+  it("a number that can't exist goes back to the form", async () => {
+    answer(START, ok({ scan: SCAN, state: "type" }));
+    answer("POST /v1/public/branches/demqr234/connect", { status: 409, body: {} });
+    answer(SAY, { status: 400, body: {} });
+    await open(false);
+    await type("9999");
+    expect(page.screen).toMatchObject({ kind: "connect", number: "9999", error: "format" });
+  });
+});

@@ -37,6 +37,13 @@ export interface PageConfig {
 
 type Permission = "default" | "granted" | "denied";
 
+/** Sent once to be compared with the restaurant's place; kept nowhere. */
+export interface Here {
+  lat: number;
+  lng: number;
+  accuracy: number;
+}
+
 /** Web push in this browser (Task 15). Null where it can't work (iPhone Safari in a tab). */
 export interface PushBridge {
   permission(): Permission;
@@ -90,6 +97,13 @@ export interface Env {
   number?: string | null;
   /** Opened just now, by a scan or a link; not a reload or a page brought back. */
   fresh?: boolean;
+  /** Where the phone is (decision 72), asked only by a restaurant that needs it. */
+  place?: {
+    /** Allowed before: no question comes up. */
+    granted(): Promise<boolean>;
+    /** `again`: the last answer was no good, so not one the phone still remembers. */
+    here(again: boolean): Promise<Here>;
+  } | null;
   /** Sends a link: the phone's own share sheet, else copied. False when neither works. */
   shareLink?(url: string, title: string): Promise<boolean>;
   /** Takes the ticket out of the address once it is settled. */
@@ -176,6 +190,10 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
   let scanTimer: number | null = null;
   let scanGeneration = 0;
   let earlyAnswers = 0;
+  /** The last scan of this page: a number typed later goes through it (decision 72). */
+  let lastScan: string | null = null;
+  /** Typed, and not added by the counter yet. */
+  let wanted: string | null = null;
   // The private star rating on the collected screen (no Google review link set)
   let rating: RatingState = "idle";
   /** The star the customer chose here, kept if the server's view does not have it yet. */
@@ -719,11 +737,12 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
       const same = screen.kind === "pick" && screen.numbers.join() === answer.numbers.join();
       if (!same) show({ kind: "pick", numbers: answer.numbers });
     } else if (answer.state === "early") {
+      const early = { kind: "early", ...(wanted ? { number: wanted } : {}) } as const;
       if (screen.kind !== "early") {
         earlyAnswers = 0;
-        show({ kind: "early", long: false });
+        show({ ...early, long: false });
       } else if (!screen.long && ++earlyAnswers >= EARLY_LONG_ANSWERS) {
-        show({ kind: "early", long: true });
+        show({ ...early, long: true });
       }
     } else if (screen.kind !== "connect") connectForm();
   }
@@ -738,10 +757,38 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
     return res.ok ? ((await res.json()) as ScanAnswer & { scan?: string }) : res.status;
   }
 
+  const askPlace = (problem: "denied" | "far" | null = null) =>
+    show({ kind: "place", problem, sending: false });
+
+  /** "I'm here": the phone's own question comes up now, after the reason for it. */
+  async function shareHere() {
+    const again = screen.kind === "place" && screen.problem !== null;
+    if (screen.kind === "place") {
+      if (screen.sending) return;
+      show({ ...screen, sending: true });
+    }
+    const generation = scanGeneration;
+    const here = await env.place?.here(again).catch(() => null);
+    if (generation !== scanGeneration) return;
+    if (here) await startScan(here);
+    else askPlace("denied");
+  }
+
   /** A fresh scan of the printed code: the server says which order it opens. */
-  async function startScan() {
+  async function startScan(here?: Here) {
     stopScan();
     const generation = scanGeneration;
+    if (branch.near && !here) {
+      const granted = await env.place?.granted().catch(() => false);
+      if (generation !== scanGeneration) return;
+      if (!granted) {
+        askPlace();
+        return;
+      }
+      show({ kind: "loading" });
+      await shareHere();
+      return;
+    }
     show({ kind: "loading" });
     let answer: (ScanAnswer & { scan?: string }) | number = 0;
     for (const wait of [0, ...TICKET_RETRY_MS]) {
@@ -749,18 +796,62 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
       if (generation !== scanGeneration) return;
       answer = await scanRequest(
         `/v1/public/branches/${encodeURIComponent(branch.code)}/scan`,
+        here ? { here } : undefined,
       ).catch(() => 0);
       // 404: a server without the printed code; 429: this network asks too often
-      if (typeof answer === "object" || answer === 404 || answer === 429) break;
+      if (typeof answer === "object" || [403, 404, 429].includes(answer)) break;
     }
     if (generation !== scanGeneration) return;
+    if (answer === 403) {
+      askPlace(here ? "far" : null);
+      return;
+    }
     if (typeof answer === "number" || !SCAN_ID.test(answer.scan ?? "")) {
       connectForm(answer === 404 ? null : answer === 429 ? "rateLimited" : "generic");
       return;
     }
-    scan = answer.scan ?? null;
+    scan = lastScan = answer.scan ?? null;
+    if (wanted) {
+      await typeIntoScan(wanted);
+      return;
+    }
     showScan(answer);
     checkScanSoon(SCAN_CHECK_MS);
+  }
+
+  /**
+   * A number the server only takes from a phone that scanned here: the counter has not added
+   * it yet, or orders open only inside the restaurant (decision 72).
+   */
+  async function typeIntoScan(number: string) {
+    wanted = number;
+    scan = lastScan;
+    show({ kind: "loading" });
+    if (!scan) {
+      await startScan();
+      return;
+    }
+    const generation = ++scanGeneration;
+    const answer = await scanRequest(`/v1/public/scans/${scan}`, {
+      action: "type",
+      number,
+    }).catch(() => 0);
+    if (generation !== scanGeneration) return;
+    if (typeof answer === "object") {
+      showScan(answer);
+      checkScanSoon(SCAN_CHECK_MS);
+      return;
+    }
+    if (answer === 410 || answer === 403) {
+      // Scanned more than half an hour ago, or before the restaurant asked for the place
+      lastScan = null;
+      await startScan();
+      return;
+    }
+    stopScan();
+    const error = answer === 400 ? "format" : answer === 429 ? "rateLimited" : "generic";
+    show({ kind: "connect", number, error, sending: false });
+    focusInput();
   }
 
   /** Until it is confirmed: the order may be added, cancelled or taken meanwhile. */
@@ -834,7 +925,7 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
   /** Opens the order of a typed number or a scanned ticket and follows it; null once done. */
   async function openOrder(
     body: { number: string } | { ticket: string },
-  ): Promise<ConnectError | null> {
+  ): Promise<ConnectError | "scan" | null> {
     try {
       const res = await request(`/v1/public/branches/${encodeURIComponent(branch.code)}/connect`, {
         method: "POST",
@@ -845,6 +936,7 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
         return null;
       }
       if (res.status === 410) return "expired";
+      if ("number" in body && (res.status === 403 || res.status === 409)) return "scan";
       if (res.status === 400) return "format";
       if (res.status === 429) {
         // The restaurant is flooded with new numbers (decision 39), or this network is
@@ -864,9 +956,14 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
       return;
     }
     stopScan();
+    wanted = null;
     show({ kind: "connect", number, error: null, sending: true });
     const error = await openOrder({ number });
     if (error === null) return;
+    if (error === "scan") {
+      await typeIntoScan(number);
+      return;
+    }
     show({ kind: "connect", number, error, sending: false });
     focusInput();
   }
@@ -893,7 +990,7 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
       error = await openOrder({ ticket });
     }
     if (error === null) return;
-    if (error === "format") error = "expired";
+    if (error === "format" || error === "scan") error = "expired";
     // It will never work: a reload must not send it again
     if (error === "expired") env.dropTicket?.();
     // An old code, but this phone still follows an order here: show that one
@@ -910,6 +1007,10 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
   async function openNumberedTicket(number: string) {
     const error = await openOrder({ number });
     if (error === null) return;
+    if (error === "scan") {
+      await typeIntoScan(number);
+      return;
+    }
     env.dropTicket?.();
     show({ kind: "connect", number, error, sending: false });
   }
@@ -1001,6 +1102,8 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
     rating = "idle";
     chosenRating = null;
     forget();
+    // The next order is a new visit: it needs its own scan
+    lastScan = wanted = null;
     if (scanAgain && branch.scan) {
       void startScan();
       return;
@@ -1069,8 +1172,12 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
       case "pick":
         void askScan({ action: "pick", number: target.getAttribute("data-number") ?? "" });
         break;
+      case "here":
+        void shareHere();
+        break;
       case "type":
         stopScan();
+        wanted = null;
         connectForm();
         focusInput();
         break;
@@ -1342,6 +1449,25 @@ export function boot() {
     reducedMotion: () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
     keepAwake: browserKeepAwake(window),
     push: browserPush(window),
+    place: navigator.geolocation
+      ? {
+          granted: async () =>
+            (await navigator.permissions?.query({ name: "geolocation" }))?.state === "granted",
+          here: (again) =>
+            new Promise((resolve, reject) =>
+              navigator.geolocation.getCurrentPosition(
+                ({ coords }) =>
+                  resolve({
+                    lat: coords.latitude,
+                    lng: coords.longitude,
+                    accuracy: coords.accuracy,
+                  }),
+                reject,
+                { enableHighAccuracy: true, timeout: 10_000, maximumAge: again ? 0 : 30_000 },
+              ),
+            ),
+        }
+      : null,
     ticket: new URLSearchParams(window.location.search).get("s"),
     number: new URLSearchParams(window.location.search).get("n"),
     fresh:

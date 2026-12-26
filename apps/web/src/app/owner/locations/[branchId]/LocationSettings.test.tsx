@@ -58,11 +58,11 @@ const base = (extra: Record<string, () => Response> = {}) =>
     ...extra,
   });
 
-const render = (allowed = true) =>
+const render = (allowed = true, settings: object = {}) =>
   renderWithIntl(
     <LocationSettings
       look={draw(null)}
-      branch={BRANCH}
+      branch={{ ...BRANCH, settings: { ...BRANCH.settings, ...settings } }}
       allowed={allowed}
       locales={["lt", "fr", "en"]}
     />,
@@ -313,5 +313,74 @@ describe("location settings (O1, O2)", () => {
       "Only an owner or the location's manager",
     );
     expect(screen.queryByRole("button", { name: "Save changes" })).toBeNull();
+  });
+});
+
+describe("real customers only (decision 72)", () => {
+  const PATCH = `PATCH /v1/branches/${BRANCH.id}`;
+  /** The owner's phone, which knows where it is this precisely. */
+  const phone = (accuracy: number | null) =>
+    vi.stubGlobal("navigator", {
+      ...navigator,
+      geolocation: {
+        getCurrentPosition: (ok: PositionCallback, no: PositionErrorCallback) =>
+          accuracy === null
+            ? no({ code: 1 } as GeolocationPositionError)
+            : ok({
+                coords: { latitude: 54.68916, longitude: 25.2798, accuracy },
+              } as GeolocationPosition),
+      },
+    });
+  const sent = async (calls: { method: string; body: unknown }[]) => {
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await screen.findByText("Saved");
+    return (calls.find((c) => c.method === "PATCH")?.body as { settings: object }).settings;
+  };
+
+  it("is not shown while the server can't do it", () => {
+    base();
+    render();
+    expect(screen.queryByText("Real customers only")).toBeNull();
+  });
+
+  it("turns on both, with the place of the phone at the counter", async () => {
+    const calls = base({ [PATCH]: () => Response.json({}) });
+    phone(20);
+    const { container } = render(true, { counter: "one", guard: "open", place: null });
+    fireEvent.click(screen.getByRole("checkbox", { name: /Only orders you added/ }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /Only inside my restaurant/ }));
+    expect(screen.getByText("Your counter is set.")).toBeTruthy();
+    expect((await axe(container)).violations).toEqual([]);
+    expect(await sent(calls)).toMatchObject({
+      guard: "added",
+      place: { lat: 54.68916, lng: 25.2798 },
+    });
+  });
+
+  it("turns off again", async () => {
+    const calls = base({ [PATCH]: () => Response.json({}) });
+    render(true, { counter: "one", guard: "added", place: { lat: 1, lng: 2 } });
+    fireEvent.click(screen.getByRole("checkbox", { name: /Only inside my restaurant/ }));
+    expect(await sent(calls)).toMatchObject({ guard: "added", place: null });
+  });
+
+  it.each([
+    ["an unsure computer", 5_000, "We’re not sure where you are."],
+    ["a phone that said no", null, "We couldn’t see where you are."],
+  ])("%s sets nothing: customers would be kept out", (_name, accuracy, words) => {
+    base();
+    phone(accuracy);
+    render(true, { counter: "one", guard: "open", place: null });
+    const inside = screen.getByRole("checkbox", { name: /Only inside my restaurant/ });
+    fireEvent.click(inside);
+    expect((inside as HTMLInputElement).checked).toBe(false);
+    expect(screen.getByText(new RegExp(`^${words}`))).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Save changes" })).toBeNull();
+  });
+
+  it("numbered tickets: customers open their own order, so only the place is asked", () => {
+    base();
+    render(true, { counter: "tickets", guard: "added", place: null });
+    expect(screen.queryByRole("checkbox", { name: /Only orders you added/ })).toBeNull();
   });
 });

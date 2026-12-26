@@ -1,5 +1,6 @@
 // Input schemas shared by the API (validation) and the web app (forms). Field names follow
 // docs/blueprint.md §3; settings live in branches.settings (jsonb).
+import { placeSchema } from "./place.ts";
 import { lookSchema } from "./looks.ts";
 import { plainLine } from "./plain-line.ts";
 import { z } from "zod";
@@ -37,6 +38,10 @@ export type OrderQrMode = (typeof ORDER_QR_MODES)[number];
 export const COUNTER_MODES = ["one", "two", "tickets"] as const;
 export type CounterMode = (typeof COUNTER_MODES)[number];
 
+/** Who puts an order on the staff's list: anybody typing a number, or only the counter. */
+export const ORDER_GUARDS = ["open", "added"] as const;
+export type OrderGuard = (typeof ORDER_GUARDS)[number];
+
 const settingsFields = {
   /** First READY reminder after this many seconds (Blueprint §6: about 2 minutes). */
   reminderDelaySeconds: z.int().min(30).max(1800),
@@ -57,6 +62,10 @@ const settingsFields = {
   orderQr: z.enum(ORDER_QR_MODES),
   /** One printed code, two of them, or a numbered ticket for each customer. */
   counter: z.enum(COUNTER_MODES),
+  /** "added": a number the counter never added opens nothing (decision 72). */
+  guard: z.enum(ORDER_GUARDS),
+  /** Set: only phones near here can open an order with the printed code (decision 72). */
+  place: placeSchema.nullable(),
 };
 
 /** For creating a branch: anything not sent gets the Blueprint default. */
@@ -69,6 +78,9 @@ export const branchSettingsSchema = z.object({
   // Staff typing it always matches the receipt
   orderQr: settingsFields.orderQr.default("staff"),
   counter: settingsFields.counter.default("one"),
+  // Restaurants that already work with typed numbers keep working the same way
+  guard: settingsFields.guard.default("open"),
+  place: settingsFields.place.default(null),
 });
 
 /** For updates: only what is sent, no defaults, so stored settings are never reset. */
