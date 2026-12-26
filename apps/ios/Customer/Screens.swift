@@ -16,6 +16,14 @@ struct OrderScreens: View {
       }
     case .connect:
       ConnectScreen(model: model, t: t)
+    case .confirm(let number):
+      ConfirmScreen(model: model, t: t, number: number)
+    case .pick(let numbers):
+      PickScreen(model: model, t: t, numbers: numbers)
+    case .early(let number):
+      EarlyScreen(model: model, t: t, number: number)
+    case .place(let problem):
+      PlaceScreen(model: model, t: t, problem: problem)
     case .notFound:
       Message(title: t("customer.notFound.title"), lede: t("customer.notFound.lede"), icon: "questionmark", t: t)
     case .unavailable:
@@ -356,11 +364,11 @@ struct EndScreen: View {
           .scrollBounceBehavior(.basedOnSize)
           // One primary per screen: with the review button, this one is a text link
           if case .review = model.invitation {
-            Button(t("customer.trackAnother")) { model.changeNumber() }
+            Button(t("customer.trackAnother")) { Task { await model.newOrder() } }
               .font(.ui(16, weight: .semibold)).underline()
               .frame(maxWidth: .infinity, minHeight: 44)
           } else {
-            PrimaryButton(title: t("customer.trackAnother")) { model.changeNumber() }
+            PrimaryButton(title: t("customer.trackAnother")) { Task { await model.newOrder() } }
           }
           PoweredBy(t: t)
         }
@@ -369,7 +377,7 @@ struct EndScreen: View {
           Spacer()
           summary
           Spacer()
-          PrimaryButton(title: t("customer.trackAnother")) { model.changeNumber() }
+          PrimaryButton(title: t("customer.trackAnother")) { Task { await model.newOrder() } }
           PoweredBy(t: t)
         }
       }

@@ -63,7 +63,10 @@ three together (a test checks the two files).
   because Apple counts everything privacy law calls personal data as linked, and `/privacy`
   treats the token as personal data. Not used for tracking. It is encrypted and deleted 24
   hours after the order closes.
-- Nothing else: no name, email, phone number, location, contacts, third-party analytics or tracking.
+- Nothing else: no name, email, phone number, contacts, third-party analytics or tracking.
+- **Location is not "collected"** in Apple's sense: only a restaurant that takes orders inside
+  (decision 72) needs it, after our own screen says why; the server compares it once to answer
+  that request and never keeps or logs it.
 
 ## App Clip
 

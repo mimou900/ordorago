@@ -26,11 +26,7 @@ struct TopBar: View {
         .accessibilityLabel(t("customer.app.home"))
       }
       if !name.isEmpty {
-        Text(verbatim: String(name.prefix(1)).uppercased())
-          .font(.display(17))
-          .frame(width: 44, height: 44)
-          .background(Circle().fill(onLime ? Brand.ink.opacity(0.12) : Color(white: 0.17)))
-          .accessibilityHidden(true)
+        RestaurantMark(name: name, onLime: onLime)
       }
       Text(verbatim: name).font(.display(18, relativeTo: .headline)).lineLimit(1)
       Spacer(minLength: 0)
@@ -44,6 +40,26 @@ struct TopBar: View {
         .accessibilityLabel(t(muted ? "customer.sound.unmute" : "customer.sound.mute"))
       }
     }
+  }
+}
+
+/// The restaurant's own logo (Personalised plan, decision 73), or its first letter: also while
+/// the logo loads and if it can't.
+private struct RestaurantMark: View {
+  let name: String
+  let onLime: Bool
+  @Environment(\.restaurantLogo) private var logo
+
+  var body: some View {
+    AsyncImage(url: logo) { image in
+      image.resizable().scaledToFill()
+    } placeholder: {
+      Text(verbatim: String(name.prefix(1)).uppercased()).font(.display(17))
+    }
+    .frame(width: 44, height: 44)
+    .background(onLime ? Brand.ink.opacity(0.12) : Color(white: 0.17))
+    .clipShape(Circle())
+    .accessibilityHidden(true)
   }
 }
 

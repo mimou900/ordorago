@@ -19,9 +19,8 @@ struct OrdoragoClipApp: App {
         } else if let demo = demoRoot {
           demo
         } else if let opened = current {
-          // A new scan of an order QR code starts afresh, even at the same counter
-          OrderRoot(code: opened.invocation.code, ticket: opened.invocation.ticket,
-                    alerts: delegate.alerts)
+          // A new scan starts afresh, even at the same counter
+          OrderRoot(opened.invocation, alerts: delegate.alerts)
             .id(opened.id)
             .environment(\.goHome, { goHome() })
         } else {
@@ -63,7 +62,7 @@ struct OrdoragoClipApp: App {
           delegate.alerts.status = .authorized
           delegate.alerts.asksOnJoin = false
         }
-        return OrderRoot(code: "gbd7byn4", alerts: delegate.alerts,
+        return OrderRoot(Invocation(code: "gbd7byn4", scanned: true), alerts: delegate.alerts,
                         service: DemoService(screen: screen), tokens: DemoTokens(screen: screen))
       }
     #endif

@@ -40,6 +40,23 @@ final class FakeService: OrderService {
     calls.append("ticket \(ticket)")
     return try (ticketResults.isEmpty ? connectResult : ticketResults.removeFirst()).get()
   }
+  /// Answers about a scan, in order; the last one stays.
+  var scanAnswers: [Result<ScanAnswer, APIError>] = [.success(.early)]
+  private func nextScanAnswer() throws -> ScanAnswer {
+    try (scanAnswers.count > 1 ? scanAnswers.removeFirst() : scanAnswers[0]).get()
+  }
+  func scan(code: String, here: Here?) async throws -> ScanStart {
+    calls.append(here == nil ? "scan" : "scan here")
+    return ScanStart(scan: "abcdefgh2345", answer: try nextScanAnswer())
+  }
+  func look(scan: String) async throws -> ScanAnswer {
+    calls.append("look")
+    return try nextScanAnswer()
+  }
+  func answer(scan: String, _ action: ScanAction, number: String) async throws -> ScanAnswer {
+    calls.append("\(action.rawValue) \(number)")
+    return try nextScanAnswer()
+  }
   func order(token: String) async throws -> OrderView {
     calls.append("order")
     return try orderResult.get()
