@@ -1,5 +1,5 @@
 // What the owner prints (decision 63): one stand, the same stand twice, or numbered tickets.
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 const STAND = "/owner/locations/b0000000-0000-4000-8000-0000000000e2/stand";
 
@@ -93,19 +93,22 @@ test("takes the file: a picture, a PDF, and one for a print shop", async ({ page
   await open(page);
   await drawn(page);
   const files = page.locator(".print-files button");
-  const take = async (nth: number) => {
-    const [file] = await Promise.all([page.waitForEvent("download"), files.nth(nth).click()]);
+  const taken = page.waitForRequest(/\/stand-printed$/);
+  const take = async (button: Locator) => {
+    const [file] = await Promise.all([page.waitForEvent("download"), button.click()]);
     const chunks: Buffer[] = [];
     for await (const chunk of await file.createReadStream()) chunks.push(chunk as Buffer);
     return { name: file.suggestedFilename(), bytes: Buffer.concat(chunks) };
   };
-  const shop = await take(0);
-  expect(shop.name).toBe("ordorago-qr-a6-colour-print-shop.pdf");
-  expect(shop.bytes.toString("latin1")).toContain("/TrimBox [8.504 8.504 ");
-  const pdf = await take(1);
+  // The main button downloads; taking the file is what ticks the setup step (decision 79)
+  const pdf = await take(page.getByRole("button", { name: "Download", exact: true }));
   expect(pdf.name).toBe("ordorago-qr-a6-colour.pdf");
   expect(pdf.bytes.subarray(0, 5).toString()).toBe("%PDF-");
-  const png = await take(2);
+  await taken;
+  const shop = await take(files.nth(0));
+  expect(shop.name).toBe("ordorago-qr-a6-colour-print-shop.pdf");
+  expect(shop.bytes.toString("latin1")).toContain("/TrimBox [8.504 8.504 ");
+  const png = await take(files.nth(1));
   expect(png.name).toBe("ordorago-qr-a6-colour.png");
   // 105 mm at 300 dots to the inch
   expect(png.bytes.readUInt32BE(16)).toBe(1240);
@@ -120,7 +123,7 @@ test("prints: four small ones to an A4 sheet, one page and nothing else", async 
   });
   await open(page, "two");
   await drawn(page);
-  await page.getByRole("button", { name: "Print", exact: true }).click();
+  await page.getByRole("button", { name: /^Print now/ }).click();
   await expect(page.locator("html[data-printed]")).toHaveCount(1);
   await expect(page.locator(".sheet img")).toHaveCount(4);
   await page.pdf({ path: info.outputPath("sheet.pdf"), preferCSSPageSize: true });

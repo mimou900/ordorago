@@ -1,7 +1,18 @@
 // Restaurant review (decision 49): a new restaurant waits as "pending" until ORDORAGO has
-// checked it is real. Until then it cannot set up tablets or take orders; its owner can
-// still set up locations and print the QR stand.
-import { and, asc, eq, inArray, isNotNull, isNull, schema, sql, type Database } from "@ordorago/db";
+// checked it is real. Until then it has no QR code and cannot set up tablets or take
+// orders; its owner can still set up locations.
+import {
+  and,
+  asc,
+  ensureCounterCode,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  schema,
+  sql,
+  type Database,
+} from "@ordorago/db";
 import { companyDigits, sameRestaurant, trialEnd } from "@ordorago/shared/plan";
 import { ApiError } from "./errors.ts";
 import type { EmailLocale, Mailer } from "./mailer.ts";
@@ -156,6 +167,14 @@ export async function decideReview(options: {
       })
       .where(eq(schema.organizations.id, orgId))
       .returning();
+    // Its QR codes are made now, not before (decision 79)
+    if (row && decision === "approved") {
+      const branches = await tx
+        .select({ id: schema.branches.id })
+        .from(schema.branches)
+        .where(eq(schema.branches.orgId, orgId));
+      for (const { id } of branches) await ensureCounterCode(tx, id);
+    }
     // A rejected restaurant's tablets stop at once: no READY, stream or counter screen.
     // Approving again means setting tablets up again, on purpose.
     if (row && decision === "rejected") {
@@ -193,6 +212,8 @@ export async function decideReview(options: {
         locale,
         orgName: org.name,
         approved: decision === "approved",
+        // Only when they really start now: not for a restaurant that had them, nor twice
+        freeDays: org.trialEndsAt?.getTime() === trialEnd(now).getTime(),
         url: `${new URL(webUrl).origin}/owner`,
       });
       emailed += 1;

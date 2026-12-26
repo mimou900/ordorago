@@ -78,8 +78,14 @@ describe("the setup guide", () => {
     });
   });
 
-  it("records the printed stand once, even when pressed twice", async () => {
-    const { owner, branch, setup } = await restaurant();
+  it("records the QR code taken once, and only once approved", async () => {
+    const { owner, org, branch, setup } = await restaurant();
+    const early = await call("POST", `/v1/branches/${branch.id}/stand-printed`, {
+      cookie: owner.cookie,
+      payload: {},
+    });
+    expect(early.json().code).toBe("restaurant_pending");
+    await approve(org.id);
     const first = await call("POST", `/v1/branches/${branch.id}/stand-printed`, {
       cookie: owner.cookie,
       payload: {},

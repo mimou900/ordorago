@@ -1,7 +1,15 @@
 import { schema } from "@ordorago/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ORGANIZATIONS_PER_ACCOUNT } from "../src/routes/organizations.ts";
-import { BUSINESS, WEB_URL, buildTestApp, freshIp, signIn, type TestContext } from "./helpers.ts";
+import {
+  approveOrg,
+  BUSINESS,
+  WEB_URL,
+  buildTestApp,
+  freshIp,
+  signIn,
+  type TestContext,
+} from "./helpers.ts";
 
 let ctx: TestContext;
 beforeAll(async () => {
@@ -258,8 +266,11 @@ describe("seeing branches", () => {
     );
   });
 
-  it("one branch comes with its stand's counter code, the same every time", async () => {
+  it("one branch comes with its stand's counter code once approved, the same every time", async () => {
     const s = await setup();
+    const early = (await call("GET", `/v1/branches/${s.branchA.id}`, s.owner.cookie)).json();
+    expect(early.counterCode).toBeNull();
+    await approveOrg(ctx, s.org.id);
     const first = (await call("GET", `/v1/branches/${s.branchA.id}`, s.owner.cookie)).json();
     expect(first.counterCode).toMatch(/^[a-z0-9]{8}$/);
     const again = (await call("GET", `/v1/branches/${s.branchA.id}`, s.manager.cookie)).json();

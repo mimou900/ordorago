@@ -2,15 +2,18 @@
 
 // The offers (decision 61, docs/design/pricing-offer.html): Pro, Personalised and Multi-branch,
 // monthly, for 1 year or for 2 years. The full amount and the later price are always shown, and
-// there is no countdown (rule 10). Every button starts the free days; nothing is paid here.
+// there is no countdown (rule 10). The free days come before any price (decision 80). Every button starts the free days; nothing is paid here.
 // The personalised look is not built yet, so it says "Soon".
 import {
   DESIGN_ONCE,
+  EXTRA_MONTHS,
   MANY_BRANCHES,
   branchPrice,
   priceOf,
   PRICES,
+  saving,
   TERMS,
+  TRIAL_DAYS,
   type PaidPlan,
   type Term,
 } from "@ordorago/shared/plan";
@@ -68,12 +71,15 @@ export function Pricing({ examples }: { examples: Example[] }) {
           decoding="async"
         />
         <div className="offer-wide">
-          <h2 id="pricing-title">{t(`${WORD[term]}Title`)}</h2>
-          <p className="offer-sub">{t(`${WORD[term]}Sub`, { price: euros(PRICES.pro[term]) })}</p>
+          <h2 id="pricing-title">{t("title", { count: TRIAL_DAYS })}</h2>
+          <p className="offer-sub">
+            {t(`${WORD[term]}Sub`, { price: euros(PRICES.pro[term]), count: EXTRA_MONTHS })}
+          </p>
           <div role="group" aria-label={t("length")} className="offer-terms">
             {TERMS.map((id) => (
               <button key={id} type="button" aria-pressed={term === id} onClick={() => setTerm(id)}>
                 {t(WORD[id])}
+                {id === "two-years" ? <small>{t("extra", { count: EXTRA_MONTHS })}</small> : null}
               </button>
             ))}
           </div>
@@ -234,20 +240,25 @@ function Plan({
       <div className="offer-head">
         <h3 id={`plan-${id}`}>{t(`names.${id}`)}</h3>
         {term === "month" ? null : (
-          <span className="offer-save">
-            {t("save", { share: Math.floor((1 - now / monthly) * 100) / 100 })}
-          </span>
+          <span className="offer-save">{t("save", { share: saving(now, monthly) })}</span>
         )}
       </div>
       <p className="offer-price">
-        {term === "month" ? null : (
-          <>
-            <span className="sr-only">{t("before", { price: euros(monthly) })}</span>
-            <s aria-hidden="true">{euros(monthly)}</s>
-          </>
-        )}
-        <b>{euros(now)}</b>
-        <small>{t("aMonth")}</small>
+        <b>{euros(0)}</b>
+        <small>{t("forDays", { count: TRIAL_DAYS })}</small>
+      </p>
+      <p className="offer-then">
+        {t.rich("thenPrice", {
+          price: euros(now),
+          b: (words) => <b>{words}</b>,
+          was: () =>
+            term === "month" ? null : (
+              <>
+                <span className="sr-only">{t("before", { price: euros(monthly) })} </span>
+                <s aria-hidden="true">{euros(monthly)}</s>{" "}
+              </>
+            ),
+        })}
       </p>
       <p className="offer-pay">
         {pay.thenYear === null ? (

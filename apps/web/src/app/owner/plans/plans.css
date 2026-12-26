@@ -22,6 +22,12 @@
   letter-spacing: -0.025em;
   text-wrap: balance;
 }
+.plans-free {
+  margin: -4px 0 4px;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.35;
+}
 .plans-close {
   flex: none;
   width: 48px;
@@ -57,8 +63,14 @@
   place-items: center;
   padding: 0 8px;
   border-radius: 99px;
+  align-content: center;
   font-weight: 700;
+  line-height: 1.15;
   text-align: center;
+}
+.plans-terms small {
+  font-size: 13px;
+  font-weight: 600;
 }
 .plans-terms input:checked + span {
   background: var(--color-pearl);
@@ -103,6 +115,27 @@
 }
 .plan-name {
   font: 700 22px/1.1 var(--font-display);
+}
+.plan-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.plan-save {
+  padding: 2px 9px;
+  border: 1.5px solid currentColor;
+  border-radius: 99px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.plan-then {
+  margin-bottom: 7px;
+  font-size: 15px;
+  font-weight: 500;
+}
+.plan-then b {
+  font-weight: 700;
 }
 .plan-price {
   display: flex;

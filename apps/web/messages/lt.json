@@ -159,11 +159,11 @@
       "title": "Vieta"
     },
     "stand": {
-      "title": "Atsispausdinkite QR kodą",
+      "title": "Pasiimkite savo QR kodą",
       "sub": "Klientai jį nuskaito ir seka savo užsakymą.",
-      "done": "Atspausdinta",
-      "open": "Atidaryti mano QR kodą",
-      "printed": "Atsispausdinau"
+      "done": "Jau turite",
+      "open": "Atsisiųsti mano QR kodą",
+      "locked": "Sukursime jį, kai patikrinsime jūsų restoraną."
     },
     "tablet": {
       "title": "Prijunkite darbuotojų ekraną",
@@ -183,7 +183,8 @@
       "title": "Pradėkite dirbti",
       "sub": "Padėkite QR kodą ant prekystalio ir praneškite komandai. Tiek.",
       "go": "Pradedame"
-    }
+    },
+    "later": "Padarysiu vėliau"
   },
   "titles": {
     "signIn": "Prisijungimas",
@@ -777,13 +778,15 @@
     },
     "copies": "{count, plural, one {# A4 lape.} few {# A4 lape. Kirpkite pagal linijas.} many {# A4 lape. Kirpkite pagal linijas.} other {# A4 lape. Kirpkite pagal linijas.}}",
     "needsA3": "Reikia A3 spausdintuvo. Jei neturite, siųskite į spaustuvę.",
-    "download": "Arba atsisiųskite failą",
+    "download": "Atsisiųsti",
     "forShop": "Spaustuvei",
     "forShopHint": "Spausdinti paruoštas PDF su 3 mm apkirpimui",
-    "pdfHint": "Spausdinti vėliau arba išsiųsti el. paštu",
     "picture": "Paveikslėlis",
     "pictureHint": "PNG ekranui arba žinutei",
-    "failed": "Nepavyko sukurti failo. Pabandykite mažesnį dydį."
+    "failed": "Nepavyko sukurti failo. Pabandykite mažesnį dydį.",
+    "downloadHint": "PDF failas: atsispausdinkite, kada norite, arba išsiųskite el. paštu",
+    "otherWays": "Kiti būdai",
+    "printNow": "Spausdinti dabar"
   },
   "invite": {
     "title": "Valdyti {branch}",
@@ -1030,12 +1033,10 @@
       "offerBadge": "Steigėjų pasiūlymas: 30 Pro dienų nemokamai",
       "ctaStart": "Pradėti nemokamai",
       "pricing": {
-        "monthTitle": "Išbandykite 30 dienų nemokamai.",
-        "monthSub": "Vėliau galite bet kada sustoti.",
-        "yearTitle": "Visi metai pigiau.",
-        "yearSub": "Nuo {price} per mėnesį.",
-        "twoTitle": "Pirmus 3 mėnesius dovanojame.",
-        "twoSub": "Vėliau nuo {price} per mėnesį 2 metus.",
+        "title": "{count, plural, one {# diena} few {# dienos} many {# dienos} other {# dienų}} nemokamai. Be kortelės.",
+        "monthSub": "Vėliau nuo {price} per mėnesį. Galite bet kada sustoti.",
+        "yearSub": "Vėliau nuo {price} per mėnesį, mokant už metus.",
+        "twoSub": "Vėliau nuo {price} per mėnesį ir {count, plural, one {# mėnuo} few {# mėnesiai} many {# mėnesio} other {# mėnesių}} dovanų.",
         "length": "Trukmė",
         "month": "Kas mėnesį",
         "year": "1 metai",
@@ -1047,7 +1048,6 @@
         },
         "save": "−{share, number, percent}",
         "before": "Mėnesinė kaina: {price}",
-        "aMonth": "per mėnesį",
         "total": "{price} iš karto už {count, plural, one {# mėnesį} few {# mėnesius} many {# mėnesio} other {# mėnesių}}.",
         "thenYear": "Vėliau {price} per metus.",
         "eachMonth": "Mokama kas mėnesį.",
@@ -1088,7 +1088,10 @@
         "sureStand": "Nemokamas QR stovelis paštu",
         "sureBack": "Pinigų grąžinimas 30 dienų po mokėjimo",
         "small": "10 užsakymų per dieną ar mažiau? Jums nemokamai visada.",
-        "fine": "Pradžios pasiūlymas pirmiems 100 restoranų. Pradedate nuo 30 nemokamų dienų ir nieko nemokate, kol nepasirenkate plano. Kainos be PVM. Sutaupoma lyginant su mokėjimu kas mėnesį. Po 1 ar 2 metų planas pratęsiamas kasmet už 1 metų kainą, o prieš tai parašome jums."
+        "fine": "Pradžios pasiūlymas pirmiems 100 restoranų. Pradedate nuo 30 nemokamų dienų ir nieko nemokate, kol nepasirenkate plano. Kainos be PVM. Sutaupoma lyginant su mokėjimu kas mėnesį. Po 1 ar 2 metų planas pratęsiamas kasmet už 1 metų kainą, o prieš tai parašome jums.",
+        "extra": "+{count, plural, one {# mėnuo} few {# mėnesiai} many {# mėnesio} other {# mėnesių}} dovanų",
+        "forDays": "už {count, plural, one {# dieną} few {# dienas} many {# dienos} other {# dienų}}",
+        "thenPrice": "vėliau <was></was><b>{price}</b> per mėnesį"
       },
       "marquee": {
         "a": "Jokios programėlės",
@@ -1426,7 +1429,7 @@
     "before": "Mėnesinė kaina: {price}",
     "covers": "{count, plural, one {# mėnuo} few {# mėnesiai} many {# mėnesio} other {# mėnesių}}",
     "thenYear": "Vėliau {price} per metus",
-    "thenMonth": "Vėliau kas mėnesį",
+    "thenMonth": "Vėliau {price} per mėnesį",
     "design": "Ir {price} vieną kartą už dizainą",
     "vat": "Kainos be PVM",
     "soon": "Čia dar negalima mokėti. Niekas nenuskaitoma, o užsakymai veikia toliau.",
@@ -1439,7 +1442,7 @@
     "today": "šiandien",
     "firstOn": "{price} – {date}",
     "firstAfter": "{price} po 30 nemokamų dienų",
-    "addCard": "Pridėti kortelę",
+    "addCard": "Pridėti kortelę, šiandien 0 €",
     "choose": "Rinktis {plan}",
     "pay": "Mokėti kortele",
     "safe": "Atšaukite iki tol ir nieko nemokėsite.",
@@ -1464,7 +1467,20 @@
     "error": "Nepavyko. Pabandykite dar kartą po akimirkos.",
     "pick": "Pasirinkite planą",
     "addLogo": "Pridėti logotipą",
-    "changeLogo": "Keisti logotipą"
+    "changeLogo": "Keisti logotipą",
+    "freeTitle": "Pradėkite nemokamai: {count, plural, one {# diena} few {# dienos} many {# dienos} other {# dienų}}",
+    "freeUntil": "Nemokamai iki {date}",
+    "freeSub": "Šiandien nieko nemokate. Likite tik tada, jei jums tinka.",
+    "extra": "+{count, plural, one {# mėnuo} few {# mėnesiai} many {# mėnesio} other {# mėnesių}} dovanų",
+    "save": "−{share, number, percent}",
+    "forDays": "už {count, plural, one {# dieną} few {# dienas} many {# dienos} other {# dienų}}",
+    "untilDay": "iki {date}",
+    "thenPrice": "vėliau <was></was><b>{price}</b> per mėnesį",
+    "thenBranch": "vėliau <was></was><b>{price}</b> per mėnesį už restoraną",
+    "designIn": "Įskaitant {price} vieną kartą už dizainą",
+    "noCard": "Kortelės nereikia. Pasibaigus nemokamoms dienoms nuspręsite, ar liekate.",
+    "startFree": "Pradėti nemokamai: {count, plural, one {# diena} few {# dienos} many {# dienos} other {# dienų}}",
+    "withoutCard": "Pradėti nemokamai be kortelės"
   },
   "logo": {
     "title": "Jūsų logotipas",

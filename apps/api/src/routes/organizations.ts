@@ -296,13 +296,20 @@ export function organizationRoutes(
       }
       if (!canCreateBranch(caller.memberships, orgId)) throw forbidden();
       try {
-        // The branch and its counter QR code exist together, so every branch can be reached
+        // Once approved, the branch and its counter QR code exist together, so every branch can be
+        // reached. Before that there is no code: decideReview() makes it (decision 79)
         const branch = await db.transaction(async (tx) => {
+          const [org] = await tx
+            .select({ status: schema.organizations.reviewStatus })
+            .from(schema.organizations)
+            .where(eq(schema.organizations.id, orgId))
+            // Approved at this very moment: one of the two makes the code
+            .for("share");
           const [created] = (await tx
             .insert(schema.branches)
             .values({ ...request.body, orgId })
             .returning()) as [typeof schema.branches.$inferSelect];
-          await ensureCounterCode(tx, created.id);
+          if (org?.status === "approved") await ensureCounterCode(tx, created.id);
           return created;
         });
         return reply.status(201).send(toBranchDto(branch));

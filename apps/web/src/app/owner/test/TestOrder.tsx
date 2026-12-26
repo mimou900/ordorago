@@ -56,6 +56,7 @@ function Icon({ d }: { d: string }) {
 export function TestOrder({
   branchId,
   counterCode,
+  afterLater = "/owner",
   number,
   settingUp,
   look,
@@ -63,6 +64,8 @@ export function TestOrder({
 }: {
   branchId: string;
   counterCode: string;
+  /** Where "I'll do this later" leads. */
+  afterLater?: string;
   /** A number this location accepts. */
   number: string;
   settingUp: boolean;
@@ -132,7 +135,7 @@ export function TestOrder({
       back={<BackButton href="/owner" label={ts("back")} />}
       corner={
         settingUp && !rang ? (
-          <Later label={tt("later")} href="/owner" onClick={() => putOff(branchId, "test")} />
+          <Later label={tt("later")} href={afterLater} onClick={() => putOff(branchId, "test")} />
         ) : undefined
       }
       stage={

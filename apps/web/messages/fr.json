@@ -159,11 +159,11 @@
       "title": "Établissement"
     },
     "stand": {
-      "title": "Imprimer votre code QR",
+      "title": "Votre code QR",
       "sub": "Les clients le scannent pour suivre leur commande.",
-      "done": "Imprimé",
-      "open": "Ouvrir mon code QR",
-      "printed": "Je l'ai imprimé"
+      "done": "Vous l'avez",
+      "open": "Télécharger mon code QR",
+      "locked": "Nous le créons une fois votre restaurant vérifié."
     },
     "tablet": {
       "title": "Connecter l’écran de l’équipe",
@@ -183,7 +183,8 @@
       "title": "Passer en service",
       "sub": "Posez votre code QR sur le comptoir et prévenez l'équipe. C'est tout.",
       "go": "Nous sommes en service"
-    }
+    },
+    "later": "Je le ferai plus tard"
   },
   "titles": {
     "signIn": "Connexion",
@@ -777,13 +778,15 @@
     },
     "copies": "{count, plural, one {# par feuille A4.} many {# par feuille A4. Coupez le long des lignes.} other {# par feuille A4. Coupez le long des lignes.}}",
     "needsA3": "Il faut une imprimante A3. Sinon, envoyez-le à un imprimeur.",
-    "download": "Ou prenez le fichier",
+    "download": "Télécharger",
     "forShop": "Pour un imprimeur",
     "forShopHint": "PDF prêt à imprimer, avec 3 mm de coupe",
-    "pdfHint": "Pour imprimer plus tard ou l’envoyer par e‑mail",
     "picture": "Image",
     "pictureHint": "PNG, pour un écran ou un message",
-    "failed": "Le fichier n’a pas pu être créé. Essayez un format plus petit."
+    "failed": "Le fichier n’a pas pu être créé. Essayez un format plus petit.",
+    "downloadHint": "Un PDF à imprimer quand vous voulez ou à envoyer par e‑mail",
+    "otherWays": "Autres possibilités",
+    "printNow": "Imprimer maintenant"
   },
   "invite": {
     "title": "Gérer {branch}",
@@ -1030,12 +1033,10 @@
       "offerBadge": "Offre de lancement : 30 jours de Pro offerts",
       "ctaStart": "Commencer gratuitement",
       "pricing": {
-        "monthTitle": "Essayez 30 jours gratuits.",
-        "monthSub": "Puis arrêtez quand vous voulez.",
-        "yearTitle": "Une année entière pour moins cher.",
-        "yearSub": "Dès {price} par mois.",
-        "twoTitle": "Vos 3 premiers mois sont offerts.",
-        "twoSub": "Puis dès {price} par mois pendant 2 ans.",
+        "title": "{count, plural, one {# jour gratuit} other {# jours gratuits}}. Sans carte.",
+        "monthSub": "Puis dès {price} par mois. Arrêtez quand vous voulez.",
+        "yearSub": "Puis dès {price} par mois, payé à l’année.",
+        "twoSub": "Puis dès {price} par mois, avec {count, plural, one {# mois offert} other {# mois offerts}} en plus.",
         "length": "Durée",
         "month": "Mensuel",
         "year": "1 an",
@@ -1047,7 +1048,6 @@
         },
         "save": "−{share, number, percent}",
         "before": "Prix au mois : {price}",
-        "aMonth": "par mois",
         "total": "{price} en une fois, pour {count, plural, one {# mois} other {# mois}}.",
         "thenYear": "Puis {price} par an.",
         "eachMonth": "Payé chaque mois.",
@@ -1088,7 +1088,10 @@
         "sureStand": "Présentoir QR offert, envoyé par la poste",
         "sureBack": "Remboursé pendant 30 jours après le paiement",
         "small": "10 commandes par jour ou moins ? C’est gratuit pour vous, pour toujours.",
-        "fine": "Offre de lancement pour nos 100 premiers restaurants. Vous commencez par 30 jours gratuits et ne payez rien avant de choisir une offre. Prix hors TVA. Les économies sont comparées au paiement mensuel. Après 1 ou 2 ans, l’offre se renouvelle chaque année au prix 1 an, et nous vous écrivons avant."
+        "fine": "Offre de lancement pour nos 100 premiers restaurants. Vous commencez par 30 jours gratuits et ne payez rien avant de choisir une offre. Prix hors TVA. Les économies sont comparées au paiement mensuel. Après 1 ou 2 ans, l’offre se renouvelle chaque année au prix 1 an, et nous vous écrivons avant.",
+        "extra": "+{count, plural, one {# mois offert} other {# mois offerts}}",
+        "forDays": "pendant {count, plural, one {# jour} other {# jours}}",
+        "thenPrice": "puis <was></was><b>{price}</b> par mois"
       },
       "marquee": {
         "a": "Aucune appli à installer",
@@ -1422,7 +1425,7 @@
     "before": "Prix au mois : {price}",
     "covers": "{count, plural, one {# mois} other {# mois}}",
     "thenYear": "Puis {price} par an",
-    "thenMonth": "Puis chaque mois",
+    "thenMonth": "Puis {price} par mois",
     "design": "Plus {price} une fois pour le design",
     "vat": "Prix hors TVA",
     "soon": "Le paiement n’est pas encore ouvert ici. Rien n’est débité et vos commandes continuent.",
@@ -1439,7 +1442,7 @@
     "today": "aujourd’hui",
     "firstOn": "{price} le {date}",
     "firstAfter": "{price} après vos 30 jours gratuits",
-    "addCard": "Ajouter ma carte",
+    "addCard": "Ajouter ma carte, 0 € aujourd’hui",
     "choose": "Choisir {plan}",
     "pay": "Payer par carte",
     "safe": "Annulez avant cette date et vous ne payez rien.",
@@ -1464,7 +1467,20 @@
     "error": "Ça n’a pas marché. Réessayez dans un instant.",
     "pick": "Choisissez votre formule",
     "addLogo": "Ajouter votre logo",
-    "changeLogo": "Changer votre logo"
+    "changeLogo": "Changer votre logo",
+    "freeTitle": "Commencez par {count, plural, one {# jour gratuit} other {# jours gratuits}}",
+    "freeUntil": "Gratuit jusqu’au {date}",
+    "freeSub": "Vous ne payez rien aujourd’hui. Restez seulement si ça vous convient.",
+    "extra": "+{count, plural, one {# mois offert} other {# mois offerts}}",
+    "save": "−{share, number, percent}",
+    "forDays": "pendant {count, plural, one {# jour} other {# jours}}",
+    "untilDay": "jusqu’au {date}",
+    "thenPrice": "puis <was></was><b>{price}</b> par mois",
+    "thenBranch": "puis <was></was><b>{price}</b> par mois et par restaurant",
+    "designIn": "Dont {price} une fois pour le design",
+    "noCard": "Sans carte. À la fin de vos jours gratuits, vous choisissez de rester ou non.",
+    "startFree": "Commencer mes {count, plural, one {# jour gratuit} other {# jours gratuits}}",
+    "withoutCard": "Commencer gratuitement sans carte"
   },
   "logo": {
     "title": "Votre logo",

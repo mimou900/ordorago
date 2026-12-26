@@ -19,7 +19,9 @@ export default async function LocationSettingsPage({
 }) {
   const { branchId } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(branchId)) notFound();
-  const branch = await serverGet<Branch & { timezone: string }>(`/v1/branches/${branchId}`);
+  const branch = await serverGet<Branch & { timezone: string; counterCode: string | null }>(
+    `/v1/branches/${branchId}`,
+  );
   if (!branch) notFound();
   const orgs = await getOrganizations();
   const org = orgs.find((o) => o.id === branch.orgId);

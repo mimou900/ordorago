@@ -1,10 +1,13 @@
 "use client";
 
 import {
+  EXTRA_MONTHS,
   PAID_PLANS,
   PRICES,
   priceOf,
+  saving,
   TERMS,
+  TRIAL_DAYS,
   type PaidPlan,
   type Term,
 } from "@ordorago/shared/plan";
@@ -58,7 +61,8 @@ export function Plans({
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const byCard = billing?.ready === true && plan !== "multi";
-  const free = byCard && billing.freeDays;
+  // Said even before cards open: with prices alone, owners think they must pay now (decision 80)
+  const free = billing?.freeDays === true;
   const first = euros(price.first + price.once);
 
   async function choose() {
@@ -82,13 +86,26 @@ export function Plans({
       router.refresh();
     }
   }
+  const was = (id: PaidPlan) =>
+    term === "month" ? null : (
+      <>
+        <span className="sr-only">{t("before", { price: euros(PRICES[id].month) })} </span>
+        <s aria-hidden="true">{euros(PRICES[id].month)}</s>{" "}
+      </>
+    );
   const colours = { "--shop-card": look.card, "--shop-ink": look.ink } as CSSProperties;
 
   return (
     <div className="shop-page plans" style={colours}>
       <main id="main">
         <div className="plans-head">
-          <h1>{t(next ? "pick" : "title")}</h1>
+          <h1>
+            {free
+              ? starts
+                ? t("freeUntil", { date: starts })
+                : t("freeTitle", { count: TRIAL_DAYS })
+              : t(next ? "pick" : "title")}
+          </h1>
           <a href={next ?? "/owner"} className="plans-close" aria-label={t("close")}>
             <svg
               viewBox="0 0 24 24"
@@ -102,6 +119,7 @@ export function Plans({
             </svg>
           </a>
         </div>
+        {free ? <p className="plans-free">{t("freeSub")}</p> : null}
         <fieldset className="plans-terms">
           <legend className="sr-only">{t("length")}</legend>
           {TERMS.map((id) => (
@@ -113,7 +131,10 @@ export function Plans({
                 checked={term === id}
                 onChange={() => setTerm(id)}
               />
-              <span>{t(TERM_WORD[id])}</span>
+              <span>
+                {t(TERM_WORD[id])}
+                {id === "two-years" ? <small>{t("extra", { count: EXTRA_MONTHS })}</small> : null}
+              </span>
             </label>
           ))}
         </fieldset>
@@ -129,19 +150,39 @@ export function Plans({
                 onChange={() => setPlan(id)}
               />
               <span className="plan-words">
-                <b className="plan-name">{t(`names.${id}`)}</b>
-                <span className="plan-price">
+                <span className="plan-head">
+                  <b className="plan-name">{t(`names.${id}`)}</b>
                   {term === "month" ? null : (
-                    <>
-                      <span className="sr-only">
-                        {t("before", { price: euros(PRICES[id].month) })}
-                      </span>
-                      <s aria-hidden="true">{euros(PRICES[id].month)}</s>
-                    </>
+                    <span className="plan-save">
+                      {t("save", { share: saving(PRICES[id][term], PRICES[id].month) })}
+                    </span>
                   )}
-                  <b>{euros(PRICES[id][term])}</b>
-                  <small>{t(id === "multi" ? "aBranch" : "aMonth")}</small>
                 </span>
+                {free ? (
+                  <>
+                    <span className="plan-price">
+                      <b>{euros(0)}</b>
+                      <small>
+                        {starts
+                          ? t("untilDay", { date: starts })
+                          : t("forDays", { count: TRIAL_DAYS })}
+                      </small>
+                    </span>
+                    <span className="plan-then">
+                      {t.rich(id === "multi" ? "thenBranch" : "thenPrice", {
+                        price: euros(PRICES[id][term]),
+                        b: (words) => <b>{words}</b>,
+                        was: () => was(id),
+                      })}
+                    </span>
+                  </>
+                ) : (
+                  <span className="plan-price">
+                    {was(id)}
+                    <b>{euros(PRICES[id][term])}</b>
+                    <small>{t(id === "multi" ? "aBranch" : "aMonth")}</small>
+                  </span>
+                )}
                 <span className="plan-what">{t(id)}</span>
               </span>
               <span className="plan-picture" aria-hidden="true">
@@ -182,6 +223,7 @@ export function Plans({
                       ? t("firstOn", { price: first, date: starts })
                       : t("firstAfter", { price: first })}
                   </span>
+                  {plan === "multi" ? <span>{t("aBranch")}</span> : null}
                 </>
               ) : (
                 <>
@@ -190,14 +232,19 @@ export function Plans({
                   {starts ? <span>{starts}</span> : null}
                 </>
               )}
-              {term === "month" ? null : <span>{t("covers", { count: price.months })}</span>}
+              {term === "month" ? null : (
+                <span>{t("covers", { count: term === "two-years" ? 24 : 12 })}</span>
+              )}
+              {term === "two-years" ? <span>{t("extra", { count: EXTRA_MONTHS })}</span> : null}
             </p>
             <p className="m-0">
               {price.thenYear !== null
                 ? t("thenYear", { price: euros(price.thenYear) })
-                : t("thenMonth")}
+                : t("thenMonth", { price: euros(PRICES[plan].month) })}
             </p>
-            {price.once ? <p className="m-0">{t("design", { price: euros(price.once) })}</p> : null}
+            {price.once ? (
+              <p className="m-0">{t(free ? "designIn" : "design", { price: euros(price.once) })}</p>
+            ) : null}
             <p className="m-0 text-text-secondary">{t("vat")}</p>
           </div>
           <div className="plans-go">
@@ -208,12 +255,16 @@ export function Plans({
                     <p className="m-0 font-semibold">{t("safe")}</p>
                   ) : null
                 ) : (
-                  <p className="m-0 font-semibold">{t(plan === "multi" ? "call" : "soon")}</p>
+                  <p className="m-0 font-semibold">
+                    {t(plan === "multi" ? "call" : free ? "noCard" : "soon")}
+                  </p>
                 )}
                 <button type="button" className="shop-go" disabled={busy} onClick={choose}>
                   {byCard
-                    ? t(billing.freeDays ? "addCard" : "pay")
-                    : t("choose", { plan: t(`names.${plan}`) })}
+                    ? t(free ? "addCard" : "pay")
+                    : free && next
+                      ? t("startFree", { count: TRIAL_DAYS })
+                      : t("choose", { plan: t(`names.${plan}`) })}
                 </button>
                 {failed ? <ErrorText alert>{t("error")}</ErrorText> : null}
               </>
@@ -221,7 +272,7 @@ export function Plans({
               <p className="m-0 font-semibold">{t("soon")}</p>
             )}
             <a href={next ?? "/owner"} className="shop-second">
-              {t(next ? "later" : "stay")}
+              {t(next ? (free && byCard ? "withoutCard" : "later") : "stay")}
             </a>
           </div>
         </div>

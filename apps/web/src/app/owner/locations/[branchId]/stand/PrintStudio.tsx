@@ -7,6 +7,7 @@ import type { Drawn } from "@/owner/look";
 import { BackButton } from "@/owner/BackButton";
 import { GoButton, ShopPage } from "@/owner/ShopPage";
 import { posterPdf } from "./pdf";
+import { taken } from "./taken";
 import {
   BLEED,
   DESIGNS,
@@ -48,14 +49,22 @@ const dishPicture = (art: string) =>
     )}`;
   });
 
-/** Pick a design and a size, then print it or take it away as a picture or a PDF. */
+const DOWN = "M12 4v11m-5-5 5 5 5-5M5 20h14";
+const PRINTER = "M7 8V3h10v5M7 17H4v-7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v7h-3M7 14h10v7H7z";
+
+/**
+ * Pick a design and a size, then take the file; few owners have a printer at hand (decision 79).
+ * Printing now is one of the other ways.
+ */
 export function PrintStudio({
+  branchId,
   look,
   name,
   text,
   qr,
   qrLabel,
 }: {
+  branchId: string;
   look: Drawn;
   name: string;
   text: PosterText;
@@ -163,6 +172,7 @@ export function PrintStudio({
           `${file}${bleed ? "-print-shop" : ""}.pdf`,
         );
       }
+      taken(branchId);
     } catch {
       setFailed(true);
     } finally {
@@ -242,21 +252,24 @@ export function PrintStudio({
           ))}
         </fieldset>
         <div className="shop-end">
-          <GoButton type="button" disabled={busy !== null} onClick={() => void get("print")}>
-            {t("print")}
+          <GoButton type="button" disabled={busy !== null} onClick={() => void get("pdf")}>
+            {t("download")}
           </GoButton>
-          <p className="m-0 text-center text-text-secondary">
-            {sheet.page === "A3" ? t("needsA3") : t("copies", { count: sheet.copies })}
-          </p>
+          <p className="m-0 text-center text-text-secondary">{t("downloadHint")}</p>
           <div className="print-files">
-            <h2>{t("download")}</h2>
+            <h2>{t("otherWays")}</h2>
             {(
               [
-                ["shop", t("forShop"), t("forShopHint")],
-                ["pdf", "PDF", t("pdfHint")],
-                ["png", t("picture"), t("pictureHint")],
+                ["shop", t("forShop"), t("forShopHint"), DOWN],
+                ["png", t("picture"), t("pictureHint"), DOWN],
+                [
+                  "print",
+                  t("printNow"),
+                  sheet.page === "A3" ? t("needsA3") : t("copies", { count: sheet.copies }),
+                  PRINTER,
+                ],
               ] as const
-            ).map(([id, label, hint]) => (
+            ).map(([id, label, hint, icon]) => (
               <button key={id} type="button" disabled={busy !== null} onClick={() => void get(id)}>
                 <span>
                   <b>{label}</b>
@@ -271,7 +284,7 @@ export function PrintStudio({
                   strokeLinejoin="round"
                   aria-hidden="true"
                 >
-                  <path d="M12 4v11m-5-5 5 5 5-5M5 20h14" />
+                  <path d={icon} />
                 </svg>
               </button>
             ))}

@@ -34,13 +34,13 @@ function takeKept(): Kept | null {
 export function SignInFlow({
   locales,
   start = false,
-  tablet = false,
+  next = "/owner",
 }: {
   locales: readonly Locale[];
   /** Came from the website's "Start free": the same code, told as creating an account. */
   start?: boolean;
-  /** Setting up a tablet: back to its setup, which signs out again. */
-  tablet?: boolean;
+  /** Where to go once signed in; chosen by the page, never taken from the address. */
+  next?: string;
 }) {
   const t = useTranslations("signIn");
   const locale = useLocale();
@@ -92,7 +92,7 @@ export function SignInFlow({
     return (
       <EnterCode
         email={sentTo}
-        next={tablet ? "/staff/setup" : "/owner"}
+        next={next}
         top={top}
         onChange={() => {
           setSentTo(null);

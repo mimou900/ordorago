@@ -110,6 +110,10 @@ export const PRICES: Record<PaidPlan, Record<Term, number>> = {
   own: { month: 99, year: 79, "two-years": 59 },
   multi: { month: 35, year: 26, "two-years": 17 },
 };
+/** Two years come with these on top. */
+export const EXTRA_MONTHS = 3;
+/** What paying longer saves against paying monthly, rounded down so it is never too much. */
+export const saving = (now: number, monthly: number) => Math.floor((1 - now / monthly) * 100) / 100;
 /** Multi-branch: Pro in each branch, 10% off, and 20% off from five branches. */
 export const MANY_BRANCHES = 5;
 export const branchPrice = (term: Term, branches: number) =>
@@ -119,7 +123,7 @@ export const branchPrice = (term: Term, branches: number) =>
 export const DESIGN_ONCE = 290;
 
 /**
- * What an owner pays first, how many months that covers (two years come with three more), and
+ * What an owner pays first, how many months that covers (two years come with `EXTRA_MONTHS`), and
  * what follows: a year at the one-year price, or the same again every month.
  */
 export function priceOf(plan: PaidPlan, term: Term, branches = 1) {
@@ -127,7 +131,7 @@ export function priceOf(plan: PaidPlan, term: Term, branches = 1) {
     plan === "multi" ? branchPrice(t, branches) * branches : PRICES[plan][t];
   return {
     first: each(term) * { month: 1, year: 12, "two-years": 24 }[term],
-    months: { month: 1, year: 12, "two-years": 27 }[term],
+    months: { month: 1, year: 12, "two-years": 24 + EXTRA_MONTHS }[term],
     thenYear: term === "month" ? null : each("year") * 12,
     once: plan === "own" && term === "month" ? DESIGN_ONCE : 0,
   };

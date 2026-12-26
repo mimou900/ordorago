@@ -102,3 +102,17 @@ test("the owner corrects only what we asked, with the right keyboard", async ({ 
     phone: "+37060011111",
   });
 });
+
+test("the email's View button: straight to the restaurant, by way of signing in", async ({
+  page,
+}) => {
+  const id = "00000000-0000-4000-8000-000000000000";
+  await page.goto(`/admin?check=${id}`);
+  await expect(page).toHaveURL(new RegExp(`/sign-in\\?admin=${id}$`));
+  // Anything but a restaurant's id is dropped
+  await page.goto("/admin?check=//evil.example");
+  await expect(page).toHaveURL(/\/sign-in\?admin$/);
+  await as(page, { "e2e-admin": "1" });
+  await page.goto(`/admin?check=${id}`);
+  await expect(page).toHaveURL(new RegExp(`/admin#check/${id}$`));
+});

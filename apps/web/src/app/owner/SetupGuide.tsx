@@ -3,7 +3,7 @@
 // The setup guide on /owner (decision 50), under the restaurant's own shop (decision 62): the next
 // step is one big card with its picture, the others are a line each.
 // Six steps, each done from real data only (rule 10): the business and location exist, the
-// owner said the stand is printed, a tablet is set up, an order here reached READY, the
+// owner took their QR code (it is made when we approve them, decision 79), a tablet is set up, an order here reached READY, the
 // owner said "We're live". While the test order step is open the page asks again every
 // 10 s and when it comes back to the front.
 import { useTranslations } from "next-intl";
@@ -14,7 +14,7 @@ import { api } from "@/lib/api";
 import { OneCode } from "@/owner/CounterPictures";
 import { ScreenPicture } from "@/owner/ScreenPictures";
 import { GoButton } from "@/owner/ShopPage";
-import type { PutOff } from "./put-off";
+import { putOff as remember, type PutOff } from "./put-off";
 
 export interface SetupState {
   reviewStatus: "pending" | "approved" | "rejected" | null;
@@ -28,7 +28,7 @@ type StepKey = "business" | "location" | "stand" | "tablet" | "test" | "live";
 type StepState = "done" | "now" | "todo" | "later" | "locked";
 
 const ORDER: readonly StepKey[] = ["business", "location", "stand", "tablet", "test", "live"];
-const NEEDS_APPROVAL: ReadonlySet<StepKey> = new Set(["tablet", "test", "live"]);
+const NEEDS_APPROVAL: ReadonlySet<StepKey> = new Set(["stand", "tablet", "test", "live"]);
 export const POLL_MS = 10_000;
 
 /**
@@ -125,7 +125,7 @@ export function SetupGuide({
   orgName,
   branch,
   initial,
-  putOff,
+  putOff: before,
 }: {
   orgName: string;
   branch: { id: string; name: string };
@@ -135,9 +135,14 @@ export function SetupGuide({
   const t = useTranslations("guide");
   const router = useRouter();
   const [state, setState] = useState(initial);
-  const [busy, setBusy] = useState<"stand" | "live" | null>(null);
+  const [putOff, setPutOff] = useState(before);
+  const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const steps = stepStates(state, putOff);
+  // Kept for next time, also when only the address said so
+  useEffect(() => {
+    for (const step of before) remember(branch.id, step);
+  }, [before, branch.id]);
   const doneCount = ORDER.filter((k) => steps[k] === "done").length;
 
   const refresh = useCallback(async () => {
@@ -163,20 +168,16 @@ export function SetupGuide({
     };
   }, [waitingForTest, refresh]);
 
-  async function post(what: "stand" | "live") {
-    setBusy(what);
+  async function goLive() {
+    setBusy(true);
     setFailed(false);
     try {
-      await api(`/v1/branches/${branch.id}/${what === "stand" ? "stand-printed" : "live"}`, {
-        method: "POST",
-        body: {},
-      });
-      if (what === "live") router.refresh();
-      else await refresh();
+      await api(`/v1/branches/${branch.id}/live`, { method: "POST", body: {} });
+      router.refresh();
     } catch {
       setFailed(true);
     } finally {
-      setBusy(null);
+      setBusy(false);
     }
   }
 
@@ -194,7 +195,12 @@ export function SetupGuide({
   const subtitle: Record<StepKey, ReactNode> = {
     business: orgName,
     location: branch.name,
-    stand: steps.stand === "done" ? t("stand.done") : t("stand.sub"),
+    stand:
+      steps.stand === "done"
+        ? t("stand.done")
+        : steps.stand === "locked"
+          ? t("stand.locked")
+          : t("stand.sub"),
     tablet:
       steps.tablet === "done"
         ? t("tablet.done", { count: state.tablets })
@@ -219,10 +225,12 @@ export function SetupGuide({
         <button
           type="button"
           className="shop-second"
-          disabled={busy !== null}
-          onClick={() => post("stand")}
+          onClick={() => {
+            remember(branch.id, "stand");
+            setPutOff([...putOff, "stand"]);
+          }}
         >
-          {t("stand.printed")}
+          {t("later")}
         </button>
       </>
     ),
@@ -240,7 +248,7 @@ export function SetupGuide({
       </>
     ),
     live: (
-      <GoButton type="button" disabled={busy !== null} onClick={() => post("live")}>
+      <GoButton type="button" disabled={busy} onClick={() => void goLive()}>
         {t("live.go")}
       </GoButton>
     ),
@@ -248,6 +256,11 @@ export function SetupGuide({
 
   /** The way back to a step that was put off. */
   const comeBack: Partial<Record<StepKey, ReactNode>> = {
+    stand: (
+      <a href={`/owner/locations/${branch.id}/stand`} className="shop-second">
+        {t("stand.open")}
+      </a>
+    ),
     tablet: (
       <a href={`/owner/tablet?location=${branch.id}`} className="shop-second">
         {t("tablet.open")}

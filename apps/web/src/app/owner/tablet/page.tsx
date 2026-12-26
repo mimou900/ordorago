@@ -7,6 +7,7 @@ import { headers } from "next/headers";
 import "../owner.css";
 import type { SetupState } from "../SetupGuide";
 import { ConnectTablet } from "./ConnectTablet";
+import { laterIn } from "../put-off";
 
 export async function generateMetadata() {
   return { title: (await getTranslations("titles"))("staffSetup") };
@@ -38,7 +39,11 @@ export default async function ConnectTabletPage({
     <ConnectTablet
       branchId={branch.id}
       settingUp={settingUp}
-      afterLater={setup?.testOrderReady ? "/owner" : `/owner/test?location=${branch.id}`}
+      afterLater={
+        setup?.testOrderReady
+          ? `/owner?${laterIn(["tablet"])}`
+          : `/owner/test?location=${branch.id}&${laterIn(["tablet"])}`
+      }
       look={draw(org.look)}
       name={org.name}
       address={`${origin}/tablet`}

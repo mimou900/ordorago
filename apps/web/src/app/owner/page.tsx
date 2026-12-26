@@ -8,7 +8,7 @@ import { draw, paletteStyle } from "@/owner/look";
 import { ShopPage } from "@/owner/ShopPage";
 import { AccountMenu } from "./AccountMenu";
 import { ReviewStatus } from "./ReviewStatus";
-import { putOffFrom } from "./put-off";
+import { laterFrom, putOffFrom } from "./put-off";
 import { SetupGuide, type SetupState } from "./SetupGuide";
 import { Today, type TodayState } from "./Today";
 
@@ -64,7 +64,7 @@ function Tile(props: {
 export default async function OwnerHome({
   searchParams,
 }: {
-  searchParams: Promise<{ location?: string }>;
+  searchParams: Promise<{ location?: string; later?: string }>;
 }) {
   const orgs = await getOrganizations();
   if (orgs.length === 0) redirect("/owner/setup");
@@ -101,6 +101,10 @@ export default async function OwnerHome({
   const setup = next ? await serverGet<SetupState>(`/v1/branches/${next.id}/setup`) : null;
   if (starting && next && setup) {
     const kept = await cookies();
+    const putOff = [
+      ...putOffFrom(next.id, (name) => kept.get(name)?.value),
+      ...laterFrom((await searchParams).later),
+    ];
     return (
       <ShopPage
         look={draw(starting.look)}
@@ -117,7 +121,7 @@ export default async function OwnerHome({
           orgName={starting.name}
           branch={{ id: next.id, name: next.name }}
           initial={setup}
-          putOff={putOffFrom(next.id, (name) => kept.get(name)?.value)}
+          putOff={putOff}
         />
       </ShopPage>
     );

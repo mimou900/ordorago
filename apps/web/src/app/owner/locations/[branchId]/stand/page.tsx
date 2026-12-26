@@ -1,6 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { headers } from "next/headers";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { enabledLocales } from "@/i18n/locales";
 import { linkOrigin } from "@/lib/origins";
 import { qrDots } from "@/lib/qr";
@@ -29,8 +29,12 @@ export default async function StandPage({
 }) {
   const { branchId } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(branchId)) notFound();
-  const branch = await serverGet<Branch & { counterCode: string }>(`/v1/branches/${branchId}`);
+  const branch = await serverGet<Branch & { counterCode: string | null }>(
+    `/v1/branches/${branchId}`,
+  );
   if (!branch) notFound();
+  // Made once we have checked the restaurant (decision 79); /owner says so
+  if (!branch.counterCode) redirect("/owner");
 
   const live = enabledLocales() as readonly string[];
   const mainLocale = live.includes(branch.defaultLocale) ? branch.defaultLocale : "en";
@@ -57,6 +61,7 @@ export default async function StandPage({
   if (!tickets) {
     return (
       <PrintStudio
+        branchId={branch.id}
         look={draw(org?.look)}
         name={branch.name}
         qr={qrDots(link)}
@@ -113,7 +118,7 @@ export default async function StandPage({
           </nav>
         ) : null}
         <div className="shop-end">
-          <PrintButton label={t("print")} />
+          <PrintButton label={t("print")} branchId={branch.id} />
         </div>
       </ShopPage>
     </div>
