@@ -1,8 +1,8 @@
 // The APNs sender (Task 20a) against a local HTTP/2 server that stands in for Apple's.
-import { generateKeyPairSync, verify, type KeyObject } from "node:crypto";
+import { generateKeyPairSync, verify, webcrypto, type KeyObject } from "node:crypto";
 import { createServer, type Http2Server, type IncomingHttpHeaders } from "node:http2";
 import type { AddressInfo } from "node:net";
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { http2Transport } from "./apns-http2.ts";
 import { ApnsSendError, apnsSender, fetchTransport, type ApnsMessage } from "./apns.ts";
 
@@ -118,6 +118,17 @@ describe("sending to APNs", () => {
       kind: "ready",
       code: "gbd7byn4",
     });
+  });
+
+  it("a failed signature says so, and the next send signs again", async () => {
+    const apns = make();
+    const sign = vi.spyOn(webcrypto.subtle, "sign").mockRejectedValueOnce(new Error("no"));
+    await expect(apns.send(token, ready)).rejects.toMatchObject({ reason: "SigningFailed" });
+    expect(seen).toHaveLength(0);
+    await apns.send(token, ready);
+    expect(seen).toHaveLength(1);
+    sign.mockRestore();
+    apns.close();
   });
 
   it("an alert may name a sound file in the app", async () => {

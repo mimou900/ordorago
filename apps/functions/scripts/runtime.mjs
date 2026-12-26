@@ -10,7 +10,8 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 // The live project's version: its functions report "supabase-edge-runtime-1.75.0"
-const IMAGE = "ghcr.io/supabase/edge-runtime:v1.75.0";
+const IMAGE =
+  "ghcr.io/supabase/edge-runtime:v1.75.0@sha256:8706ee9ed5bf91b2721929d59d1b1d2af6a20effdc9fa157ec77e5ad99dfca11";
 const PORT = 9777;
 const at = (path) => fileURLToPath(new URL(path, import.meta.url));
 const docker = (...args) => execFileSync("docker", args, { encoding: "utf8" }).trim();
@@ -37,7 +38,7 @@ try {
     join(folder, "index.js"),
   ]);
   container = docker(
-    ...["run", "-d", "--rm", "-p", `127.0.0.1:${PORT}:9000`, "-v", `${folder}:/check`],
+    ...["run", "-d", "--rm", "-p", `127.0.0.1:${PORT}:9000`, "-v", `${folder}:/check:ro`],
     ...Object.entries(settings).flatMap(([name, value]) => ["-e", `${name}=${value}`]),
     ...[IMAGE, "start", "--main-service", "/check"],
   );
