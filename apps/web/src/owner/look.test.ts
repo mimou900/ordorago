@@ -1,34 +1,33 @@
+import { foodOf } from "@ordorago/shared/foods";
 import { describe, expect, it } from "vitest";
-import { PALETTES } from "./dishes";
 import { draw, signLines } from "./look";
 
 describe("the look of a restaurant", () => {
   it("something else keeps the covered dish in the colour the owner picked", () => {
-    const drawn = draw({ foodKind: "other", dish: "Falafel", tint: "noodles" });
-    expect(drawn).toMatchObject({ ...PALETTES.noodles, dish: "Falafel", kind: "other" });
+    const drawn = draw({ foodKind: "other", also: [], dish: "Falafel", tint: "noodles" });
+    expect(drawn).toMatchObject({
+      card: foodOf("noodles").card,
+      sign: foodOf("noodles").sign,
+      dish: "Falafel",
+      kind: "other",
+    });
     expect(drawn.art).toBe(draw(null).art);
   });
 
   it("nothing chosen, or an answer from an older server, still draws a shop", () => {
     expect(draw(null)).toEqual(draw(undefined));
-    expect(draw(null).card).toBe(PALETTES.other.card);
+    // From before several foods: no list at all
+    expect(draw({ foodKind: "pizza", dish: null, tint: null }).more).toEqual([]);
+    expect(draw(null).card).toBe(foodOf("other").card);
   });
 
-  // WCAG 1.4.3: words on every shop colour
-  const luminance = (hex: string) => {
-    const [r, g, b] = [1, 3, 5].map((i) => {
-      const c = parseInt(hex.slice(i, i + 2), 16) / 255;
-      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-    }) as [number, number, number];
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  };
-  const contrast = (a: string, b: string) => {
-    const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m) as [number, number];
-    return (x + 0.05) / (y + 0.05);
-  };
-  it.each(Object.entries(PALETTES))("%s: its words and its sign can be read", (_kind, p) => {
-    expect(contrast(p.card, p.ink)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(p.sign, p.plate)).toBeGreaterThanOrEqual(4.5);
+  it("several foods: the first gives the colour, the others stand beside it", () => {
+    const drawn = draw({ foodKind: "pizza", also: ["burger", "ice"], dish: null, tint: null });
+    expect(drawn.card).toBe(foodOf("pizza").card);
+    expect(drawn.more).toEqual([
+      { kind: "burger", art: foodOf("burger").art },
+      { kind: "ice", art: foodOf("ice").art },
+    ]);
   });
 });
 

@@ -21,6 +21,8 @@ const SCAN_COUNTERS: Record<string, object> = {
   scanqr22: { state: "order", number: "034" },
   scanqr33: { state: "pick", numbers: ["035", "034", "033"] },
   scanqr44: { state: "early" },
+  // Only inside the restaurant (decision 72): at 54.69, 25.28
+  scanqr55: { state: "order", number: "034" },
 };
 const SCAN = "23456789abcd";
 /** What the order QR screen's code carries. */
@@ -90,7 +92,27 @@ const server = createServer(async (req, res) => {
   const code = /^\/v1\/public\/branches\/([a-z0-9]{8})(\/scan|\/connect)?$/.exec(path);
   const scanCounter = SCAN_COUNTERS[code?.[1] ?? ""];
   if (req.method === "POST" && scanCounter && code?.[2] === "/scan") {
+    if (code[1] === "scanqr55") {
+      const { here } = ((await body(req)) ?? {}) as { here?: { lat: number } };
+      if (!here || Math.abs(here.lat - 54.69) > 0.002) {
+        send(res, 403, { code: here ? "too_far" : "place_needed", message: "" });
+        return;
+      }
+    }
     send(res, 200, { scan: SCAN, ...scanCounter });
+    return;
+  }
+  // An invitation to manage a location, for the signed-in owner of the owner pages
+  if (path === `/v1/public/invitations/${"t".repeat(43)}`) {
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end(
+      JSON.stringify({
+        email: "greta@kepykla.lt",
+        branchName: "Vilnius Old Town",
+        orgName: "Kepykla",
+        inviterName: "Anna",
+      }),
+    );
     return;
   }
   if (path === `/v1/public/scans/${SCAN}`) {
@@ -117,6 +139,7 @@ const server = createServer(async (req, res) => {
     send(res, 200, {
       code: code[1],
       ...(scanCounter ? { scan: true } : {}),
+      ...(code[1] === "scanqr55" ? { near: true } : {}),
       name: "Test counter",
       logoUrl: null,
       pickupText: "Collect it at the counter",
@@ -336,7 +359,7 @@ async function staffRoute(req: IncomingMessage, res: ServerResponse, path: strin
       counterCode: "e2ecdunt",
       restaurant: {
         name: "Kebabinė Užupis",
-        look: { foodKind: "kebab", dish: null, tint: null },
+        look: { foodKind: "kebab", also: [], dish: null, tint: null },
       },
       branch: {
         id: STAFF_BRANCH,
@@ -492,6 +515,9 @@ const ownerBranch = {
   standPrintedAt: null,
   liveAt: null,
   settings: {
+    guard: "added",
+    place: null,
+    counter: "one",
     numberFormat: { kind: "range", min: 1, max: 999 },
     languages: ["en", "lt"],
     autoCloseHours: 4,
@@ -647,13 +673,23 @@ async function ownerRoute(req: IncomingMessage, res: ServerResponse, path: strin
     return true;
   }
   // The plan (decision 64): cookie `e2e-plan`; "new" is a restaurant that came back
-  const plan = /(?:^|;\s*)e2e-plan=(new|trial|free|pro|over)/.exec(
+  // A restaurant still setting up its first counter is always on its free days
+  const plan = (/(?:^|;\s*)e2e-plan=(new|trial|free|pro|over)/.exec(
     req.headers.cookie ?? "",
-  )?.[1] as keyof typeof PLAN_STATES | undefined;
+  )?.[1] ?? (shop === "first" ? "trial" : undefined)) as keyof typeof PLAN_STATES | undefined;
   if (req.method === "POST" && path === `/v1/organizations/${ownerBranch.orgId}/start`) {
     ownerSend(req, res, 200, {});
     return true;
   }
+  // The own logo (decision 73): cookie `e2e-logo`. The answer is the picture itself
+  const logo = /^\/v1\/organizations\/[^/]+\/logo$/.test(path);
+  if (logo && (req.headers.cookie ?? "").includes("e2e-logo=")) {
+    const { png = null } =
+      req.method === "POST" ? ((await body(req)) as { png: string | null }) : {};
+    ownerSend(req, res, 200, { url: png && `data:image/png;base64,${png}`, allowed: true });
+    return true;
+  }
+  const pays = /(?:^|;\s*)e2e-billing=([a-z]+)/.exec(req.headers.cookie ?? "")?.[1];
   const liveAt = shop ? "2026-12-15T08:00:00Z" : null;
   const answers: Record<string, unknown> = {
     "/v1/auth/get-session": { user: { id: "u1", email: "anna@kepykla.lt" } },
@@ -669,6 +705,7 @@ async function ownerRoute(req: IncomingMessage, res: ServerResponse, path: strin
         look: shop
           ? {
               foodKind: shop === "first" ? "cafe" : shop,
+              also: [],
               dish: shop === "other" ? "Falafel" : null,
               tint: shop === "other" ? "noodles" : null,
             }
@@ -683,6 +720,21 @@ async function ownerRoute(req: IncomingMessage, res: ServerResponse, path: strin
       },
     ],
     ...(/(?:^|;\s*)e2e-admin=1/.test(req.headers.cookie ?? "") ? ADMIN_ANSWERS() : {}),
+    // Paying (decision 71): cookie `e2e-billing=choose|saved|paying|failed`
+    ...(pays
+      ? {
+          [/^\/v1\/organizations\/[^/]+\/billing$/.test(path) ? path : ""]: {
+            ready: true,
+            freeDays: pays !== "paying" && pays !== "failed",
+            chosen: pays === "choose" ? null : { plan: "pro", term: "year" },
+            card: pays === "choose" ? null : { brand: "visa", last4: "4242" },
+            paying: pays === "paying" || pays === "failed",
+            paymentFailed: pays === "failed",
+            cancelled: false,
+            periodEndsAt: pays === "choose" ? null : "2027-01-23T08:00:00Z",
+          },
+        }
+      : {}),
     [`/v1/branches/${OWNER_BRANCH}/count`]: {
       orders: 62,
       ...PLAN_STATES[plan ?? "trial"],

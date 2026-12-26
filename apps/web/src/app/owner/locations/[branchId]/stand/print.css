@@ -1,0 +1,170 @@
+/* Choosing a design and a size; the paper itself is drawn in poster.ts */
+.poster {
+  max-inline-size: min(100%, 520px);
+  max-block-size: min(72vh, 720px);
+  inline-size: auto;
+  block-size: auto;
+  border-radius: 4px;
+  box-shadow: 0 30px 60px -12px #0007;
+}
+.poster[data-size="sticker"] {
+  max-block-size: min(46vh, 460px);
+  border-radius: 14px;
+}
+.print-page :is(fieldset, legend) {
+  margin: 0;
+  border: 0;
+  padding: 0;
+  min-inline-size: 0;
+}
+.print-page legend,
+.print-files h2 {
+  margin: 0 0 10px;
+  font: 700 21px/1.2 var(--font-display);
+}
+.print-designs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.print-designs legend {
+  grid-column: 1 / -1;
+}
+.print-designs label,
+.print-sizes label {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  cursor: pointer;
+}
+.print-designs canvas {
+  inline-size: 100%;
+  block-size: auto;
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px var(--color-control-border);
+}
+.print-designs span {
+  padding-block-start: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+}
+.print-designs label:has(:checked) canvas {
+  box-shadow:
+    0 0 0 3px var(--color-ink),
+    0 0 0 6px var(--color-pearl);
+}
+.print-designs label:has(:focus-visible) canvas,
+.print-sizes label:has(:focus-visible) {
+  outline: 3px solid var(--color-pearl);
+  outline-offset: 8px;
+}
+.print-sizes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.print-sizes label {
+  flex: 1 1 88px;
+  min-block-size: 112px;
+  border: 2px solid var(--color-control-border);
+  border-radius: 18px;
+  padding: 10px 6px;
+  text-align: center;
+}
+.print-sizes label:has(:checked) {
+  border-color: var(--color-pearl);
+  box-shadow: inset 0 0 0 1.5px var(--color-pearl);
+}
+.print-sizes i {
+  margin-block-end: 8px;
+  border: 2px solid currentColor;
+  border-radius: 3px;
+}
+.print-sizes b {
+  font-size: 16px;
+}
+.print-sizes small {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+.print-files {
+  margin-block-start: 14px;
+  display: grid;
+}
+.print-files button {
+  min-block-size: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  border: 0;
+  border-block-start: 1px solid var(--color-divider);
+  padding: 10px 4px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.print-files button:disabled {
+  opacity: 0.6;
+}
+.print-files :is(b, small) {
+  display: block;
+}
+.print-files small {
+  margin-block-start: 2px;
+  font-size: 14px;
+  color: var(--color-text-secondary);
+}
+.print-files svg {
+  flex: none;
+  inline-size: 24px;
+}
+/* The sheet for the printer is there only while its dialog is open */
+.sheet {
+  position: fixed;
+  inset: 0;
+  visibility: hidden;
+  overflow: hidden;
+}
+@media print {
+  html:has(.sheet),
+  html:has(.sheet) body {
+    background: #fff;
+  }
+  body:has(.sheet) > a[href="#main"],
+  .sheet ~ .shop-page {
+    display: none !important;
+  }
+  .sheet {
+    position: static;
+    visibility: visible;
+    box-sizing: border-box;
+    block-size: 100vh;
+    display: grid;
+    grid-template-columns: repeat(var(--across), auto);
+    place-content: center;
+  }
+  /* A thin line to cut along */
+  .sheet img {
+    outline: 0.2mm dashed #8a8d99;
+  }
+}
+@media screen {
+  .print-page .shop-stage {
+    background: color-mix(in srgb, var(--shop-card) 84%, #000);
+  }
+}
+@media screen and (min-width: 760px) {
+  .print-sizes label {
+    flex-basis: 74px;
+  }
+}
+@media screen and (max-width: 400px) {
+  .print-designs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

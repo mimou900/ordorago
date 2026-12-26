@@ -1,7 +1,8 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
-import { serverGet, type Organization } from "@/lib/server-api";
+import { getOrganizations, serverGet, type Branch, type OwnLogo } from "@/lib/server-api";
 import { draw } from "@/owner/look";
+import { MyPlan, type Billing } from "./MyPlan";
 import { Plans } from "./Plans";
 import "./plans.css";
 
@@ -18,16 +19,49 @@ const day = (date: Date, locale: string) =>
   }).format(date);
 
 // The plans (decision 61, docs/design/restaurant-area.html), in the restaurant's own colours
-export default async function PlansPage() {
-  const orgs = (await serverGet<Organization[]>("/v1/organizations")) ?? [];
+export default async function PlansPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ setup?: string; card?: string; change?: string }>;
+}) {
+  const orgs = await getOrganizations();
   // An API from before the plans has none to choose
   const org = orgs.find((o) => o.role === "owner" && o.plan);
   if (!org) notFound();
   const locale = await getLocale();
   const days = org.plan?.daysLeft;
+  const { setup, card, change } = await searchParams;
+  const [billing, branches, logo] = await Promise.all([
+    serverGet<Billing>(`/v1/organizations/${org.id}/billing`),
+    serverGet<Branch[]>("/v1/branches"),
+    serverGet<OwnLogo>(`/v1/organizations/${org.id}/logo`),
+  ]);
+  const next = branches?.length ? "/owner" : "/owner/setup/location";
+  const added = card === "added";
+  if (billing?.chosen && !change && (added || billing.card || billing.chosen.plan === "multi")) {
+    const { cancelled, periodEndsAt } = billing;
+    // Cancelled before anything was paid: they can choose again
+    if (!cancelled || periodEndsAt) {
+      return (
+        <MyPlan
+          orgId={org.id}
+          name={org.name}
+          look={draw(org.look)}
+          billing={billing}
+          date={periodEndsAt ? day(new Date(periodEndsAt), locale) : null}
+          added={added}
+          next={next}
+          logo={logo?.allowed ? (logo.url ? "change" : "add") : null}
+        />
+      );
+    }
+  }
   return (
     <Plans
       name={org.name}
+      orgId={org.id}
+      billing={billing}
+      next={setup ? next : null}
       look={draw(org.look)}
       starts={days ? day(new Date(Date.now() + days * 24 * 60 * 60 * 1000), locale) : null}
     />

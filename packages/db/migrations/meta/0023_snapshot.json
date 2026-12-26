@@ -1,5 +1,5 @@
 {
-  "id": "43c8b547-634b-4f1f-83ba-20223f8f2317",
+  "id": "943fdfb3-bd23-4312-b6ad-a2b7976a84f6",
   "prevId": "87e6362b-1f82-42bc-872d-91ef830b1fa7",
   "version": "7",
   "dialect": "postgresql",
@@ -1458,6 +1458,13 @@
           "primaryKey": false,
           "notNull": false
         },
+        "more_foods": {
+          "name": "more_foods",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'"
+        },
         "dish": {
           "name": "dish",
           "type": "text",
@@ -1486,19 +1493,6 @@
         },
         "reviewed_at": {
           "name": "reviewed_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "fix_asked": {
-          "name": "fix_asked",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::text[]"
-        },
-        "paused_at": {
-          "name": "paused_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false

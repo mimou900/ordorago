@@ -19,10 +19,16 @@ const SCAN_SECONDS = 30 * 60;
 interface Scan {
   branchId: string;
   serviceDate: string;
+  /** Its half hour is counted from the scan itself: using it never makes it last longer. */
+  startedAt: number;
+  /** The phone was inside when it scanned (decision 72). */
+  inside?: true;
   /** The order on the phone's screen, not confirmed yet. */
   orderId: string | null;
   /** They said yes and got it: a lost answer is given again, never another order. */
   mine?: true;
+  /** The number they typed before the counter added it: opens by itself, and no other. */
+  wanted?: string;
   refused: string[];
 }
 
@@ -86,9 +92,14 @@ export function createScans(deps: { db: Database; live: Live; store: ShortLived 
   const { db, live, store } = deps;
   const key = (id: string) => `scan:${id}`;
 
-  const read = async (id: string) => (TICKET.test(id) ? store.get<Scan>(key(id)) : null);
+  const secondsLeft = (scan: Scan) =>
+    Math.ceil(SCAN_SECONDS - (Date.now() - (scan.startedAt ?? 0)) / 1000);
+  const read = async (id: string) => {
+    const seen = TICKET.test(id) ? await store.get<Scan>(key(id)) : null;
+    return seen && secondsLeft(seen.value) > 0 ? seen : null;
+  };
   const save = (id: string, seen: Stored<Scan>, next: Scan) =>
-    store.swap(key(id), seen, next, SCAN_SECONDS);
+    store.swap(key(id), seen, next, Math.max(1, secondsLeft(next)));
 
   const orderOf = async (orderId: string) =>
     (await db.select().from(schema.orders).where(eq(schema.orders.id, orderId)))[0];
@@ -170,6 +181,26 @@ export function createScans(deps: { db: Database; live: Live; store: ShortLived 
       const seen = await read(id);
       if (!seen) return null;
       const scan = change(seen.value);
+      // Its typed number is being opened at this moment
+      if (scan.mine && !scan.orderId) return { view: { state: "early" } };
+      if (scan.wanted && !scan.mine) {
+        const [order] = await db
+          .select()
+          .from(schema.orders)
+          .where(
+            and(
+              eq(schema.orders.branchId, scan.branchId),
+              eq(schema.orders.serviceDate, scan.serviceDate),
+              eq(schema.orders.number, scan.wanted),
+              inArray(schema.orders.status, ["WAITING", "READY"]),
+            ),
+          );
+        if (!order && scan !== seen.value && !(await save(id, seen, scan))) continue;
+        if (!order) return { view: { state: "early" } };
+        // Typing it says it is theirs, exactly as when it was there already
+        if (!(await save(id, seen, { ...scan, orderId: order.id, mine: true }))) continue;
+        return { order: await confirmOrder(db, live, order) };
+      }
       if (scan.orderId) {
         const [order] = await db
           .select()
@@ -214,17 +245,74 @@ export function createScans(deps: { db: Database; live: Live; store: ShortLived 
   return {
     look: (id: string, reserve: Reserve) => settle(id, reserve),
 
-    async start(branch: Branch, reserve: Reserve): Promise<{ scan: string; result: ScanResult }> {
+    async start(
+      branch: Branch,
+      reserve: Reserve,
+      inside = false,
+    ): Promise<{ scan: string; result: ScanResult }> {
       const id = newTicket();
       const record: Scan = {
         branchId: branch.id,
         serviceDate: serviceDateFor(branch.timezone, new Date()),
+        startedAt: Date.now(),
+        ...(inside ? { inside: true } : {}),
         orderId: null,
         refused: [],
       };
       await store.swap(key(id), null, record, SCAN_SECONDS);
       return { scan: id, result: (await settle(id, reserve)) as ScanResult };
     },
+
+    /**
+     * A number is typed into this scan: its counter. "over" when it is too old, "done" when it
+     * has its order already: one scan never opens a second one.
+     */
+    async typing(id: string): Promise<{ branch: Branch; inside: boolean } | "over" | "done"> {
+      const scan = (await read(id))?.value;
+      if (!scan) return "over";
+      if (scan.mine) return "done";
+      const [branch] = await db
+        .select()
+        .from(schema.branches)
+        .where(eq(schema.branches.id, scan.branchId));
+      // Yesterday's scan would open an order it can't see
+      if (!branch || serviceDateFor(branch.timezone, new Date()) !== scan.serviceDate)
+        return "over";
+      return { branch, inside: scan.inside === true };
+    },
+
+    /**
+     * Opens a new order for this scan. The scan is taken first, so many numbers sent at the
+     * same moment open one order; a failure gives it back.
+     */
+    async open(id: string, make: () => Promise<Order>, reserve: Reserve) {
+      const change = async (next: (scan: Scan) => Scan | null) => {
+        for (let attempt = 0; attempt < 8; attempt += 1) {
+          const seen = await read(id);
+          const scan = seen && next(seen.value);
+          if (!seen || !scan) return false;
+          if (await save(id, seen, scan)) return true;
+        }
+        return false;
+      };
+      if (!(await change((s) => (s.mine ? null : { ...s, orderId: null, mine: true })))) {
+        return settle(id, reserve);
+      }
+      try {
+        const order = await make();
+        await change((s) => ({ ...s, orderId: order.id }));
+        return { order };
+      } catch (error) {
+        await change(({ mine: _taken, ...s }) => s);
+        throw error;
+      }
+    },
+
+    /** They typed this number: its order, now or when the counter adds it. */
+    want: (id: string, number: string, reserve: Reserve) =>
+      settle(id, reserve, (scan) =>
+        scan.mine ? scan : { ...scan, orderId: null, wanted: number },
+      ),
 
     /** "Not my number", about the number on the phone: it may have changed meanwhile. */
     async refuse(id: string, number: string, reserve: Reserve) {

@@ -9,7 +9,10 @@ import {
   type Term,
 } from "@ordorago/shared/plan";
 import { useFormatter, useTranslations } from "next-intl";
+import { useRouter } from "next/navigation";
 import { useState, type CSSProperties } from "react";
+import { ErrorText } from "@/components/ui";
+import { api } from "@/lib/api";
 import type { Drawn } from "@/owner/look";
 import { Dish } from "@/owner/Shop";
 
@@ -21,30 +24,72 @@ const EUROS = {
 } as const;
 const TERM_WORD = { month: "month", year: "year", "two-years": "two" } as const;
 
-/** Paying itself waits for the Stripe account (decision 65): the page says so. */
+/** What the server says about paying (decision 71); null on a server from before it. */
+export interface PlanBilling {
+  ready: boolean;
+  freeDays: boolean;
+  chosen: { plan: PaidPlan; term: Term } | null;
+}
+
+/** Choosing a plan. The card itself is given on Stripe's own page, never here. */
 export function Plans({
   name,
   look,
   starts,
+  orgId,
+  billing,
+  next = null,
 }: {
   name: string;
   look: Drawn;
   starts: string | null;
+  orgId: string;
+  billing: PlanBilling | null;
+  /** While signing up: the step after this one. */
+  next?: string | null;
 }) {
   const t = useTranslations("plans");
   const format = useFormatter();
   const euros = (n: number) => format.number(n, EUROS);
-  const [term, setTerm] = useState<Term>("two-years");
-  const [plan, setPlan] = useState<PaidPlan>("own");
+  const [term, setTerm] = useState<Term>(billing?.chosen?.term ?? "two-years");
+  const [plan, setPlan] = useState<PaidPlan>(billing?.chosen?.plan ?? "own");
   const price = priceOf(plan, term);
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const byCard = billing?.ready === true && plan !== "multi";
+  const free = byCard && billing.freeDays;
+  const first = euros(price.first + price.once);
+
+  async function choose() {
+    setBusy(true);
+    setFailed(false);
+    try {
+      const { url } = await api<{ url: string | null }>(`/v1/organizations/${orgId}/billing`, {
+        method: "POST",
+        body: { plan, term, freeDays: billing?.freeDays ?? false },
+      });
+      if (url) window.location.assign(url);
+      else if (next) router.push(next);
+      else {
+        router.push("/owner/plans?mine=1");
+        router.refresh();
+      }
+    } catch {
+      setFailed(true);
+      setBusy(false);
+      // The free days may have changed since the page opened: show what is true now
+      router.refresh();
+    }
+  }
   const colours = { "--shop-card": look.card, "--shop-ink": look.ink } as CSSProperties;
 
   return (
     <div className="shop-page plans" style={colours}>
       <main id="main">
         <div className="plans-head">
-          <h1>{t("title")}</h1>
-          <a href="/owner" className="plans-close" aria-label={t("close")}>
+          <h1>{t(next ? "pick" : "title")}</h1>
+          <a href={next ?? "/owner"} className="plans-close" aria-label={t("close")}>
             <svg
               viewBox="0 0 24 24"
               fill="none"
@@ -128,9 +173,23 @@ export function Plans({
         <div className="plans-end">
           <div aria-live="polite">
             <p className="plans-sum">
-              <b>{euros(price.first)}</b>
-              {plan === "multi" ? <span>{t("aBranch")}</span> : null}
-              {starts ? <span>{starts}</span> : null}
+              {free ? (
+                <>
+                  <b>{euros(0)}</b>
+                  <span>{t("today")}</span>
+                  <span>
+                    {starts
+                      ? t("firstOn", { price: first, date: starts })
+                      : t("firstAfter", { price: first })}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <b>{euros(price.first)}</b>
+                  {plan === "multi" ? <span>{t("aBranch")}</span> : null}
+                  {starts ? <span>{starts}</span> : null}
+                </>
+              )}
               {term === "month" ? null : <span>{t("covers", { count: price.months })}</span>}
             </p>
             <p className="m-0">
@@ -142,9 +201,27 @@ export function Plans({
             <p className="m-0 text-text-secondary">{t("vat")}</p>
           </div>
           <div className="plans-go">
-            <p className="m-0 font-semibold">{t("soon")}</p>
-            <a href="/owner" className="shop-second">
-              {t("stay")}
+            {billing ? (
+              <>
+                {byCard ? (
+                  free ? (
+                    <p className="m-0 font-semibold">{t("safe")}</p>
+                  ) : null
+                ) : (
+                  <p className="m-0 font-semibold">{t(plan === "multi" ? "call" : "soon")}</p>
+                )}
+                <button type="button" className="shop-go" disabled={busy} onClick={choose}>
+                  {byCard
+                    ? t(billing.freeDays ? "addCard" : "pay")
+                    : t("choose", { plan: t(`names.${plan}`) })}
+                </button>
+                {failed ? <ErrorText alert>{t("error")}</ErrorText> : null}
+              </>
+            ) : (
+              <p className="m-0 font-semibold">{t("soon")}</p>
+            )}
+            <a href={next ?? "/owner"} className="shop-second">
+              {t(next ? "later" : "stay")}
             </a>
           </div>
         </div>

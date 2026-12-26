@@ -34,6 +34,25 @@ describe("my team", () => {
     expect((await axe(container)).violations).toEqual([]);
   });
 
+  it("still adds and removes people on a server from before this page", async () => {
+    const fetchMock = mockApi(
+      { status: 404, body: { code: "not_found" } },
+      { status: 200, body: TEAM.staff },
+      { status: 200, body: {} },
+    );
+    render();
+    expect(await screen.findByText("Ieva")).toBeTruthy();
+    expect(String((fetchMock.mock.calls[1] as unknown[])[0])).toContain(
+      `/v1/branches/${BRANCH}/staff-pins`,
+    );
+    // It can neither replace a PIN nor bring someone back
+    expect(screen.queryByRole("button", { name: /^New PIN for/ })).toBeNull();
+    expect(screen.getByRole("button", { name: "+ Add someone" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Remove Ieva" }));
+    await waitFor(() => expect(screen.queryByText("Ieva")).toBeNull());
+    expect(screen.queryByRole("button", { name: /Undo/ })).toBeNull();
+  });
+
   it("makes the PIN, shows it before Save and never after", async () => {
     const fetchMock = mockApi(team, { status: 201, body: { id: "p2", displayName: "Lukas" } });
     render();

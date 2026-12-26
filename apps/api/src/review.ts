@@ -91,6 +91,8 @@ export async function decideReview(options: {
   seenAt?: string | null;
   /** An email that did not leave: the decision stands. Without this, the error is thrown. */
   emailFailed?: (error: unknown) => void;
+  /** Starts the free days at Stripe, or ends everything there after a refusal (decision 71). */
+  settle?: (orgId: string) => Promise<void>;
 }) {
   const { db, mailer, webUrl, orgId, decision, newOwner, onlyPending, seenAt, emailFailed } =
     options;
@@ -144,6 +146,14 @@ export async function decideReview(options: {
     return row;
   });
   if (!org) return null;
+  let settled = true;
+  try {
+    await options.settle?.(orgId);
+  } catch {
+    // The decision stands. It is finished at the owner's next visit, at Stripe's next event
+    // (three days before any first payment at the latest), or by running this again
+    settled = false;
+  }
   const owners = await db
     .select({ email: schema.user.email })
     .from(schema.memberships)
@@ -166,7 +176,7 @@ export async function decideReview(options: {
       emailFailed(error);
     }
   }
-  return { org, emailed, owners: owners.length };
+  return { org, emailed, owners: owners.length, settled };
 }
 
 /** Restaurants waiting for a decision, oldest first, with their owners' addresses. */

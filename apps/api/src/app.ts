@@ -30,6 +30,8 @@ import { ApiError } from "./errors.ts";
 import { createLive, type LiveOptions } from "./live/index.ts";
 import { createMailer, type Mailer } from "./mailer.ts";
 import { createOrderQr } from "./order-qr.ts";
+import { createBilling } from "./billing.ts";
+import { billingRoutes } from "./routes/billing.ts";
 import { adminRoutes } from "./routes/admin.ts";
 import { branchRoutes } from "./routes/branches.ts";
 import { deviceRoutes } from "./routes/devices.ts";
@@ -38,6 +40,7 @@ import { staffPinRoutes } from "./routes/staff-pins.ts";
 import { tabletCodeRoutes } from "./routes/tablet-codes.ts";
 import { orderRoutes } from "./routes/orders.ts";
 import { addressGroup, publicRoutes } from "./routes/public.ts";
+import { logoRoutes } from "./routes/logos.ts";
 import { organizationRoutes } from "./routes/organizations.ts";
 import { requireDevice, requireSignIn, requireStaff } from "./session.ts";
 import { createCounters, rateLimitStore, type Count } from "./counter.ts";
@@ -309,7 +312,22 @@ export async function buildApp(options: {
   const orderQr = createOrderQr({ db, live, store });
   const scans = createScans({ db, live, store });
   organizationRoutes(app, { db, signedIn, mailer });
-  adminRoutes(app, { db, signedIn, mailer, webUrl: env.WEB_URL, admins: env.ADMIN_EMAILS });
+  logoRoutes(app, { db, signedIn, apiUrl: env.BETTER_AUTH_URL });
+  const billing = createBilling({ env, db, log: app.log });
+  billingRoutes(app, {
+    db,
+    signedIn,
+    billing,
+    webhookSecret: env.STRIPE_WEBHOOK_SECRET,
+  });
+  adminRoutes(app, {
+    db,
+    signedIn,
+    mailer,
+    webUrl: env.WEB_URL,
+    admins: env.ADMIN_EMAILS,
+    settle: billing.settle,
+  });
   branchRoutes(app, { db, signedIn, orderQr });
   invitationRoutes(app, { db, signedIn, mailer, webUrl: env.WEB_URL });
   const pins = createStaffPins({

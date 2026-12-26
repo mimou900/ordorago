@@ -2,7 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 import { linkOrigin, originsFrom } from "@/lib/origins";
 import { draw } from "@/owner/look";
-import { serverGet, type Branch, type Organization } from "@/lib/server-api";
+import { getOrganizations, serverGet, type Branch } from "@/lib/server-api";
 import { headers } from "next/headers";
 import "../owner.css";
 import { ConnectTablet } from "./ConnectTablet";
@@ -20,9 +20,7 @@ export default async function ConnectTabletPage({
 }) {
   const { location } = await searchParams;
   const branch = ((await serverGet<Branch[]>("/v1/branches")) ?? []).find((b) => b.id === location);
-  const org = ((await serverGet<Organization[]>("/v1/organizations")) ?? []).find(
-    (o) => o.id === branch?.orgId,
-  );
+  const org = (await getOrganizations()).find((o) => o.id === branch?.orgId);
   if (!branch || !org || org.role === "staff" || org.reviewStatus !== "approved") {
     redirect("/owner");
   }

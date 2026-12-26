@@ -264,6 +264,80 @@ a.shop-go {
   outline: 4px solid var(--color-pearl);
   outline-offset: 2px;
 }
+.shop-kind {
+  position: relative;
+}
+.shop-kind[aria-disabled] {
+  opacity: 0.45;
+}
+.shop-tick {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-end: 8px;
+  width: 30px;
+  fill: var(--color-pearl);
+  stroke: var(--color-ink);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.shop-tick circle {
+  stroke: none;
+}
+.shop-tick path {
+  fill: none;
+}
+/* What they chose so far, and the way on: always in reach of the thumb */
+.shop-picked {
+  position: sticky;
+  z-index: 2;
+  inset-block-end: 0;
+  display: grid;
+  gap: 10px;
+  padding: 14px 20px max(16px, env(safe-area-inset-bottom));
+  border-radius: 28px 28px 0 0;
+  background: var(--own-page);
+  box-shadow: 0 -10px 30px -12px #0005;
+}
+.shop-picked > * {
+  inline-size: 100%;
+  max-inline-size: 560px;
+  margin-inline: auto;
+}
+.shop-picked p {
+  margin-block: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.shop-picked ul {
+  box-sizing: border-box;
+  margin-block: 0;
+  padding: 4px;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.shop-picked li > button {
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 50%;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: var(--shop-card);
+  cursor: pointer;
+}
+.shop-picked li > button[aria-pressed="true"] {
+  outline: 4px solid var(--color-pearl);
+}
+.shop-picked .shop-plate {
+  width: 38px;
+}
+.shop-picked .dish {
+  animation: none;
+}
 .shop-plate {
   width: min(92px, 84%);
   aspect-ratio: 1;
@@ -504,42 +578,323 @@ a.shop-go {
   background: var(--shop-card);
   color: var(--shop-ink);
 }
-.shop-page :is(.counter-way, .receipts button):focus-visible {
+.shop-page .counter-way:focus-visible {
   outline-color: var(--color-pearl);
   box-shadow: 0 0 0 3px var(--own-page);
 }
-/* The receipt like theirs: three papers to tap */
-.receipts {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  align-self: center;
-  gap: min(12px, 3cqi);
-  width: 100%;
-  padding: 0 14px;
-}
-.receipts button {
-  flex: 0 1 102px;
-  min-width: 0;
+/* One of a few ways: the whole card is the choice, the chosen one takes the shop's colour */
+.set-ways {
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
   border: 0;
   padding: 0;
-  background: none;
-  cursor: pointer;
-  transition: transform 200ms ease-out;
+  min-width: 0;
+  display: grid;
+  gap: 9px;
 }
-.receipts svg {
+.set-way {
+  position: relative;
+  min-height: 76px;
+  border-radius: 22px;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--way, var(--own-soft));
+  cursor: pointer;
+}
+.set-way > input {
+  appearance: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border-radius: inherit;
+  cursor: pointer;
+}
+.set-way > span {
+  flex: 1;
+  min-width: 0;
+}
+.set-way b {
+  display: block;
+  font: 700 18px/1.15 var(--font-display);
+  overflow-wrap: anywhere;
+}
+.set-way small {
+  display: block;
+  margin-top: 4px;
+  font-size: 14.5px;
+}
+.set-way > svg {
+  flex: none;
+  width: 74px;
+  max-height: 92px;
+}
+.set-way:has(input:checked) {
+  background: var(--shop-card);
+  color: var(--shop-ink);
+}
+.set-badge {
+  display: inline-block;
+  margin-top: 8px;
+  border: 1.5px solid;
+  border-radius: 99px;
+  padding: 2px 10px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* The setup guide: the next step big, in the shop's colour; the others a line each */
+.guide-count {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.guide-count > div {
+  flex: 1;
+  display: flex;
+  gap: 5px;
+}
+.guide-count i {
+  flex: 1;
+  height: 8px;
+  border-radius: 9px;
+  background: var(--color-divider);
+}
+.guide-count i[data-done] {
+  background: var(--color-pearl);
+}
+.guide-count small {
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.guide-check {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  border-radius: 24px;
+  padding: 16px 18px;
+  background: #f2b64d;
+  color: #14161f;
+}
+.guide-check svg {
+  flex: none;
+}
+.guide-check p {
+  margin: 0;
+  font-size: 15px;
+}
+.guide-check b {
+  display: block;
+  margin-bottom: 3px;
+  font: 700 19px/1.15 var(--font-display);
+}
+.guide {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.guide li {
+  min-height: 66px;
+  border-radius: 24px;
+  padding: 10px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  background: var(--own-soft);
+}
+.guide-dot {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border: 2px solid var(--color-control-border);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--color-text-secondary);
+}
+[data-state="done"] > .guide-dot {
+  border: 0;
+  background: var(--shop-card);
+  color: var(--shop-ink);
+}
+[data-state="locked"] > .guide-dot {
+  border-style: dashed;
+}
+.guide-what {
+  flex: 1;
+  min-width: 0;
+}
+.guide-what b {
+  display: block;
+  font: 700 18px/1.15 var(--font-display);
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.guide-what small {
+  display: block;
+  margin-top: 3px;
+  font-size: 14px;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+.guide li[data-state="now"] {
+  border-radius: 28px;
+  padding: 20px 18px 18px;
+  background: var(--shop-card);
+  color: var(--shop-ink);
+}
+.guide [data-state="now"] > .guide-dot {
+  display: none;
+}
+.guide [data-state="now"] b {
+  font-size: 25px;
+}
+.guide [data-state="now"] small {
+  margin-top: 6px;
+  font-size: 15.5px;
+  font-weight: 500;
+  color: inherit;
+}
+.guide [data-state="now"] > svg {
+  flex: none;
+  width: 104px;
+}
+.guide-do {
+  flex-basis: 100%;
+  margin-top: 12px;
+  display: grid;
+  gap: 9px;
+}
+.guide-do .shop-go {
+  background: var(--shop-ink);
+  color: var(--shop-card);
+}
+.guide-do .shop-second {
+  border-color: currentColor;
+}
+.shop-page .guide-do :focus-visible {
+  outline-color: var(--shop-ink);
+}
+.guide-wait {
+  margin: 4px 0 0;
+  text-align: center;
+  font-weight: 600;
+}
+/* One number in three places: the receipt, the customer's phone, the staff screen */
+.story {
+  align-self: center;
+  width: 100%;
+  max-width: 560px;
+  box-sizing: border-box;
+  padding: 0 14px;
+  display: grid;
+  grid-template-columns: 100fr 18px 78fr 18px 108fr;
+  align-items: center;
+  gap: min(8px, 2cqi);
+}
+.story figure {
+  margin: 0;
+  min-width: 0;
+  text-align: center;
+}
+.story figure svg {
   display: block;
   width: 100%;
-  filter: drop-shadow(0 14px 16px #0005);
+  filter: drop-shadow(0 10px 12px #0004);
 }
-.receipts button[aria-pressed="true"] {
-  transform: scale(1.16) rotate(-3deg);
-}
-.receipt-kind {
-  margin: 0;
-  font: 700 28px/1.1 var(--font-display);
-  letter-spacing: -0.02em;
+.story figcaption {
+  min-height: 2.4em;
+  margin: 10px -6px 0;
+  font: 700 14px/1.2 var(--font-ui);
   overflow-wrap: anywhere;
+}
+.story-then {
+  width: 18px;
+  margin-bottom: 44px;
+}
+.number-field {
+  display: grid;
+  gap: 8px;
+  padding: 2px 0 8px;
+}
+.number-field input::placeholder {
+  color: var(--color-text-secondary);
+  opacity: 0.7;
+}
+
+/* What to do on the tablet, in order */
+.tab-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: tab;
+  display: grid;
+  gap: 9px;
+}
+.tab-steps li {
+  counter-increment: tab;
+  border-radius: 24px;
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: var(--own-soft);
+  font-weight: 600;
+}
+.tab-steps li::before {
+  content: counter(tab);
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--shop-card);
+  color: var(--shop-ink);
+  font: 700 19px/1 var(--font-display);
+}
+.tab-steps li > span {
+  min-width: 0;
+}
+.tab-address {
+  display: block;
+  margin-top: 4px;
+  font: 700 clamp(18px, 5.6cqi, 24px)/1.15 var(--font-display);
+  overflow-wrap: anywhere;
+}
+.tab-steps .shop-code {
+  margin-top: 6px;
+  font-size: min(54px, 13cqi);
+}
+.tab-wait {
+  margin: 0;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  font-weight: 700;
+}
+.tab-wait i {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #f2b64d;
+  animation: tab-wait 1.6s ease-in-out infinite alternate;
+}
+@keyframes tab-wait {
+  to {
+    opacity: 0.25;
+  }
 }
 
 /* The test order: the owner's phone, and the three things that happen */
@@ -651,9 +1006,22 @@ a.shop-go {
   width: 34px;
   height: 34px;
 }
-.try-steps li[data-done] {
+.try-steps li:not([data-done], [aria-current]) {
+  color: var(--color-text-secondary);
+}
+.try-steps li[aria-current] {
   background: var(--shop-card);
   color: var(--shop-ink);
+}
+/* With only a phone in hand, this is the way */
+@media (pointer: coarse) {
+  .try-here {
+    min-height: 60px;
+    border: 0;
+    background: var(--shop-go, var(--color-pearl));
+    color: var(--shop-go-ink, var(--color-ink));
+    font-size: 18px;
+  }
 }
 
 @keyframes dish-hop {
@@ -663,6 +1031,7 @@ a.shop-go {
 }
 @media (prefers-reduced-motion: reduce) {
   .dish,
+  .tab-wait i,
   .try-rings i {
     animation: none !important;
   }
@@ -670,12 +1039,8 @@ a.shop-go {
 
 /* Tablets and computers: the work on one side, the shop on the other; at home the shop first */
 @container (min-width: 760px) {
-  .receipts {
-    gap: min(26px, 2cqi);
-    padding: 0 30px;
-  }
-  .receipts button {
-    flex-basis: 170px;
+  .story {
+    padding: 0 22px;
   }
   .try-phone {
     width: 330px;

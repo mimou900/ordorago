@@ -1,12 +1,14 @@
 "use client";
 
-// Frame O4 (docs/design/owner-settings.html): the location's managers and invitations still
+// A card of the settings: the location's managers and invitations still
 // waiting. Owners invite by email, cancel and remove; managers only see the list. No dialogs:
 // each change is said in words, and the person can be invited again.
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useId, useState, type FormEvent } from "react";
-import { ErrorText, Hint, PrimaryButton, inputClass, labelClass } from "@/components/ui";
+import { ErrorText, Hint } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
+import { GoButton } from "@/owner/ShopPage";
+import { Fold } from "./Fold";
 
 interface Manager {
   userId: string;
@@ -28,9 +30,6 @@ interface Team {
 type Problem = "email" | "alreadyMember" | "alreadyInvited" | "limit" | "email_failed" | "failed";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const rowButton =
-  "min-h-12 flex-none cursor-pointer rounded-pill border-[1.5px] border-solid border-control-border bg-transparent px-4 text-[15px] font-semibold text-pearl";
-
 export function Managers({ branchId }: { branchId: string }) {
   const t = useTranslations("settings.team");
   const locale = useLocale();
@@ -40,7 +39,7 @@ export function Managers({ branchId }: { branchId: string }) {
   const [status, setStatus] = useState("");
   const [pending, setPending] = useState(false);
   const [gone, setGone] = useState<Record<string, string>>({});
-  const ids = { email: useId(), hint: useId(), error: useId(), heading: useId() };
+  const ids = { email: useId(), hint: useId(), error: useId() };
 
   useEffect(() => {
     api<Team>(`/v1/branches/${branchId}/managers`).then(setTeam, () => setProblem("failed"));
@@ -130,14 +129,13 @@ export function Managers({ branchId }: { branchId: string }) {
     problem && problem !== "failed" && problem !== "email_failed" ? problem : null;
 
   return (
-    <section
-      aria-labelledby={ids.heading}
-      className="flex flex-col gap-4 border-t border-solid border-divider py-6"
+    <Fold
+      icon="key"
+      colours="pizza"
+      title={t("title")}
+      now={team?.managers.length ? String(team.managers.length) : null}
+      lede={t("lede")}
     >
-      <h2 id={ids.heading} className="m-0 font-display text-[22px] leading-[1.15] font-bold">
-        {t("title")}
-      </h2>
-      <p className="-mt-2 mb-0 text-[15px] text-text-secondary">{t("lede")}</p>
       <p role="status" className="sr-only">
         {status}
       </p>
@@ -145,24 +143,17 @@ export function Managers({ branchId }: { branchId: string }) {
         <Hint>{t("none")}</Hint>
       ) : null}
       {team ? (
-        <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
+        <ul className="set-list">
           {team.managers.map((m) => (
-            <li
-              key={m.userId}
-              className={`flex items-center justify-between gap-3 rounded-card py-3 ps-[18px] pe-2.5 ${
-                gone[m.userId] ? "border-[1.5px] border-solid border-border" : "bg-surface"
-              }`}
-            >
+            <li key={m.userId} data-gone={gone[m.userId] ? true : undefined}>
               <div className="min-w-0">
-                <p className="m-0 truncate font-semibold">{m.name || m.email}</p>
-                <p className="m-0 truncate text-sm text-text-tertiary">
-                  {gone[m.userId] ?? m.email}
-                </p>
+                <p className="font-semibold">{m.name || m.email}</p>
+                <p>{gone[m.userId] ?? m.email}</p>
               </div>
               {team.canInvite && !gone[m.userId] ? (
                 <button
                   type="button"
-                  className={rowButton}
+                  className="set-act"
                   aria-label={t("removeLabel", { name: m.name || m.email })}
                   onClick={() => void remove(m)}
                 >
@@ -172,13 +163,10 @@ export function Managers({ branchId }: { branchId: string }) {
             </li>
           ))}
           {team.invitations.map((i) => (
-            <li
-              key={i.id}
-              className="flex items-center justify-between gap-3 rounded-card border-[1.5px] border-dashed border-border py-3 ps-[18px] pe-2.5"
-            >
+            <li key={i.id} data-gone>
               <div className="min-w-0">
-                <p className="m-0 truncate font-semibold">{i.email}</p>
-                <p className="m-0 text-sm text-text-tertiary">
+                <p className="font-semibold">{i.email}</p>
+                <p>
                   {gone[i.id] ??
                     t("invited", { when: ago(i.createdAt), days: daysLeft(i.expiresAt) })}
                 </p>
@@ -186,7 +174,7 @@ export function Managers({ branchId }: { branchId: string }) {
               {team.canInvite && !gone[i.id] ? (
                 <button
                   type="button"
-                  className={rowButton}
+                  className="set-act"
                   aria-label={t("cancelLabel", { email: i.email })}
                   onClick={() => void cancel(i)}
                 >
@@ -201,34 +189,33 @@ export function Managers({ branchId }: { branchId: string }) {
         <ErrorText alert>{t(`errors.${problem}`)}</ErrorText>
       ) : null}
       {team?.canInvite ? (
-        <form noValidate onSubmit={onInvite} className="mt-2 flex flex-col gap-3">
-          <div className="flex flex-col gap-2">
-            <label htmlFor={ids.email} className={labelClass}>
-              {t("invite")}
+        <form noValidate onSubmit={onInvite} className="grid gap-3">
+          <div className="grid gap-2">
+            <label className="shop-field">
+              <span>{t("invite")}</span>
+              <input
+                id={ids.email}
+                type="email"
+                autoComplete="off"
+                inputMode="email"
+                placeholder="name@restaurant.com"
+                value={email}
+                maxLength={254}
+                onChange={(e) => setEmail(e.target.value)}
+                aria-invalid={emailProblem !== null || undefined}
+                aria-describedby={emailProblem ? `${ids.error} ${ids.hint}` : ids.hint}
+              />
             </label>
-            <input
-              id={ids.email}
-              type="email"
-              autoComplete="off"
-              inputMode="email"
-              placeholder="name@restaurant.com"
-              value={email}
-              maxLength={254}
-              onChange={(e) => setEmail(e.target.value)}
-              aria-invalid={emailProblem !== null || undefined}
-              aria-describedby={emailProblem ? `${ids.error} ${ids.hint}` : ids.hint}
-              className={inputClass}
-            />
             {emailProblem ? (
               <ErrorText id={ids.error}>{t(`errors.${emailProblem}`)}</ErrorText>
             ) : null}
             <Hint id={ids.hint}>{t("inviteHint")}</Hint>
           </div>
-          <PrimaryButton type="submit" disabled={pending}>
+          <GoButton type="submit" disabled={pending}>
             {t("send")}
-          </PrimaryButton>
+          </GoButton>
         </form>
       ) : null}
-    </section>
+    </Fold>
   );
 }

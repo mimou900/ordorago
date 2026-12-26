@@ -508,6 +508,32 @@ Decisions needed before or during the build. When one is answered, move it to
     Redis and BullMQ go. Three helper tables were approved: `jobs`, `rate_limits` and
     `short_lived`. The move of the live service needs the founder's yes on the day. Plan and test
     results: `docs/plans/2026-12-24-supabase.md`.
+67. **The last old screens follow the new look** (2026-12-25, asked for by the founder, who said to
+    build without a drawing first): location settings, the QR stand's page and the tablet's own
+    setup stand in front of the restaurant's shop (decision 62); "not set up", the invitation and
+    "page not found" use the photo of the sign-in page. Settings are cards that say what they are
+    set to and open one at a time; Save shows once something changed. The setup guide
+    shows the next step as one big card, a restaurant we could not check still sees its shop, and
+    the order QR screen at the till wears the restaurant's colours. These replace frames O1 to O4,
+    O6, S5, Q1 to Q5 and 3 to 7 of the setup guide. The printed paper itself did not change.
+68. **Setting up, easier** (2026-12-25, founder: "the design is perfect, but it's a bit hard to use as
+    a restaurant manager or owner"). Same look, clearer steps; `docs/design/restaurant-area.html`
+    shows them.
+    - *Order numbers* asks what an owner can answer at the till: "Do your receipts have an order
+      number?", with yes, yes with a letter, and "no, or I'm not sure" (we number the orders). The
+      same number stands on a receipt, the customer's phone and the staff screen, and changes as
+      they type. The field starts empty: a wrong guess left in place would refuse real customers.
+    - *How busy* speaks of people waiting, not orders per hour, with one suggested start.
+    - *Staff screen*: what it is for, two numbered steps, and the page sees the screen arrive by
+      itself, so "Tablet connected" is no longer a button. "Use this device" asks whose device
+      it is, with nothing chosen: on their own the owner stays signed in and comes back to
+      setting up; on the shared one they are signed out. Every step can wait ("I'll do this later").
+    - *Test order*: only the current step is coloured, one sentence says what to do, and an owner
+      with a single phone has their own way.
+    - One word for one thing: QR code, staff screen, team, screens.
+    - Why: recognition over recall and visible system status (Nielsen's heuristics 1, 2, 5 and 6),
+      one decision at a time (Hick's law), a worked example beside the choice (Sweller's
+      worked-example effect), a default people can change (Johnson and Goldstein, 2003).
 
 ### Skills
 
@@ -515,3 +541,63 @@ Decisions needed before or during the build. When one is answered, move it to
     superpowers is fine.
 14. **UI skills** (2026-11-02): `frontend-design` for all product UI. `design-taste-frontend`
     (taste-skill) only for the marketing site, so the app keeps one consistent style.
+69. **Prints a restaurant is proud of** (2026-12-25, asked for by the founder; replaces the single A6
+    stand of Task 18b). The owner picks one of four designs (their colour, their shop front, dark,
+    white) and a size (A6, A5, A4, A3 or a 10 × 10 cm sticker), then prints at home or takes the
+    file: a PDF for a print shop with 3 mm past the cut and the cut marked in the file, a plain PDF,
+    or a PNG picture. An office printer holds A4, so small sizes come several to a sheet with
+    lines to cut along. One drawing (`stand/poster.ts`) makes the preview and every file; the QR
+    code is drawn as shapes in pure black, and nothing covers it or its white border. No lime on
+    paper. The PDF is written by our own small module: no new dependency. Made on the device, so it
+    works with any server version.
+70. **A restaurant can sell several foods** (2026-12-25, asked for by the founder: "there is a restaurant
+    that sells burgers and pizza at the same time"). Owners tap up to six and press Next. The first
+    one gives the colour and stands biggest in the shop's window; the others stand beside it, and a tap
+    changes which one is first. Counter screen, till screen and prints use the first one's colour and
+    dish. Stored in a new column, `organizations.more_foods` (empty for everybody of before, so
+    nothing changes for them and the old server keeps working). **Adding a food later is one entry
+    in one file**: `docs/foods.md`; a test says what is missing. With more than 12 foods the page shows
+    the common ones first, then "See all" and a search.
+71. **Choose a plan first, then the card** (2026-12-25, asked for by the founder: "restaurant owner
+    should choose the plan from the start, and after that he should add his credit card also… they
+    pay 0 until the free trial ends"). Right after the business details, the owner sees the plans and
+    adds a card on **Stripe's own page**: we never see the number, only its brand and last four
+    digits. Nothing is charged that day. When ORDORAGO approves the restaurant, the 30 free days start
+    and a subscription is made at Stripe whose first payment is on their last day. Not approved, or
+    cancelled before that day: nothing is ever charged. "Decide later" stays, so the website's "no
+    card needed" stays true, and the restaurant is on Free after its 30 days. Two years are paid once
+    and cover 27 months, then a year at a time. The personalised design (290 €, monthly only) is part
+    of the first payment. A failed payment keeps the plan while Stripe tries again; then Free, never
+    closed. Multi-branch asks for no card: we contact them. **Off until** `STRIPE_SECRET_KEY` and
+    `STRIPE_WEBHOOK_SECRET` are set on the new server; a live key also needs `STRIPE_LIVE=true`.
+    Our decision is written down before Stripe is
+    asked, and every run ends what is not wanted there, so an answer lost on the way can't charge
+    anybody (security review by a separate agent, 2026-12-25).
+    New tables `billing` and `stripe_events`. No Stripe package was added. Before the first real
+    payment: one full run with Stripe's test keys, and VAT settled with an accountant.
+72. **A photo of the code is worth nothing at home** (2026-12-25, asked for by the founder: "if
+    someone take picture of the QR code and goes to his home… and keep entering to other orders"). Two
+    switches in the location's settings, "Real customers only". **Only orders you added** (on for
+    every new restaurant, off for the ones of before): a typed number nobody added at the counter
+    never reaches the staff screen; the phone says "34 isn't added yet" and opens it by itself once
+    it is. **Only inside my restaurant** (off until the owner turns it on, standing at the counter
+    with a phone): the customer's phone shares its place once, after a screen that says why; we
+    compare it (150 m, plus how unsure the phone is, at most 150 m more), and never keep or log it. It
+    is off by default because some customers refuse to share their place, and then need the counter.
+    The scan then counts as "was inside" for 30 minutes, never longer. A code on the till's screen, a
+    shared link and numbered tickets work as before. Trying numbers one after the other is stopped
+    after 40 misses in 10 minutes from one address. A person who fakes their phone's position can
+    still get in; the till's screen, with a new code for every order, is the strongest choice.
+    Settings `guard` and `place` (no new table). Security review by a separate agent, 2026-12-25.
+    **Before the iPhone app is released**: it must understand the answers `not_added`,
+    `place_needed` and `too_far`.
+73. **Personalised has the restaurant's own logo** (2026-12-25, asked for by the founder: "if he gonna
+    select customized… he can add his logo also"). The owner picks any picture, sees it at once on a
+    drawing of a customer's phone, sizes it with one slider and saves. It shows on the customer's page,
+    the counter screen and the screen with the code. The picture is drawn on a 256-pixel square on the
+    owner's own device; the server keeps only the plain picture, never a file as it was sent, in a new
+    table (`logos`), so no new storage service. Nobody can open it
+    before we approve the restaurant. It shows while the plan is Personalised, or while
+    Personalised is chosen during setup and the free days; it goes away and comes back with the plan
+    by itself. Colours, animation and message of Personalised are still made by us with the
+    restaurant (the 290 € design). Only works with the new server and Stripe on.

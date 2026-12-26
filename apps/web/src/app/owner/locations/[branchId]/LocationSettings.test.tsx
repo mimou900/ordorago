@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { axe } from "vitest-axe";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderWithIntl } from "../../../../../test/render";
+import { draw } from "@/owner/look";
 import { LocationSettings } from "./LocationSettings";
 
 afterEach(() => vi.unstubAllGlobals());
@@ -57,9 +58,14 @@ const base = (extra: Record<string, () => Response> = {}) =>
     ...extra,
   });
 
-const render = (allowed = true) =>
+const render = (allowed = true, settings: object = {}) =>
   renderWithIntl(
-    <LocationSettings branch={BRANCH} allowed={allowed} locales={["lt", "fr", "en"]} />,
+    <LocationSettings
+      look={draw(null)}
+      branch={{ ...BRANCH, settings: { ...BRANCH.settings, ...settings } }}
+      allowed={allowed}
+      locales={["lt", "fr", "en"]}
+    />,
   );
 
 describe("location settings (O1, O2)", () => {
@@ -68,7 +74,9 @@ describe("location settings (O1, O2)", () => {
     const { unmount } = render();
     expect(screen.queryByRole("link", { name: "Change the look" })).toBeNull();
     unmount();
-    renderWithIntl(<LocationSettings branch={BRANCH} allowed locales={["en"]} lookOf="o1" />);
+    renderWithIntl(
+      <LocationSettings look={draw(null)} branch={BRANCH} allowed locales={["en"]} lookOf="o1" />,
+    );
     expect(screen.getByRole("link", { name: "Change the look" }).getAttribute("href")).toBe(
       "/owner/look?restaurant=o1",
     );
@@ -77,7 +85,7 @@ describe("location settings (O1, O2)", () => {
   it("has no accessibility violations", async () => {
     base();
     const { container } = render();
-    await screen.findByText("Order queue · used 2 minutes ago");
+    await screen.findByText("Staff screen · used 2 minutes ago");
     expect((await axe(container)).violations).toEqual([]);
   });
 
@@ -94,16 +102,18 @@ describe("location settings (O1, O2)", () => {
     ]) {
       expect(screen.getByRole("heading", { name, level: 2 })).toBeTruthy();
     }
-    expect(await screen.findByText("Order queue · used 2 minutes ago")).toBeTruthy();
+    expect(await screen.findByText("Staff screen · used 2 minutes ago")).toBeTruthy();
     expect(screen.getByText("Counter screen · not used yet")).toBeTruthy();
     expect(await screen.findByText("2 people")).toBeTruthy();
-    expect(screen.getByRole("link", { name: /Staff PINs/ }).getAttribute("href")).toBe(
+    expect(screen.getByRole("link", { name: /Team/ }).getAttribute("href")).toBe(
       `/owner/pins/${BRANCH.id}`,
     );
-    expect(screen.getByRole("link", { name: "Print the QR stand" }).getAttribute("href")).toBe(
+    expect(screen.getByRole("link", { name: "My QR code" }).getAttribute("href")).toBe(
       `/owner/locations/${BRANCH.id}/stand`,
     );
-    expect(screen.getByText("034")).toBeTruthy();
+    // The card says its number without being opened
+    const numbers = screen.getByRole("heading", { name: "Order numbers" }).closest("summary");
+    expect(within(numbers as HTMLElement).getByText("034")).toBeTruthy();
   });
 
   it("saves every section in one request, then says Saved", async () => {
@@ -139,6 +149,7 @@ describe("location settings (O1, O2)", () => {
     const calls = base({ [`PATCH /v1/branches/${BRANCH.id}`]: () => Response.json(BRANCH) });
     renderWithIntl(
       <LocationSettings
+        look={draw(null)}
         branch={{ ...BRANCH, settings: { ...BRANCH.settings, orderQr: "staff" } }}
         allowed
         locales={["lt", "fr", "en"]}
@@ -163,6 +174,7 @@ describe("location settings (O1, O2)", () => {
     const calls = base({ [`PATCH /v1/branches/${BRANCH.id}`]: () => Response.json(BRANCH) });
     renderWithIntl(
       <LocationSettings
+        look={draw(null)}
         branch={{ ...BRANCH, links: { tiktok: "https://www.tiktok.com/@old" } }}
         allowed
         locales={["lt", "fr", "en"]}
@@ -196,6 +208,7 @@ describe("location settings (O1, O2)", () => {
     base();
     renderWithIntl(
       <LocationSettings
+        look={draw(null)}
         branch={{ ...BRANCH, ratings: { days: 30, count: 12, average: 4.3 } }}
         allowed
         locales={["lt", "fr", "en"]}
@@ -208,12 +221,39 @@ describe("location settings (O1, O2)", () => {
     base();
     renderWithIntl(
       <LocationSettings
+        look={draw(null)}
         branch={{ ...BRANCH, ratings: { days: 30, count: 0, average: null } }}
         allowed
         locales={["lt", "fr", "en"]}
       />,
     );
     expect(screen.getByText("No ratings in the last 30 days.")).toBeTruthy();
+  });
+
+  it("offers Save only once something changed, and not again after saving", async () => {
+    base({ [`PATCH /v1/branches/${BRANCH.id}`]: () => Response.json(BRANCH) });
+    render();
+    const save = () => screen.queryByRole("button", { name: "Save changes" });
+    expect(save()).toBeNull();
+    fireEvent.change(screen.getByLabelText("Instagram"), {
+      target: { value: "instagram.com/oldtown" },
+    });
+    fireEvent.click(save() as HTMLElement);
+    await screen.findByText("Saved");
+    await waitFor(() => expect(screen.queryByText("Saved")).toBeNull(), { timeout: 4_000 });
+    expect(save()).toBeNull();
+  });
+
+  it("opens the card a mistake is in, so nobody has to look for it", async () => {
+    base();
+    render();
+    const pickup = screen.getByLabelText("Where customers collect");
+    expect(pickup.closest("details")?.open).toBe(false);
+    fireEvent.change(pickup, { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(await screen.findByText("Say where customers collect.")).toBeTruthy();
+    expect(pickup.closest("details")?.open).toBe(true);
+    expect(document.activeElement).toBe(pickup);
   });
 
   it("says under each link what is wrong, focuses the first one and saves nothing", async () => {
@@ -273,5 +313,74 @@ describe("location settings (O1, O2)", () => {
       "Only an owner or the location's manager",
     );
     expect(screen.queryByRole("button", { name: "Save changes" })).toBeNull();
+  });
+});
+
+describe("real customers only (decision 72)", () => {
+  const PATCH = `PATCH /v1/branches/${BRANCH.id}`;
+  /** The owner's phone, which knows where it is this precisely. */
+  const phone = (accuracy: number | null) =>
+    vi.stubGlobal("navigator", {
+      ...navigator,
+      geolocation: {
+        getCurrentPosition: (ok: PositionCallback, no: PositionErrorCallback) =>
+          accuracy === null
+            ? no({ code: 1 } as GeolocationPositionError)
+            : ok({
+                coords: { latitude: 54.68916, longitude: 25.2798, accuracy },
+              } as GeolocationPosition),
+      },
+    });
+  const sent = async (calls: { method: string; body: unknown }[]) => {
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await screen.findByText("Saved");
+    return (calls.find((c) => c.method === "PATCH")?.body as { settings: object }).settings;
+  };
+
+  it("is not shown while the server can't do it", () => {
+    base();
+    render();
+    expect(screen.queryByText("Real customers only")).toBeNull();
+  });
+
+  it("turns on both, with the place of the phone at the counter", async () => {
+    const calls = base({ [PATCH]: () => Response.json({}) });
+    phone(20);
+    const { container } = render(true, { counter: "one", guard: "open", place: null });
+    fireEvent.click(screen.getByRole("checkbox", { name: /Only orders you added/ }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /Only inside my restaurant/ }));
+    expect(screen.getByText("Your counter is set.")).toBeTruthy();
+    expect((await axe(container)).violations).toEqual([]);
+    expect(await sent(calls)).toMatchObject({
+      guard: "added",
+      place: { lat: 54.68916, lng: 25.2798 },
+    });
+  });
+
+  it("turns off again", async () => {
+    const calls = base({ [PATCH]: () => Response.json({}) });
+    render(true, { counter: "one", guard: "added", place: { lat: 1, lng: 2 } });
+    fireEvent.click(screen.getByRole("checkbox", { name: /Only inside my restaurant/ }));
+    expect(await sent(calls)).toMatchObject({ guard: "added", place: null });
+  });
+
+  it.each([
+    ["an unsure computer", 5_000, "We’re not sure where you are."],
+    ["a phone that said no", null, "We couldn’t see where you are."],
+  ])("%s sets nothing: customers would be kept out", (_name, accuracy, words) => {
+    base();
+    phone(accuracy);
+    render(true, { counter: "one", guard: "open", place: null });
+    const inside = screen.getByRole("checkbox", { name: /Only inside my restaurant/ });
+    fireEvent.click(inside);
+    expect((inside as HTMLInputElement).checked).toBe(false);
+    expect(screen.getByText(new RegExp(`^${words}`))).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Save changes" })).toBeNull();
+  });
+
+  it("numbered tickets: customers open their own order, so only the place is asked", () => {
+    base();
+    render(true, { counter: "tickets", guard: "added", place: null });
+    expect(screen.queryByRole("checkbox", { name: /Only orders you added/ })).toBeNull();
   });
 });

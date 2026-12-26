@@ -32,6 +32,9 @@ const ICONS = {
   ring: "M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4",
 };
 
+const TICK = "m5 12 5 5 9-10";
+const STEPS = ["scan", "press", "ring"] as const;
+
 function Icon({ d }: { d: string }) {
   return (
     <svg
@@ -66,9 +69,12 @@ export function TestOrder({
 }) {
   const t = useTranslations("testOrder");
   const ts = useTranslations("shop");
+  const tt = useTranslations("tablet");
   const [order, setOrder] = useState<OpenOrder | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  /** They opened the customer's page on this same device. */
+  const [here, setHere] = useState(false);
   const rang = order?.status === "READY";
 
   const lookForOrder = useCallback(async () => {
@@ -116,12 +122,7 @@ export function TestOrder({
     setBusy(false);
   }
 
-  const steps = [
-    { key: "scan", done: order !== null },
-    { key: "press", done: rang },
-    { key: "ring", done: rang },
-  ] as const;
-
+  const now = rang ? "ring" : order ? "press" : "scan";
   return (
     <ShopPage
       look={look}
@@ -143,7 +144,7 @@ export function TestOrder({
             {rang ? (
               <>
                 <span className="try-tick">
-                  <Icon d="m5 12 5 5 9-10" />
+                  <Icon d={TICK} />
                 </span>
                 <p>{t("ready")}</p>
                 <b dir="ltr">{order.number}</b>
@@ -168,26 +169,35 @@ export function TestOrder({
       <p role="status" className="sr-only">
         {order ? t(rang ? "rings" : "now") : ""}
       </p>
-      {order ? null : (
-        <p className="m-0 text-text-secondary">
-          {t.rich("type", {
-            number,
-            b: (chunks) => (
-              <b dir="ltr" className="text-pearl">
-                {chunks}
-              </b>
-            ),
-          })}
-        </p>
-      )}
+      <p className="m-0 text-[17px] text-text-secondary">
+        {rang
+          ? t(here ? "rangHere" : "rang")
+          : order
+            ? t(here ? "pressHere" : "press")
+            : t.rich("type", {
+                number,
+                b: (chunks) => (
+                  <b dir="ltr" className="text-pearl">
+                    {chunks}
+                  </b>
+                ),
+              })}
+      </p>
       <ol className="try-steps">
-        {steps.map((s) => (
-          <li key={s.key} data-done={s.done || undefined}>
-            <Icon d={ICONS[s.key]} />
-            <span>{t(`steps.${s.key}`)}</span>
-            {s.done ? <span className="sr-only">{t("done")}</span> : null}
-          </li>
-        ))}
+        {STEPS.map((key, i) => {
+          const done = rang || i < STEPS.indexOf(now);
+          return (
+            <li
+              key={key}
+              data-done={done || undefined}
+              aria-current={key === now && !rang ? "step" : undefined}
+            >
+              <Icon d={done ? TICK : ICONS[key]} />
+              <span>{t(`steps.${key}`)}</span>
+              {done ? <span className="sr-only">{t("done")}</span> : null}
+            </li>
+          );
+        })}
       </ol>
       {failed ? <ErrorText alert>{ts("failed")}</ErrorText> : null}
       <div className="shop-end">
@@ -205,13 +215,18 @@ export function TestOrder({
           </GoButton>
         ) : (
           // Setting up on the only phone there is: it can't scan itself
-          <a href={`/r/${counterCode}`} target="_blank" className="shop-go">
+          <a
+            href={`/r/${counterCode}`}
+            target="_blank"
+            className="shop-second try-here"
+            onClick={() => setHere(true)}
+          >
             {t("here")}
           </a>
         )}
         <div className="quiet-links pt-2">
           <a href="/owner" className="quiet-link">
-            {ts("back")}
+            {settingUp && !rang ? tt("later") : ts("back")}
           </a>
         </div>
       </div>

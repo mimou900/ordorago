@@ -1,21 +1,24 @@
 import { getTranslations } from "next-intl/server";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
-import { Wordmark } from "@/components/Wordmark";
 import { enabledLocales } from "@/i18n/locales";
 import { linkOrigin } from "@/lib/origins";
-import { serverGet, type Branch } from "@/lib/server-api";
+import { qrDots } from "@/lib/qr";
+import { getOrganizations, serverGet, type Branch } from "@/lib/server-api";
 import { ticketNumbers, TICKETS_PER_PRINT } from "@/lib/tickets";
+import { draw } from "@/owner/look";
+import { ShopPage } from "@/owner/ShopPage";
 import { PrintButton } from "./PrintButton";
+import { PrintStudio } from "./PrintStudio";
+import "./print.css";
 import "./tickets.css";
 
 export async function generateMetadata() {
   return { title: (await getTranslations("titles"))("stand") };
 }
 
-// Frame O3 (docs/design/owner-settings.html): the counter stand, A6 portrait, black on white
-// so any office printer does it well. No lime on paper: nothing is ready there. Two languages
-// like the counter screen. The browser's own Print dialog also saves it as a PDF.
+// What the owner prints (decisions 63 and 69): a design and a size of their choice, or numbered
+// tickets. Two languages like the counter screen.
 export default async function StandPage({
   params,
   searchParams,
@@ -36,11 +39,13 @@ export default async function StandPage({
     ? await getTranslations({ locale: secondLocale, namespace: "stand" })
     : null;
   const t = await getTranslations("stand");
+  const ts = await getTranslations("shop");
+  const org = (await getOrganizations()).find((o) => o.id === branch.orgId);
 
   const requestHost = (await headers()).get("host") ?? "";
   // Printed without https://; the same address as the QR code
-  const host = linkOrigin(requestHost).replace("https://", "");
-  const shortLink = `${host}/r/${branch.counterCode}`;
+  const link = `${linkOrigin(requestHost)}/r/${branch.counterCode}`;
+  const shortLink = link.replace("https://", "");
 
   const { counter } = branch.settings;
   const from = Number((await searchParams).from);
@@ -48,17 +53,31 @@ export default async function StandPage({
     counter === "tickets"
       ? ticketNumbers(branch.settings.numberFormat, Number.isInteger(from) ? from : undefined)
       : null;
-  // Two codes: one at the till, one where people wait. The same code, printed twice
-  const copies = counter === "two" ? [1, 2] : [1];
-
+  if (!tickets) {
+    return (
+      <PrintStudio
+        look={draw(org?.look)}
+        name={branch.name}
+        qr={qrDots(link)}
+        qrLabel={t("qr", { url: shortLink })}
+        text={{
+          name: branch.name,
+          scan: main("scan"),
+          scan2: second ? second("scan") : null,
+          rings: main("rings"),
+          rings2: second ? second("rings") : null,
+          noApp: main("noApp"),
+          link: shortLink,
+        }}
+      />
+    );
+  }
   return (
-    <main
-      id="main"
-      className={`${tickets ? "tickets-page" : "stand-page"} flex min-h-dvh flex-col items-center gap-4 px-4 py-8`}
-    >
-      {tickets ? (
-        <>
-          <h1 className="tickets-title">{t("tickets")}</h1>
+    <div className="print-page tickets-page">
+      <ShopPage
+        look={draw(org?.look)}
+        name={branch.name}
+        scene={
           <ul className="tickets" lang={mainLocale}>
             {tickets.numbers.map((number) => (
               <li key={number}>
@@ -73,84 +92,33 @@ export default async function StandPage({
               </li>
             ))}
           </ul>
-        </>
-      ) : (
-        copies.map((copy) => (
-          <article
-            key={copy}
-            aria-hidden={copy > 1 || undefined}
-            lang={mainLocale}
-            className="stand flex aspect-[105/148] w-full max-w-[420px] flex-col items-center justify-between bg-paper px-9 pt-10 pb-7 text-center text-ink-fixed shadow-[0_2px_14px_rgba(0,0,0,0.18)]"
-          >
-            <p className="m-0 font-display text-[30px] leading-[1.1] font-bold [overflow-wrap:anywhere]">
-              {branch.name}
-            </p>
-            <div>
-              <h1 className="m-0 font-display text-[26px] leading-[1.15] font-bold">
-                {main("scan")}
-              </h1>
-              {second ? (
-                <p
-                  lang={secondLocale}
-                  className="m-0 mt-1.5 text-[17px] font-medium text-[#4a4e60]"
-                >
-                  {second("scan")}
-                </p>
-              ) : null}
-            </div>
-            <img
-              src={`/qr/${branch.counterCode}?on=paper`}
-              alt={t("qr", { url: shortLink })}
-              width={236}
-              height={236}
-              className="size-[min(236px,56vw)]"
-            />
-            <p className="m-0 text-[15px] font-semibold tracking-[0.02em]">
-              {shortLink}
-              <small className="mt-1 block text-[13px] font-medium text-[#4a4e60]">
-                {main("noApp")}
-                {second ? (
-                  <>
-                    {" · "}
-                    <span lang={secondLocale}>{second("noApp")}</span>
-                  </>
-                ) : null}
-              </small>
-            </p>
-            <span className="stand-mark text-sm text-ink-fixed">
-              <Wordmark label="ORDORAGO" os={["ring", "ring", "done"]} />
-            </span>
-          </article>
-        ))
-      )}
-      <div className="stand-controls flex w-full max-w-[420px] flex-col gap-2.5">
-        <div className="flex gap-2.5">
-          <PrintButton label={t("print")} />
-          <a
-            href={`/owner/locations/${branch.id}`}
-            className="inline-flex min-h-[52px] flex-1 items-center justify-center rounded-pill border-[1.5px] border-solid border-control-border text-base font-semibold text-pearl no-underline"
-          >
-            {t("back")}
-          </a>
-        </div>
-        {tickets && (tickets.previous !== null || tickets.next !== null) ? (
-          <nav className="flex justify-center gap-6" aria-label={t("sheets")}>
+        }
+      >
+        <h1>{t("tickets")}</h1>
+        <p className="m-0 text-text-secondary">{t("ticketsHint")}</p>
+        {tickets.previous !== null || tickets.next !== null ? (
+          <nav className="flex gap-2.5" aria-label={t("sheets")}>
             {tickets.previous !== null ? (
-              <a className="inline-flex min-h-11 items-center" href={`?from=${tickets.previous}`}>
+              <a className="shop-second" href={`?from=${tickets.previous}`}>
                 {t("previous", { count: TICKETS_PER_PRINT })}
               </a>
             ) : null}
             {tickets.next !== null ? (
-              <a className="inline-flex min-h-11 items-center" href={`?from=${tickets.next}`}>
+              <a className="shop-second" href={`?from=${tickets.next}`}>
                 {t("next", { count: TICKETS_PER_PRINT })}
               </a>
             ) : null}
           </nav>
         ) : null}
-        <p className="m-0 text-center text-sm text-text-tertiary">
-          {t(tickets ? "ticketsHint" : "hint")}
-        </p>
-      </div>
-    </main>
+        <div className="shop-end">
+          <PrintButton label={t("print")} />
+          <div className="quiet-links pt-2">
+            <a href="/owner" className="quiet-link">
+              {ts("back")}
+            </a>
+          </div>
+        </div>
+      </ShopPage>
+    </div>
   );
 }

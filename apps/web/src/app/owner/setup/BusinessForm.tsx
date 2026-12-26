@@ -9,6 +9,7 @@ import { ErrorText, Hint } from "@/components/ui";
 import { api } from "@/lib/api";
 import { COUNTRIES, type Country } from "@/lib/setup";
 import { draw } from "@/owner/look";
+import { rememberLook } from "@/owner/look-cookie";
 import { GoButton, SETUP_STEPS, ShopPage, Steps } from "@/owner/ShopPage";
 
 type Field = "name" | "address" | "websiteUrl" | "phone";
@@ -92,7 +93,12 @@ export function BusinessForm({
     setPending(true);
     setFailed(false);
     try {
-      const org = await api<{ returning?: boolean }>("/v1/organizations", {
+      const org = await api<{
+        id: string;
+        returning?: boolean;
+        look?: Look | null;
+        plan?: object;
+      }>("/v1/organizations", {
         method: "POST",
         body: {
           look,
@@ -104,7 +110,16 @@ export function BusinessForm({
           ...(companyNumber.trim() ? { companyNumber: companyNumber.trim() } : {}),
         },
       });
-      router.push(org.returning ? "/owner/welcome" : "/owner/setup/location");
+      // The live server can't keep it yet
+      if (look && org.look === undefined) rememberLook(org.id, look);
+      // A server from before the plans has none to choose
+      router.push(
+        org.returning
+          ? "/owner/welcome"
+          : org.plan
+            ? "/owner/plans?setup=1"
+            : "/owner/setup/location",
+      );
     } catch {
       setFailed(true);
       setPending(false);

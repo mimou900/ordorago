@@ -31,16 +31,16 @@ function takeKept(): Kept | null {
   }
 }
 
-/** Where a signed-in owner lands. */
-const AFTER_SIGN_IN = "/owner";
-
 export function SignInFlow({
   locales,
   start = false,
+  tablet = false,
 }: {
   locales: readonly Locale[];
   /** Came from the website's "Start free": the same code, told as creating an account. */
   start?: boolean;
+  /** Setting up a tablet: back to its setup, which signs out again. */
+  tablet?: boolean;
 }) {
   const t = useTranslations("signIn");
   const locale = useLocale();
@@ -92,6 +92,7 @@ export function SignInFlow({
     return (
       <EnterCode
         email={sentTo}
+        next={tablet ? "/staff/setup" : "/owner"}
         top={top}
         onChange={() => {
           setSentTo(null);
@@ -153,7 +154,7 @@ function Top(props: { locales: readonly Locale[]; beforeReload: () => void }) {
   );
 }
 
-function EnterCode(props: { email: string; top: ReactNode; onChange: () => void }) {
+function EnterCode(props: { email: string; next: string; top: ReactNode; onChange: () => void }) {
   const t = useTranslations("checkEmail");
   const titles = useTranslations("titles");
   // A different step deserves its own tab title (WCAG 2.4.2), even within one page
@@ -169,7 +170,7 @@ function EnterCode(props: { email: string; top: ReactNode; onChange: () => void 
       <h1 aria-live="polite">{t("title")}</h1>
       <CodeForm
         email={props.email}
-        onSignedIn={() => window.location.assign(AFTER_SIGN_IN)}
+        onSignedIn={() => window.location.assign(props.next)}
         sentTo={
           <p className="night-text">
             {t.rich("lede", {

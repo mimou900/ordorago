@@ -40,9 +40,11 @@ export function adminRoutes(
     mailer: Mailer;
     webUrl: string;
     admins: string[];
+    /** Starts the free days at Stripe, or ends everything there (decision 71). */
+    settle: (orgId: string) => Promise<void>;
   },
 ) {
-  const { db, signedIn, mailer, webUrl, admins } = deps;
+  const { db, signedIn, mailer, webUrl, admins, settle } = deps;
   const r = app.withTypeProvider<ZodTypeProvider>();
   const params = z.object({ orgId: z.uuid() });
 
@@ -228,8 +230,11 @@ export function adminRoutes(
         newOwner,
         onlyPending: true,
         seenAt: submittedAt,
+        settle,
         emailFailed: (err) => request.log.error({ err, orgId }, "decision email not sent"),
       });
+      if (result && !result.settled)
+        request.log.error({ orgId }, "decided, but not settled at Stripe");
       request.log.info({ orgId, decision, by: callerOf(request).userId }, "restaurant decided");
       return {
         reviewStatus: result?.org.reviewStatus,

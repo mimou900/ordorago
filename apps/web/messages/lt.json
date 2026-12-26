@@ -72,20 +72,6 @@
   },
   "shop": {
     "cook": "Ką gaminate?",
-    "kinds": {
-      "burger": "Burgeriai",
-      "kebab": "Kebabai",
-      "pizza": "Picos",
-      "chicken": "Vištiena",
-      "sushi": "Sušiai",
-      "noodles": "Makaronai",
-      "tacos": "Takai",
-      "bakery": "Kepykla",
-      "donut": "Spurgos",
-      "cafe": "Kava",
-      "ice": "Ledai",
-      "other": "Kažkas kita"
-    },
     "make": "Ką jūs gaminate?",
     "colour": "Pasirinkite spalvą",
     "tints": {
@@ -121,6 +107,14 @@
       "pro": "Pro",
       "own": "Asmeninis"
     },
+    "cookHint": "Palieskite viską, ką parduodate.",
+    "chosen": "Ką parduodate",
+    "mainHint": "Jūsų spalvą nustato: {food}. Palieskite kitą, jei norite pakeisti.",
+    "makeMain": "{food}: naudoti šią spalvą",
+    "search": "Ieškoti",
+    "seeAll": "Rodyti visus ({count})",
+    "noFood": "Sąraše nėra. Pasirinkite „Kažkas kita“ ir įrašykite.",
+    "foodsMax": "Daugiausia {count}. Palieskite dar kartą, kad nuimtumėte.",
     "paused": "Sustabdyta"
   },
   "review": {
@@ -150,19 +144,18 @@
       "title": "Vieta"
     },
     "stand": {
-      "title": "Atsispausdinkite QR stovelį",
+      "title": "Atsispausdinkite QR kodą",
       "sub": "Klientai jį nuskaito ir seka savo užsakymą.",
       "done": "Atspausdinta",
-      "open": "Atidaryti QR stovelį",
+      "open": "Atidaryti mano QR kodą",
       "printed": "Atsispausdinau"
     },
     "tablet": {
-      "title": "Nustatykite darbuotojų planšetę",
-      "sub": "Prie prekystalio esanti planšetė rodo užsakymus ir mygtuką PARUOŠTA.",
+      "title": "Prijunkite darbuotojų ekraną",
+      "sub": "Planšetė, telefonas ar kompiuteris prie prekystalio. Jame komanda spaudžia PARUOŠTA.",
       "locked": "Atsivers, kai patikrinsime jūsų restoraną.",
-      "done": "{count, plural, one {# planšetė} few {# planšetės} other {# planšečių}}",
-      "open": "Prijungti planšetę",
-      "how": "Parodysime kodą. Įveskite jį planšetėje arba nuskaitykite."
+      "done": "{count, plural, one {# ekranas} few {# ekranai} other {# ekranų}}",
+      "open": "Prijungti ekraną"
     },
     "test": {
       "title": "Bandomasis užsakymas savo telefonu",
@@ -173,7 +166,7 @@
     },
     "live": {
       "title": "Pradėkite dirbti",
-      "sub": "Padėkite QR stovelį ant prekystalio ir praneškite komandai. Tiek.",
+      "sub": "Padėkite QR kodą ant prekystalio ir praneškite komandai. Tiek.",
       "go": "Pradedame"
     }
   },
@@ -196,6 +189,7 @@
     "welcome": "Sveiki sugrįžę",
     "plans": "Planai",
     "over": "Dabar nemokamai",
+    "logo": "Jūsų logotipas",
     "admin": "Administravimas",
     "fix": "Dar vienas dalykas"
   },
@@ -372,7 +366,19 @@
       "shareCode": "QR kodas užsakymui {number} sekti",
       "send": "Siųsti nuorodą",
       "sent": "Nuoroda paruošta siųsti",
-      "back": "Atgal į {number}"
+      "back": "Atgal į {number}",
+      "notAdded": "{number} dar nepridėtas",
+      "notAddedHint": "Atsidarys čia, kai tik jį pridės prie kasos",
+      "place": {
+        "ask": "Ar esate restorane?",
+        "askHint": "Telefonas paklaus jūsų vietos. Patikrinsime vieną kartą ir jos nesaugosime.",
+        "here": "Taip, aš čia",
+        "denied": "Nepavyko nustatyti jūsų vietos",
+        "deniedHint": "Leiskite šiam puslapiui matyti vietą arba kreipkitės prie kasos.",
+        "far": "Jūs ne restorane",
+        "farHint": "Užsakymai atsidaro tik viduje. Bandykite prie kasos.",
+        "again": "Bandyti dar kartą"
+      }
     }
   },
   "staff": {
@@ -447,15 +453,11 @@
       "lede": "Savininkas arba vadovas gali ją nustatyti iš naujo."
     },
     "setup": {
-      "title": "Naudoti šią planšetę užsakymams",
-      "lede": "Prisijungiate vieną kartą. Po to jūsų komanda ja naudojasi be paskyrų ir slaptažodžių.",
-      "pointActions": "Bet kas prie prekystalio gali pažymėti užsakymus kaip paruoštus ir atsiimtus.",
-      "pointCancel": "Atšaukti užsakymus gali tik savininkas ir vadovai, prisijungę savo paskyra.",
+      "title": "Kam skirtas šis ekranas?",
       "location": "Vieta",
-      "name": "Pavadinkite šią planšetę",
-      "nameHint": "Kad vėliau atskirtumėte savo planšetes.",
+      "name": "Ekrano pavadinimas",
       "defaultName": "Prekystalis",
-      "nameRequired": "Suteikite šiai planšetei pavadinimą.",
+      "nameRequired": "Pavadinkite šį ekraną.",
       "start": "Pradėti",
       "signedInAs": "Prisijungta kaip {email}",
       "notAllowed": "Planšetę gali nustatyti tik savininkas arba vadovas.",
@@ -463,12 +465,19 @@
       "failed": "Planšetės nustatyti nepavyko. Bandykite dar kartą.",
       "storage": "Ši naršyklė negali išlaikyti planšetės prisijungusios. Išjunkite privatų naršymą ir bandykite dar kartą.",
       "use": "Kam skirtas šis ekranas?",
-      "useQueue": "Užsakymų eilė",
-      "useQueueHint": "Darbuotojams: klaviatūra, PARUOŠTA ir Atsiimta.",
+      "useQueue": "Darbuotojų ekranas",
+      "useQueueHint": "Komandai: užsakymai ir mygtukas PARUOŠTA.",
       "useCounter": "Prekystalio ekranas",
-      "useCounterHint": "Klientams: rodo paruoštus numerius. Nieko spausti nereikia.",
+      "useCounterHint": "Klientams: rodo paruoštus numerius.",
       "useOrderQr": "Užsakymo QR ekranas",
-      "useOrderQrHint": "Atsuktas į klientą prie kasos: rodo jo naujo užsakymo kodą."
+      "useOrderQrHint": "Klientams prie kasos: rodo naujo užsakymo QR kodą.",
+      "stillSignedIn": "Planšetė paruošta, bet joje vis dar esate prisijungę. Dar kartą paspauskite „Pradėti“.",
+      "whose": "Kieno šis įrenginys?",
+      "onlyMine": "Tik mano",
+      "onlyMineHint": "Paskyra čia liks atidaryta.",
+      "shared": "Bendras prie prekystalio",
+      "sharedHint": "Paskyrą čia uždarysime, kad niekas kitas jos neatidarytų.",
+      "whoseMissing": "Pasirinkite, kieno šis įrenginys."
     },
     "cancel": {
       "pinTitle": "Įveskite PIN kodą",
@@ -580,8 +589,6 @@
     "reconnecting": "Jungiamasi iš naujo…"
   },
   "settings": {
-    "back": "Jūsų vietos",
-    "lede": "Pakeitimai iš karto pasiekia kliento puslapį ir planšetes.",
     "details": "Informacija",
     "name": "Vietos pavadinimas",
     "pickup": "Kur klientai atsiima",
@@ -606,11 +613,25 @@
     "prefixHint": "Pavyzdžiui, A034",
     "letter": "Raidė",
     "digits": "Skaitmenys",
-    "preview": "Klientai įveda",
     "closing": "Uždarymas",
     "closeAfter": "Uždaryti atvirus užsakymus po",
-    "hours": "val.",
     "closeHint": "Neatsiimtas užsakymas užsidaro pats, kad kita diena prasidėtų švariai. Nuo 1 iki 24 valandų.",
+    "guard": {
+      "title": "Tik tikri klientai",
+      "nowOpen": "Visi, kas turi kodą",
+      "nowAdded": "Jūsų pridėti užsakymai",
+      "nowInside": "Tik viduje",
+      "lede": "Neleidžia naudoti jūsų kodo nuotraukos iš namų.",
+      "added": "Tik jūsų pridėti užsakymai",
+      "addedHint": "Išgalvotas numeris niekada nepasirodo jūsų ekrane",
+      "inside": "Tik mano restorane",
+      "insideHint": "Telefonas vieną kartą pasako savo vietą. Jei kas nesutinka, padedate prie kasos",
+      "how": "Įjunkite savo telefonu, stovėdami prie kasos.",
+      "finding": "Ieškome jūsų kasos…",
+      "found": "Jūsų kasos vieta nustatyta.",
+      "failed": "Nepavyko nustatyti jūsų vietos. Leiskite ją matyti ir bandykite dar kartą.",
+      "unsure": "Vieta nustatyta netiksliai. Naudokite telefoną prie lango."
+    },
     "links": "Atsiliepimai ir socialiniai tinklai",
     "linksLede": "Atsiėmę užsakymą, klientai kviečiami palikti atsiliepimą „Google Maps“ ir sekti jus. Palikite lauką tuščią, kad jo nerodytume.",
     "linkReview": "„Google Maps“ atsiliepimo nuoroda",
@@ -643,20 +664,19 @@
         "website": "Šio interneto adreso negalime naudoti."
       }
     },
-    "devices": "Planšetės ir ekranai",
-    "queue": "Užsakymų eilė",
+    "devices": "Ekranai",
+    "queue": "Darbuotojų ekranas",
     "counter": "Prekystalio ekranas",
     "usedAgo": "{mode} · naudota {when}",
     "neverUsed": "{mode} · dar nenaudota",
     "signOut": "Atjungti",
     "signOutLabel": "Atjungti {name}",
     "signedOut": "{name} atjungta. Ją bet kada galima nustatyti iš naujo.",
-    "noDevices": "Planšečių ir ekranų dar nėra.",
-    "devicesHint": "Norėdami pridėti, atidarykite ORDORAGO toje planšetėje ir pasirinkite „Nustatyti planšetę“. Atjungta planšetė iš karto sustoja ir parodo, kaip ją nustatyti iš naujo.",
-    "more": "Darbuotojai ir stovelis",
-    "pins": "Darbuotojų PIN kodai",
+    "noDevices": "Ekranų dar nėra.",
+    "devicesHint": "Norėdami pridėti, restorano pradžioje palieskite „Ekranai“. Atjungtas ekranas iškart nustoja veikti.",
+    "pins": "Komanda",
     "pinsCount": "{count, plural, =0 {dar nėra} one {# žmogus} few {# žmonės} other {# žmonių}}",
-    "stand": "Spausdinti QR stovelį",
+    "stand": "Mano QR kodas",
     "notAllowed": "Vietos nustatymus keisti gali tik savininkas arba vietos vadovas.",
     "team": {
       "title": "Vadovai",
@@ -688,14 +708,12 @@
     "orderQrStaffHint": "Kai ant čekio yra numeris. Darbuotojas jį įveda, ir kodas atsiranda kliento planšetėje.",
     "orderQrAuto": "Numerį suteikia ORDORAGO",
     "orderQrAutoHint": "Kai ant čekio numerio nėra. Po kiekvieno nuskenavimo kitas numeris atsiranda savaime. Jei klientas nenuskenuoja, darbuotojas spaudžia „Kitas numeris“.",
-    "orderQrDevices": "Dar neturite klientams skirtos planšetės? Nustatykite ją skiltyje „Planšetės ir ekranai“. Prekystalio QR kodas veikia kaip anksčiau.",
+    "orderQrDevices": "Dar neturite ekrano klientams? Restorano pradžioje palieskite „Ekranai“. Spausdintas QR kodas veikia kaip anksčiau.",
     "orderQrScreen": "Užsakymo QR ekranas",
     "recommended": "Rekomenduojama"
   },
   "stand": {
     "print": "Spausdinti",
-    "back": "Atgal",
-    "hint": "Spausdinama A6 formatu arba išsaugokite PDF spausdinimo lange.",
     "scan": "Nuskenuokite ir sekite užsakymą",
     "noApp": "Be programėlės",
     "qr": "QR kodas adresui {url}",
@@ -703,7 +721,39 @@
     "previous": "Ankstesni {count}",
     "next": "Kiti {count}",
     "ticketsHint": "Spausdina 12 bilietų viename A4 lape. Kirpkite pagal linijas.",
-    "tickets": "Bilietėliai su numeriais"
+    "tickets": "Bilietėliai su numeriais",
+    "rings": "Telefonas suskambės, kai bus paruošta",
+    "design": "Pasirinkite dizainą",
+    "size": "Pasirinkite dydį",
+    "designs": {
+      "colour": "Jūsų spalva",
+      "front": "Jūsų vitrina",
+      "night": "Tamsus",
+      "white": "Baltas"
+    },
+    "sizes": {
+      "a6": "A6",
+      "a5": "A5",
+      "a4": "A4",
+      "a3": "A3",
+      "sticker": "Lipdukas"
+    },
+    "places": {
+      "a6": "Ant prekystalio",
+      "a5": "Ant stalo",
+      "a4": "Ant sienos",
+      "a3": "Ant lango",
+      "sticker": "10 × 10 cm"
+    },
+    "copies": "{count, plural, one {# A4 lape.} few {# A4 lape. Kirpkite pagal linijas.} many {# A4 lape. Kirpkite pagal linijas.} other {# A4 lape. Kirpkite pagal linijas.}}",
+    "needsA3": "Reikia A3 spausdintuvo. Jei neturite, siųskite į spaustuvę.",
+    "download": "Arba atsisiųskite failą",
+    "forShop": "Spaustuvei",
+    "forShopHint": "Spausdinti paruoštas PDF su 3 mm apkirpimui",
+    "pdfHint": "Spausdinti vėliau arba išsiųsti el. paštu",
+    "picture": "Paveikslėlis",
+    "pictureHint": "PNG ekranui arba žinutei",
+    "failed": "Nepavyko sukurti failo. Pabandykite mažesnį dydį."
   },
   "invite": {
     "title": "Valdyti {branch}",
@@ -1231,22 +1281,28 @@
     "unknown": "Kodas netinka. Patikrinkite 6 skaitmenis arba imkite naujausią kodą.",
     "tooMany": "Per daug bandymų. Palaukite kelias minutes arba prisijunkite šioje planšetėje.",
     "storage": "Planšetė negali įsiminti nustatymų. Išjunkite privatų naršymą ir bandykite dar kartą.",
-    "connect": "Prijunkite planšetę",
-    "how": "Nuskaitykite planšete arba atverkite <b>{address}</b> ir įveskite",
-    "connected": "Planšetė prijungta",
+    "connect": "Prijunkite darbuotojų ekraną",
+    "connected": "Ekranas prijungtas",
     "thisDevice": "Naudoti šį įrenginį",
     "back": "Atgal",
     "deviceName": "Planšetė",
     "wait": "Gauname kodą",
-    "notYet": "Planšetės dar nėra. Pirmiausia įveskite joje kodą.",
     "again": "Bandyti dar kartą",
-    "failed": "Nepavyko. Patikrinkite ryšį ir bandykite dar kartą."
+    "failed": "Nepavyko. Patikrinkite ryšį ir bandykite dar kartą.",
+    "what": "Jame komanda mato užsakymus ir spaudžia PARUOŠTA. Tinka planšetė, telefonas ar kompiuteris.",
+    "open": "Tame įrenginyje nuskaitykite QR kodą arba atverkite <address>.</address>",
+    "typeCode": "Įveskite šį kodą",
+    "byEmail": "Prisijunkite ten savo el. paštu",
+    "waiting": "Laukiame jūsų ekrano…",
+    "connectedNext": "Palikite jį prie prekystalio. Užsakymai atsiras jame.",
+    "later": "Padarysiu vėliau",
+    "openEmail": "Tame įrenginyje atverkite <address>.</address>"
   },
   "testOrder": {
     "try": "Išbandykite su savo telefonu",
     "now": "Spauskite PARUOŠTA",
     "rings": "Skamba!",
-    "type": "Nuskaitykite kodą ir įveskite <b>{number}</b>.",
+    "type": "Nuskaitykite kodą telefonu ir įveskite <b>{number}</b>.",
     "scanMe": "Nuskaitykite",
     "qr": "Jūsų kasos QR kodas",
     "order": "Jūsų užsakymas",
@@ -1258,39 +1314,50 @@
       "ring": "Skamba"
     },
     "done": "Atlikta",
-    "here": "Bandyti čia",
-    "open": "Atidaryti mano restoraną"
+    "here": "Tik šis įrenginys? Atidaryti užsakymo puslapį",
+    "open": "Atidaryti mano restoraną",
+    "press": "Taip daro komanda, kai maistas paruoštas. Klausykitės telefono.",
+    "pressHere": "Taip daro komanda, kai maistas paruoštas. Tada grįžkite į užsakymo puslapį ir klausykitės.",
+    "rang": "Tai gauna jūsų klientai.",
+    "rangHere": "Grįžkite į užsakymo puslapį ir pamatysite. Tai gauna jūsų klientai."
   },
   "counterSetup": {
     "busy": "Ar daug užsakymų prie prekystalio?",
     "one": {
-      "when": "Iki 40 užsakymų per valandą",
-      "what": "Vienas spausdintas kodas"
+      "when": "Po kelis žmones",
+      "what": "Vienas spausdintas QR kodas"
     },
     "two": {
-      "when": "40–100 per valandą",
-      "what": "Du spausdinti kodai"
+      "when": "Eilė piko metu",
+      "what": "Du spausdinti QR kodai greta"
     },
     "tickets": {
-      "when": "Geriausia virš 100 per valandą",
-      "what": "Bilietėliai su numeriais"
+      "when": "Ilga eilė visą dieną",
+      "what": "Bilietėlis su numeriu kiekvienam klientui"
     },
     "scanMe": "Nuskaitykite",
-    "receipt": "Palieskite kvitą, panašų į jūsų",
+    "receipt": "Ar jūsų kvituose yra užsakymo numeris?",
     "kinds": {
-      "digits": "Numeris",
-      "letter": "Raidė ir numeris",
-      "none": "Be numerio"
+      "digits": "Taip, numeris",
+      "letter": "Taip, su raide",
+      "none": "Ne arba nežinau"
     },
-    "yours": "Numeris iš jūsų kvito",
-    "same": "Naudosime tuos pačius numerius.",
-    "weGive": "Nieko tokio. Numerį kiekvienam užsakymui duosime mes.",
+    "yours": "Numeris iš paskutinio kvito",
+    "same": "Klientai matys <b>{number}</b>.",
+    "weGive": "Užsakymus sunumeruosime už jus.",
     "wrong": {
-      "digits": "Įveskite tik numerį, pvz., 34.",
-      "letter": "Įveskite raidę ir numerį, pvz., A34."
+      "digits": "Pažiūrėkite į paskutinį kvitą ir įveskite užsakymo numerį, pvz., 34.",
+      "letter": "Pažiūrėkite į paskutinį kvitą ir įveskite raidę su numeriu, pvz., A34."
     },
     "back": "Atgal",
-    "pickup": "Atsiimkite prie prekystalio"
+    "pickup": "Atsiimkite prie prekystalio",
+    "start": "Tinka pradžiai",
+    "later": "Vėliau galėsite pakeisti.",
+    "like": "Pavyzdžiui, {number}",
+    "weGiveScreen": "Užsakymus sunumeruosime mes. Antras ekranas prie kasos parodo klientui jo kodą.",
+    "onReceipt": "Jūsų kvitas",
+    "onPhone": "Kliento telefonas",
+    "onStaff": "Jūsų ekranas"
   },
   "plan": {
     "count": "Klientų nuskaityti užsakymai",
@@ -1337,7 +1404,54 @@
     "close": "Uždaryti",
     "over": "Vis dar atidaryta. Dabar nemokamai.",
     "overText": "Jūsų 30 dienų baigėsi. Lieka 300 užsakymų per mėnesį, apie 10 per dieną.",
-    "overSee": "Žiūrėti planus nuo {price} per mėnesį"
+    "overSee": "Žiūrėti planus nuo {price} per mėnesį",
+    "today": "šiandien",
+    "firstOn": "{price} – {date}",
+    "firstAfter": "{price} po 30 nemokamų dienų",
+    "addCard": "Pridėti kortelę",
+    "choose": "Rinktis {plan}",
+    "pay": "Mokėti kortele",
+    "safe": "Atšaukite iki tol ir nieko nemokėsite.",
+    "call": "Susisieksime ir padėsime prijungti jūsų restoranus.",
+    "later": "Nuspręsiu vėliau",
+    "mine": "Jūsų planas",
+    "cardSaved": "Kortelė išsaugota",
+    "card": "{brand}, paskutiniai skaičiai {last4}",
+    "saving": "Bankas tvirtina kortelę…",
+    "notCharged": "Šiandien nieko nenuskaičiuojame. Nemokamos dienos prasidės, kai patvirtinsime jūsų restoraną.",
+    "nextPay": "Pirmas mokėjimas – {date}",
+    "renews": "Kitas mokėjimas – {date}",
+    "until": "Atšaukta. Galioja iki {date}.",
+    "failed": "Mokėjimas nepavyko. Užsakymai veikia toliau: patikrinkite kortelę.",
+    "changeCard": "Kortelė ir sąskaitos",
+    "cancel": "Atšaukti planą",
+    "cancelSure": "Atšaukti planą?",
+    "cancelYes": "Taip, atšaukti",
+    "cancelNo": "Palikti",
+    "change": "Keisti planą",
+    "goOn": "Tęsti",
+    "error": "Nepavyko. Pabandykite dar kartą po akimirkos.",
+    "pick": "Pasirinkite planą",
+    "addLogo": "Pridėti logotipą",
+    "changeLogo": "Keisti logotipą"
+  },
+  "logo": {
+    "title": "Jūsų logotipas",
+    "lede": "Klientai jį mato savo telefone ir jūsų prekystalio ekrane.",
+    "pick": "Pasirinkti paveikslėlį",
+    "other": "Pasirinkti kitą paveikslėlį",
+    "size": "Dydis",
+    "save": "Naudoti šį logotipą",
+    "saved": "Klientai jį jau mato",
+    "next": "Toliau",
+    "remove": "Nuimti logotipą",
+    "cant": "Šio paveikslėlio atidaryti nepavyko. Bandykite PNG arba JPEG.",
+    "failed": "Išsaugoti nepavyko. Bandykite dar kartą."
+  },
+  "notFound": {
+    "title": "Tokio puslapio nėra",
+    "lede": "Gal adresas įvestas su klaida arba puslapis perkeltas.",
+    "home": "Į pradžią"
   },
   "admin": {
     "nav": "Administravimas",

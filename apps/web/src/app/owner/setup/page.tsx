@@ -1,7 +1,7 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 import { countryForLocale } from "@/lib/setup";
-import { serverGet, type Organization } from "@/lib/server-api";
+import { getOrganizations } from "@/lib/server-api";
 import { BusinessSetup } from "./BusinessSetup";
 
 export async function generateMetadata() {
@@ -9,7 +9,7 @@ export async function generateMetadata() {
 }
 
 export default async function BusinessStep() {
-  const orgs = (await serverGet<Organization[]>("/v1/organizations")) ?? [];
+  const orgs = await getOrganizations();
   if (orgs.length > 0) redirect("/owner/setup/location");
   return <BusinessSetup defaultCountry={countryForLocale(await getLocale())} />;
 }

@@ -2,8 +2,8 @@ import { getTranslations } from "next-intl/server";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { CSSProperties, ReactNode } from "react";
-import { serverGet, type Branch, type Organization } from "@/lib/server-api";
-import { PALETTES } from "@/owner/dishes";
+import { getOrganizations, serverGet, type Branch, type Organization } from "@/lib/server-api";
+import { foodOf, type FoodKind } from "@ordorago/shared/foods";
 import { draw, paletteStyle } from "@/owner/look";
 import { ShopPage } from "@/owner/ShopPage";
 import { ReviewStatus } from "./ReviewStatus";
@@ -65,7 +65,7 @@ export default async function OwnerHome({
 }: {
   searchParams: Promise<{ location?: string }>;
 }) {
-  const orgs = (await serverGet<Organization[]>("/v1/organizations")) ?? [];
+  const orgs = await getOrganizations();
   if (orgs.length === 0) redirect("/owner/setup");
   if (orgs.some((o) => o.returning && o.role === "owner")) redirect("/owner/welcome");
   if (orgs.some((o) => o.role === "owner" && o.fix?.length)) redirect("/owner/fix");
@@ -83,12 +83,11 @@ export default async function OwnerHome({
   // Decision 49: a restaurant ORDORAGO could not check has one way forward
   const rejected = managing.find((o) => o.reviewStatus === "rejected");
   if (rejected && !orgs.some((o) => o.reviewStatus === "approved")) {
-    return <ReviewStatus signOut={signOut} />;
+    return <ReviewStatus look={draw(rejected.look)} name={rejected.name} signOut={signOut} />;
   }
 
-  // An API from before the looks (decision 62) sends none, and can't save one either
   const lookLink = (org: Organization) =>
-    org.role === "owner" && org.look !== undefined ? (
+    org.role === "owner" ? (
       <a href={`/owner/look?restaurant=${org.id}`} className="shop-pill">
         {ts(org.look ? "changeLook" : "cook")}
       </a>
@@ -126,7 +125,7 @@ export default async function OwnerHome({
   const branch = branches.find((b) => b.id === location) ?? (branches[0] as Branch);
   const org = orgs.find((o) => o.id === branch.orgId) ?? (orgs[0] as Organization);
   const today = await serverGet<TodayState>(`/v1/branches/${branch.id}/today`).catch(() => null);
-  const colours = (kind: keyof typeof PALETTES) => paletteStyle(PALETTES[kind]);
+  const colours = (kind: FoodKind) => paletteStyle(foodOf(kind));
   const look = draw(org.look);
   const plan = org.role === "owner" ? org.plan?.plan : undefined;
   return (

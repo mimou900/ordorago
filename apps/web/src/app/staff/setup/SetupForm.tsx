@@ -1,43 +1,65 @@
 "use client";
 
-// Frame S5: set this tablet up for orders. The API returns the tablet's own key once; it is
+// Set this tablet up for orders, in front of the restaurant's own shop (decision 62). The API returns the tablet's own key once; it is
 // kept on this tablet only, and the staff queue uses it from then on. The same
 // form sets up the two screens that face customers (counter and order QR).
 import type { Locale } from "@ordorago/shared/locales";
 import { useTranslations } from "next-intl";
 import { useId, useRef, useState, type FormEvent } from "react";
-import { ErrorText, Hint } from "@/components/ui";
 import { LanguagePicker } from "@/components/LanguagePicker";
-import { Wordmark } from "@/components/Wordmark";
+import { ErrorText } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
+import { Choice } from "@/owner/Choice";
+import type { Drawn } from "@/owner/look";
+import { ScreenPicture } from "@/owner/ScreenPictures";
+import { GoButton, ShopPage } from "@/owner/ShopPage";
 import { saveKey, screenPath, type DeviceMode } from "@/staff/device";
-import { primaryButton } from "../parts";
 
-const field =
-  "h-16 w-full rounded-input border-2 border-solid border-control-border bg-surface px-[18px] text-lg font-medium text-pearl aria-invalid:border-coral-text";
-
-type Problem = "nameRequired" | "failed" | "storage" | "notAllowed";
+type Problem =
+  "nameRequired" | "whoseMissing" | "failed" | "storage" | "notAllowed" | "stillSignedIn";
 
 export function SetupForm({
   email,
   allowed,
   locations,
+  noLook,
   locales,
+  orderQr,
+  own = false,
+  first,
+  thenOwner = false,
 }: {
   email: string;
   allowed: boolean;
-  locations: { id: string; name: string }[];
+  locations: { id: string; name: string; look: Drawn }[];
+  /** The shop to show when there is no location to choose. */
+  noLook: Drawn;
   locales: readonly Locale[];
+  /** Whether the server knows the order QR screen (decision 56). */
+  orderQr: boolean;
+  /** They came from their own pages, maybe on the shared tablet: ask, assume nothing. */
+  own?: boolean;
+  /** The location they came from. */
+  first?: string | undefined;
+  /** Still setting up: the next step is on their own pages. */
+  thenOwner?: boolean;
 }) {
   const t = useTranslations("staff.setup");
-  const tc = useTranslations("common");
-  const [branchId, setBranchId] = useState(locations[0]?.id ?? "");
+  const [branchId, setBranchId] = useState(
+    (locations.find((l) => l.id === first) ?? locations[0])?.id ?? "",
+  );
   const [name, setName] = useState(() => t("defaultName"));
   const [mode, setMode] = useState<DeviceMode>("queue");
   const [problem, setProblem] = useState<Problem | null>(null);
   const [pending, setPending] = useState(false);
+  /** The owner's own device: they stay signed in. A shared tablet must not. Null: not said. */
+  const [mine, setMine] = useState<boolean | null>(own ? null : false);
+  /** The key is on this tablet: a second try only signs out, it adds no second tablet. */
+  const keyed = useRef(false);
   const nameRef = useRef<HTMLInputElement>(null);
-  const ids = { nameHint: useId(), nameError: useId(), formError: useId() };
+  const whoseRef = useRef<HTMLFieldSetElement>(null);
+  const nameError = useId();
+  const whoseError = useId();
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -46,132 +68,156 @@ export function SetupForm({
       nameRef.current?.focus();
       return;
     }
+    if (mine === null) {
+      setProblem("whoseMissing");
+      whoseRef.current?.querySelector("input")?.focus();
+      return;
+    }
     setPending(true);
     setProblem(null);
     try {
-      const { key } = await api<{ key: string }>("/v1/devices", {
-        method: "POST",
-        body: { branchId, name: name.trim(), mode },
-      });
-      if (!saveKey(key)) {
-        setProblem("storage");
-        setPending(false);
-        return;
+      if (!keyed.current) {
+        const { key } = await api<{ key: string }>("/v1/devices", {
+          method: "POST",
+          body: { branchId, name: name.trim(), mode },
+        });
+        if (!saveKey(key)) {
+          setProblem("storage");
+          setPending(false);
+          return;
+        }
+        keyed.current = true;
       }
+      // Whoever stands at the counter must not find the owner's account open
+      if (!mine) await api("/v1/auth/sign-out", { method: "POST", body: {} });
       // A full load: the screen starts fresh with the device's key
-      window.location.assign(screenPath(mode));
+      window.location.assign(mine && thenOwner ? "/owner" : screenPath(mode));
     } catch (e) {
-      setProblem(e instanceof ApiError && e.status === 403 ? "notAllowed" : "failed");
+      setProblem(
+        keyed.current
+          ? "stillSignedIn"
+          : e instanceof ApiError && e.status === 403
+            ? "notAllowed"
+            : "failed",
+      );
       setPending(false);
     }
   }
 
   const blocked = !allowed ? "notAllowed" : locations.length === 0 ? "noLocations" : null;
 
+  const here = locations.find((l) => l.id === branchId);
+
   return (
-    <div className="flex min-h-dvh flex-col">
-      <header className="flex min-h-[72px] flex-wrap items-center justify-between gap-4 border-b border-solid border-divider ps-6 pe-3">
-        <Wordmark label={tc("logo")} />
-        <div className="flex items-center gap-2">
-          <span className="text-[15px] text-text-secondary">{t("signedInAs", { email })}</span>
-          <LanguagePicker locales={locales} tall />
+    <ShopPage
+      look={here?.look ?? noLook}
+      name={here?.name ?? ""}
+      stage={
+        <div className="shop-stage-bar">
+          <span className="ms-auto">
+            <LanguagePicker locales={locales} solid />
+          </span>
         </div>
-      </header>
-      <main
-        id="main"
-        className="mx-auto grid w-full max-w-[1180px] gap-12 px-6 py-12 md:grid-cols-2 md:px-16"
-      >
-        <div>
-          <h1 className="m-0 mb-3 font-display text-[40px] leading-[1.08] font-bold">
-            {t("title")}
-          </h1>
-          <p className="m-0 text-lg text-text-secondary">{t("lede")}</p>
-          <ul className="mt-6 mb-0 flex flex-col gap-1 ps-5 text-[15px] text-text-secondary">
-            <li>{t("pointActions")}</li>
-            <li>{t("pointCancel")}</li>
-          </ul>
-        </div>
-        {blocked ? (
-          <ErrorText alert>{t(blocked)}</ErrorText>
-        ) : (
-          <form noValidate onSubmit={onSubmit} className="flex flex-col gap-[22px]">
-            <div className="flex flex-col gap-2">
-              <label htmlFor="setup-location" className="text-base font-semibold">
-                {t("location")}
-              </label>
-              <select
-                id="setup-location"
-                value={branchId}
-                onChange={(e) => setBranchId(e.target.value)}
-                className={field}
-              >
+      }
+    >
+      <h1>{t("title")}</h1>
+      {blocked ? (
+        <ErrorText alert>{t(blocked)}</ErrorText>
+      ) : (
+        <form noValidate onSubmit={onSubmit} className="contents">
+          <fieldset className="set-ways">
+            <legend className="sr-only">{t("use")}</legend>
+            {(
+              [
+                ["queue", t("useQueue"), t("useQueueHint")],
+                ["counter", t("useCounter"), t("useCounterHint")],
+                ["order_qr", t("useOrderQr"), t("useOrderQrHint")],
+              ] as const
+            )
+              .filter(([value]) => orderQr || value !== "order_qr")
+              .map(([value, label, hint]) => (
+                <Choice
+                  key={value}
+                  name="setup-use"
+                  checked={mode === value}
+                  label={label}
+                  hint={hint}
+                  picture={<ScreenPicture of={value} />}
+                  onChoose={() => setMode(value)}
+                />
+              ))}
+          </fieldset>
+          {locations.length > 1 ? (
+            <label className="shop-field">
+              <span>{t("location")}</span>
+              <select value={branchId} onChange={(e) => setBranchId(e.target.value)}>
                 {locations.map((l) => (
                   <option key={l.id} value={l.id}>
                     {l.name}
                   </option>
                 ))}
               </select>
-            </div>
-            <fieldset className="m-0 flex flex-col gap-2.5 border-0 p-0">
-              <legend className="mb-2 text-base font-semibold">{t("use")}</legend>
-              {(
-                [
-                  ["queue", t("useQueue"), t("useQueueHint")],
-                  ["counter", t("useCounter"), t("useCounterHint")],
-                  ["order_qr", t("useOrderQr"), t("useOrderQrHint")],
-                ] as const
-              ).map(([value, label, hint]) => (
-                <label
-                  key={value}
-                  className="flex cursor-pointer items-start gap-3.5 rounded-card border-2 border-solid border-control-border p-[18px] has-[:checked]:border-pearl has-[:checked]:bg-surface"
-                >
-                  <input
-                    type="radio"
-                    name="setup-use"
-                    value={value}
-                    checked={mode === value}
-                    onChange={() => setMode(value)}
-                    className="m-0 mt-0.5 size-6 accent-pearl"
-                  />
-                  <span>
-                    <b className="block text-lg font-semibold">{label}</b>
-                    <span className="text-[15px] text-text-secondary">{hint}</span>
-                  </span>
-                </label>
-              ))}
-            </fieldset>
-            <div className="flex flex-col gap-2">
-              <label htmlFor="setup-name" className="text-base font-semibold">
-                {t("name")}
-              </label>
-              <input
-                ref={nameRef}
-                id="setup-name"
-                value={name}
-                maxLength={60}
-                onChange={(e) => setName(e.target.value)}
-                aria-invalid={problem === "nameRequired" || undefined}
-                aria-describedby={
-                  problem === "nameRequired" ? `${ids.nameError} ${ids.nameHint}` : ids.nameHint
-                }
-                className={field}
+            </label>
+          ) : null}
+          <label className="shop-field">
+            <span>{t("name")}</span>
+            <input
+              ref={nameRef}
+              value={name}
+              maxLength={60}
+              autoComplete="off"
+              enterKeyHint="done"
+              onChange={(e) => setName(e.target.value)}
+              aria-invalid={problem === "nameRequired" || undefined}
+              aria-describedby={problem === "nameRequired" ? nameError : undefined}
+            />
+          </label>
+          {problem === "nameRequired" ? (
+            <ErrorText id={nameError}>{t("nameRequired")}</ErrorText>
+          ) : null}
+          <fieldset
+            ref={whoseRef}
+            className="set-ways"
+            aria-describedby={problem === "whoseMissing" ? whoseError : undefined}
+          >
+            <legend className="mb-2.5 p-0 font-display text-[21px] font-bold">{t("whose")}</legend>
+            {(
+              [
+                [false, t("shared"), t("sharedHint")],
+                [true, t("onlyMine"), t("onlyMineHint")],
+              ] as const
+            ).map(([value, label, hint]) => (
+              <Choice
+                key={label}
+                name="setup-whose"
+                checked={mine === value}
+                label={label}
+                hint={hint}
+                onChoose={() => {
+                  setMine(value);
+                  if (problem === "whoseMissing") setProblem(null);
+                }}
               />
-              {problem === "nameRequired" ? (
-                <ErrorText id={ids.nameError}>{t("nameRequired")}</ErrorText>
-              ) : null}
-              <Hint id={ids.nameHint}>{t("nameHint")}</Hint>
-            </div>
-            {problem && problem !== "nameRequired" ? (
-              <ErrorText id={ids.formError} alert>
-                {t(problem)}
-              </ErrorText>
+            ))}
+          </fieldset>
+          {problem === "whoseMissing" ? (
+            <ErrorText id={whoseError} alert>
+              {t("whoseMissing")}
+            </ErrorText>
+          ) : null}
+          <div className="shop-end">
+            {problem && problem !== "nameRequired" && problem !== "whoseMissing" ? (
+              <ErrorText alert>{t(problem)}</ErrorText>
             ) : null}
-            <button type="submit" className={`${primaryButton} w-full`} disabled={pending}>
+            <GoButton type="submit" disabled={pending}>
               {t("start")}
-            </button>
-          </form>
-        )}
-      </main>
-    </div>
+            </GoButton>
+          </div>
+        </form>
+      )}
+      <p className="m-0 text-center text-[15px] text-text-secondary">
+        {t("signedInAs", { email })}
+      </p>
+    </ShopPage>
   );
 }

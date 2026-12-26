@@ -19,7 +19,7 @@ const render = () =>
       counterCode="demqr234"
       number="34"
       settingUp
-      look={draw({ foodKind: "sushi", dish: null, tint: null })}
+      look={draw({ foodKind: "sushi", also: [], dish: null, tint: null })}
       name="Mori Sushi"
     />,
   );
@@ -46,11 +46,13 @@ describe("the test order", () => {
     render();
     await pass(1);
     expect(screen.getByRole("heading", { name: "Try it with your phone" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Try it here" }).getAttribute("href")).toBe(
+    expect(screen.getByRole("link", { name: /Only this device/ }).getAttribute("href")).toBe(
       "/r/demqr234",
     );
+    expect(document.querySelector("[aria-current=step]")?.textContent).toBe("Scan");
     await pass(LOOK_EVERY_MS);
     expect(screen.getByRole("heading", { name: "Now press READY" })).toBeTruthy();
+    expect(document.querySelector("[aria-current=step]")?.textContent).toBe("READY");
     fireEvent.click(screen.getByRole("button", { name: "READY" }));
     await pass(1);
     expect(url(fetchMock.mock.calls[2])).toContain("/v1/orders/o1/ready");

@@ -10,6 +10,8 @@ export type ErrorCode =
   | "slug_taken"
   | "default_locale_not_offered"
   | "rate_limited"
+  | "plan_needed"
+  | "not_a_logo"
   | "internal_error"
   | "number_out_of_format"
   | "order_qr_unavailable"
@@ -43,6 +45,15 @@ export type ErrorCode =
   | "organizations_limit"
   // Only a collected order can be rated, for a day (review links task)
   | "not_ratable"
+  // Card payments (decision 71)
+  | "payments_off"
+  | "payments_unavailable"
+  | "already_paying"
+  | "not_added"
+  | "place_needed"
+  | "too_far"
+  | "terms_changed"
+  | "bad_signature"
   // Refusals from the order state machine (409), passed through as they are
   | TransitionErrorCode;
 

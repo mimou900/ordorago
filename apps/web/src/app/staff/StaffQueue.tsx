@@ -12,6 +12,8 @@ import type { CancelReason } from "@ordorago/shared/orders";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LanguagePicker } from "@/components/LanguagePicker";
+import { NightPage } from "@/components/Night";
+import { Wordmark } from "@/components/Wordmark";
 import { API_URL, ApiError } from "@/lib/api";
 import {
   deviceApi,
@@ -95,6 +97,7 @@ const isPaused = (e: unknown) => e instanceof ApiError && e.code === "restaurant
 
 export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
   const t = useTranslations("staff");
+  const tc = useTranslations("common");
   const locale = useLocale();
   const [phase, setPhase] = useState<Phase>("loading");
   const [key, setKey] = useState<string | null>(null);
@@ -636,15 +639,21 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
   if (phase === "notSetUp" || phase === "signedOut") {
     const which = phase === "notSetUp" ? "notSetUp" : "signedOut";
     return (
-      <Centered>
-        <h1 className="m-0 font-display text-[40px] leading-[1.08] font-bold">
-          {t(`${which}.title`)}
-        </h1>
-        <p className="m-0 max-w-[48ch] text-lg text-text-secondary">{t(`${which}.lede`)}</p>
-        <a href="/tablet" className={`${staffButton} bg-pearl text-ink no-underline`}>
+      <NightPage
+        wide
+        top={
+          <>
+            <Wordmark label={tc("logo")} />
+            <LanguagePicker locales={locales} solid />
+          </>
+        }
+      >
+        <h1>{t(`${which}.title`)}</h1>
+        <p className="night-text">{t(`${which}.lede`)}</p>
+        <a href="/tablet" className="night-go">
           {t("notSetUp.action")}
         </a>
-      </Centered>
+      </NightPage>
     );
   }
 

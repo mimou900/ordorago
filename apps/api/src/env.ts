@@ -60,6 +60,22 @@ const schema = z
       .pipe(z.array(z.email()))
       .default([]),
     /**
+     * Card payments (decision 71). Both set: owners can add a card. Both empty: they can choose
+     * a plan, and nothing is ever charged.
+     */
+    STRIPE_SECRET_KEY: z
+      .string()
+      .regex(/^(sk|rk)_(test|live)_\w+$/, "STRIPE_SECRET_KEY must be a Stripe secret key")
+      .optional(),
+    STRIPE_WEBHOOK_SECRET: z
+      .string()
+      .regex(/^whsec_/, "STRIPE_WEBHOOK_SECRET must start with whsec_")
+      .optional(),
+    /** Real money needs its own yes: a live key alone is refused. */
+    STRIPE_LIVE: z.literal("true").optional(),
+    /** Only for tests: another address for Stripe. */
+    STRIPE_API_URL: z.url().default("https://api.stripe.com"),
+    /**
      * How many proxy hops to trust for the client IP (rate limits). Off unless the API runs
      * behind a known proxy; otherwise a client could fake its IP with X-Forwarded-For.
      */
@@ -94,7 +110,22 @@ const schema = z
         });
       }
     }
+    if (Boolean(env.STRIPE_SECRET_KEY) !== Boolean(env.STRIPE_WEBHOOK_SECRET)) {
+      ctx.addIssue({
+        code: "custom",
+        message: "STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET go together: set both or neither",
+      });
+    }
+    if (env.STRIPE_SECRET_KEY?.includes("_live_") && !env.STRIPE_LIVE) {
+      ctx.addIssue({
+        code: "custom",
+        message: "A live Stripe key takes real money: it also needs STRIPE_LIVE=true",
+      });
+    }
     if (env.NODE_ENV !== "production") return;
+    if (env.STRIPE_API_URL !== "https://api.stripe.com") {
+      ctx.addIssue({ code: "custom", message: "STRIPE_API_URL is only for tests" });
+    }
     if (!env.RESEND_API_KEY || !env.EMAIL_FROM) {
       ctx.addIssue({
         code: "custom",

@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 import { draw } from "@/owner/look";
-import { serverGet, type Branch, type Organization } from "@/lib/server-api";
+import { getOrganizations, serverGet, type Branch } from "@/lib/server-api";
 import { previewNumber } from "@/lib/setup";
 import "../owner.css";
 import { TestOrder } from "./TestOrder";
@@ -19,9 +19,7 @@ export default async function TestOrderPage({
 }) {
   const { location } = await searchParams;
   const known = ((await serverGet<Branch[]>("/v1/branches")) ?? []).find((b) => b.id === location);
-  const org = ((await serverGet<Organization[]>("/v1/organizations")) ?? []).find(
-    (o) => o.id === known?.orgId,
-  );
+  const org = (await getOrganizations()).find((o) => o.id === known?.orgId);
   if (!known || !org || org.role === "staff" || org.reviewStatus !== "approved") redirect("/owner");
   const branch = await serverGet<Branch & { counterCode: string }>(`/v1/branches/${known.id}`);
   if (!branch) redirect("/owner");

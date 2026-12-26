@@ -3,6 +3,7 @@ import type { Plan } from "@ordorago/shared/plan";
 import type { FixField } from "@ordorago/shared/schemas";
 import type { Look } from "@ordorago/shared/looks";
 import { cookies } from "next/headers";
+import { rememberedLook } from "@/owner/look-cookie";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 
@@ -19,6 +20,20 @@ export async function serverGet<T>(path: string): Promise<T | null> {
   if (response.status === 401 || response.status === 404) return null;
   if (!response.ok) throw new Error(`API ${path} answered ${response.status}`);
   return (await response.json()) as T | null;
+}
+
+/**
+ * The caller's restaurants. The live server from before the looks sends none: then the look is
+ * the one this device remembers (src/owner/look-cookie.ts).
+ */
+export async function getOrganizations(): Promise<Organization[]> {
+  const orgs = (await serverGet<Organization[]>("/v1/organizations")) ?? [];
+  const jar = await cookies();
+  return orgs.map((org) =>
+    org.look === undefined
+      ? { ...org, look: rememberedLook(org.id, (name) => jar.get(name)?.value) }
+      : org,
+  );
 }
 
 export type PlanLimit = { orders: number; per: "day" | "month" };
@@ -42,6 +57,12 @@ export interface Organization {
   fix?: FixField[];
   /** We paused it: no new orders. */
   paused?: boolean;
+}
+
+/** The restaurant's own logo (decision 73), and whether its plan has one. */
+export interface OwnLogo {
+  url: string | null;
+  allowed: boolean;
 }
 
 export interface Branch {
@@ -70,5 +91,8 @@ export interface Branch {
     orderQr?: "staff" | "auto";
     /** How customers join (decision 63); absent on older answers. */
     counter?: "one" | "two" | "tickets";
+    /** Who can open an order (decision 72); absent on older answers. */
+    guard?: "open" | "added";
+    place?: { lat: number; lng: number } | null;
   };
 }

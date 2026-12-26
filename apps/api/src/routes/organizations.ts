@@ -9,7 +9,7 @@ import {
   sql,
   type Database,
 } from "@ordorago/db";
-import { lookSchema } from "@ordorago/shared/looks";
+import { lookSchema, type Look } from "@ordorago/shared/looks";
 import { planState } from "@ordorago/shared/plan";
 import {
   branchCreateSchema,
@@ -35,8 +35,11 @@ export const ORGANIZATIONS_PER_ACCOUNT = 3;
 
 /** What they cook, for the pictures (decision 62). */
 export const toLookDto = (
-  o: Pick<typeof schema.organizations.$inferSelect, "foodKind" | "dish" | "tint">,
-) => (o.foodKind ? { foodKind: o.foodKind, dish: o.dish, tint: o.tint } : null);
+  o: Pick<typeof schema.organizations.$inferSelect, "foodKind" | "moreFoods" | "dish" | "tint">,
+) => (o.foodKind ? { foodKind: o.foodKind, also: o.moreFoods, dish: o.dish, tint: o.tint } : null);
+
+/** How a look is kept: the other foods have their own column. */
+const lookColumns = ({ also = [], ...look }: Look) => ({ ...look, moreFoods: [...also] });
 
 /** What the owner pages read about an organization, including where its review stands. */
 const toOrganizationDto = (
@@ -133,7 +136,7 @@ export function organizationRoutes(
           .insert(schema.organizations)
           .values({
             ...details,
-            ...look,
+            ...(look ? lookColumns(look) : {}),
             companyNumber: details.companyNumber ?? null,
             plan: "new",
             earlierOrgId: await earlierRestaurant(tx, {
@@ -183,7 +186,7 @@ export function organizationRoutes(
       if (!canEditOrganization(memberships, orgId)) throw forbidden();
       const [updated] = (await db
         .update(schema.organizations)
-        .set({ ...request.body.look, updatedAt: new Date() })
+        .set({ ...lookColumns(request.body.look), updatedAt: new Date() })
         .where(eq(schema.organizations.id, orgId))
         .returning()) as [typeof schema.organizations.$inferSelect];
       return toOrganizationDto(updated, role);

@@ -1,6 +1,7 @@
 "use client";
 
-// The setup guide on /owner (decision 50), frames 3 to 6 of docs/design/owner-setup-guide.html.
+// The setup guide on /owner (decision 50), under the restaurant's own shop (decision 62): the next
+// step is one big card with its picture, the others are a line each.
 // Six steps, each done from real data only (rule 10): the business and location exist, the
 // owner said the stand is printed, a tablet is set up, an order here reached READY, the
 // owner said "We're live". While the test order step is open the page asks again every
@@ -8,8 +9,11 @@
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { ErrorText, PrimaryButton, SecondaryButton } from "@/components/ui";
+import { ErrorText } from "@/components/ui";
 import { api } from "@/lib/api";
+import { OneCode } from "@/owner/CounterPictures";
+import { ScreenPicture } from "@/owner/ScreenPictures";
+import { GoButton } from "@/owner/ShopPage";
 
 export interface SetupState {
   reviewStatus: "pending" | "approved" | "rejected" | null;
@@ -50,53 +54,64 @@ export function stepStates(state: SetupState): Record<StepKey, StepState> {
   return result;
 }
 
+/** What each step looks like: the paper, the tablet, the phone that rings, the open door. */
+const PICTURES: Partial<Record<StepKey, ReactNode>> = {
+  stand: <OneCode scanMe="" />,
+  tablet: <ScreenPicture of="queue" />,
+  test: (
+    <svg viewBox="0 0 150 120" aria-hidden="true">
+      <g fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round">
+        <path d="M36 40a34 34 0 0 0 0 44M20 26a56 56 0 0 0 0 72M114 40a34 34 0 0 1 0 44M130 26a56 56 0 0 1 0 72" />
+      </g>
+      <rect x="48" y="6" width="54" height="108" rx="12" fill="#0B0C12" />
+      <rect x="52" y="10" width="46" height="100" rx="9" fill="#14161F" />
+      <circle cx="75" cy="60" r="16" fill="#F6F4EE" />
+      <path
+        d="m67 60 6 6 11-12"
+        fill="none"
+        stroke="#14161F"
+        strokeWidth="4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  ),
+  live: (
+    <svg viewBox="0 0 150 120" aria-hidden="true">
+      <rect x="44" y="8" width="62" height="106" rx="6" fill="#0B0C12" />
+      <rect x="52" y="16" width="46" height="90" rx="3" fill="#FFD98A" />
+      <path d="M44 8l-22 12v88l22 6z" fill="#14161F" />
+      <circle cx="28" cy="66" r="3.5" fill="#F6F4EE" />
+      <path d="M8 114h134" stroke="#0B0C12" strokeWidth="5" strokeLinecap="round" />
+    </svg>
+  ),
+};
+
 function Dot({ state, label }: { state: StepState; label: string }) {
-  const base =
-    "row-span-2 flex size-7 items-center justify-center rounded-full border-2 border-solid";
-  const look =
-    state === "done"
-      ? "border-pearl bg-pearl text-ink"
-      : state === "now"
-        ? "border-pearl"
-        : state === "locked"
-          ? "border-dashed border-muted-line text-text-tertiary"
-          : "border-muted-line";
   return (
-    <span role="img" aria-label={label} className={`${base} ${look}`}>
-      {state === "done" ? (
+    <span role="img" aria-label={label} className="guide-dot">
+      {state === "done" || state === "locked" ? (
         <svg
-          width="16"
-          height="16"
+          width="18"
+          height="18"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
-          strokeWidth="3"
+          strokeWidth={state === "done" ? 3 : 2}
           strokeLinecap="round"
           strokeLinejoin="round"
           aria-hidden="true"
         >
-          <path d="m5 12 5 5 9-10" />
-        </svg>
-      ) : state === "locked" ? (
-        <svg
-          width="14"
-          height="14"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          aria-hidden="true"
-        >
-          <rect x="5" y="11" width="14" height="9" rx="2" />
-          <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+          {state === "done" ? (
+            <path d="m5 12 5 5 9-10" />
+          ) : (
+            <path d="M5 11h14v9H5zM8 11V8a4 4 0 0 1 8 0v3" />
+          )}
         </svg>
       ) : null}
     </span>
   );
 }
-
-const linkButton =
-  "flex min-h-[58px] w-full items-center justify-center rounded-pill bg-pearl px-5 text-center text-lg font-semibold text-ink no-underline";
 
 export function SetupGuide({
   orgName,
@@ -187,72 +202,56 @@ export function SetupGuide({
 
   const action: Partial<Record<StepKey, ReactNode>> = {
     stand: (
-      <div className="mt-3 flex flex-col gap-2.5">
-        <a href={`/owner/locations/${branch.id}/stand`} className={linkButton}>
+      <>
+        <a href={`/owner/locations/${branch.id}/stand`} className="shop-go">
           {t("stand.open")}
         </a>
-        <SecondaryButton type="button" disabled={busy !== null} onClick={() => post("stand")}>
+        <button
+          type="button"
+          className="shop-second"
+          disabled={busy !== null}
+          onClick={() => post("stand")}
+        >
           {t("stand.printed")}
-        </SecondaryButton>
-      </div>
+        </button>
+      </>
     ),
     tablet: (
-      <>
-        <p className="mt-2 mb-0 text-[15px] text-text-secondary">{t("tablet.how")}</p>
-        <div className="mt-3">
-          <a href={`/owner/tablet?location=${branch.id}`} className={linkButton}>
-            {t("tablet.open")}
-          </a>
-        </div>
-      </>
+      <a href={`/owner/tablet?location=${branch.id}`} className="shop-go">
+        {t("tablet.open")}
+      </a>
     ),
     test: (
       <>
-        <div className="mt-3">
-          <a href={`/owner/test?location=${branch.id}`} className={linkButton}>
-            {t("test.open")}
-          </a>
-        </div>
-        <p className="mt-2 mb-0 flex items-center gap-2.5 text-[15px] text-text-secondary">
-          <span aria-hidden="true" className="size-2.5 shrink-0 amber-dot rounded-full bg-amber" />
-          {t("test.waiting")}
-        </p>
+        <a href={`/owner/test?location=${branch.id}`} className="shop-go">
+          {t("test.open")}
+        </a>
+        <p className="guide-wait">{t("test.waiting")}</p>
       </>
     ),
     live: (
-      <div className="mt-3">
-        <PrimaryButton type="button" disabled={busy !== null} onClick={() => post("live")}>
-          {t("live.go")}
-        </PrimaryButton>
-      </div>
+      <GoButton type="button" disabled={busy !== null} onClick={() => post("live")}>
+        {t("live.go")}
+      </GoButton>
     ),
   };
 
   return (
-    <div className="flex flex-col gap-6">
-      <h1 className="m-0 font-display text-[30px] leading-[1.1] font-bold [overflow-wrap:anywhere]">
-        {t("title", { name: orgName })}
-      </h1>
-      <div className="flex items-center gap-3">
-        <div aria-hidden="true" className="h-1.5 flex-1 overflow-hidden rounded-[3px] bg-divider">
-          <i
-            className="block h-full origin-left rounded-[3px] bg-pearl transition-transform duration-300 motion-reduce:transition-none rtl:origin-right"
-            style={{ transform: `scaleX(${doneCount / ORDER.length})` }}
-          />
+    <>
+      <h1>{t("title", { name: orgName })}</h1>
+      <div className="guide-count">
+        <div aria-hidden="true">
+          {ORDER.map((key) => (
+            <i key={key} data-done={steps[key] === "done" || undefined} />
+          ))}
         </div>
-        <small
-          className="text-sm font-semibold whitespace-nowrap text-text-secondary"
-          aria-live="polite"
-        >
-          {t("count", { done: doneCount, total: ORDER.length })}
-        </small>
+        <small aria-live="polite">{t("count", { done: doneCount, total: ORDER.length })}</small>
       </div>
       {state.reviewStatus === "pending" ? (
-        <div className="flex items-start gap-3 rounded-card bg-surface px-4 py-3.5">
+        <div className="guide-check">
           <svg
-            className="mt-0.5 shrink-0 text-amber-text"
-            width="18"
-            height="18"
+            width="26"
+            height="26"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -263,41 +262,30 @@ export function SetupGuide({
             <circle cx="12" cy="12" r="9" />
             <path d="M12 7v5l3 2" />
           </svg>
-          <div>
-            <b className="block">{t("review.title")}</b>
-            <span className="text-text-secondary">{t("review.lede")}</span>
-          </div>
+          <p>
+            <b>{t("review.title")}</b>
+            {t("review.lede")}
+          </p>
         </div>
       ) : null}
-      <ol className="m-0 flex list-none flex-col p-0">
+      <ol className="guide">
         {ORDER.map((key) => {
           const s = steps[key];
           const now = s === "now";
           return (
-            <li
-              key={key}
-              aria-current={now ? "step" : undefined}
-              className={`grid grid-cols-[28px_1fr] gap-x-3.5 gap-y-1 ${
-                now
-                  ? "-mx-4 my-1.5 rounded-card bg-surface p-4"
-                  : "border-t border-solid border-divider py-3.5 first:border-t-0"
-              }`}
-            >
+            <li key={key} aria-current={now ? "step" : undefined} data-state={s}>
               <Dot state={s} label={label(s)} />
-              <b
-                className={`text-base font-semibold ${s === "done" ? "text-text-secondary" : s === "locked" ? "text-text-tertiary" : ""}`}
-              >
-                {t(`${key}.title`)}
-              </b>
-              <p className="m-0 text-sm text-text-tertiary [overflow-wrap:anywhere]">
-                {subtitle[key]}
-              </p>
-              {now && action[key] ? <div className="col-start-2">{action[key]}</div> : null}
+              <div className="guide-what">
+                <b>{t(`${key}.title`)}</b>
+                <small>{subtitle[key]}</small>
+              </div>
+              {now ? PICTURES[key] : null}
+              {now && action[key] ? <div className="guide-do">{action[key]}</div> : null}
             </li>
           );
         })}
       </ol>
       {failed ? <ErrorText alert>{t("failed")}</ErrorText> : null}
-    </div>
+    </>
   );
 }

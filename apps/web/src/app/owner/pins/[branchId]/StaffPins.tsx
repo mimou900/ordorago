@@ -7,7 +7,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { ErrorText } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
-import { PALETTES } from "@/owner/dishes";
+import { foodOf } from "@ordorago/shared/foods";
 import { paletteStyle } from "@/owner/look";
 import { GoButton } from "@/owner/ShopPage";
 import { newPin } from "./pin";
@@ -40,6 +40,8 @@ export function StaffPins({ branchId, timeZone }: { branchId: string; timeZone: 
   const format = useFormatter();
   const [team, setTeam] = useState<Team | null>(null);
   const [allowed, setAllowed] = useState(true);
+  /** The live server from before this page: PINs only, no new PIN and no undo. */
+  const [basic, setBasic] = useState(false);
   const [form, setForm] = useState<Form | null>(null);
   const [name, setName] = useState("");
   const [problem, setProblem] = useState<Problem | null>(null);
@@ -56,10 +58,17 @@ export function StaffPins({ branchId, timeZone }: { branchId: string; timeZone: 
 
   const load = useCallback(
     () =>
-      api<Team>(`/v1/branches/${branchId}/team`).then(setTeam, (e: unknown) => {
-        if (e instanceof ApiError && e.status === 403) setAllowed(false);
-        else setProblem("failed");
-      }),
+      api<Team>(`/v1/branches/${branchId}/team`)
+        .catch(async (e: unknown) => {
+          if (!(e instanceof ApiError) || e.status !== 404) throw e;
+          const staff = await api<Person[]>(`/v1/branches/${branchId}/staff-pins`);
+          setBasic(true);
+          return { people: [], staff, lastCancelled: null };
+        })
+        .then(setTeam, (e: unknown) => {
+          if (e instanceof ApiError && e.status === 403) setAllowed(false);
+          else setProblem("failed");
+        }),
     [branchId],
   );
   useEffect(() => {
@@ -72,7 +81,7 @@ export function StaffPins({ branchId, timeZone }: { branchId: string; timeZone: 
   const colour = (id: string) => {
     const known = colourOf.current;
     if (!known.has(id)) known.set(id, COLOURS[known.size % COLOURS.length] ?? "cafe");
-    return paletteStyle(PALETTES[known.get(id) ?? "cafe"]);
+    return paletteStyle(foodOf(known.get(id) ?? "cafe"));
   };
 
   function open(person: Person | null) {
@@ -135,7 +144,7 @@ export function StaffPins({ branchId, timeZone }: { branchId: string; timeZone: 
     try {
       await api(`/v1/staff-pins/${person.id}/remove`, { method: "POST" });
       setTeam((now) => now && { ...now, staff: now.staff.filter((p) => p.id !== person.id) });
-      setGone((list) => [...list, person]);
+      if (!basic) setGone((list) => [...list, person]);
       if (form?.person?.id === person.id) setForm(null);
       setStatus(t("removed", { name: person.displayName }));
       // The row is gone: keep focus on the page instead of losing it
@@ -172,13 +181,15 @@ export function StaffPins({ branchId, timeZone }: { branchId: string; timeZone: 
       </span>
       {person ? (
         <span className="team-acts">
-          <button
-            type="button"
-            aria-label={t("newPinLabel", { name: who })}
-            onClick={() => open(person)}
-          >
-            {t("newPin")}
-          </button>
+          {basic ? null : (
+            <button
+              type="button"
+              aria-label={t("newPinLabel", { name: who })}
+              onClick={() => open(person)}
+            >
+              {t("newPin")}
+            </button>
+          )}
           <button
             type="button"
             className="team-remove"
