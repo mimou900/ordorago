@@ -37,6 +37,7 @@ export interface PlanBilling {
 /** Choosing a plan. The card itself is given on Stripe's own page, never here. */
 export function Plans({
   name,
+  several = false,
   look,
   starts,
   orgId,
@@ -44,6 +45,8 @@ export function Plans({
   next = null,
 }: {
   name: string;
+  /** They own more than one: say which one this is for, before they pay. */
+  several?: boolean;
   look: Drawn;
   starts: string | null;
   orgId: string;
@@ -76,7 +79,7 @@ export function Plans({
       if (url) window.location.assign(url);
       else if (next) router.push(next);
       else {
-        router.push("/owner/plans?mine=1");
+        router.push(`/owner/plans?restaurant=${orgId}&mine=1`);
         router.refresh();
       }
     } catch {
@@ -119,6 +122,7 @@ export function Plans({
             </svg>
           </a>
         </div>
+        {several ? <p className="m-0 font-semibold">{name}</p> : null}
         {free ? <p className="plans-free">{t("freeSub")}</p> : null}
         <fieldset className="plans-terms">
           <legend className="sr-only">{t("length")}</legend>

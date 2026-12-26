@@ -237,9 +237,15 @@ export function branchRoutes(
           .orderBy(desc(status === "READY" ? schema.orders.readyAt : schema.orders.createdAt))
           .limit(OPEN_ON_HOME);
       const hour = sql<number>`extract(hour from ${schema.orders.createdAt} at time zone ${branch.timezone}::text)::int`;
-      const [waiting, ready, hours] = await Promise.all([
+      const [waiting, ready, open, hours] = await Promise.all([
         newest("WAITING"),
         newest("READY"),
+        // How many are open in all: on a busy day the owner sees these, not three numbers
+        db
+          .select({ status: schema.orders.status, orders: count() })
+          .from(schema.orders)
+          .where(and(today, inArray(schema.orders.status, ["WAITING", "READY"])))
+          .groupBy(schema.orders.status),
         db
           .select({ hour: hour.as("hour"), orders: count() })
           .from(schema.orders)
@@ -250,6 +256,10 @@ export function branchRoutes(
       return {
         waiting: waiting.map((o) => o.number),
         ready: ready.map((o) => o.number),
+        open: {
+          waiting: open.find((o) => o.status === "WAITING")?.orders ?? 0,
+          ready: open.find((o) => o.status === "READY")?.orders ?? 0,
+        },
         orders: hours.reduce((sum, h) => sum + h.orders, 0),
         hours,
       };

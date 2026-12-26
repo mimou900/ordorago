@@ -42,7 +42,7 @@ export function WelcomeBack({ orgId }: { orgId: string }) {
       <div>
         <h1>{t("title")}</h1>
         <p className="mt-2.5 mb-0 text-[17px] text-text-secondary">{t("lede")}</p>
-        <a href="/owner/plans" className="quiet-link px-0">
+        <a href={`/owner/plans?restaurant=${orgId}`} className="quiet-link px-0">
           {tp("see")}
         </a>
       </div>

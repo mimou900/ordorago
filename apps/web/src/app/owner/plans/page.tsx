@@ -22,15 +22,16 @@ const day = (date: Date, locale: string) =>
 export default async function PlansPage({
   searchParams,
 }: {
-  searchParams: Promise<{ setup?: string; card?: string; change?: string }>;
+  searchParams: Promise<{ restaurant?: string; setup?: string; card?: string; change?: string }>;
 }) {
   const orgs = await getOrganizations();
   // An API from before the plans has none to choose
-  const org = orgs.find((o) => o.role === "owner" && o.plan);
+  const theirs = orgs.filter((o) => o.role === "owner" && o.plan);
+  const { restaurant, setup, card, change } = await searchParams;
+  const org = restaurant ? theirs.find((o) => o.id === restaurant) : theirs[0];
   if (!org) notFound();
   const locale = await getLocale();
   const days = org.plan?.daysLeft;
-  const { setup, card, change } = await searchParams;
   const [billing, branches, logo] = await Promise.all([
     serverGet<Billing>(`/v1/organizations/${org.id}/billing`),
     serverGet<Branch[]>("/v1/branches"),
@@ -59,6 +60,7 @@ export default async function PlansPage({
   return (
     <Plans
       name={org.name}
+      several={theirs.length > 1}
       orgId={org.id}
       billing={billing}
       next={setup ? next : null}

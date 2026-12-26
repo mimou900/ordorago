@@ -120,7 +120,8 @@
       "trial": "Jours gratuits",
       "free": "Gratuit",
       "pro": "Pro",
-      "own": "Personnalisé"
+      "own": "Personnalisé",
+      "pilot": "Sans limite"
     },
     "cookHint": "Touchez tout ce que vous vendez.",
     "chosen": "Ce que vous vendez",
@@ -130,7 +131,9 @@
     "seeAll": "Tout voir ({count})",
     "noFood": "Pas dans notre liste. Choisissez « Autre chose » et écrivez-le.",
     "foodsMax": "{count} au maximum. Touchez-en un de nouveau pour l’enlever.",
-    "paused": "En pause"
+    "paused": "En pause",
+    "manyWaiting": "<b>{count, number}</b>en attente",
+    "manyReady": "<b>{count, number}</b>{count, plural, one {prête} other {prêtes}}"
   },
   "review": {
     "rejectedTitle": "Nous n'avons pas pu vérifier votre restaurant",

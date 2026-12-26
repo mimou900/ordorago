@@ -555,6 +555,7 @@ const ownerBranch = {
 };
 
 const PLAN_STATES = {
+  pilot: { daysLeft: null, trialOver: false, limit: null },
   new: { daysLeft: null, trialOver: false, limit: null },
   trial: { daysLeft: 24, trialOver: false, limit: { orders: 100, per: "day" } },
   over: { daysLeft: null, trialOver: true, limit: { orders: 300, per: "month" } },
@@ -704,7 +705,7 @@ async function ownerRoute(req: IncomingMessage, res: ServerResponse, path: strin
   }
   // The plan (decision 64): cookie `e2e-plan`; "new" is a restaurant that came back
   // A restaurant still setting up its first counter is always on its free days
-  const plan = (/(?:^|;\s*)e2e-plan=(new|trial|free|pro|over)/.exec(
+  const plan = (/(?:^|;\s*)e2e-plan=(pilot|new|trial|free|pro|over)/.exec(
     req.headers.cookie ?? "",
   )?.[1] ?? (shop === "first" ? "trial" : undefined)) as keyof typeof PLAN_STATES | undefined;
   if (req.method === "POST" && path === `/v1/organizations/${ownerBranch.orgId}/start`) {
@@ -776,12 +777,25 @@ async function ownerRoute(req: IncomingMessage, res: ServerResponse, path: strin
           { ...ownerBranch, id: ownerBranch.id.replace(/e2$/, "e3"), name: "Žvėrynas", liveAt },
         ]
       : [ownerBranch],
-    [`/v1/branches/${OWNER_BRANCH}/today`]: {
-      waiting: ["036", "035", "033"],
-      ready: ["034"],
-      orders: 42,
-      hours: [3, 5, 9, 12, 7, 2, 4].map((orders, i) => ({ hour: 9 + i, orders })),
-    },
+    // Cookie `e2e-busy=1`: a day with 900 orders
+    [`/v1/branches/${OWNER_BRANCH}/today`]: /(?:^|;\s*)e2e-busy=1/.test(req.headers.cookie ?? "")
+      ? {
+          waiting: ["900", "899", "898"],
+          ready: ["891", "890", "889"],
+          open: { waiting: 138, ready: 26 },
+          orders: 900,
+          hours: [12, 30, 88, 160, 140, 60, 40, 55, 110, 125, 60, 15, 5].map((orders, i) => ({
+            hour: 9 + i,
+            orders,
+          })),
+        }
+      : {
+          waiting: ["036", "035"],
+          ready: ["034"],
+          open: { waiting: 2, ready: 1 },
+          orders: 42,
+          hours: [3, 5, 9, 12, 7, 2, 4].map((orders, i) => ({ hour: 9 + i, orders })),
+        },
     [`/v1/branches/${OWNER_BRANCH}`]: {
       ...ownerBranch,
       // Made once the restaurant is approved (decision 79)

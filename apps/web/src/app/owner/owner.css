@@ -793,6 +793,10 @@ a.shop-go {
   grid-template-columns: repeat(3, 1fr);
   gap: 9px;
 }
+/* More open orders than fit: how many, not which */
+.shop-many {
+  grid-template-columns: 1fr 1fr;
+}
 .shop-live li {
   border-radius: 20px;
   background: var(--own-soft);
@@ -890,6 +894,51 @@ a.shop-go {
   bottom: -8px;
   width: 58px;
   height: 58px;
+}
+/* Their plan: one line, so the tiles for daily work stay first */
+.shop-plan {
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-radius: 24px;
+  padding: 10px 16px;
+  background: var(--own-soft);
+  color: inherit;
+  font: 700 17px/1.25 var(--font-ui);
+  text-decoration: none;
+}
+.shop-plan small {
+  display: block;
+  font-weight: 500;
+  font-size: 15px;
+}
+.shop-plan-go {
+  flex: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* While there is something to decide: a real button, right under the picture */
+.shop-plan[data-first] .shop-plan-go {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 0 16px;
+  background: light-dark(#14161f, #f6f4ee);
+  color: light-dark(#f6f4ee, #14161f);
+  font-size: 15px;
+  text-decoration: none;
+}
+/* A payment that failed takes a sentence: the button goes under it */
+.shop-plan[data-failed] {
+  flex-direction: column;
+  align-items: stretch;
+  padding: 16px;
+}
+.shop-plan[data-failed] .shop-plan-go {
+  justify-content: center;
 }
 .shop-places {
   display: flex;
@@ -1541,8 +1590,13 @@ a.shop-go {
   .shop-home .shop-panel {
     padding-top: 92px;
   }
-  .shop-home .shop-panel:has(.shop-places) {
+  .shop-home .shop-panel:has(.shop-places),
+  .shop-home .shop-panel:has(.shop-plan[data-first]) {
     padding-top: 30px;
+  }
+  /* The plan, when it comes first, sits beside the account instead of under it */
+  .shop-home .shop-plan[data-first] {
+    margin-inline-end: 72px;
   }
   .shop-home .shop-places {
     margin-inline-end: 58px;

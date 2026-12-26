@@ -675,3 +675,13 @@ Decisions needed before or during the build. When one is answered, move it to
     address, links, logo, look, QR codes, staff names, invitations and the accounts of people with
     no other restaurant. The order history stays (append-only, rule 2) but no longer says whose it
     was. It gives no money back by itself, and the same restaurant may later sign up as new.
+83. **Every owner sees their plan** (2026-12-26, founder: "I didn't find anything to change the
+    plan"). One line with the plan they have and "See plans". It comes first, right under the
+    picture, while there is something to decide or put right (no plan and card chosen, a payment
+    that failed); once settled it goes under the tiles, so daily work comes first. Restaurants from before the plans (`pilot`) see it too, as "No limits";
+    nothing changes for them unless they choose a plan. The plans page opens for the restaurant it
+    was opened from (`?restaurant=`), also when Stripe sends the owner back. The free days left are
+    said there too, and no longer over the picture of the shop.
+84. **A busy day is told in totals** (2026-12-26, founder: "if they have 900 orders"). Up to three
+    open orders, the owner's home shows their numbers. With more, it shows how many wait and how
+    many are ready; the numbers themselves are the staff tablet's job. The page never grows.

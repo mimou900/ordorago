@@ -56,7 +56,7 @@ export default async function PlanPage({
       <p className="m-0 font-semibold">{t("rule")}</p>
       <p className="m-0 text-text-secondary">{t("busy")}</p>
       <div className="shop-end">
-        <a href="/owner/plans" className="shop-go">
+        <a href={`/owner/plans?restaurant=${org.id}`} className="shop-go">
           {(await getTranslations("plans"))("see")}
         </a>
       </div>

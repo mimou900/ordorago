@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { api } from "@/lib/api";
 
-export function AccountMenu({ name, planHref }: { name: string; planHref?: string }) {
+export function AccountMenu({ name, planHref }: { name: string; planHref?: string | null }) {
   const t = useTranslations("owner");
   const router = useRouter();
   const [open, setOpen] = useState(false);
