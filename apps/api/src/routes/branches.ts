@@ -20,7 +20,7 @@ import type { FastifyInstance, onRequestHookHandler } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { canEditBranch, canEditOrganization, canSeeBranch } from "../authz.ts";
-import { isDeleted } from "../delete-restaurant.ts";
+import { stillThere } from "../delete-restaurant.ts";
 import { ApiError, forbidden, isUniqueViolation, notFound } from "../errors.ts";
 import type { OrderQr } from "../order-qr.ts";
 import { requireApprovedBranch, reviewStatusOfBranch } from "../review.ts";
@@ -152,12 +152,7 @@ export function branchRoutes(
 
       try {
         const updated = await db.transaction(async (tx) => {
-          const [org] = await tx
-            .select()
-            .from(schema.organizations)
-            .where(eq(schema.organizations.id, branch.orgId))
-            .for("share");
-          if (!org || isDeleted(org)) throw notFound("Branch not found.");
+          await stillThere(tx, branch.orgId);
           const [row] = (await tx
             .update(schema.branches)
             .set({ ...fields, ...linkColumns(links), settings, updatedAt: new Date() })

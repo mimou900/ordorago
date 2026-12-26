@@ -18,6 +18,7 @@ import type { FastifyInstance, onRequestHookHandler } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { canEditBranch, canSeeBranch, type Membership } from "../authz.ts";
+import { stillThere } from "../delete-restaurant.ts";
 import { ApiError, forbidden, notFound } from "../errors.ts";
 import { logoUrlOfBranch } from "../logo.ts";
 import { requireApprovedBranch } from "../review.ts";
@@ -93,16 +94,20 @@ export function deviceRoutes(
       const branch = await manageable(caller.memberships, request.body.branchId);
       await requireApprovedBranch(db, branch.id);
       const key = newDeviceKey();
-      const [row] = (await db
-        .insert(schema.devices)
-        .values({
-          branchId: branch.id,
-          name: request.body.name,
-          mode: request.body.mode,
-          keyHash: hashDeviceKey(key),
-          createdByUserId: caller.userId,
-        })
-        .returning()) as [DeviceRow];
+      const row = await db.transaction(async (tx) => {
+        await stillThere(tx, branch.orgId);
+        const [added] = (await tx
+          .insert(schema.devices)
+          .values({
+            branchId: branch.id,
+            name: request.body.name,
+            mode: request.body.mode,
+            keyHash: hashDeviceKey(key),
+            createdByUserId: caller.userId,
+          })
+          .returning()) as [DeviceRow];
+        return added;
+      });
       // Staff tablets get their "Show QR code" button at once
       if (row.mode === "order_qr") await live.publishOrderQr(branch.id);
       return reply.status(201).send({ device: toDeviceDto(row), key });

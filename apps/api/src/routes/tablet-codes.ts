@@ -13,6 +13,7 @@ import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { canEditBranch, type Membership } from "../authz.ts";
 import type { Counters } from "../counter.ts";
+import { stillThere } from "../delete-restaurant.ts";
 import { ApiError } from "../errors.ts";
 import type { Live } from "../live/index.ts";
 import { requireApprovedBranch } from "../review.ts";
@@ -165,12 +166,20 @@ export function tabletCodeRoutes(
       }
       await requireApprovedBranch(db, waiting.branchId);
       const key = newDeviceKey();
-      await db.insert(schema.devices).values({
-        branchId: waiting.branchId,
-        name: waiting.name,
-        mode: waiting.mode,
-        keyHash: hashDeviceKey(key),
-        createdByUserId: waiting.userId,
+      await db.transaction(async (tx) => {
+        const [branch] = await tx
+          .select({ orgId: schema.branches.orgId })
+          .from(schema.branches)
+          .where(eq(schema.branches.id, waiting.branchId));
+        if (!branch) throw new ApiError(404, "code_unknown", "That code doesn't work.");
+        await stillThere(tx, branch.orgId);
+        await tx.insert(schema.devices).values({
+          branchId: waiting.branchId,
+          name: waiting.name,
+          mode: waiting.mode,
+          keyHash: hashDeviceKey(key),
+          createdByUserId: waiting.userId,
+        });
       });
       // Staff tablets get their "Show QR code" button at once
       if (waiting.mode === "order_qr") await live.publishOrderQr(waiting.branchId);

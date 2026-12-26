@@ -1,7 +1,19 @@
 // Deleting a restaurant for good (decision 82). The order history stays, because it is append-only
 // (rule 2), but nothing in it or around it says whose it was: names, addresses, links, pictures,
 // QR codes, tablets, staff names and the accounts of people who had only this restaurant go.
-import { and, eq, inArray, ne, notExists, schema, sql, type Database } from "@ordorago/db";
+import {
+  and,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  ne,
+  notExists,
+  or,
+  schema,
+  sql,
+  type Database,
+} from "@ordorago/db";
 import type { Billing } from "./billing.ts";
 import { ApiError, notFound } from "./errors.ts";
 
@@ -10,6 +22,28 @@ const DELETED = "-";
 /** Requests that were already on their way must not write anything back. */
 export const isDeleted = (org: { name: string; reviewStatus: string; address: string | null }) =>
   org.name === DELETED && org.reviewStatus === "rejected" && org.address === null;
+
+/** The same, for a change of the organization itself. */
+export const notDeleted = or(
+  ne(schema.organizations.name, DELETED),
+  ne(schema.organizations.reviewStatus, "rejected"),
+  isNotNull(schema.organizations.address),
+);
+
+/**
+ * For anything that writes down who a restaurant is: inside the writing transaction, waits for a
+ * delete that is running and refuses when it is done, so nothing is written back afterwards.
+ */
+export async function stillThere(tx: Pick<Database, "select">, orgId: string) {
+  const { organizations } = schema;
+  const [org] = await tx
+    .select()
+    .from(organizations)
+    .where(eq(organizations.id, orgId))
+    .for("share");
+  if (!org || isDeleted(org)) throw notFound("Organization not found.");
+  return org;
+}
 
 const plain = (name: string) => name.normalize("NFC").replace(/\s+/g, " ").trim().toLowerCase();
 
@@ -42,16 +76,24 @@ export async function deleteRestaurant(options: {
   };
   const { pausedAt } = await read(db);
   // No new orders from here on: one that came while Stripe answers would stop us halfway
-  const pause = (at: Date | null) =>
-    db.update(organizations).set({ pausedAt: at }).where(eq(organizations.id, orgId));
-  await pause(pausedAt ?? new Date());
+  const ours = new Date();
+  if (!pausedAt) {
+    await db
+      .update(organizations)
+      .set({ pausedAt: ours })
+      .where(and(eq(organizations.id, orgId), isNull(organizations.pausedAt)));
+  }
   let customer: string | null;
   try {
     await read(db);
     // Stripe first: if it can't be told, nothing is deleted and the plan can still be found
     customer = await billing.close(orgId);
   } catch (error) {
-    await pause(pausedAt);
+    // Only our own pause: one an admin set, before or meanwhile, stays
+    await db
+      .update(organizations)
+      .set({ pausedAt: null })
+      .where(and(eq(organizations.id, orgId), eq(organizations.pausedAt, ours)));
     throw error;
   }
   // From here a refusal leaves it paused: its plan is over, and asking again finishes the job

@@ -1,6 +1,7 @@
 // Our admin page (decision 65): only for our own addresses; check, ask for a fix, pause, health.
-import { eq, isNull, schema } from "@ordorago/db";
+import { and, eq, isNull, schema } from "@ordorago/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { notDeleted, stillThere } from "../src/delete-restaurant.ts";
 import { BUSINESS, WEB_URL, buildTestApp, freshIp, signIn, type TestContext } from "./helpers.ts";
 
 const ADMIN = "us@ordorago.test";
@@ -377,6 +378,27 @@ describe("deleting a restaurant (decision 82)", () => {
     const listed = (await call("GET", "/v1/admin/restaurants", us)).json() as { id: string }[];
     expect(listed.map((o) => o.id)).not.toContain(shop.id);
     expect((await remove(shop.id, "-")).statusCode).toBe(404);
+    // A request that was already on its way writes nothing back
+    await expect(stillThere(ctx.db, shop.id)).rejects.toMatchObject({ statusCode: 404 });
+    const late = await ctx.db
+      .update(schema.organizations)
+      .set({ foodKind: "pizza" })
+      .where(and(eq(schema.organizations.id, shop.id), notDeleted))
+      .returning();
+    expect(late).toHaveLength(0);
+  });
+
+  it("a delete that is refused leaves our own pause as it was", async () => {
+    const shop = await restaurant();
+    const branch = await branchOf(shop);
+    await decide(shop.id, "approved");
+    await call("POST", `/v1/branches/${branch}/orders`, shop.cookie, { number: "9" });
+    const at = new Date("2026-01-02T03:04:05Z");
+    const org = eq(schema.organizations.id, shop.id);
+    await ctx.db.update(schema.organizations).set({ pausedAt: at }).where(org);
+    expect((await remove(shop.id, shop.name)).statusCode).toBe(409);
+    const [after] = await ctx.db.select().from(schema.organizations).where(org);
+    expect(after?.pausedAt).toEqual(at);
   });
 
   it("an account with another restaurant stays, and so does ours", async () => {

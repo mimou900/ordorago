@@ -9,6 +9,7 @@ import type { FastifyBaseLogger, FastifyInstance, onRequestHookHandler } from "f
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { canSeeBranch, type Membership } from "../authz.ts";
+import { stillThere } from "../delete-restaurant.ts";
 import { ApiError, forbidden, notFound } from "../errors.ts";
 import { EMAIL_LOCALES, type EmailLocale, type Mailer } from "../mailer.ts";
 import { callerOf } from "../session.ts";
@@ -203,6 +204,7 @@ export function invitationRoutes(
         await tx.execute(
           sql`select pg_advisory_xact_lock(hashtext(${`invitations-by:${caller.userId}`}))`,
         );
+        await stillThere(tx, branch.orgId);
         const [pending] = await tx
           .select()
           .from(schema.invitations)

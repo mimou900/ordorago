@@ -6,6 +6,7 @@ import { serviceDateFor } from "@ordorago/shared/service-date";
 import type { FastifyInstance, FastifyRequest, onRequestHookHandler } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
+import { stillThere } from "../delete-restaurant.ts";
 import { ApiError, isUniqueViolation, notFound } from "../errors.ts";
 import { callerOf } from "../session.ts";
 import { PIN, type StaffPins } from "../staff-pins.ts";
@@ -47,14 +48,14 @@ export function staffPinRoutes(
   const r = app.withTypeProvider<ZodTypeProvider>();
 
   /** This PIN's row, once the caller is known to manage its branch. */
-  async function manageable(request: FastifyRequest, staffPinId: string): Promise<StaffPinRow> {
+  async function manageable(request: FastifyRequest, staffPinId: string) {
     const [row] = await db
       .select()
       .from(schema.staffPins)
       .where(eq(schema.staffPins.id, staffPinId));
     if (!row) throw notFound("PIN not found.");
-    await manageableBranch(db, callerOf(request).memberships, row.branchId);
-    return row;
+    const { orgId } = await manageableBranch(db, callerOf(request).memberships, row.branchId);
+    return { ...row, orgId };
   }
 
   const taken = (error: unknown) =>
@@ -181,15 +182,19 @@ export function staffPinRoutes(
       const caller = callerOf(request);
       const branch = await manageableBranch(db, caller.memberships, request.params.branchId);
       try {
-        const [row] = (await db
-          .insert(schema.staffPins)
-          .values({
-            branchId: branch.id,
-            displayName: request.body.displayName,
-            pinHash: pins.hash(branch.id, request.body.pin),
-            createdByUserId: caller.userId,
-          })
-          .returning()) as [StaffPinRow];
+        const row = await db.transaction(async (tx) => {
+          await stillThere(tx, branch.orgId);
+          const [added] = (await tx
+            .insert(schema.staffPins)
+            .values({
+              branchId: branch.id,
+              displayName: request.body.displayName,
+              pinHash: pins.hash(branch.id, request.body.pin),
+              createdByUserId: caller.userId,
+            })
+            .returning()) as [StaffPinRow];
+          return added;
+        });
         return reply.status(201).send(toStaffPinDto(row));
       } catch (error) {
         throw taken(error);
@@ -208,6 +213,7 @@ export function staffPinRoutes(
       const found = await manageable(request, request.params.staffPinId);
       try {
         const row = await db.transaction(async (tx) => {
+          await stillThere(tx, found.orgId);
           const [old] = await tx
             .update(schema.staffPins)
             .set({ removedAt: new Date(), pinHash: `${REPLACED}${found.id}` })
