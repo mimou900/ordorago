@@ -136,8 +136,9 @@ rule 8).
    ready!" (Outfit 40/700, `aria-live="assertive"`); `#034` (Outfit 112/700); pin icon and
    "Collect it at the counter"; Ink "I'm coming" button (64 px, lime text) that turns into
    the card "You're on your way! / The restaurant knows you're coming."
-4. **Collected:** three dots (Pearl, Pearl, lime); "Collected. / Enjoy your meal!"; "Order
-   #034 · You can close this page."; "Powered by" logo.
+4. **Collected** (decision 75, `docs/design/app-first-screen.html`): food photo, "#034 collected",
+   "Enjoy your meal!", then one question: a Google review or private stars, with "Not now". After it:
+   "Thank you!", the restaurant's own pages, and the way back to other open orders.
 
 ## Still to design
 

@@ -3,7 +3,7 @@
 // locked; the phone vibrates through its notification settings, on by default. The
 // notification's "I'm coming" button acknowledges the order without opening the page.
 //
-// The page tells it which order this phone follows (the branch code and the order's public
+// The page tells it which orders this phone follows (the branch code and each order's public
 // token), kept for 24 hours like the page's own copy; pushes carry only the branch code. The
 // API it calls comes from the server (/sw-config.json), never from a page (security review).
 "use strict";
@@ -14,6 +14,8 @@ const CODE = /^[a-z0-9]{8}$/;
 const TOKEN = /^[A-Za-z0-9_-]{22}$/;
 /** How long a followed order is kept: data is minimal and kept a day at most (rule 4). */
 const KEEP_MS = 24 * 60 * 60 * 1000;
+/** As many as the page keeps. */
+const MAX_ORDERS = 10;
 /** Pager-style, like the page: buzz-buzz … buzz. Android may use its own pattern instead. */
 const VIBRATION = [200, 100, 200, 400, 500];
 
@@ -34,19 +36,34 @@ self.addEventListener("message", (event) => {
   const data = event.data || {};
   if (data.type === "order" && CODE.test(data.code) && TOKEN.test(data.token)) {
     event.waitUntil(
-      caches
-        .open(STORE)
-        .then((cache) =>
-          cache.put(
-            keyFor(data.code),
-            new Response(JSON.stringify({ token: data.token, at: Date.now() })),
-          ),
-        ),
+      change(data.code, (orders) => [
+        { token: data.token, at: Date.now() },
+        ...orders.filter((o) => o.token !== data.token),
+      ]),
     );
   } else if (data.type === "forget" && CODE.test(data.code)) {
-    event.waitUntil(caches.open(STORE).then((cache) => cache.delete(keyFor(data.code))));
+    // A page from before several orders names no order: it means the only one
+    event.waitUntil(
+      change(data.code, (orders) =>
+        data.token ? orders.filter((o) => o.token !== data.token) : [],
+      ),
+    );
   }
 });
+
+/** One change at a time: two messages at once must not lose an order. */
+let changing = Promise.resolve();
+function change(code, next) {
+  changing = changing
+    .catch(() => undefined)
+    .then(async () => {
+      const orders = next(await followed(code)).slice(0, MAX_ORDERS);
+      const cache = await caches.open(STORE);
+      if (orders.length === 0) await cache.delete(keyFor(code));
+      else await cache.put(keyFor(code), new Response(JSON.stringify({ orders })));
+    });
+  return changing;
+}
 
 self.addEventListener("push", (event) => {
   let message;
@@ -89,28 +106,35 @@ self.addEventListener("push", (event) => {
   );
 });
 
-/** The order this phone follows at the branch, or null (unknown or older than a day). */
+/** The orders this phone follows at the branch, none older than a day. */
 async function followed(code) {
   const cache = await caches.open(STORE);
   const saved = await cache.match(keyFor(code));
-  if (!saved) return null;
-  const { token, at } = await saved.json();
-  if (!TOKEN.test(token) || typeof at !== "number" || Date.now() - at > KEEP_MS) {
-    await cache.delete(keyFor(code));
-    return null;
-  }
-  return token;
+  if (!saved) return [];
+  // Before several orders it was a single { token, at }
+  const value = await saved.json();
+  const orders = (Array.isArray(value.orders) ? value.orders : [value]).filter(
+    (o) => TOKEN.test(o.token) && typeof o.at === "number" && Date.now() - o.at <= KEEP_MS,
+  );
+  if (orders.length === 0) await cache.delete(keyFor(code));
+  return orders;
 }
 
+/** One walk to the counter: every order that is ready there. The API refuses the others. */
 async function acknowledge(code) {
-  const token = await followed(code);
-  if (!token) return false;
+  const orders = await followed(code);
+  if (orders.length === 0) return false;
   const config = await (await fetch("/sw-config.json")).json();
   if (!validApi(config.api)) return false;
-  const res = await fetch(`${config.api}/v1/public/orders/${token}/acknowledge`, {
-    method: "POST",
-  });
-  return res.ok;
+  const answers = await Promise.all(
+    orders.map(({ token }) =>
+      fetch(`${config.api}/v1/public/orders/${token}/acknowledge`, { method: "POST" }).then(
+        (res) => res.ok,
+        () => false,
+      ),
+    ),
+  );
+  return answers.includes(true);
 }
 
 async function openPage(code) {

@@ -113,7 +113,7 @@
   top: 35px;
 }
 .shop-back + main {
-  padding-top: 56px;
+  padding-top: 80px;
 }
 @media print {
   .shop-back {

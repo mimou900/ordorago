@@ -16,7 +16,7 @@ const sha256 = (text: string) => `'sha256-${createHash("sha256").update(text).di
  * came from a code that names its order (`?s=`, `?n=`), or the server finds the order itself.
  */
 const resumeScript = (code: string, scan: boolean) =>
-  `try{var q=/[?&][sn]=/.test(location.search),s=q?null:JSON.parse(localStorage.getItem(${JSON.stringify(`ordorago:order:${code}`)})||"null");if(${scan ? "1||" : ""}q||s&&typeof s.token==="string"&&Date.now()-s.at<864e5)document.documentElement.setAttribute("data-resume","")}catch(e){}`;
+  `try{var q=/[?&][sn]=/.test(location.search),s=q?null:JSON.parse(localStorage.getItem(${JSON.stringify(`ordorago:order:${code}`)})||"null"),o=localStorage.getItem(${JSON.stringify(`ordorago:others:${code}`)});if(o||${scan ? "1||" : ""}q||s&&typeof s.token==="string"&&Date.now()-s.at<864e5)document.documentElement.setAttribute("data-resume","")}catch(e){}`;
 
 /**
  * Safari's App Clip banner: a phone that opens a counter's page in Safari instead of the App

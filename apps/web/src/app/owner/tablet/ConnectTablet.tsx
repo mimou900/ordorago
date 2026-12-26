@@ -115,7 +115,7 @@ export function ConnectTablet({
     <ShopPage
       look={look}
       name={name}
-      back={settingUp ? undefined : <BackButton href="/owner" label={t("back")} />}
+      back={<BackButton href="/owner" label={t("back")} />}
       stage={
         settingUp ? (
           <Steps now={5} total={SETUP_STEPS} label={ts("step", { now: 5, total: SETUP_STEPS })} />

@@ -380,6 +380,22 @@
       }
     }
   },
+  "customerWeb": {
+    "orders": "Jūsų užsakymai",
+    "ready": "Paruošta",
+    "waiting": "Ruošiama",
+    "cancelled": "Atšauktas",
+    "add": "Pridėti kitą užsakymą",
+    "back": "Atgal",
+    "backToOrders": "Grįžti į užsakymus",
+    "others": "Kiti jūsų užsakymai",
+    "got": "Nr. {number} atsiimtas",
+    "later": "Ne dabar",
+    "done": "Baigti",
+    "thanks": "Ačiū!",
+    "soon": "Iki greito!",
+    "close": "Galite uždaryti šį puslapį."
+  },
   "staff": {
     "live": "Tiesiogiai",
     "reconnecting": "Jungiamasi iš naujo",

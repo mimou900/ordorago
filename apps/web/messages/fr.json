@@ -380,6 +380,22 @@
       }
     }
   },
+  "customerWeb": {
+    "orders": "Vos commandes",
+    "ready": "Prêtes",
+    "waiting": "En préparation",
+    "cancelled": "Annulée",
+    "add": "Ajouter une commande",
+    "back": "Retour",
+    "backToOrders": "Retour à vos commandes",
+    "others": "Vos autres commandes",
+    "got": "n° {number} récupérée",
+    "later": "Pas maintenant",
+    "done": "Terminé",
+    "thanks": "Merci !",
+    "soon": "À bientôt.",
+    "close": "Vous pouvez fermer cette page."
+  },
   "staff": {
     "live": "En direct",
     "reconnecting": "Reconnexion",

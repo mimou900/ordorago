@@ -615,3 +615,18 @@ Decisions needed before or during the build. When one is answered, move it to
     none lost, half of them under 0.15 seconds. Known limits of the free plan: 500,000 calls a month,
     which is a handful of busy restaurants; no backups made by Supabase; asleep after a week without
     use. The paid plan (from $25 a month) lifts all three: to decide before the fifth restaurant.
+75. **Several orders on one phone, and a real end** (2026-12-26, asked for by the founder: "what if they
+    got a lot of orders… what will happen [on the] end screen and… after they do a review" and "we
+    won't save the orders for long on their screens"). On the web page now, on the iPhone after
+    Apple's check. "Add another order" keeps the first one: each is followed, and whichever is ready
+    takes the screen and rings; one "I'm coming" answers every order that is ready at that counter.
+    The round button at the top opens the list, ready ones first and big. After pickup the page asks
+    one thing (a Google review, or the private stars, never both), "Not now" is as easy, then says
+    thank you with the restaurant's own pages. A finished order leaves the list at once and the phone
+    after two minutes, the time staff have to take a "Collected" back; there is no history. The phone
+    keeps only the open orders' tokens, a day at most.
+    Drawing: `docs/design/app-first-screen.html`.
+76. **The way back is at the top** (2026-12-26, asked for by the founder: "putting the back button at the
+    end is weird and not best practice"). Every owner page has the same round arrow in the top
+    corner, there while the page scrolls. The box someone types in is lifted above the phone's
+    keyboard on every page (`apps/web/src/customer/keyboard.ts`).

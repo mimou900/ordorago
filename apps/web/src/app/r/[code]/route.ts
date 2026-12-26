@@ -51,8 +51,10 @@ type Params = { params: Promise<{ code: string }> };
 async function messagesFor(locale: Locale): Promise<Messages> {
   const all = (await import(`../../../../messages/${locale}.json`)).default as {
     customer: Messages;
+    customerWeb: Messages;
   };
-  return all.customer;
+  // `customer` is shared with the iPhone app; `web` is only on this page
+  return { ...all.customer, web: all.customerWeb };
 }
 
 async function visitorLocale(options: readonly Locale[], fallback?: string): Promise<Locale> {

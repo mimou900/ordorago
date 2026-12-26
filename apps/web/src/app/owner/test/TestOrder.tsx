@@ -128,7 +128,7 @@ export function TestOrder({
     <ShopPage
       look={look}
       name={name}
-      back={settingUp && !rang ? undefined : <BackButton href="/owner" label={ts("back")} />}
+      back={<BackButton href="/owner" label={ts("back")} />}
       stage={
         settingUp ? (
           <Steps now={6} total={SETUP_STEPS} label={ts("step", { now: 6, total: SETUP_STEPS })} />
