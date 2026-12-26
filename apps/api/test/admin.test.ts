@@ -286,7 +286,10 @@ it("health says what was measured", async () => {
   // Sent: it no longer counts. Other test files share this database and nothing sends their
   // messages here, so the oldest one still waiting says what the answer must be.
   const sent = { processedAt: new Date() };
-  await db.update(schema.outbox).set(sent).where(eq(schema.outbox.id, message?.id ?? 0));
+  await db
+    .update(schema.outbox)
+    .set(sent)
+    .where(eq(schema.outbox.id, message?.id ?? 0));
   const [oldest] = await db
     .select({ at: schema.outbox.createdAt })
     .from(schema.outbox)
