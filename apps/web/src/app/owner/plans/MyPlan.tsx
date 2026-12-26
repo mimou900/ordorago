@@ -62,6 +62,9 @@ export function MyPlan({
   const { chosen, card } = billing;
   // Stripe tells our server about the card a moment after it sends the owner back
   const waiting = added && !card;
+  const cardName = card
+    ? t("card", { brand: BRANDS[card.brand ?? ""] ?? "•", last4: card.last4 ?? "••••" })
+    : null;
   const looks = useRef(0);
   useEffect(() => {
     if (!waiting) return;
@@ -115,67 +118,87 @@ export function MyPlan({
                       : null}
         </p>
       </div>
-      {card?.last4 ? (
-        <p className="m-0 rounded-card bg-surface px-4 py-3.5 font-semibold" dir="auto">
-          {t("card", { brand: BRANDS[card.brand ?? ""] ?? "•", last4: card.last4 })}
-        </p>
+      {added || billing.paymentFailed ? (
+        <div className="shop-end">
+          {billing.paymentFailed ? (
+            <button
+              type="button"
+              className="shop-go"
+              disabled={busy}
+              onClick={() => send("portal")}
+            >
+              {t("changeCard")}
+            </button>
+          ) : (
+            <a href={next} className="shop-go">
+              {t("goOn")}
+            </a>
+          )}
+        </div>
       ) : null}
-      <div className="shop-end">
-        {billing.paymentFailed ? null : (
-          <a href={next} className="shop-go">
-            {t("goOn")}
-          </a>
-        )}
-        {logo ? (
-          <a href={`/owner/logo?restaurant=${orgId}`} className="shop-second">
-            {t(logo === "add" ? "addLogo" : "changeLogo")}
-          </a>
+      <ul className="plan-rows">
+        {cardName ? (
+          <li>
+            {added ? (
+              <p dir="auto">{cardName}</p>
+            ) : (
+              <button type="button" disabled={busy} onClick={() => send("portal")}>
+                <span>
+                  {t("changeCard")}
+                  <small dir="auto">{cardName}</small>
+                </span>
+              </button>
+            )}
+          </li>
         ) : null}
-        {card && !added ? (
-          <button
-            type="button"
-            className={billing.paymentFailed ? "shop-go" : "shop-second"}
-            disabled={busy}
-            onClick={() => send("portal")}
-          >
-            {t("changeCard")}
-          </button>
+        {logo ? (
+          <li>
+            <a href={`/owner/logo?restaurant=${orgId}`}>
+              <span>{t(logo === "add" ? "addLogo" : "changeLogo")}</span>
+            </a>
+          </li>
         ) : null}
         {billing.paying ? null : (
-          <a href="/owner/plans?change=1" className="quiet-link justify-self-center">
-            {t("change")}
-          </a>
+          <li>
+            <a href="/owner/plans?change=1">
+              <span>{t("change")}</span>
+            </a>
+          </li>
         )}
-        {added || billing.cancelled ? null : sure ? (
-          <div role="group" aria-label={t("cancelSure")} className="grid grid-cols-2 gap-2.5">
-            <button
-              type="button"
-              className="shop-second"
-              disabled={busy}
-              autoFocus
-              onClick={() => setSure(false)}
-            >
-              {t("cancelNo")}
-            </button>
-            <button
-              type="button"
-              className="shop-second"
-              disabled={busy}
-              onClick={() => send("cancel")}
-            >
-              {t("cancelYes")}
-            </button>
-          </div>
-        ) : (
-          <button
-            type="button"
-            className="quiet-link justify-self-center"
-            onClick={() => setSure(true)}
-          >
-            {t("cancel")}
-          </button>
+        {added || billing.cancelled ? null : (
+          <li>
+            {sure ? (
+              <div
+                role="group"
+                aria-label={t("cancelSure")}
+                className="grid grid-cols-2 gap-2.5 p-3"
+              >
+                <button
+                  type="button"
+                  className="shop-second"
+                  disabled={busy}
+                  autoFocus
+                  onClick={() => setSure(false)}
+                >
+                  {t("cancelNo")}
+                </button>
+                <button
+                  type="button"
+                  className="shop-second"
+                  disabled={busy}
+                  onClick={() => send("cancel")}
+                >
+                  {t("cancelYes")}
+                </button>
+              </div>
+            ) : (
+              <button type="button" onClick={() => setSure(true)}>
+                <span>{t("cancel")}</span>
+              </button>
+            )}
+          </li>
         )}
-      </div>
+      </ul>
       {failed ? <ErrorText alert>{t("error")}</ErrorText> : null}
     </ShopPage>
   );

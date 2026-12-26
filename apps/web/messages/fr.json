@@ -67,6 +67,8 @@
     "checkTitle": "Aidez-nous à vous vérifier"
   },
   "owner": {
+    "account": "Mon compte",
+    "plan": "Votre formule",
     "title": "Vos établissements",
     "signOut": "Se déconnecter"
   },

@@ -42,6 +42,9 @@ export function WelcomeBack({ orgId }: { orgId: string }) {
       <div>
         <h1>{t("title")}</h1>
         <p className="mt-2.5 mb-0 text-[17px] text-text-secondary">{t("lede")}</p>
+        <a href="/owner/plans" className="quiet-link px-0">
+          {tp("see")}
+        </a>
       </div>
       <div className="shop-end">
         <GoButton type="button" disabled={busy} onClick={openOld}>
@@ -55,12 +58,9 @@ export function WelcomeBack({ orgId }: { orgId: string }) {
         >
           {t("free")}
         </button>
-        <a href="/owner/plans" className="quiet-link justify-self-center">
-          {tp("see")}
-        </a>
         <button
           type="button"
-          className="quiet-link justify-self-center"
+          className="shop-second"
           disabled={busy}
           onClick={() => void start("new-owner")}
         >

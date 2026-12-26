@@ -40,6 +40,8 @@ for (const lang of ["en", "fr", "lt"]) {
     for (const [width, height] of PHONES) {
       await page.setViewportSize({ width, height });
       await page.goto("/sign-in?start");
+      // Nobody types before the page has started: from then on it knows its full height
+      await expect(page.locator("html")).toHaveAttribute("style", /--tallest/);
       const check = async (field: string) => {
         await page.locator(field).focus();
         await page.evaluate(() => window.scrollTo(0, 0));

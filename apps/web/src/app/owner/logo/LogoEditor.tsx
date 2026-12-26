@@ -135,12 +135,7 @@ export function LogoEditor({
           {t(picked || now ? "other" : "pick")}
         </button>
         {now && !picked ? (
-          <button
-            type="button"
-            className="quiet-link justify-self-center"
-            disabled={busy}
-            onClick={() => send(null)}
-          >
+          <button type="button" className="shop-second" disabled={busy} onClick={() => send(null)}>
             {t("remove")}
           </button>
         ) : null}

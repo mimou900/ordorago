@@ -67,6 +67,8 @@
     "checkTitle": "Padėkite jus patikrinti"
   },
   "owner": {
+    "account": "Mano paskyra",
+    "plan": "Jūsų planas",
     "title": "Jūsų padaliniai",
     "signOut": "Atsijungti"
   },

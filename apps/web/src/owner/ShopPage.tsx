@@ -11,6 +11,7 @@ export function ShopPage({
   scene,
   home,
   back,
+  corner,
   children,
 }: {
   look: Drawn;
@@ -24,11 +25,14 @@ export function ShopPage({
   home?: boolean;
   /** The way back (`BackButton`): always the first thing on the page. */
   back?: ReactNode;
+  /** The other top corner: the account, or "I'll do this later". */
+  corner?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <div className={`shop-page ${home ? "shop-home" : ""}`} style={paletteStyle(look)}>
       {back}
+      {corner}
       <div className="shop-split">
         <div className="shop-stage">
           {stage}
@@ -56,6 +60,17 @@ export function Steps({ now, total, label }: { now: number; total: number; label
       {Array.from({ length: total }, (_, i) => (
         <i key={i} data-done={i < now || undefined} />
       ))}
+    </div>
+  );
+}
+
+/** Skipping a step of setting up: in the top corner, away from the step's own button. */
+export function Later({ label }: { label: string }) {
+  return (
+    <div className="shop-corner">
+      <a href="/owner" className="shop-later">
+        {label}
+      </a>
     </div>
   );
 }

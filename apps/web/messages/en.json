@@ -67,6 +67,8 @@
     "checkTitle": "Help us check it’s you"
   },
   "owner": {
+    "account": "My account",
+    "plan": "Your plan",
     "title": "Your locations",
     "signOut": "Sign out"
   },

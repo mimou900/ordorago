@@ -9,7 +9,7 @@ import { ErrorText } from "@/components/ui";
 import { api } from "@/lib/api";
 import type { Drawn } from "@/owner/look";
 import { BackButton } from "@/owner/BackButton";
-import { GoButton, SETUP_STEPS, ShopPage, Steps } from "@/owner/ShopPage";
+import { GoButton, SETUP_STEPS, ShopPage, Later, Steps } from "@/owner/ShopPage";
 
 export const LOOK_EVERY_MS = 2_000;
 
@@ -129,6 +129,7 @@ export function TestOrder({
       look={look}
       name={name}
       back={<BackButton href="/owner" label={ts("back")} />}
+      corner={settingUp && !rang ? <Later label={tt("later")} /> : undefined}
       stage={
         settingUp ? (
           <Steps now={6} total={SETUP_STEPS} label={ts("step", { now: 6, total: SETUP_STEPS })} />
@@ -226,13 +227,6 @@ export function TestOrder({
             {t("here")}
           </a>
         )}
-        {settingUp && !rang ? (
-          <div className="quiet-links pt-2">
-            <a href="/owner" className="quiet-link">
-              {tt("later")}
-            </a>
-          </div>
-        ) : null}
       </div>
     </ShopPage>
   );

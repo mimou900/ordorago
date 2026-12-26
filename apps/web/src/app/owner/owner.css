@@ -112,11 +112,97 @@
   inset-inline-start: 80px;
   top: 35px;
 }
+/* The other top corner: the account, or skipping a step */
+.shop-corner {
+  position: sticky;
+  z-index: 6;
+  top: max(14px, env(safe-area-inset-top));
+  height: 0;
+  padding-inline-end: 16px;
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-start;
+}
+.shop-account,
+.shop-later {
+  min-width: 48px;
+  min-height: 48px;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--color-pearl) 26%, transparent);
+  border-radius: 99px;
+  padding: 0;
+  background: var(--own-page);
+  color: var(--color-pearl);
+  font: 700 15px/1.2 var(--font-ui);
+  text-decoration: none;
+  cursor: pointer;
+}
+.shop-later {
+  max-width: 62vw;
+  padding: 4px 17px;
+}
+.shop-account svg {
+  width: 23px;
+  height: 23px;
+}
+.shop-menu {
+  position: absolute;
+  top: 56px;
+  inset-inline-end: 16px;
+  min-width: 220px;
+  max-width: calc(100vw - 32px);
+  box-sizing: border-box;
+  border: 1px solid color-mix(in srgb, var(--color-pearl) 18%, transparent);
+  border-radius: 22px;
+  padding: 8px;
+  background: var(--own-page);
+  color: var(--color-pearl);
+  box-shadow: 0 18px 50px rgb(0 0 0 / 35%);
+}
+.shop-menu p {
+  margin: 0;
+  padding: 8px 12px;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.shop-menu :is(a, button) {
+  width: 100%;
+  min-height: 48px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  border: 0;
+  border-radius: 15px;
+  padding: 6px 12px;
+  background: none;
+  color: inherit;
+  font: 600 16px/1.25 var(--font-ui);
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+.shop-menu :is(a, button):hover {
+  background: var(--own-soft);
+}
+.shop-corner + .shop-split .shop-stage-bar {
+  inset-inline-end: 76px;
+}
+.shop-back + .shop-corner + .shop-split .shop-steps {
+  inset-inline-start: 20px;
+  top: 74px;
+}
+.shop-back + .shop-corner + .shop-split .shop-stage {
+  padding-top: 92px;
+}
 .shop-back + main {
   padding-top: 80px;
 }
 @media print {
-  .shop-back {
+  .shop-back,
+  .shop-corner {
     display: none;
   }
 }
@@ -202,6 +288,60 @@ a.shop-go {
 }
 .shop-second:disabled {
   opacity: 0.6;
+}
+/* What can be done with the plan: a list, not a pile of buttons */
+.plan-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-radius: 24px;
+  background: var(--own-soft);
+  overflow: clip;
+}
+.plan-rows li + li {
+  border-top: 1px solid color-mix(in srgb, var(--color-pearl) 12%, transparent);
+}
+.plan-rows li > :is(a, button, p) {
+  width: 100%;
+  min-height: 62px;
+  box-sizing: border-box;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 0;
+  padding: 10px 18px;
+  background: none;
+  color: inherit;
+  font: 600 17px/1.25 var(--font-ui);
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+.plan-rows li > p {
+  cursor: default;
+}
+.plan-rows small {
+  display: block;
+  margin-top: 3px;
+  color: var(--color-text-secondary);
+  font: 500 14px/1.3 var(--font-ui);
+}
+.plan-rows li > :is(a, button)::after {
+  content: "";
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-block-start: 2.4px solid;
+  border-inline-end: 2.4px solid;
+  transform: rotate(45deg);
+}
+.plan-rows li > :is(a, button):dir(rtl)::after {
+  transform: rotate(-45deg);
+}
+.plan-rows :is(a, button):focus-visible {
+  outline-offset: -4px;
 }
 .shop-end {
   margin-top: 6px;
@@ -1160,17 +1300,45 @@ a.shop-go {
     top: 20px;
     padding-inline-start: 24px;
   }
-  .shop-back + .shop-split .shop-panel {
+  .shop-corner {
+    top: 28px;
+    padding-inline-end: 30px;
+  }
+  .shop-menu {
+    inset-inline-end: 30px;
+  }
+  .shop-back + .shop-split .shop-panel,
+  .shop-back + .shop-corner + .shop-split .shop-panel {
     padding-top: 88px;
   }
   .shop-back + .shop-split .shop-steps {
     inset-inline-start: 20px;
     top: 18px;
   }
+  .shop-back + .shop-corner + .shop-split .shop-steps {
+    top: 78px;
+  }
+  .shop-corner + .shop-split .shop-stage-bar {
+    inset-inline-end: 80px;
+  }
+  .shop-home .shop-corner + .shop-split .shop-stage-bar,
+  .shop-home.shop-page .shop-stage-bar {
+    inset-inline-end: 20px;
+  }
   .shop-home .shop-panel {
     max-width: 760px;
     padding: 26px 30px;
     gap: 16px;
+  }
+  /* The account sits beside the locations, or above the orders when there is only one */
+  .shop-home .shop-panel {
+    padding-top: 92px;
+  }
+  .shop-home .shop-panel:has(.shop-places) {
+    padding-top: 30px;
+  }
+  .shop-home .shop-places {
+    margin-inline-end: 58px;
   }
   .shop-panel h1 {
     font-size: clamp(34px, 3.9cqi, 46px);

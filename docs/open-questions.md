@@ -630,3 +630,7 @@ Decisions needed before or during the build. When one is answered, move it to
     end is weird and not best practice"). Every owner page has the same round arrow in the top
     corner, there while the page scrolls. The box someone types in is lifted above the phone's
     keyboard on every page (`apps/web/src/customer/keyboard.ts`).
+    The same goes for what else stood at the end of a page ("the sign out button also, all the
+    buttons in the bottom"): signing out is in a round account button in the other top corner,
+    "I'll do this later" is there too while setting up, and what can be done with a plan is a list.
+    The end of a page holds its one main button and nothing that leads away from it.
