@@ -643,7 +643,7 @@ Decisions needed before or during the build. When one is answered, move it to
     table from Google's libphonenumber (`apps/web/src/lib/phone-rules.ts`), no new dependency.
     A language menu with more than 8 languages is alphabetical and searchable; the customer page
     turns its row into a menu above 4.
-    **Pending, the founder's yes:** address suggestions while typing, from Photon (OpenStreetMap,
-    komoot GmbH, Germany; free, no account, no promise that it is always up). Built and switched off:
-    set `ADDRESS_SEARCH_URL=https://photon.komoot.io/api/` on Vercel. The privacy page then says so by
-    itself. Any address can always be typed by hand.
+    Address suggestions while typing come from Photon (OpenStreetMap, komoot GmbH, Germany; free, no
+    account, no promise that it is always up), only from the chosen country. On while
+    `ADDRESS_SEARCH_URL=https://photon.komoot.io/api/` is set on Vercel; the privacy page then says
+    so by itself. Any address can always be typed by hand.

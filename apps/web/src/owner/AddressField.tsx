@@ -38,7 +38,8 @@ export function AddressField({
 }: {
   label: string;
   value: string;
-  onChange: (address: string) => void;
+  /** `picked`: from the list, so it is an address of `country`. */
+  onChange: (address: string, picked: boolean) => void;
   country: Country;
   search: AddressSearch | null;
   error?: string | null;
@@ -107,7 +108,7 @@ export function AddressField({
   const pick = (s: Suggestion) => {
     typing.current = false;
     street.current = s.city ? { start: s.address, city: s.city } : null;
-    onChange(s.address);
+    onChange(s.address, true);
     close();
   };
   const onKeyDown = (event: KeyboardEvent) => {
@@ -142,7 +143,7 @@ export function AddressField({
           value={value}
           onChange={(e) => {
             typing.current = true;
-            onChange(e.target.value);
+            onChange(e.target.value, false);
             if (e.target.value.trim().length < MIN_LETTERS) close();
           }}
           onKeyDown={onKeyDown}

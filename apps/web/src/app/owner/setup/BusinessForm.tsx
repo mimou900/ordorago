@@ -66,6 +66,7 @@ export function BusinessForm({
   });
   const [companyNumber, setCompanyNumber] = useState("");
   const [country, setCountry] = useState<Country>(defaultCountry);
+  const [picked, setPicked] = useState(false);
   const [phone, setPhone] = useState<TypedPhone>({ text: "", country: defaultCountry });
   const [phoneProblem, setPhoneProblem] = useState<PhoneProblem | null>(null);
   const [problems, setProblems] = useState<Partial<Record<Field, true>>>({});
@@ -212,6 +213,11 @@ export function BusinessForm({
                 describedBy={hintId("country")}
                 onChange={(next) => {
                   setCountry(next);
+                  // An address picked in Vilnius is not in France; one typed by hand is theirs to keep
+                  if (picked && next !== country) {
+                    setValues((v) => ({ ...v, address: "" }));
+                    setPicked(false);
+                  }
                   // The phone is most likely from there too, unless they already typed one
                   if (!phone.text.trim()) setPhone({ text: "", country: next });
                 }}
@@ -219,9 +225,14 @@ export function BusinessForm({
               <Hint id={hintId("country")}>{t("countryHint")}</Hint>
             </div>
             <AddressField
+              // Another country: nothing left of the last one's suggestions
+              key={country}
               label={t("addressLabel")}
               value={values.address}
-              onChange={(address) => setValues((v) => ({ ...v, address }))}
+              onChange={(address, fromList) => {
+                setValues((v) => ({ ...v, address }));
+                setPicked(fromList);
+              }}
               country={country}
               search={addressSearch}
               error={problems.address ? t("errors.address") : null}

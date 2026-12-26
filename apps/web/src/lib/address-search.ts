@@ -68,6 +68,8 @@ export function suggestionsFrom(answer: unknown, typed: string, country: Country
       string,
       unknown
     >;
+    // Only the chosen country, whatever the service sends
+    if (p.countrycode !== country) continue;
     const isStreet = p.type === "street";
     const street = isStreet ? text(p.name) : text(p.street);
     const city = text(p.city) || text(p.county);

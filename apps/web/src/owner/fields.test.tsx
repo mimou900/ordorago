@@ -71,8 +71,14 @@ describe("AddressField", () => {
   const answer = (...properties: object[]) => ({
     features: properties.map((p) => ({ properties: p })),
   });
-  const street = { type: "street", name: "Pilies g.", city: "Vilnius" };
-  const house = { type: "house", street: "Pilies g.", housenumber: "8", city: "Vilnius" };
+  const street = { type: "street", name: "Pilies g.", city: "Vilnius", countrycode: "LT" };
+  const house = {
+    type: "house",
+    street: "Pilies g.",
+    housenumber: "8",
+    city: "Vilnius",
+    countrycode: "LT",
+  };
   const service = (...answers: (object | Error)[]) => {
     const mock = vi.fn(async (_url: string) => {
       const next = answers.shift() ?? answer();

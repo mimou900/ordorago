@@ -177,7 +177,7 @@ describe("public website", () => {
     expect(text).toContain("deleted 24 hours after the order closes");
     expect(text).toContain("vdai.lrv.lt");
     expect(text).toContain("cnil.fr");
-    expect(text).toMatch(/Last updated: December 22, 2026|Last updated: 22 December 2026/);
+    expect(text).toMatch(/Last updated: December 26, 2026|Last updated: 26 December 2026/);
   });
 
   it("the legal notice shows the operator, and the address or how to get it", () => {

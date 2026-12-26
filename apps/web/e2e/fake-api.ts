@@ -245,7 +245,23 @@ const server = createServer(async (req, res) => {
       : [{ ...place, type: "street", name: "Pilies g." }];
     send(res, 200, {
       type: "FeatureCollection",
-      features: /^pil/i.test(typed) ? found.map((properties) => ({ properties })) : [],
+      // Paris answers for France
+      features: /^riv/i.test(typed)
+        ? [
+            {
+              properties: {
+                type: "house",
+                street: "Rue de Rivoli",
+                housenumber: "8",
+                city: "Paris",
+                postcode: "75004",
+                countrycode: "FR",
+              },
+            },
+          ]
+        : /^pil/i.test(typed)
+          ? found.map((properties) => ({ properties }))
+          : [],
     });
     return;
   }

@@ -12,6 +12,7 @@ const house = {
   housenumber: "8",
   city: "Vilnius",
   postcode: "01403",
+  countrycode: "LT",
 };
 
 describe("suggestionsFrom", () => {
@@ -24,7 +25,13 @@ describe("suggestionsFrom", () => {
         city: null,
       },
     ]);
-    const rivoli = { ...house, street: "Rue de Rivoli", city: "Paris", postcode: "75004" };
+    const rivoli = {
+      ...house,
+      street: "Rue de Rivoli",
+      city: "Paris",
+      postcode: "75004",
+      countrycode: "FR",
+    };
     expect(suggestionsFrom(answer(rivoli), "8 rue", "FR")[0]?.address).toBe(
       "8 Rue de Rivoli, 75004 Paris",
     );
@@ -34,13 +41,20 @@ describe("suggestionsFrom", () => {
       street: "Downing Street",
       city: "London",
       postcode: "SW1A 2AA",
+      countrycode: "GB",
     };
     expect(suggestionsFrom(answer(downing), "10 down", "GB")[0]?.address).toBe(
       "10 Downing Street, London SW1A 2AA",
     );
   });
 
-  const street = { type: "street", name: "Gedimino pr.", city: "Vilnius", postcode: "01103" };
+  const street = {
+    type: "street",
+    name: "Gedimino pr.",
+    city: "Vilnius",
+    postcode: "01103",
+    countrycode: "LT",
+  };
   it("offers a street once, waiting for its number", () => {
     const list = suggestionsFrom(
       answer(street, { ...street, postcode: "01104" }),
@@ -56,6 +70,10 @@ describe("suggestionsFrom", () => {
     expect(suggestionsFrom(answer(street), "gedimino pr 9a", "LT")[0]?.address).toBe(
       "Gedimino pr. 9a, Vilnius",
     );
+  });
+
+  it("never shows an address of another country", () => {
+    expect(suggestionsFrom(answer(house, street), "pilies 8", "FR")).toEqual([]);
   });
 
   it.each([null, "no", {}, { features: "x" }, answer({}, { type: "house", city: "Vilnius" })])(

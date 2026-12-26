@@ -17,4 +17,4 @@ export const OPERATOR = {
 export const HOST = "Vercel Inc., 440 N Barranca Avenue #4133, Covina, CA 91723, United States";
 
 /** Shown on every legal page; change it whenever one of them changes. */
-export const LEGAL_UPDATED = "2026-12-22";
+export const LEGAL_UPDATED = "2026-12-26";

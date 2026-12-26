@@ -1228,7 +1228,7 @@
           "p2": "Supabase fait tourner nos serveurs, nos tâches de fond et notre base de données sur Amazon Web Services à Francfort, en Allemagne.",
           "p3": "Stripe encaisse les abonnements des restaurants. Les clients d’un restaurant ne paient jamais par notre intermédiaire.",
           "p4": "Resend envoie les e-mails de connexion depuis sa région européenne.",
-          "addresses": "Quand un restaurateur saisit son adresse à l'inscription, Photon, géré par komoot GmbH en Allemagne, propose des adresses d'OpenStreetMap. Il reçoit les mots saisis et l'adresse IP du navigateur, rien d'autre. Les clients ne l'utilisent jamais.",
+          "addresses": "Quand un restaurateur saisit ou corrige son adresse à l'inscription, Photon, géré par komoot GmbH en Allemagne, propose des adresses d'OpenStreetMap. Il reçoit les mots saisis, le pays choisi, l'adresse IP du navigateur et la zone approximative de la connexion (environ 10 km), pour montrer d'abord les rues proches. Nous n'enregistrons pas cette zone. Les clients ne l'utilisent jamais.",
           "p5": "Apple, Google, Mozilla et Microsoft acheminent les notifications vers les téléphones et les navigateurs, selon votre appareil. Ils peuvent traiter l’adresse d’alerte hors de l’UE.",
           "p6": "Certaines de ces sociétés sont établies aux États-Unis. Lorsque des données quittent l’UE, elles s’appuient sur le cadre de protection des données UE–États-Unis ou sur les clauses contractuelles types de la Commission européenne."
         },

@@ -76,6 +76,23 @@ for (const [size, viewport] of [
       }),
     );
 
+    // France: the address picked in Vilnius goes, and only French ones come up
+    await address.fill("pilies 8");
+    await page.getByRole("option").click();
+    await country.click();
+    await search.fill("france");
+    await search.press("Enter");
+    await expect(address).toHaveValue("");
+    const asked = page.waitForRequest((r) => r.url().includes("/photon/"));
+    await address.pressSequentially("pilies 8");
+    expect(new URL((await asked).url()).searchParams.get("countrycode")).toBe("FR");
+    await page.waitForTimeout(600);
+    await expect(page.getByRole("option")).toHaveCount(0);
+    await address.fill("rivoli 8");
+    await expect(page.getByRole("option")).toContainText("75004 Paris");
+    await country.click();
+    await search.fill("LT");
+    await search.press("Enter");
     await address.fill("Pilies g. 8, 01403 Vilnius");
     await page.getByRole("button", { name: "That’s us" }).click();
 

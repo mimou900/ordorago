@@ -1228,7 +1228,7 @@
           "p2": "Supabase runs our servers, background jobs and database on Amazon Web Services in Frankfurt, Germany.",
           "p3": "Stripe takes the restaurants' subscription payments. A restaurant's customers never pay through us.",
           "p4": "Resend sends the sign-in emails from its EU region.",
-          "addresses": "When a restaurant owner types their address while signing up, Photon, run by komoot GmbH in Germany, suggests addresses from OpenStreetMap. It receives the words typed and the browser's IP address, nothing else. Customers never use it.",
+          "addresses": "When a restaurant owner types their address while signing up or correcting it, Photon, run by komoot GmbH in Germany, suggests addresses from OpenStreetMap. It receives the words typed, the chosen country, the browser's IP address and the rough area of the connection (about 10 km), so that nearby streets come first. We don't store that area. Customers never use it.",
           "p5": "Apple, Google, Mozilla and Microsoft deliver notifications to phones and browsers, depending on your device. They may handle the alert address outside the EU.",
           "p6": "Some of these companies are based in the United States. Where data leaves the EU, they rely on the EU–US Data Privacy Framework or the European Commission's standard contractual clauses."
         },
