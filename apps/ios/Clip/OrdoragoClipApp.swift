@@ -22,7 +22,7 @@ struct OrdoragoClipApp: App {
           // A new scan starts afresh, even at the same counter
           OrderRoot(opened.invocation, alerts: delegate.alerts)
             .id(opened.id)
-            .environment(\.goHome, { goHome() })
+            .goesHome { goHome() }
         } else {
           // Opened with no link (an App Reviewer, the App Library): scan or type a code,
           // never an empty screen
