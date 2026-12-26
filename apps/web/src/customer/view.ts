@@ -60,7 +60,8 @@ export type Screen =
   | { kind: "share"; order: OrderView; ticket: string }
   | { kind: "order"; order: OrderView; comingError: boolean; sending: boolean };
 
-export type ConnectError = "empty" | "format" | "rateLimited" | "busy" | "expired" | "generic";
+export type ConnectError =
+  "empty" | "format" | "rateLimited" | "busy" | "expired" | "paused" | "generic";
 
 /** What a screen shows, by name: the page reacts when it changes (motion, sound, focus). */
 export type ScreenKey =

@@ -114,7 +114,8 @@
     "search": "Rechercher",
     "seeAll": "Tout voir ({count})",
     "noFood": "Pas dans notre liste. Choisissez « Autre chose » et écrivez-le.",
-    "foodsMax": "{count} au maximum. Touchez-en un de nouveau pour l’enlever."
+    "foodsMax": "{count} au maximum. Touchez-en un de nouveau pour l’enlever.",
+    "paused": "En pause"
   },
   "review": {
     "rejectedTitle": "Nous n'avons pas pu vérifier votre restaurant",
@@ -188,7 +189,9 @@
     "welcome": "Bon retour",
     "plans": "Offres",
     "over": "En version gratuite",
-    "logo": "Votre logo"
+    "logo": "Votre logo",
+    "admin": "Administration",
+    "fix": "Encore une chose"
   },
   "customer": {
     "titles": {
@@ -209,7 +212,8 @@
         "rateLimited": "Trop d'essais depuis ce réseau. Patientez une minute, puis réessayez.",
         "busy": "Beaucoup de commandes en ce moment. Patientez un instant, puis réessayez.",
         "generic": "La connexion a échoué. Vérifiez votre réseau et réessayez.",
-        "expired": "Ce code n'est plus valable. Saisissez le numéro de votre ticket."
+        "expired": "Ce code n'est plus valable. Saisissez le numéro de votre ticket.",
+        "paused": "Les nouvelles commandes sont en pause ici. Demandez au comptoir."
       }
     },
     "loading": "Chargement de votre commande…",
@@ -434,7 +438,8 @@
     "errors": {
       "generic": "Ça n'est pas passé. Vérifiez la connexion et réessayez.",
       "alreadySent": "Trop tard pour annuler : le client a déjà été prévenu que {number} est prête.",
-      "changed": "{number} a changé sur un autre écran. La file est à jour."
+      "changed": "{number} a changé sur un autre écran. La file est à jour.",
+      "paused": "ORDORAGO est en pause pour ce restaurant. Pas de nouvelle commande, mais vous pouvez terminer celles en cours."
     },
     "loading": "Chargement de la file",
     "notSetUp": {
@@ -1446,5 +1451,144 @@
     "title": "Cette page n’existe pas",
     "lede": "L’adresse contient peut-être une faute de frappe, ou la page a changé de place.",
     "home": "Aller à l’accueil"
+  },
+  "admin": {
+    "nav": "Administration",
+    "tabs": {
+      "check": "À vérifier",
+      "all": "Restaurants",
+      "health": "État"
+    },
+    "toCheck": "{count, number} à vérifier",
+    "allChecked": "Tout est vérifié",
+    "noneWaiting": "Aucun restaurant n’attend",
+    "weEmail": "Vous recevez un e-mail quand un dossier est complet.",
+    "toLookAt": "{count, plural, one {# point à regarder} other {# points à regarder}}",
+    "nothingOdd": "Rien d’étrange",
+    "works": "Tout fonctionne",
+    "late": "Les alertes sont en retard",
+    "restaurants": "{count, plural, one {restaurant} other {restaurants}}",
+    "paying": "payants",
+    "ordersToday": "{count, plural, one {commande aujourd’hui} other {commandes aujourd’hui}}",
+    "scannedToday": "scannées",
+    "tablets": "{count, plural, one {tablette en ligne} other {tablettes en ligne}}",
+    "fewScans": "{name} : beaucoup de commandes, peu de scans",
+    "sent": "Envoyé {ago}",
+    "approve": "Valider",
+    "approveFree": "Valider en version gratuite",
+    "approveNewOwner": "Nouveau propriétaire : 30 jours gratuits",
+    "askFix": "Demander une correction",
+    "refuse": "Refuser",
+    "whatFix": "Que faut-il corriger ?",
+    "fields": {
+      "companyNumber": "Numéro d’entreprise",
+      "address": "Adresse",
+      "websiteUrl": "Site web ou lien de carte",
+      "phone": "Téléphone"
+    },
+    "sendFix": "Envoyer au propriétaire",
+    "back": "Retour",
+    "approved": "{name} : validé",
+    "rejected": "{name} : refusé",
+    "fixSent": "Envoyé à {name}",
+    "isPaused": "{name} est en pause",
+    "started": "{name} reprend les commandes",
+    "undo": "Annuler",
+    "failed": "Ce n’est pas enregistré. Réessayez.",
+    "owner": "Propriétaire",
+    "looksRight": "Semble correct",
+    "lookAtIt": "À regarder",
+    "openCheck": "Vérifier : {what}",
+    "checks": {
+      "company": {
+        "name": "Numéro d’entreprise",
+        "go": "Voir",
+        "missing": "Pas de numéro d’entreprise",
+        "right": "Le numéro a la bonne forme",
+        "odd": "Ce numéro n’a pas la bonne forme",
+        "none": "Demandez-le ou cherchez le nom"
+      },
+      "address": {
+        "name": "Adresse",
+        "go": "Carte",
+        "missing": "Pas d’adresse",
+        "look": "À voir sur la carte"
+      },
+      "website": {
+        "name": "Site web",
+        "go": "Ouvrir",
+        "missing": "Pas de site web",
+        "open": "Montre-t-il le même nom ?",
+        "map": "Un lien de carte, pas un site"
+      },
+      "phone": {
+        "name": "Téléphone",
+        "go": "Appeler",
+        "missing": "Pas de téléphone",
+        "call": "Un numéro de leur pays",
+        "abroad": "Un numéro d’un autre pays"
+      },
+      "trial": {
+        "firstTitle": "Premier essai gratuit",
+        "first": "Aucun ancien compte",
+        "earlierTitle": "A déjà eu un essai gratuit",
+        "earlier": "Sous le nom {name}",
+        "newOwnerTitle": "Dit avoir un nouveau propriétaire",
+        "newOwner": "Essai gratuit déjà eu sous le nom {name}",
+        "similarTitle": "A peut-être déjà eu un essai",
+        "similar": "Même numéro d’entreprise que {name}, dans un autre pays"
+      }
+    },
+    "find": "Trouver un restaurant",
+    "filter": "Afficher",
+    "filters": {
+      "all": "Tous",
+      "trial": "Jours gratuits",
+      "paying": "Payants",
+      "free": "Gratuits",
+      "paused": "En pause"
+    },
+    "paused": "En pause",
+    "pilot": "Premiers restaurants",
+    "scanned": "{orders, number} commandes, {scanned, number} scannées",
+    "today": "aujourd’hui",
+    "nothing": "Rien ici",
+    "callOwner": "Appeler le restaurant",
+    "writeOwner": "Écrire au propriétaire",
+    "pause": "Mettre ce restaurant en pause",
+    "start": "Reprendre",
+    "pauseNote": "La pause arrête les nouvelles commandes. Celles en cours peuvent être terminées. Une offre avec carte continue : arrêtez-la dans Stripe si besoin.",
+    "pausedNote": "Il ne prend plus de nouvelles commandes.",
+    "health": {
+      "orders": "Commandes",
+      "alerts": "Alertes téléphone",
+      "database": "Base de données",
+      "lastOrder": "Dernière commande {ago}",
+      "lastAlert": "Dernière alerte envoyée {ago}",
+      "none": "Aucune pour l’instant",
+      "late": "Des alertes attendent depuis plus d’une minute",
+      "ms": "Répond en {ms, number} ms"
+    },
+    "waitingOwner": "{name} doit encore corriger ses informations",
+    "noEmail": "Enregistré, mais l’e-mail n’est pas parti. Écrivez vous-même au propriétaire.",
+    "notSettled": "Enregistré, mais Stripe n’a pas encore été prévenu. Vérifiez l’offre de ce restaurant dans Stripe."
+  },
+  "fix": {
+    "title": "Encore une chose",
+    "lede": "Nous vérifions votre restaurant. Merci de revoir ceci.",
+    "fields": {
+      "companyNumber": "Numéro d’entreprise ou de TVA",
+      "address": "Adresse",
+      "websiteUrl": "Site web ou lien Google Maps",
+      "phone": "Téléphone du restaurant"
+    },
+    "send": "Renvoyer",
+    "failed": "Cela n’a pas marché. Réessayez.",
+    "errors": {
+      "companyNumber": "Indiquez votre numéro d’entreprise.",
+      "address": "Indiquez l’adresse complète.",
+      "websiteUrl": "Indiquez un lien qui commence par https://",
+      "phone": "Indiquez un numéro où vous joindre."
+    }
   }
 }

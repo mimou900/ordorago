@@ -68,6 +68,7 @@ export default async function OwnerHome({
   const orgs = await getOrganizations();
   if (orgs.length === 0) redirect("/owner/setup");
   if (orgs.some((o) => o.returning && o.role === "owner")) redirect("/owner/welcome");
+  if (orgs.some((o) => o.role === "owner" && o.fix?.length)) redirect("/owner/fix");
   // Said once on each device, then the home opens as usual
   const ended = orgs.find((o) => o.role === "owner" && o.plan?.trialOver);
   if (ended && (await cookies()).get("free-told")?.value !== ended.id) redirect("/owner/over");
@@ -134,10 +135,10 @@ export default async function OwnerHome({
       home
       {...(branch.liveAt
         ? {
-            openWord: ts("open"),
+            openWord: ts(org.paused ? "paused" : "open"),
             stage: (
               <div className="shop-stage-bar">
-                <span className="shop-pill">{ts("open")}</span>
+                <span className="shop-pill">{ts(org.paused ? "paused" : "open")}</span>
                 {plan && plan !== "pilot" ? (
                   <a href={`/owner/plan?location=${branch.id}`} className="shop-pill">
                     {org.plan?.daysLeft

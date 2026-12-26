@@ -8,6 +8,7 @@ import type { LiveOptions } from "../src/live/index.ts";
 import { parseEnv } from "../src/env.ts";
 import type {
   EmailLocale,
+  FixEmail,
   InvitationEmail,
   Mailer,
   ReviewDecisionEmail,
@@ -37,6 +38,7 @@ export interface TestContext {
   /** Review emails (decision 49): requests to ORDORAGO and decisions to owners. */
   reviewRequests: ReviewRequestEmail[];
   reviewDecisions: ReviewDecisionEmail[];
+  fixRequests: FixEmail[];
   /** The recording mailer the app uses, for code that sends email outside a request. */
   mailer: Mailer;
   /** A job the app added for the worker, by its key. */
@@ -76,7 +78,11 @@ export async function buildTestApp(
   const invitationsSent: InvitationEmail[] = [];
   const reviewRequests: ReviewRequestEmail[] = [];
   const reviewDecisions: ReviewDecisionEmail[] = [];
+  const fixRequests: FixEmail[] = [];
   const mailer: Mailer = {
+    async sendFixRequest(email) {
+      fixRequests.push(email);
+    },
     async sendSignInCode(email) {
       sent.push(email);
     },
@@ -108,6 +114,7 @@ export async function buildTestApp(
     sent,
     invitationsSent,
     reviewRequests,
+    fixRequests,
     reviewDecisions,
     mailer,
     job: async (key) => (await db.select().from(schema.jobs).where(eq(schema.jobs.key, key)))[0],

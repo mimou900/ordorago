@@ -15,6 +15,8 @@ public enum APIError: Error, Sendable, Equatable {
   case tooFar
   case rateLimited
   case busy
+  /// ORDORAGO paused the restaurant: it takes no new orders.
+  case paused
   case conflict(String)
   case invalidResponse
   case http(Int)
@@ -249,6 +251,7 @@ public struct PublicAPI: Sendable {
       case (403, "place_needed"): throw APIError.placeNeeded
       case (403, "too_far"): throw APIError.tooFar
       case (400, "number_out_of_format"): throw APIError.numberOutOfFormat
+      case (403, "restaurant_paused"): throw APIError.paused
       case (429, "branch_busy"): throw APIError.busy
       case (429, _): throw APIError.rateLimited
       case (409, let code?): throw APIError.conflict(code)

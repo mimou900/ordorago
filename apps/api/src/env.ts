@@ -46,6 +46,20 @@ const schema = z
     /** Where ORDORAGO hears about new restaurants to check (decision 49). Optional. */
     REVIEW_NOTIFY_EMAIL: z.email().optional(),
     /**
+     * Who may open our admin page (decision 65): email addresses, separated by commas. The
+     * person signs in with a code sent to that address. Without it the page does not exist.
+     */
+    ADMIN_EMAILS: z
+      .string()
+      .transform((v) =>
+        v
+          .split(",")
+          .map((e) => e.trim().toLowerCase())
+          .filter(Boolean),
+      )
+      .pipe(z.array(z.email()))
+      .default([]),
+    /**
      * Card payments (decision 71). Both set: owners can add a card. Both empty: they can choose
      * a plan, and nothing is ever charged.
      */

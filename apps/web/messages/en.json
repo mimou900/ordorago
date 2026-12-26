@@ -114,7 +114,8 @@
     "search": "Search",
     "seeAll": "See all {count}",
     "noFood": "Not in our list. Choose “Something else” and type it.",
-    "foodsMax": "Up to {count}. Tap one again to take it off."
+    "foodsMax": "Up to {count}. Tap one again to take it off.",
+    "paused": "Paused"
   },
   "review": {
     "rejectedTitle": "We couldn't check your restaurant",
@@ -188,7 +189,9 @@
     "welcome": "Welcome back",
     "plans": "Plans",
     "over": "Now on Free",
-    "logo": "Your logo"
+    "logo": "Your logo",
+    "admin": "Admin",
+    "fix": "One more thing"
   },
   "customer": {
     "titles": {
@@ -209,7 +212,8 @@
         "rateLimited": "Too many tries from this network. Wait a minute, then try again.",
         "busy": "Lots of orders right now. Wait a moment, then try again.",
         "generic": "We couldn't connect. Check your signal and try again.",
-        "expired": "This code is too old. Enter the number on your receipt."
+        "expired": "This code is too old. Enter the number on your receipt.",
+        "paused": "New orders are paused here. Ask at the counter."
       }
     },
     "loading": "Loading your order…",
@@ -434,7 +438,8 @@
     "errors": {
       "generic": "That didn't go through. Check the connection and try again.",
       "alreadySent": "Too late to undo: the customer was already told {number} is ready.",
-      "changed": "{number} changed on another screen. The queue is up to date."
+      "changed": "{number} changed on another screen. The queue is up to date.",
+      "paused": "ORDORAGO is paused for this restaurant. New orders can’t be added; you can finish the open ones."
     },
     "loading": "Loading the queue",
     "notSetUp": {
@@ -1446,5 +1451,144 @@
     "title": "This page isn't here",
     "lede": "The address may have a typing mistake, or the page has moved.",
     "home": "Go to the start"
+  },
+  "admin": {
+    "nav": "Admin",
+    "tabs": {
+      "check": "To check",
+      "all": "Restaurants",
+      "health": "Health"
+    },
+    "toCheck": "{count, number} to check",
+    "allChecked": "All checked",
+    "noneWaiting": "No restaurant is waiting",
+    "weEmail": "You get an email when one is complete.",
+    "toLookAt": "{count, plural, one {# thing to look at} other {# things to look at}}",
+    "nothingOdd": "Nothing looks odd",
+    "works": "Everything works",
+    "late": "Phone alerts are late",
+    "restaurants": "{count, plural, one {restaurant} other {restaurants}}",
+    "paying": "paying",
+    "ordersToday": "{count, plural, one {order today} other {orders today}}",
+    "scannedToday": "scanned",
+    "tablets": "{count, plural, one {tablet online} other {tablets online}}",
+    "fewScans": "{name}: many orders, few scans",
+    "sent": "Sent {ago}",
+    "approve": "Approve",
+    "approveFree": "Approve on Free",
+    "approveNewOwner": "New owner: 30 free days",
+    "askFix": "Ask for a fix",
+    "refuse": "Refuse",
+    "whatFix": "What should they fix?",
+    "fields": {
+      "companyNumber": "Company number",
+      "address": "Address",
+      "websiteUrl": "Website or map link",
+      "phone": "Phone"
+    },
+    "sendFix": "Send to the owner",
+    "back": "Back",
+    "approved": "{name} approved",
+    "rejected": "{name} refused",
+    "fixSent": "Sent to {name}",
+    "isPaused": "{name} is paused",
+    "started": "{name} takes orders again",
+    "undo": "Undo",
+    "failed": "That was not saved. Try again.",
+    "owner": "Owner",
+    "looksRight": "Looks right",
+    "lookAtIt": "Look at this",
+    "openCheck": "Look up: {what}",
+    "checks": {
+      "company": {
+        "name": "Company number",
+        "go": "See",
+        "missing": "No company number",
+        "right": "The number has the right form",
+        "odd": "This is not how such a number looks",
+        "none": "Ask for it, or look for the name"
+      },
+      "address": {
+        "name": "Address",
+        "go": "Map",
+        "missing": "No address",
+        "look": "See it on the map"
+      },
+      "website": {
+        "name": "Website",
+        "go": "Open",
+        "missing": "No website",
+        "open": "Does it show the same name?",
+        "map": "A map link, not a website"
+      },
+      "phone": {
+        "name": "Phone",
+        "go": "Call",
+        "missing": "No phone",
+        "call": "A number from their country",
+        "abroad": "A number from another country"
+      },
+      "trial": {
+        "firstTitle": "First free trial",
+        "first": "No earlier account",
+        "earlierTitle": "Had a free trial before",
+        "earlier": "As {name}",
+        "newOwnerTitle": "Says it has a new owner",
+        "newOwner": "Had a free trial as {name}",
+        "similarTitle": "May have had a free trial",
+        "similar": "Same company number as {name}, in another country"
+      }
+    },
+    "find": "Find a restaurant",
+    "filter": "Show",
+    "filters": {
+      "all": "All",
+      "trial": "Free days",
+      "paying": "Paying",
+      "free": "Free",
+      "paused": "Paused"
+    },
+    "paused": "Paused",
+    "pilot": "First restaurants",
+    "scanned": "{orders, number} orders, {scanned, number} scanned",
+    "today": "today",
+    "nothing": "Nothing here",
+    "callOwner": "Call the restaurant",
+    "writeOwner": "Email the owner",
+    "pause": "Pause this restaurant",
+    "start": "Start again",
+    "pauseNote": "Pausing stops new orders. Orders already open can be finished. A plan with a card keeps running: stop it in Stripe if needed.",
+    "pausedNote": "It takes no new orders now.",
+    "health": {
+      "orders": "Orders",
+      "alerts": "Phone alerts",
+      "database": "Database",
+      "lastOrder": "Last order {ago}",
+      "lastAlert": "Last alert sent {ago}",
+      "none": "None yet",
+      "late": "Alerts have waited more than a minute",
+      "ms": "Answers in {ms, number} ms"
+    },
+    "waitingOwner": "Waiting for {name} to correct the details",
+    "noEmail": "Saved, but the email did not leave. Write to the owner yourself.",
+    "notSettled": "Saved, but Stripe was not told yet. Check this restaurant’s plan in Stripe."
+  },
+  "fix": {
+    "title": "One more thing",
+    "lede": "We are checking your restaurant. Please look at this again.",
+    "fields": {
+      "companyNumber": "Company or VAT number",
+      "address": "Address",
+      "websiteUrl": "Website or Google Maps link",
+      "phone": "Business phone"
+    },
+    "send": "Send again",
+    "failed": "That didn’t work. Try again.",
+    "errors": {
+      "companyNumber": "Enter your company number.",
+      "address": "Enter the full address.",
+      "websiteUrl": "Enter a link that starts with https://",
+      "phone": "Enter a phone number we can call."
+    }
   }
 }

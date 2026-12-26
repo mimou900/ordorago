@@ -3,7 +3,7 @@
 import { ORDER_STATUSES } from "@ordorago/shared/orders";
 import type { FoodKind, Tint } from "@ordorago/shared/looks";
 import type { PaidPlan, Plan, Term } from "@ordorago/shared/plan";
-import type { BranchSettings } from "@ordorago/shared/schemas";
+import type { BranchSettings, FixField } from "@ordorago/shared/schemas";
 import { sql } from "drizzle-orm";
 import {
   bigint,
@@ -142,6 +142,14 @@ export const organizations = pgTable("organizations", {
   reviewStatus: reviewStatus("review_status").notNull().default("pending"),
   submittedAt: at("submitted_at"),
   reviewedAt: at("reviewed_at"),
+  /** What we asked the owner to correct before we decide (decision 65); empty when nothing. */
+  fixAsked: text("fix_asked")
+    .array()
+    .$type<FixField[]>()
+    .notNull()
+    .default(sql`'{}'::text[]`),
+  /** We paused an approved restaurant: no new orders; orders already open can be finished. */
+  pausedAt: at("paused_at"),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });

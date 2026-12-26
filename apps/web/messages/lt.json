@@ -114,7 +114,8 @@
     "search": "Ieškoti",
     "seeAll": "Rodyti visus ({count})",
     "noFood": "Sąraše nėra. Pasirinkite „Kažkas kita“ ir įrašykite.",
-    "foodsMax": "Daugiausia {count}. Palieskite dar kartą, kad nuimtumėte."
+    "foodsMax": "Daugiausia {count}. Palieskite dar kartą, kad nuimtumėte.",
+    "paused": "Sustabdyta"
   },
   "review": {
     "rejectedTitle": "Nepavyko patikrinti jūsų restorano",
@@ -188,7 +189,9 @@
     "welcome": "Sveiki sugrįžę",
     "plans": "Planai",
     "over": "Dabar nemokamai",
-    "logo": "Jūsų logotipas"
+    "logo": "Jūsų logotipas",
+    "admin": "Administravimas",
+    "fix": "Dar vienas dalykas"
   },
   "customer": {
     "titles": {
@@ -209,7 +212,8 @@
         "rateLimited": "Per daug bandymų iš šio tinklo. Palaukite minutę ir bandykite dar kartą.",
         "busy": "Šiuo metu labai daug užsakymų. Palaukite akimirką ir bandykite dar kartą.",
         "generic": "Nepavyko prisijungti. Patikrinkite ryšį ir bandykite dar kartą.",
-        "expired": "Šis kodas nebegalioja. Įveskite numerį iš čekio."
+        "expired": "Šis kodas nebegalioja. Įveskite numerį iš čekio.",
+        "paused": "Nauji užsakymai čia sustabdyti. Klauskite prie prekystalio."
       }
     },
     "loading": "Įkeliamas jūsų užsakymas…",
@@ -434,7 +438,8 @@
     "errors": {
       "generic": "Nepavyko. Patikrinkite ryšį ir bandykite dar kartą.",
       "alreadySent": "Per vėlu atšaukti: klientui jau pranešta, kad {number} paruoštas.",
-      "changed": "{number} pasikeitė kitame ekrane. Eilė atnaujinta."
+      "changed": "{number} pasikeitė kitame ekrane. Eilė atnaujinta.",
+      "paused": "ORDORAGO šiam restoranui sustabdytas. Naujų užsakymų pridėti negalima, pradėtus galite užbaigti."
     },
     "loading": "Įkeliama eilė",
     "notSetUp": {
@@ -1446,5 +1451,144 @@
     "title": "Tokio puslapio nėra",
     "lede": "Gal adresas įvestas su klaida arba puslapis perkeltas.",
     "home": "Į pradžią"
+  },
+  "admin": {
+    "nav": "Administravimas",
+    "tabs": {
+      "check": "Patikrinti",
+      "all": "Restoranai",
+      "health": "Būklė"
+    },
+    "toCheck": "Patikrinti: {count, number}",
+    "allChecked": "Viskas patikrinta",
+    "noneWaiting": "Niekas nelaukia",
+    "weEmail": "Gausite laišką, kai kas nors pateiks duomenis.",
+    "toLookAt": "{count, plural, one {Pažiūrėti # dalyką} few {Pažiūrėti # dalykus} many {Pažiūrėti # dalyko} other {Pažiūrėti # dalykų}}",
+    "nothingOdd": "Nieko keisto",
+    "works": "Viskas veikia",
+    "late": "Pranešimai vėluoja",
+    "restaurants": "{count, plural, one {restoranas} few {restoranai} many {restorano} other {restoranų}}",
+    "paying": "moka",
+    "ordersToday": "{count, plural, one {užsakymas šiandien} few {užsakymai šiandien} many {užsakymo šiandien} other {užsakymų šiandien}}",
+    "scannedToday": "nuskaityta",
+    "tablets": "{count, plural, one {planšetė prijungta} few {planšetės prijungtos} many {planšetės prijungta} other {planšečių prijungta}}",
+    "fewScans": "{name}: daug užsakymų, mažai nuskaito",
+    "sent": "Išsiųsta {ago}",
+    "approve": "Patvirtinti",
+    "approveFree": "Patvirtinti nemokamai",
+    "approveNewOwner": "Naujas savininkas: 30 dienų nemokamai",
+    "askFix": "Prašyti pataisyti",
+    "refuse": "Atmesti",
+    "whatFix": "Ką reikia pataisyti?",
+    "fields": {
+      "companyNumber": "Įmonės kodas",
+      "address": "Adresas",
+      "websiteUrl": "Svetainė arba žemėlapio nuoroda",
+      "phone": "Telefonas"
+    },
+    "sendFix": "Siųsti savininkui",
+    "back": "Atgal",
+    "approved": "{name}: patvirtinta",
+    "rejected": "{name}: atmesta",
+    "fixSent": "Išsiųsta: {name}",
+    "isPaused": "{name}: sustabdyta",
+    "started": "{name} vėl priima užsakymus",
+    "undo": "Atšaukti",
+    "failed": "Neišsaugota. Bandykite dar kartą.",
+    "owner": "Savininkas",
+    "looksRight": "Atrodo teisingai",
+    "lookAtIt": "Pažiūrėkite",
+    "openCheck": "Patikrinti: {what}",
+    "checks": {
+      "company": {
+        "name": "Įmonės kodas",
+        "go": "Žiūrėti",
+        "missing": "Nėra įmonės kodo",
+        "right": "Kodas tinkamos formos",
+        "odd": "Toks kodas atrodo netinkamas",
+        "none": "Paprašykite arba ieškokite pagal pavadinimą"
+      },
+      "address": {
+        "name": "Adresas",
+        "go": "Žemėlapis",
+        "missing": "Nėra adreso",
+        "look": "Pažiūrėkite žemėlapyje"
+      },
+      "website": {
+        "name": "Svetainė",
+        "go": "Atverti",
+        "missing": "Nėra svetainės",
+        "open": "Ar rodo tą patį pavadinimą?",
+        "map": "Žemėlapio nuoroda, ne svetainė"
+      },
+      "phone": {
+        "name": "Telefonas",
+        "go": "Skambinti",
+        "missing": "Nėra telefono",
+        "call": "Jų šalies numeris",
+        "abroad": "Kitos šalies numeris"
+      },
+      "trial": {
+        "firstTitle": "Pirmos nemokamos dienos",
+        "first": "Ankstesnės paskyros nėra",
+        "earlierTitle": "Jau turėjo nemokamas dienas",
+        "earlier": "Paskyra: {name}",
+        "newOwnerTitle": "Sako, kad naujas savininkas",
+        "newOwner": "Nemokamos dienos jau buvo: {name}",
+        "similarTitle": "Galbūt jau turėjo nemokamas dienas",
+        "similar": "Toks pat įmonės kodas kaip {name}, kitoje šalyje"
+      }
+    },
+    "find": "Rasti restoraną",
+    "filter": "Rodyti",
+    "filters": {
+      "all": "Visi",
+      "trial": "Nemokamos dienos",
+      "paying": "Moka",
+      "free": "Nemokami",
+      "paused": "Sustabdyti"
+    },
+    "paused": "Sustabdyta",
+    "pilot": "Pirmieji restoranai",
+    "scanned": "Užsakymų: {orders, number}, nuskaityta: {scanned, number}",
+    "today": "šiandien",
+    "nothing": "Čia nieko nėra",
+    "callOwner": "Skambinti restoranui",
+    "writeOwner": "Rašyti savininkui",
+    "pause": "Sustabdyti šį restoraną",
+    "start": "Paleisti iš naujo",
+    "pauseNote": "Sustabdžius nauji užsakymai nepriimami. Pradėtus galima užbaigti. Planas su kortele tęsiasi: jei reikia, sustabdykite jį „Stripe“.",
+    "pausedNote": "Naujų užsakymų dabar nepriima.",
+    "health": {
+      "orders": "Užsakymai",
+      "alerts": "Pranešimai telefonams",
+      "database": "Duomenų bazė",
+      "lastOrder": "Paskutinis užsakymas {ago}",
+      "lastAlert": "Paskutinis pranešimas {ago}",
+      "none": "Dar nebuvo",
+      "late": "Pranešimai laukia ilgiau nei minutę",
+      "ms": "Atsako per {ms, number} ms"
+    },
+    "waitingOwner": "{name}: laukiame pataisytų duomenų",
+    "noEmail": "Išsaugota, bet laiškas neišsiųstas. Parašykite savininkui patys.",
+    "notSettled": "Išsaugota, bet „Stripe“ dar nepranešta. Patikrinkite šio restorano planą „Stripe“."
+  },
+  "fix": {
+    "title": "Dar vienas dalykas",
+    "lede": "Tikriname jūsų restoraną. Prašome dar kartą peržiūrėti.",
+    "fields": {
+      "companyNumber": "Įmonės arba PVM kodas",
+      "address": "Adresas",
+      "websiteUrl": "Svetainė arba „Google Maps“ nuoroda",
+      "phone": "Restorano telefonas"
+    },
+    "send": "Siųsti dar kartą",
+    "failed": "Nepavyko. Bandykite dar kartą.",
+    "errors": {
+      "companyNumber": "Įrašykite įmonės kodą.",
+      "address": "Įrašykite visą adresą.",
+      "websiteUrl": "Įrašykite nuorodą, prasidedančią https://",
+      "phone": "Įrašykite numerį, kuriuo galime paskambinti."
+    }
   }
 }

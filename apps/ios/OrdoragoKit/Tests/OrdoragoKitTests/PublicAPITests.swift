@@ -130,6 +130,7 @@ struct PublicAPITests {
     (410, "ticket_expired", APIError.ticketExpired),
     (429, "rate_limited", APIError.rateLimited),
     (429, "branch_busy", APIError.busy),
+    (403, "restaurant_paused", APIError.paused),
     (404, "not_found", APIError.notFound),
     (503, "internal_error", APIError.http(503)),
   ])

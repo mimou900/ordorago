@@ -754,14 +754,21 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
     } else if (screen.kind !== "connect") connectForm();
   }
 
-  async function scanRequest(path: string, body?: object): Promise<ScanAnswer | number> {
+  /** The server's own word for a refusal. */
+  const codeOf = async (res: Response) =>
+    ((await res.json().catch(() => null)) as { code?: string } | null)?.code;
+
+  async function scanRequest(path: string, body?: object): Promise<ScanAnswer | number | "paused"> {
     const res = await request(
       path,
       body || !scan
         ? { method: "POST", ...(body ? { body: JSON.stringify(body) } : {}) }
         : undefined,
     );
-    return res.ok ? ((await res.json()) as ScanAnswer & { scan?: string }) : res.status;
+    if (res.ok) return (await res.json()) as ScanAnswer & { scan?: string };
+    // Not a question about the place: asking again would never end
+    if (res.status === 403 && (await codeOf(res)) === "restaurant_paused") return "paused";
+    return res.status;
   }
 
   const askPlace = (problem: "denied" | "far" | null = null) =>
@@ -797,7 +804,7 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
       return;
     }
     show({ kind: "loading" });
-    let answer: (ScanAnswer & { scan?: string }) | number = 0;
+    let answer: (ScanAnswer & { scan?: string }) | number | "paused" = 0;
     for (const wait of [0, ...TICKET_RETRY_MS]) {
       if (wait) await new Promise<void>((resolve) => env.setTimeout(() => resolve(), wait));
       if (generation !== scanGeneration) return;
@@ -806,15 +813,23 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
         here ? { here } : undefined,
       ).catch(() => 0);
       // 404: a server without the printed code; 429: this network asks too often
-      if (typeof answer === "object" || [403, 404, 429].includes(answer)) break;
+      if (typeof answer !== "number" || [403, 404, 429].includes(answer)) break;
     }
     if (generation !== scanGeneration) return;
     if (answer === 403) {
       askPlace(here ? "far" : null);
       return;
     }
-    if (typeof answer === "number" || !SCAN_ID.test(answer.scan ?? "")) {
-      connectForm(answer === 404 ? null : answer === 429 ? "rateLimited" : "generic");
+    if (typeof answer !== "object" || !SCAN_ID.test(answer.scan ?? "")) {
+      connectForm(
+        answer === 404
+          ? null
+          : answer === "paused"
+            ? "paused"
+            : answer === 429
+              ? "rateLimited"
+              : "generic",
+      );
       return;
     }
     scan = lastScan = answer.scan ?? null;
@@ -856,7 +871,14 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
       return;
     }
     stopScan();
-    const error = answer === 400 ? "format" : answer === 429 ? "rateLimited" : "generic";
+    const error =
+      answer === "paused"
+        ? "paused"
+        : answer === 400
+          ? "format"
+          : answer === 429
+            ? "rateLimited"
+            : "generic";
     show({ kind: "connect", number, error, sending: false });
     focusInput();
   }
@@ -943,12 +965,13 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
         return null;
       }
       if (res.status === 410) return "expired";
+      const code = await codeOf(res);
+      if (code === "restaurant_paused") return "paused";
       if ("number" in body && (res.status === 403 || res.status === 409)) return "scan";
       if (res.status === 400) return "format";
       if (res.status === 429) {
         // The restaurant is flooded with new numbers (decision 39), or this network is
-        const answer = (await res.json().catch(() => null)) as { code?: string } | null;
-        return answer?.code === "branch_busy" ? "busy" : "rateLimited";
+        return code === "branch_busy" ? "busy" : "rateLimited";
       }
     } catch {
       // network: generic

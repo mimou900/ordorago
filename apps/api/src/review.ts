@@ -28,6 +28,50 @@ export async function reviewStatusOfBranch(
   return row?.status ?? null;
 }
 
+/** Refuses a new order at a restaurant we paused (decision 65). Open orders can be finished. */
+export async function requireOpenBranch(db: Database, branchId: string) {
+  if (await isPaused(db, branchId)) {
+    throw paused();
+  }
+}
+
+/**
+ * A paused restaurant opens no order for this number, by staff or by customer. One that is
+ * open already goes on: it is found, not opened.
+ */
+export async function requireMayOpen(
+  db: Database,
+  branchId: string,
+  number: string,
+  serviceDate: string,
+) {
+  if (!(await isPaused(db, branchId))) return;
+  const [open] = await db
+    .select({ id: schema.orders.id })
+    .from(schema.orders)
+    .where(
+      and(
+        eq(schema.orders.branchId, branchId),
+        eq(schema.orders.number, number),
+        eq(schema.orders.serviceDate, serviceDate),
+        inArray(schema.orders.status, ["WAITING", "READY"]),
+      ),
+    );
+  if (!open) throw paused();
+}
+
+export const paused = () =>
+  new ApiError(403, "restaurant_paused", "This restaurant is paused. Write to ORDORAGO.");
+
+export async function isPaused(db: Database, branchId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ pausedAt: schema.organizations.pausedAt })
+    .from(schema.branches)
+    .innerJoin(schema.organizations, eq(schema.organizations.id, schema.branches.orgId))
+    .where(eq(schema.branches.id, branchId));
+  return row?.pausedAt != null;
+}
+
 /** Refuses anything that needs a checked restaurant (tablets, orders) at an unchecked one. */
 export async function requireApprovedBranch(db: Database, branchId: string) {
   if ((await reviewStatusOfBranch(db, branchId)) !== "approved") throw restaurantPending();
@@ -47,6 +91,9 @@ export async function earlierRestaurant(
   return earlier.find((e) => e.id !== org.id && sameRestaurant(e, org))?.id ?? null;
 }
 
+export const alreadyDecided = () =>
+  new ApiError(409, "already_started", "This is decided already.");
+
 /** The language of the review emails: the restaurant's country, else English. */
 export const reviewLocale = (country: string): EmailLocale =>
   country === "LT" ? "lt" : country === "FR" ? "fr" : "en";
@@ -63,10 +110,17 @@ export async function decideReview(options: {
   decision: "approved" | "rejected";
   /** We checked that a returning restaurant has a new owner: new free days (decision 64). */
   newOwner?: boolean;
+  /** Refuses one that was decided already, so two people can't both decide (409). */
+  onlyPending?: boolean;
+  /** When the details we looked at were sent: corrected since, they must be looked at again. */
+  seenAt?: string | null;
+  /** An email that did not leave: the decision stands. Without this, the error is thrown. */
+  emailFailed?: (error: unknown) => void;
   /** Starts the free days at Stripe, or ends everything there after a refusal (decision 71). */
   settle?: (orgId: string) => Promise<void>;
 }) {
-  const { db, mailer, webUrl, orgId, decision, newOwner } = options;
+  const { db, mailer, webUrl, orgId, decision, newOwner, onlyPending, seenAt, emailFailed } =
+    options;
   const now = new Date();
   const org = await db.transaction(async (tx) => {
     // One decision at a time: two accounts of one restaurant can't both be the first
@@ -76,6 +130,10 @@ export async function decideReview(options: {
       .from(schema.organizations)
       .where(eq(schema.organizations.id, orgId))
       .for("update");
+    if (onlyPending && before && before.reviewStatus !== "pending") throw alreadyDecided();
+    if (seenAt !== undefined && (before?.submittedAt?.toISOString() ?? null) !== seenAt) {
+      throw new ApiError(409, "details_changed", "The details changed. Look at them again.");
+    }
     // The free days start now, so nobody loses any while waiting (decision 65). A restaurant
     // that had them already goes on Free, unless we found it has a new owner: the owner's word
     // alone gives nothing. Decided once: approving again never gives new days
@@ -92,6 +150,7 @@ export async function decideReview(options: {
       .set({
         reviewStatus: decision,
         reviewedAt: now,
+        fixAsked: [],
         updatedAt: now,
         ...(starts ? start : {}),
       })
@@ -126,16 +185,23 @@ export async function decideReview(options: {
     .innerJoin(schema.user, eq(schema.user.id, schema.memberships.userId))
     .where(and(eq(schema.memberships.orgId, orgId), eq(schema.memberships.role, "owner")));
   const locale = reviewLocale(org.country);
+  let emailed = 0;
   for (const owner of owners) {
-    await mailer.sendReviewDecision({
-      to: owner.email,
-      locale,
-      orgName: org.name,
-      approved: decision === "approved",
-      url: `${new URL(webUrl).origin}/owner`,
-    });
+    try {
+      await mailer.sendReviewDecision({
+        to: owner.email,
+        locale,
+        orgName: org.name,
+        approved: decision === "approved",
+        url: `${new URL(webUrl).origin}/owner`,
+      });
+      emailed += 1;
+    } catch (error) {
+      if (!emailFailed) throw error;
+      emailFailed(error);
+    }
   }
-  return { org, emailed: owners.length, settled };
+  return { org, emailed, owners: owners.length, settled };
 }
 
 /** Restaurants waiting for a decision, oldest first, with their owners' addresses. */

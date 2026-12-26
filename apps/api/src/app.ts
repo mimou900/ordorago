@@ -32,6 +32,7 @@ import { createMailer, type Mailer } from "./mailer.ts";
 import { createOrderQr } from "./order-qr.ts";
 import { createBilling } from "./billing.ts";
 import { billingRoutes } from "./routes/billing.ts";
+import { adminRoutes } from "./routes/admin.ts";
 import { branchRoutes } from "./routes/branches.ts";
 import { deviceRoutes } from "./routes/devices.ts";
 import { invitationRoutes } from "./routes/invitations.ts";
@@ -312,11 +313,20 @@ export async function buildApp(options: {
   const scans = createScans({ db, live, store });
   organizationRoutes(app, { db, signedIn, mailer });
   logoRoutes(app, { db, signedIn, apiUrl: env.BETTER_AUTH_URL });
+  const billing = createBilling({ env, db, log: app.log });
   billingRoutes(app, {
     db,
     signedIn,
-    billing: createBilling({ env, db, log: app.log }),
+    billing,
     webhookSecret: env.STRIPE_WEBHOOK_SECRET,
+  });
+  adminRoutes(app, {
+    db,
+    signedIn,
+    mailer,
+    webUrl: env.WEB_URL,
+    admins: env.ADMIN_EMAILS,
+    settle: billing.settle,
   });
   branchRoutes(app, { db, signedIn, orderQr });
   invitationRoutes(app, { db, signedIn, mailer, webUrl: env.WEB_URL });

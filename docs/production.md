@@ -47,7 +47,8 @@ Secrets live in `.env.production` at the repo root on the founder's computer (ig
 git) and on Fly. Send a change with `fly secrets import -a ordorago-api < .env.production`.
 They are the same names as staging (`docs/staging.md`); `REDIS_PASSWORD` goes to
 `ordorago-redis` only, and `REDIS_URL` holds the same password. `REVIEW_BRANCH_IDS` is the App Store
-review counter (`docs/app-review.md`).
+review counter (`docs/app-review.md`). `ADMIN_EMAILS` lists who may open `/admin` (commas between
+addresses; they sign in with an email code). Without it the page does not exist.
 
 Losing `PUSH_ENCRYPTION_KEY` makes the saved phone alerts unreadable, and changing the VAPID
 pair cuts off every subscribed browser: keep a copy of `.env.production` in a password manager.
@@ -55,6 +56,9 @@ pair cuts off every subscribed browser: keep a copy of `.env.production` in a pa
 Vercel (Production): `API_URL`, `SITE_ORIGIN`, `APP_ORIGIN`, `VAPID_PUBLIC_KEY`. None is secret.
 
 ## Checking restaurants
+
+Once `ADMIN_EMAILS` is set, use `/admin` on the web app: approve, ask for a fix, refuse, pause.
+The commands below do the same without it.
 
 New restaurants wait for a check (decision 49). Run it on the live machine:
 
