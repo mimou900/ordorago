@@ -1,6 +1,5 @@
 // Creates a throwaway database for the worker test run, applies every migration from zero,
-// and drops it at the end. Redis is shared with dev, so each test file uses its own key
-// prefix. Needs DATABASE_URL and REDIS_URL (from the repo's .env locally, set by CI).
+// and drops it at the end. Needs DATABASE_URL (from the repo's .env locally, set by CI).
 import { randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
 import { runMigrations } from "@ordorago/db";
@@ -10,7 +9,6 @@ import type { TestProject } from "vitest/node";
 declare module "vitest" {
   export interface ProvidedContext {
     databaseUrl: string;
-    redisUrl: string;
   }
 }
 
@@ -18,10 +16,9 @@ export default async function setup(project: TestProject) {
   const envFile = new URL("../../../.env", import.meta.url);
   if (!process.env.DATABASE_URL && existsSync(envFile)) process.loadEnvFile(envFile);
   const baseUrl = process.env.DATABASE_URL;
-  const redisUrl = process.env.REDIS_URL;
-  if (!baseUrl || !redisUrl) {
+  if (!baseUrl) {
     throw new Error(
-      "DATABASE_URL and REDIS_URL must be set. Copy .env.example to .env and run `docker compose up -d`.",
+      "DATABASE_URL is not set. Copy .env.example to .env and run `docker compose up -d`.",
     );
   }
 
@@ -33,7 +30,6 @@ export default async function setup(project: TestProject) {
   testUrl.pathname = `/${name}`;
   await runMigrations(testUrl.toString());
   project.provide("databaseUrl", testUrl.toString());
-  project.provide("redisUrl", redisUrl);
 
   return async () => {
     await admin.unsafe(`drop database if exists ${name} with (force)`);

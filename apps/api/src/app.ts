@@ -3,7 +3,7 @@
 import { randomUUID } from "node:crypto";
 import cors from "@fastify/cors";
 import rateLimit from "@fastify/rate-limit";
-import { secretKey, type Database } from "@ordorago/db";
+import { secretKey, type Database, type LiveBus } from "@ordorago/db";
 import {
   SIGN_IN_CODE_LENGTH,
   SIGN_IN_CODES_PER_WINDOW,
@@ -21,7 +21,6 @@ import {
   validatorCompiler,
   type ZodTypeProvider,
 } from "fastify-type-provider-zod";
-import type { Redis } from "ioredis";
 import { z } from "zod";
 import { forwardToAuth } from "./auth-forward.ts";
 import { createAuth } from "./auth.ts";
@@ -76,8 +75,8 @@ export async function buildApp(options: {
   env: Env;
   db: Database;
   logger: NonNullable<FastifyServerOptions["logger"]>;
-  /** Publishes live updates; the app opens its own subscriber connection from it. */
-  redis: Redis;
+  /** Carries live updates between the servers. */
+  bus: LiveBus;
   live?: Partial<LiveOptions>;
   mailer?: Mailer;
   /** New customer orders per branch per minute (decision 39); tests raise it. */
@@ -299,13 +298,12 @@ export async function buildApp(options: {
   const staff = requireStaff(db, signedIn);
   const live = createLive({
     db,
-    redis: options.redis,
+    bus: options.bus,
     log: app.log,
     options: { prefix: DEFAULT_LIVE_PREFIX, ...options.live },
   });
   // Open streams would otherwise hold the server open; browsers reconnect elsewhere
   app.addHook("preClose", async () => live.endStreams());
-  app.addHook("onClose", async () => live.close());
 
   const store = createShortLived({ db, prefix: livePrefix });
   const orderQr = createOrderQr({ db, live, store });

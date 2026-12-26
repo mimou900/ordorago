@@ -34,14 +34,6 @@ async function probe(run: () => Promise<boolean>, expected: string): Promise<Pro
   }
 }
 
-/** Sends a Redis PING and expects +PONG. */
-export function probeRedis(url: URL, timeoutMs = 2000): Promise<ProbeResult> {
-  return probe(async () => {
-    const reply = await exchange(url, 6379, Buffer.from("PING\r\n"), timeoutMs);
-    return reply.toString("utf8").startsWith("+PONG");
-  }, "Redis");
-}
-
 /**
  * Sends a Postgres SSLRequest (length 8, code 80877103). A Postgres server answers with a
  * single byte, "S" or "N", before any authentication, so no credentials are sent.

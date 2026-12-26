@@ -1,6 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { connect, eq, schema, type Database } from "@ordorago/db";
-import { Redis } from "ioredis";
+import { connect, eq, schema, type Database, type LiveBus } from "@ordorago/db";
 import type { FastifyInstance, LightMyRequestResponse } from "fastify";
 import { inject } from "vitest";
 import { buildApp } from "../src/app.ts";
@@ -41,7 +40,8 @@ export interface TestContext {
   mailer: Mailer;
   /** A job the app added for the worker, by its key. */
   job(key: string): Promise<typeof schema.jobs.$inferSelect | undefined>;
-  redis: Redis;
+  /** Publishes as the worker would. */
+  bus: LiveBus;
   prefix: string;
   close(): Promise<void>;
 }
@@ -63,14 +63,12 @@ export async function buildTestApp(
     ...options.env,
     NODE_ENV: "test",
     DATABASE_URL: inject("databaseUrl"),
-    REDIS_URL: inject("redisUrl"),
     BETTER_AUTH_SECRET: "test-secret-that-is-long-enough-for-better-auth",
     BETTER_AUTH_URL: API_URL,
     WEB_URL,
   });
-  const { db, close } = connect(env.DATABASE_URL);
+  const { db, live: bus, close } = connect(env.DATABASE_URL);
   // Each test app has its own key prefix, so parallel test files never share live updates
-  const redis = new Redis(env.REDIS_URL, { maxRetriesPerRequest: null });
   const prefix = options.prefix ?? `test-${randomBytes(6).toString("hex")}`;
   const sent: SentEmail[] = [];
   const invitationsSent: InvitationEmail[] = [];
@@ -94,7 +92,7 @@ export async function buildTestApp(
     env,
     db,
     logger: false,
-    redis,
+    bus,
     newOrdersPerMinute: options.newOrdersPerMinute ?? 10_000,
     pinsPerWindow: options.pinsPerWindow ?? 10_000,
     wrongTabletCodesPerHour: options.wrongTabletCodesPerHour ?? 10_000,
@@ -111,11 +109,10 @@ export async function buildTestApp(
     reviewDecisions,
     mailer,
     job: async (key) => (await db.select().from(schema.jobs).where(eq(schema.jobs.key, key)))[0],
-    redis,
+    bus,
     prefix,
     async close() {
       await app.close();
-      redis.disconnect();
       await close();
     },
   };

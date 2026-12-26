@@ -33,19 +33,8 @@ jobs:
           --health-interval 5s
           --health-timeout 3s
           --health-retries 10
-      # Same Redis major as docker-compose.yml; live updates use it
-      redis:
-        image: redis:7-alpine
-        ports:
-          - 6379:6379
-        options: >-
-          --health-cmd "redis-cli ping"
-          --health-interval 5s
-          --health-timeout 3s
-          --health-retries 10
     env:
       DATABASE_URL: postgres://ordorago:ordorago@127.0.0.1:5432/ordorago
-      REDIS_URL: redis://127.0.0.1:6379
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -150,18 +139,8 @@ jobs:
           --health-interval 5s
           --health-timeout 3s
           --health-retries 10
-      redis:
-        image: redis:7-alpine
-        ports:
-          - 6379:6379
-        options: >-
-          --health-cmd "redis-cli ping"
-          --health-interval 5s
-          --health-timeout 3s
-          --health-retries 10
     env:
       DATABASE_URL: postgres://ordorago:ordorago@127.0.0.1:5432/ordorago
-      REDIS_URL: redis://127.0.0.1:6379
       # A test value for this job's throwaway database, not a secret
       BETTER_AUTH_SECRET: ci-only-test-secret-for-the-end-to-end-job
       BETTER_AUTH_URL: http://127.0.0.1:4000
@@ -183,7 +162,7 @@ jobs:
         run: pnpm --filter @ordorago/web exec playwright install --with-deps chromium
 
       # A phone, the staff tablet and the counter screen against the real API, worker,
-      # Postgres and Redis (apps/web/e2e-stack): the "pilot-ready" gate's automated half
+      # and Postgres (apps/web/e2e-stack): the "pilot-ready" gate's automated half
       - name: End-to-end tests
         run: pnpm --filter @ordorago/web test:e2e:stack
 

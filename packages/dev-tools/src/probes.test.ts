@@ -1,6 +1,6 @@
 import { createServer, type Server } from "node:net";
 import { afterEach, describe, expect, it } from "vitest";
-import { probePostgres, probeRedis } from "./probes.ts";
+import { probePostgres } from "./probes.ts";
 
 let server: Server | undefined;
 
@@ -23,32 +23,6 @@ async function fakeServer(reply: string | null): Promise<number> {
   return address.port;
 }
 
-describe("probeRedis", () => {
-  it("passes when the server answers PING with PONG", async () => {
-    const port = await fakeServer("+PONG\r\n");
-    await expect(probeRedis(new URL(`redis://127.0.0.1:${port}`))).resolves.toEqual({ ok: true });
-  });
-
-  it("fails when something else answers", async () => {
-    const port = await fakeServer("HTTP/1.1 400 Bad Request\r\n");
-    const result = await probeRedis(new URL(`redis://127.0.0.1:${port}`));
-    expect(result).toMatchObject({ ok: false });
-  });
-
-  it("fails when nothing is listening", async () => {
-    const port = await fakeServer(null);
-    server?.close();
-    const result = await probeRedis(new URL(`redis://127.0.0.1:${port}`), 500);
-    expect(result).toMatchObject({ ok: false });
-  });
-
-  it("fails on timeout when the server never answers", async () => {
-    const port = await fakeServer(null);
-    const result = await probeRedis(new URL(`redis://127.0.0.1:${port}`), 200);
-    expect(result).toEqual({ ok: false, reason: "no answer within 200 ms" });
-  });
-});
-
 describe("probePostgres", () => {
   it("passes when the server answers the SSL request with N", async () => {
     const port = await fakeServer("N");
@@ -66,5 +40,18 @@ describe("probePostgres", () => {
     const port = await fakeServer("+PONG\r\n");
     const result = await probePostgres(new URL(`postgres://u:p@127.0.0.1:${port}/db`));
     expect(result).toMatchObject({ ok: false });
+  });
+
+  it("fails when nothing is listening", async () => {
+    const port = await fakeServer(null);
+    server?.close();
+    const result = await probePostgres(new URL(`postgres://u:p@127.0.0.1:${port}/db`), 500);
+    expect(result).toMatchObject({ ok: false });
+  });
+
+  it("fails on timeout when the server never answers", async () => {
+    const port = await fakeServer(null);
+    const result = await probePostgres(new URL(`postgres://u:p@127.0.0.1:${port}/db`), 200);
+    expect(result).toEqual({ ok: false, reason: "no answer within 200 ms" });
   });
 });

@@ -21,9 +21,6 @@ const schema = z
   .object({
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
     DATABASE_URL: z.url(),
-    REDIS_URL: z
-      .url()
-      .refine((u) => /^rediss?:\/\//.test(u), "REDIS_URL must be redis:// or rediss://"),
     /** How often the outbox reader looks for new rows when it found none. */
     OUTBOX_POLL_MS: z.coerce.number().int().min(50).max(10_000).default(500),
     /** Web push (Task 15): the API's key that sealed the subscriptions, 32 bytes base64url. */

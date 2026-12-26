@@ -22,7 +22,7 @@ const PADDING = `:${" ".repeat(2048)}\n\n`;
 
 export function openEventStream(
   reply: FastifyReply,
-  options: { heartbeatMs: number; maxMs: number },
+  options: { heartbeatMs: number; maxMs: number; retryMs?: number },
 ): EventStream {
   const body = new PassThrough();
   const callbacks: (() => void)[] = [];
@@ -52,7 +52,7 @@ export function openEventStream(
   const heartbeat = setInterval(() => write("event: ping\ndata: {}\n\n"), options.heartbeatMs);
   const lifetime = setTimeout(close, options.maxMs);
   reply.raw.on("close", close);
-  write(`retry: ${RETRY_MS}\n\n`);
+  write(`retry: ${options.retryMs ?? RETRY_MS}\n\n`);
   write(PADDING);
 
   return {

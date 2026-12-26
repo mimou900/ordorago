@@ -46,7 +46,6 @@ describe("createMailer in development", () => {
     const warn = vi.fn();
     const env = parseEnv({
       DATABASE_URL: "postgres://u:p@127.0.0.1:5432/db",
-      REDIS_URL: "redis://127.0.0.1:6379",
       BETTER_AUTH_SECRET: "a".repeat(43),
       BETTER_AUTH_URL: "http://localhost:4000",
       WEB_URL: "http://localhost:3000",

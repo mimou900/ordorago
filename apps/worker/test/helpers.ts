@@ -1,7 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { connect, eq, insertOrder, schema, type Database } from "@ordorago/db";
 import type { Actor } from "@ordorago/shared/orders";
-import { Redis } from "ioredis";
 import { inject } from "vitest";
 
 export const staff: Actor = { kind: "staff", userId: "staff-1" };
@@ -15,12 +14,6 @@ export function only<T>(value: T | undefined, what: string): T {
 
 export function openDb() {
   return connect(inject("databaseUrl"), { max: 5 });
-}
-
-/** A Redis connection for live updates, and a key prefix no other test file uses. */
-export function openRedis() {
-  const redis = new Redis(inject("redisUrl"), { maxRetriesPerRequest: null });
-  return { redis, prefix: `test-${randomBytes(6).toString("hex")}` };
 }
 
 export async function makeBranch(db: Database) {
