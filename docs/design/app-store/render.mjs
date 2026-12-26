@@ -25,7 +25,12 @@ writeFileSync(
   `<svg viewBox="0 0 ${n} ${n}"><path fill="#14161f" stroke="#14161f" stroke-width="0.04" d="${path}"/></svg>`,
 );
 
-const types = { ".html": "text/html", ".svg": "image/svg+xml", ".webp": "image/webp", ".ttf": "font/ttf" };
+const types = {
+  ".html": "text/html",
+  ".svg": "image/svg+xml",
+  ".webp": "image/webp",
+  ".ttf": "font/ttf",
+};
 const server = createServer((req, res) => {
   const file = join(root, decodeURIComponent(new URL(req.url, "http://x").pathname));
   if (!file.startsWith(root) || !existsSync(file)) return res.writeHead(404).end();
@@ -56,7 +61,8 @@ await Promise.all(
         await picture(`${shot}-large`, 1320, 2868);
         // The two sizes differ in shape by less than a pixel in a thousand
         await page.addStyleTag({
-          content: ".shot { transform: scale(calc(1206 / 1320), calc(2622 / 2868)); transform-origin: 0 0; }",
+          content:
+            ".shot { transform: scale(calc(1206 / 1320), calc(2622 / 2868)); transform-origin: 0 0; }",
         });
         await picture(shot, 1206, 2622);
       }
