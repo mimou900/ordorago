@@ -589,3 +589,13 @@ Decisions needed before or during the build. When one is answered, move it to
     Settings `guard` and `place` (no new table). Security review by a separate agent, 2026-12-25.
     **Before the iPhone app is released**: it must understand the answers `not_added`,
     `place_needed` and `too_far`.
+73. **Personalised has the restaurant's own logo** (2026-12-25, asked for by the founder: "if he gonna
+    select customized… he can add his logo also"). The owner picks any picture, sees it at once on a
+    drawing of a customer's phone, sizes it with one slider and saves. It shows on the customer's page,
+    the counter screen and the screen with the code. The picture is drawn on a 256-pixel square on the
+    owner's own device; the server keeps only the plain picture, never a file as it was sent, in a new
+    table (`logos`), so no new storage service. Nobody can open it
+    before we approve the restaurant. It shows while the plan is Personalised, or while
+    Personalised is chosen during setup and the free days; it goes away and comes back with the plan
+    by itself. Colours, animation and message of Personalised are still made by us with the
+    restaurant (the 290 € design). Only works with the new server and Stripe on.

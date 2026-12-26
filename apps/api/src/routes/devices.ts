@@ -19,6 +19,7 @@ import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { canEditBranch, canSeeBranch, type Membership } from "../authz.ts";
 import { ApiError, forbidden, notFound } from "../errors.ts";
+import { logoUrlOfBranch } from "../logo.ts";
 import { requireApprovedBranch } from "../review.ts";
 import { callerOf, hashDeviceKey, newDeviceKey } from "../session.ts";
 import type { LiveSignal } from "../live/hub.ts";
@@ -116,6 +117,7 @@ export function deviceRoutes(
       .select({
         device: schema.devices,
         branch: schema.branches,
+        logoUrl: logoUrlOfBranch,
         org: {
           name: schema.organizations.name,
           foodKind: schema.organizations.foodKind,
@@ -131,7 +133,7 @@ export function deviceRoutes(
     if (!row) throw new ApiError(401, "unauthorized", "Set up this device to continue.");
     return {
       device: toDeviceDto(row.device),
-      branch: toBranchDto(row.branch),
+      branch: { ...toBranchDto(row.branch), logoUrl: row.logoUrl },
       // The name and picture customers know the place by
       restaurant: { name: row.org.name, look: toLookDto(row.org) },
       // The counter screen shows the stand's QR code (/r/<code>)

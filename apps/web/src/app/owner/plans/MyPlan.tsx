@@ -38,6 +38,7 @@ export function MyPlan({
   date,
   added,
   next,
+  logo = null,
 }: {
   orgId: string;
   name: string;
@@ -48,6 +49,8 @@ export function MyPlan({
   /** They come straight from Stripe's card page. */
   added: boolean;
   next: string;
+  /** Personalised has their own logo. */
+  logo?: "add" | "change" | null;
 }) {
   const t = useTranslations("plans");
   const router = useRouter();
@@ -117,6 +120,11 @@ export function MyPlan({
             {t("goOn")}
           </a>
         )}
+        {logo ? (
+          <a href={`/owner/logo?restaurant=${orgId}`} className="shop-second">
+            {t(logo === "add" ? "addLogo" : "changeLogo")}
+          </a>
+        ) : null}
         {card && !added ? (
           <button
             type="button"

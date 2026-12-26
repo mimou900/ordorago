@@ -1,0 +1,25 @@
+.logo-phone {
+  display: block;
+  width: min(100%, 330px);
+  height: 100%;
+  max-height: 360px;
+  align-self: end;
+}
+.logo-size {
+  display: grid;
+  gap: 4px;
+  font: 700 16px/1.2 var(--font-ui);
+}
+.logo-size input {
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  accent-color: var(--shop-go, var(--color-pearl));
+  cursor: pointer;
+}
+@media (min-width: 1000px) {
+  .logo-phone {
+    width: min(100%, 480px);
+    max-height: 520px;
+  }
+}

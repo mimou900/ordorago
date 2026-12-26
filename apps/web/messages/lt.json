@@ -187,7 +187,8 @@
     "plan": "Jūsų planas",
     "welcome": "Sveiki sugrįžę",
     "plans": "Planai",
-    "over": "Dabar nemokamai"
+    "over": "Dabar nemokamai",
+    "logo": "Jūsų logotipas"
   },
   "customer": {
     "titles": {
@@ -1425,7 +1426,22 @@
     "change": "Keisti planą",
     "goOn": "Tęsti",
     "error": "Nepavyko. Pabandykite dar kartą po akimirkos.",
-    "pick": "Pasirinkite planą"
+    "pick": "Pasirinkite planą",
+    "addLogo": "Pridėti logotipą",
+    "changeLogo": "Keisti logotipą"
+  },
+  "logo": {
+    "title": "Jūsų logotipas",
+    "lede": "Klientai jį mato savo telefone ir jūsų prekystalio ekrane.",
+    "pick": "Pasirinkti paveikslėlį",
+    "other": "Pasirinkti kitą paveikslėlį",
+    "size": "Dydis",
+    "save": "Naudoti šį logotipą",
+    "saved": "Klientai jį jau mato",
+    "next": "Toliau",
+    "remove": "Nuimti logotipą",
+    "cant": "Šio paveikslėlio atidaryti nepavyko. Bandykite PNG arba JPEG.",
+    "failed": "Išsaugoti nepavyko. Bandykite dar kartą."
   },
   "notFound": {
     "title": "Tokio puslapio nėra",

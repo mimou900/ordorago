@@ -32,6 +32,7 @@ import { serviceDateFor } from "@ordorago/shared/service-date";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
+import { logoUrlFor } from "../logo.ts";
 import { loadCustomerView, type CustomerViewResult } from "../customer-view.ts";
 import type { Counters } from "../counter.ts";
 import { ApiError, notFound } from "../errors.ts";
@@ -185,7 +186,7 @@ export function publicRoutes(
     return {
       code,
       name: branch.name,
-      logoUrl: branch.logoUrl,
+      logoUrl: await logoUrlFor(db, branch.id),
       pickupText: branch.pickupText,
       // Shown after collecting; checked when the owner saved them (packages/shared/links)
       links: linksOf(branch),
