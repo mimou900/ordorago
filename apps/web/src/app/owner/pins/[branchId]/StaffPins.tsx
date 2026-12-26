@@ -9,6 +9,7 @@ import { ErrorText } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { foodOf } from "@ordorago/shared/foods";
 import { paletteStyle } from "@/owner/look";
+import { BackButton } from "@/owner/BackButton";
 import { GoButton } from "@/owner/ShopPage";
 import { newPin } from "./pin";
 
@@ -212,6 +213,7 @@ export function StaffPins({ branchId, timeZone }: { branchId: string; timeZone: 
 
   return (
     <div className="shop-page team-page">
+      <BackButton href="/owner" label={t("back")} />
       <main id="main" className="team">
         <h1 ref={heading} tabIndex={-1}>
           {t("title")}
@@ -315,11 +317,6 @@ export function StaffPins({ branchId, timeZone }: { branchId: string; timeZone: 
             </div>
           </div>
         )}
-        <div className="quiet-links">
-          <a href="/owner" className="quiet-link">
-            {t("back")}
-          </a>
-        </div>
       </main>
     </div>
   );

@@ -5,6 +5,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Inter, Outfit } from "next/font/google";
 import type { ReactNode } from "react";
+import { TypingInSight } from "@/components/TypingInSight";
 import { directionOf } from "@/i18n/locales";
 import "./globals.css";
 
@@ -49,6 +50,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         >
           {t("skipToContent")}
         </a>
+        <TypingInSight />
         <NextIntlClientProvider>{children}</NextIntlClientProvider>
       </body>
     </html>

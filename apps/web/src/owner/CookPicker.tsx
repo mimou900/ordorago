@@ -6,6 +6,7 @@ import { FOODS, foodName, foodOf, type Food, type FoodKind } from "@ordorago/sha
 import { DISH_MAX, FOODS_MAX, TINTS, type Look, type Tint } from "@ordorago/shared/looks";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { BackButton } from "./BackButton";
 import { draw, paletteStyle } from "./look";
 import { Dish } from "./Shop";
 import { GoButton, ShopPage } from "./ShopPage";
@@ -67,7 +68,13 @@ export function CookPicker({
 
   if (making && look) {
     return (
-      <ShopPage look={draw(look)} name={name || t("yourName")} openWord={t("open")} stage={stage}>
+      <ShopPage
+        look={draw(look)}
+        name={name || t("yourName")}
+        openWord={t("open")}
+        stage={stage}
+        back={<BackButton label={t("allKinds")} onClick={() => setMaking(false)} />}
+      >
         <h1 ref={heading} tabIndex={-1} className="outline-none">
           {t("make")}
         </h1>
@@ -112,9 +119,6 @@ export function CookPicker({
             <GoButton type="submit" disabled={busy}>
               {t("next")}
             </GoButton>
-            <button type="button" className="quiet-link" onClick={() => setMaking(false)}>
-              {t("allKinds")}
-            </button>
           </div>
           {error}
         </form>
@@ -140,9 +144,9 @@ export function CookPicker({
 
   return (
     <div className="shop-page">
+      {back}
       <main id="main" className="mx-auto flex min-h-dvh max-w-[1240px] flex-col">
         <div className="shop-cook">
-          {back}
           <h1 className="shop-title">{t("cook")}</h1>
           <p className="m-0 text-[17px] text-text-secondary" role="status">
             {full ? t("foodsMax", { count: FOODS_MAX }) : t("cookHint")}

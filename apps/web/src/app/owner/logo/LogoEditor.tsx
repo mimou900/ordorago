@@ -6,6 +6,7 @@ import { ErrorText } from "@/components/ui";
 import { api } from "@/lib/api";
 import type { OwnLogo } from "@/lib/server-api";
 import type { Drawn } from "@/owner/look";
+import { BackButton } from "@/owner/BackButton";
 import { GoButton, ShopPage } from "@/owner/ShopPage";
 import { CustomerPhone } from "./CustomerPhone";
 import { ACCEPTS, open as openPicture, type Picked } from "./picture";
@@ -26,6 +27,7 @@ export function LogoEditor({
   open?: (file: File) => Promise<Picked>;
 }) {
   const t = useTranslations("logo");
+  const ts = useTranslations("shop");
   const [now, setNow] = useState(url);
   const [picked, setPicked] = useState<Picked | null>(null);
   const [zoom, setZoom] = useState(1);
@@ -72,6 +74,7 @@ export function LogoEditor({
     <ShopPage
       look={look}
       name={name}
+      back={<BackButton href="/owner" label={ts("back")} />}
       scene={<CustomerPhone name={name} logo={drawn ?? now} look={look} />}
     >
       <div role="status" className="flex flex-col gap-2">

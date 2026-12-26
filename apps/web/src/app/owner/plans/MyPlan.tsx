@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { ErrorText } from "@/components/ui";
 import { api } from "@/lib/api";
 import type { Drawn } from "@/owner/look";
+import { BackButton } from "@/owner/BackButton";
 import { ShopPage } from "@/owner/ShopPage";
 
 export interface Billing {
@@ -53,6 +54,7 @@ export function MyPlan({
   logo?: "add" | "change" | null;
 }) {
   const t = useTranslations("plans");
+  const ts = useTranslations("shop");
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -88,7 +90,11 @@ export function MyPlan({
   }
 
   return (
-    <ShopPage look={look} name={name}>
+    <ShopPage
+      look={look}
+      name={name}
+      back={added ? undefined : <BackButton href="/owner" label={ts("back")} />}
+    >
       <div role="status" className="flex flex-col gap-2">
         <h1>{card && added ? t("cardSaved") : chosen ? t(`names.${chosen.plan}`) : t("mine")}</h1>
         <p className="m-0 text-[17px]">

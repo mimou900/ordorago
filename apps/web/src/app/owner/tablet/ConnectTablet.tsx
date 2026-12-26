@@ -9,6 +9,7 @@ import { ErrorText } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { qrSvg } from "@/lib/qr";
 import type { Drawn } from "@/owner/look";
+import { BackButton } from "@/owner/BackButton";
 import { GoButton, SETUP_STEPS, ShopPage, Steps } from "@/owner/ShopPage";
 
 const LOOK_EVERY_MS = 3_000;
@@ -114,6 +115,7 @@ export function ConnectTablet({
     <ShopPage
       look={look}
       name={name}
+      back={settingUp ? undefined : <BackButton href="/owner" label={t("back")} />}
       stage={
         settingUp ? (
           <Steps now={5} total={SETUP_STEPS} label={ts("step", { now: 5, total: SETUP_STEPS })} />
@@ -227,11 +229,13 @@ export function ConnectTablet({
             >
               {t("thisDevice")}
             </a>
-            <div className="quiet-links pt-2">
-              <a href="/owner" className="quiet-link">
-                {t(settingUp ? "later" : "back")}
-              </a>
-            </div>
+            {settingUp ? (
+              <div className="quiet-links pt-2">
+                <a href="/owner" className="quiet-link">
+                  {t("later")}
+                </a>
+              </div>
+            ) : null}
           </>
         )}
       </div>

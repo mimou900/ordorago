@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ErrorText } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
+import { BackButton } from "@/owner/BackButton";
 import { CookPicker } from "@/owner/CookPicker";
 import { rememberLook } from "@/owner/look-cookie";
 
@@ -40,14 +41,7 @@ export function ChangeLook({ org }: { org: { id: string; name: string; look: Loo
       name={org.name}
       busy={busy}
       onChoose={save}
-      back={
-        <a
-          href="/owner"
-          className="inline-flex min-h-11 items-center self-start font-semibold text-pearl underline underline-offset-4"
-        >
-          {t("back")}
-        </a>
-      }
+      back={<BackButton href="/owner" label={t("back")} />}
       error={failed ? <ErrorText alert>{t("failed")}</ErrorText> : null}
     />
   );

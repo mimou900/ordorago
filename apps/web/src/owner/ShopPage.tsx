@@ -10,6 +10,7 @@ export function ShopPage({
   stage,
   scene,
   home,
+  back,
   children,
 }: {
   look: Drawn;
@@ -21,10 +22,13 @@ export function ShopPage({
   scene?: ReactNode;
   /** The home: the shop comes first on a computer. While setting up, the work does. */
   home?: boolean;
+  /** The way back (`BackButton`): always the first thing on the page. */
+  back?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <div className={`shop-page ${home ? "shop-home" : ""}`} style={paletteStyle(look)}>
+      {back}
       <div className="shop-split">
         <div className="shop-stage">
           {stage}

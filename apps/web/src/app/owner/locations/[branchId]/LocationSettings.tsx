@@ -16,6 +16,7 @@ import type { Branch } from "@/lib/server-api";
 import { Choice } from "@/owner/Choice";
 import { OneCode, Receipt, Ticket, TwoCodes } from "@/owner/CounterPictures";
 import type { Drawn } from "@/owner/look";
+import { BackButton } from "@/owner/BackButton";
 import { GoButton, ShopPage } from "@/owner/ShopPage";
 import { Disc, Fold } from "./Fold";
 import { Managers } from "./Managers";
@@ -241,11 +242,10 @@ export function LocationSettings({
       <ShopPage
         look={look}
         name={name.trim() || branch.name}
+        back={<BackButton href="/owner" label={ts("back")} />}
         stage={
           <div className="shop-stage-bar">
-            <a href="/owner" className="shop-pill">
-              {tc("back")}
-            </a>
+            <span />
             {lookOf ? (
               <a href={`/owner/look?restaurant=${lookOf}`} className="shop-pill">
                 {ts("changeLook")}

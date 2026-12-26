@@ -53,6 +53,8 @@
   body {
     margin: 0;
     min-height: 100dvh;
+    /* Room under the last box while the keyboard is up (customer/keyboard.ts) */
+    padding-bottom: var(--keyboard, 0);
   }
   /* One visible focus style everywhere (WCAG 2.2 focus visible) */
   :where(a, button, input, select, textarea, [tabindex]):focus-visible {

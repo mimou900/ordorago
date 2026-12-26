@@ -73,7 +73,7 @@ export const CUSTOMER_CSS = `${fontFaces}
 *,*::before,*::after{box-sizing:border-box}
 html{background:var(--ink);color:var(--pearl);font:16px/1.45 var(--ui);-webkit-text-size-adjust:100%}
 html[lang=ar]{--ui:${stack(fonts.arabic)};--display:${stack(fonts.arabic)}}
-body{margin:0;min-height:100dvh}
+body{margin:0;min-height:100dvh;padding-bottom:var(--keyboard,0)}
 button,input{font:inherit;color:inherit}
 :where(a,button,input,[tabindex]):focus-visible{outline:3px solid var(--pearl);outline-offset:3px}
 h1:focus{outline:none}

@@ -8,6 +8,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { ErrorText, Hint } from "@/components/ui";
 import { api } from "@/lib/api";
 import { COUNTRIES, type Country } from "@/lib/setup";
+import { BackButton } from "@/owner/BackButton";
 import { draw } from "@/owner/look";
 import { rememberLook } from "@/owner/look-cookie";
 import { GoButton, SETUP_STEPS, ShopPage, Steps } from "@/owner/ShopPage";
@@ -168,6 +169,12 @@ export function BusinessForm({
       look={draw(look)}
       name={values.name.trim() || ts("yourName")}
       openWord={ts("open")}
+      back={
+        <BackButton
+          label={part === 0 ? ts("changeLook") : t("title")}
+          onClick={() => (part === 0 ? onBack() : setPart(0))}
+        />
+      }
       stage={
         <Steps now={2} total={SETUP_STEPS} label={ts("step", { now: 2, total: SETUP_STEPS })} />
       }
@@ -241,13 +248,6 @@ export function BusinessForm({
           <GoButton type="submit" disabled={pending}>
             {part === 0 ? t("thatsUs") : pending ? t("saving") : t("submit")}
           </GoButton>
-          <button
-            type="button"
-            className="quiet-link"
-            onClick={() => (part === 0 ? onBack() : setPart(0))}
-          >
-            {part === 0 ? ts("changeLook") : t("title")}
-          </button>
         </div>
         {failed ? <ErrorText alert>{t("errors.generic")}</ErrorText> : null}
       </form>

@@ -80,6 +80,46 @@
   outline-color: var(--color-pearl);
   box-shadow: 0 0 0 3px var(--own-page);
 }
+/* The way back: the top corner, in the same place on every page and while it scrolls */
+.shop-back {
+  position: sticky;
+  z-index: 5;
+  top: max(14px, env(safe-area-inset-top));
+  height: 0;
+  padding-inline-start: 16px;
+}
+.shop-back > * {
+  width: 48px;
+  height: 48px;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--color-pearl) 26%, transparent);
+  border-radius: 50%;
+  background: var(--own-page);
+  color: var(--color-pearl);
+  cursor: pointer;
+}
+.shop-back svg {
+  width: 23px;
+  height: 23px;
+  margin-inline-end: 3px;
+}
+.shop-back svg:dir(rtl) {
+  transform: scaleX(-1);
+}
+.shop-back + .shop-split .shop-steps {
+  inset-inline-start: 80px;
+  top: 35px;
+}
+.shop-back + main {
+  padding-top: 56px;
+}
+@media print {
+  .shop-back {
+    display: none;
+  }
+}
 .shop-panel {
   position: relative;
   flex: none;
@@ -1115,6 +1155,17 @@ a.shop-go {
     justify-content: center;
     border-radius: 0;
     gap: 22px;
+  }
+  .shop-back {
+    top: 20px;
+    padding-inline-start: 24px;
+  }
+  .shop-back + .shop-split .shop-panel {
+    padding-top: 88px;
+  }
+  .shop-back + .shop-split .shop-steps {
+    inset-inline-start: 20px;
+    top: 18px;
   }
   .shop-home .shop-panel {
     max-width: 760px;

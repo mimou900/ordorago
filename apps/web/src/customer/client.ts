@@ -5,7 +5,8 @@
 // mute button. No framework: the page must stay under 100 KB of JavaScript. Screens come
 // from view.ts.
 //
-// Inlined by scripts/build-customer-client.mjs: imports only ./view.ts (and types).
+// Inlined by scripts/build-customer-client.mjs: imports only ./view.ts and ./keyboard.ts.
+import { keepTypingInSight } from "./keyboard.ts";
 import {
   createTranslate,
   isFinal,
@@ -1483,6 +1484,7 @@ export function boot() {
     // Blocked storage (some private modes): the page works, it just won't resume
     storage = null;
   }
+  keepTypingInSight(window);
   startCustomerPage(root, config, {
     fetch: window.fetch.bind(window),
     EventSource: window.EventSource,
