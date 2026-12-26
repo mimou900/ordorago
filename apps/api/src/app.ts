@@ -328,7 +328,7 @@ export async function buildApp(options: {
     mailer,
     webUrl: env.WEB_URL,
     admins: env.ADMIN_EMAILS,
-    settle: billing.settle,
+    billing,
   });
   branchRoutes(app, { db, signedIn, orderQr });
   invitationRoutes(app, { db, signedIn, mailer, webUrl: env.WEB_URL });

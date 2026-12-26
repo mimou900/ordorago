@@ -16,6 +16,16 @@ export interface FakeSubscription {
   items: { data: { current_period_end: number }[] };
 }
 
+interface FakeCharge {
+  id: string;
+  customer: string;
+  paid: boolean;
+  amount_captured: number;
+  amount_refunded: number;
+  currency: string;
+  created: number;
+}
+
 export async function fakeStripe() {
   let n = 0;
   const id = (kind: string) => `${kind}_${(n += 1)}`;
@@ -27,6 +37,9 @@ export async function fakeStripe() {
   const once = new Map<string, unknown>();
   const cards = new Map<string, string>();
   const paid = new Set<string>();
+  /** Customers that were deleted. */
+  const gone = new Set<string>();
+  const charges = new Map<string, FakeCharge>();
   let down = false;
   /** Answers this many more calls; from there it does what is asked and the answer is lost. */
   let lose = Infinity;
@@ -52,6 +65,27 @@ export async function fakeStripe() {
   function answer(method: string, path: string, p: Params): { status?: number; body: unknown } {
     const [, kind = "", one = "", act] = path.split("/");
     const sub = subscriptions.get(one);
+    if (path === "/charges") {
+      const data = [...charges.values()].filter((c) => c.customer === p["customer"]);
+      return { body: { data } };
+    }
+    const charge = charges.get(kind === "charges" ? one : (p["charge"] ?? ""));
+    if (kind === "charges") return charge ? { body: charge } : none;
+    if (path === "/refunds") {
+      if (!charge) return none;
+      const left = charge.amount_captured - charge.amount_refunded;
+      if (Number(p["amount"]) > left)
+        return { status: 400, body: { error: { code: "charge_already_refunded" } } };
+      charge.amount_refunded += Number(p["amount"]);
+      return { body: { id: id("re"), status: "succeeded" } };
+    }
+    if (kind === "customers" && method === "DELETE") {
+      gone.add(one);
+      return { body: { id: one, deleted: true } };
+    }
+    if (kind === "customers" && gone.has(one)) return { body: { id: one, deleted: true } };
+    // As Stripe does: nothing can be asked about a customer that is gone
+    if (gone.has(p["customer"] ?? "")) return none;
     if (path === "/customers") return { body: { id: id("cus") } };
     if (kind === "customers") {
       const card = p["invoice_settings[default_payment_method]"];
@@ -178,6 +212,21 @@ export async function fakeStripe() {
     of: (customer: string) => [...subscriptions.values()].filter((s) => s.customer === customer),
     cards,
     paid,
+    gone,
+    /** Money was taken from this customer's card. */
+    charge: (customer: string, cents: number) => {
+      const one: FakeCharge = {
+        id: `ch_${(n += 1)}`,
+        customer,
+        paid: true,
+        amount_captured: cents,
+        amount_refunded: 0,
+        currency: "eur",
+        created: Math.floor(Date.now() / 1000),
+      };
+      charges.set(one.id, one);
+      return one;
+    },
     setDown: (value: boolean) => (down = value),
     loseAfter: (answers: number) => (lose = answers),
     close: () => new Promise((done) => server.close(done)),

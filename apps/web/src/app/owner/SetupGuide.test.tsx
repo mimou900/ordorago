@@ -33,11 +33,11 @@ const render = (initial: SetupState, putOff: PutOff[] = []) =>
 const step = (title: string) => screen.getByText(title).closest("li") as HTMLElement;
 
 describe("stepStates", () => {
-  it("while pending: the stand is next, the rest waits for our check", () => {
+  it("while pending: everything after the location waits for our check", () => {
     expect(stepStates(fresh)).toEqual({
       business: "done",
       location: "done",
-      stand: "now",
+      stand: "locked",
       tablet: "locked",
       test: "locked",
       live: "locked",

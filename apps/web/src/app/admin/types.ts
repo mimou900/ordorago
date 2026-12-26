@@ -38,6 +38,15 @@ export interface Restaurant {
   tablets: number;
 }
 
+/** Money taken from their card, in cents. */
+export interface Payment {
+  id: string;
+  cents: number;
+  refundedCents: number;
+  currency: string;
+  paidAt: string;
+}
+
 export interface Health {
   databaseMs: number;
   lastOrderAt: string | null;

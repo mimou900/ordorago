@@ -23,6 +23,16 @@ interface Subscription {
   metadata: Record<string, string>;
   items: { data: { current_period_end: number }[] };
 }
+/** Money that was taken from a card. Amounts in cents. */
+interface Charge {
+  id: string;
+  customer: string | null;
+  paid: boolean;
+  amount_captured: number;
+  amount_refunded: number;
+  currency: string;
+  created: number;
+}
 interface PaymentMethod {
   id: string;
   type: string;
@@ -174,6 +184,16 @@ export function createBilling(deps: {
     } catch (error) {
       if (!(error instanceof StripeError && error.status === 404)) throw error;
     }
+  }
+
+  /** Ends every plan now, also a paid one. Written down first, so no later run starts it again. */
+  async function endPlan(api: Stripe, orgId: string, customer: string) {
+    const now = new Date();
+    await db
+      .update(billing)
+      .set({ cancelledAt: now, updatedAt: now })
+      .where(and(eq(billing.orgId, orgId), isNull(billing.cancelledAt)));
+    for (const sub of await subscriptionsOf(api, orgId, customer)) await end(api, sub);
   }
 
   /** The things we sell, made at Stripe the first time each is needed. */
@@ -521,6 +541,84 @@ export function createBilling(deps: {
         });
         return url;
       });
+    },
+
+    /** What this restaurant has paid, newest first (our admin page, decision 82). */
+    async payments(orgId: string) {
+      const { stripeCustomerId: customer } = await orgOf(orgId);
+      if (!customer) return [];
+      const api = need();
+      const { data } = await asking(orgId, () =>
+        api.get<{ data: Charge[] }>("/charges", { customer, limit: 100 }),
+      );
+      return data
+        .filter((c) => c.paid && c.amount_captured > 0)
+        .map((c) => ({
+          id: c.id,
+          cents: c.amount_captured,
+          refundedCents: c.amount_refunded,
+          currency: c.currency,
+          paidAt: new Date(c.created * 1000).toISOString(),
+        }));
+    },
+
+    /**
+     * Gives back what is left of one payment. `cents` is what the admin saw and confirmed. With
+     * `stop`, the plan ends now too: paid time that was given back is not theirs any more.
+     */
+    async refund(orgId: string, choice: { payment: string; cents: number; stop: boolean }) {
+      const api = need();
+      const { stripeCustomerId: customer } = await orgOf(orgId);
+      if (!customer) throw notFound("Payment not found.");
+      // One run at a time: a second tap finds nothing left to give back
+      await alone(orgId, async () => {
+        const charge = await api
+          .get<Charge>(`/charges/${choice.payment}`)
+          .catch((error: unknown) => {
+            if (error instanceof StripeError && error.status === 404) return null;
+            throw error;
+          });
+        if (charge?.customer !== customer) throw notFound("Payment not found.");
+        const left = charge.amount_captured - charge.amount_refunded;
+        if (left > 0) {
+          if (left !== choice.cents) {
+            throw new ApiError(409, "amount_changed", "The amount changed. Look again.");
+          }
+          // Stripe itself never gives back more than was paid, also if this is asked again
+          const { status } = await api.post<{ status: string }>("/refunds", {
+            charge: charge.id,
+            amount: left,
+            reason: "requested_by_customer",
+            metadata: { org: orgId },
+          });
+          if (status === "failed" || status === "canceled") {
+            throw new StripeError(502, status, "Stripe did not refund it");
+          }
+        } else if (!choice.stop) {
+          throw new ApiError(409, "already_refunded", "This was given back already.");
+        }
+        if (!choice.stop) return;
+        await endPlan(api, orgId, customer);
+        await reconcile(api, orgId);
+      });
+    },
+
+    /**
+     * Before a restaurant is deleted: its plan ends and Stripe forgets its card. Answers the
+     * Stripe customer that was closed. Payments stay in Stripe, as the accounts need them.
+     */
+    async close(orgId: string): Promise<string | null> {
+      const { stripeCustomerId: customer } = await orgOf(orgId);
+      if (!customer) return null;
+      const api = need();
+      await alone(orgId, async () => {
+        // Closed by an earlier try that stopped after this: nothing is left to end there
+        const known = await api.get<{ deleted?: boolean }>(`/customers/${customer}`);
+        if (known.deleted) return;
+        await endPlan(api, orgId, customer);
+        await api.delete(`/customers/${customer}`);
+      });
+      return customer;
     },
 
     /** What the owner's page shows. */

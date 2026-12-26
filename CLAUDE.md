@@ -169,6 +169,7 @@ Roadmap and gates: `docs/blueprint.md` §14.
 - [x] Phase 0 Foundations (weeks 1–2): monorepo, CI, Docker, database schema, state machine, auth, branch setup, i18n + tokens. Done 2026-11-04 (PRs #1–#11); moved later: the 10 draft language files (with native review) and a light-theme logo
 - [ ] Phase 1 MVP (weeks 3–8): customer app, staff queue, SSE, worker + web push, pager mode, counter screen
   - [x] Restaurant accounts (2026-12-15): sign-in with a 6-digit email code (#86), restaurants checked by ORDORAGO before they take orders (#89), setup guide on `/owner` and owner pages checked on phones (#90)
+  - [x] QR code after approval, free days first, branded emails, admin refund and delete (2026-12-26, decisions 78–82)
   - [x] Order QR screen (2026-12-22, decision 56): a tablet facing the customer shows the code of their own order; staff type the number or ORDORAGO gives it, as the owner chooses. The iPhone app and App Clip read the code from version 1.1 (not in the App Store yet; 1.0 asks for the number)
   - [ ] New restaurant area (decisions 61 to 65, `docs/plans/2026-12-24-restaurant-area.md`): counter screen (#119) and staff screen built; next is one printed code
   - [x] Plan and card while signing up (decision 71), off until the Stripe keys are set on the new server

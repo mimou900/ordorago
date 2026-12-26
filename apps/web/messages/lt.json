@@ -1605,7 +1605,7 @@
     "writeOwner": "Rašyti savininkui",
     "pause": "Sustabdyti šį restoraną",
     "start": "Paleisti iš naujo",
-    "pauseNote": "Sustabdžius nauji užsakymai nepriimami. Pradėtus galima užbaigti. Planas su kortele tęsiasi: jei reikia, sustabdykite jį „Stripe“.",
+    "pauseNote": "Sustabdžius nauji užsakymai nepriimami. Pradėtus galima užbaigti. Mokamas planas tęsiasi.",
     "pausedNote": "Naujų užsakymų dabar nepriima.",
     "health": {
       "orders": "Užsakymai",
@@ -1619,7 +1619,31 @@
     },
     "waitingOwner": "{name}: laukiame pataisytų duomenų",
     "noEmail": "Išsaugota, bet laiškas neišsiųstas. Parašykite savininkui patys.",
-    "notSettled": "Išsaugota, bet „Stripe“ dar nepranešta. Patikrinkite šio restorano planą „Stripe“."
+    "notSettled": "Išsaugota, bet „Stripe“ dar nepranešta. Patikrinkite šio restorano planą „Stripe“.",
+    "payments": {
+      "title": "Mokėjimai",
+      "none": "Mokėjimų dar nebuvo",
+      "unknown": "Mokėjimų parodyti nepavyko: „Stripe“ neatsakė arba neprijungta.",
+      "back": "Grąžinta {price}",
+      "refund": "Grąžinti",
+      "sure": "Grąžinti {price}? Gavėjas: {name}",
+      "note": "Pinigai grįš į jų kortelę, dažniausiai per 5–10 darbo dienų. To atšaukti negalima.",
+      "stop": "Grąžinti ir sustabdyti planą",
+      "only": "Grąžinti, planą palikti",
+      "yes": "Grąžinti",
+      "failed": "Pavyko ne viskas. Prieš bandydami dar kartą, pažiūrėkite sumas aukščiau."
+    },
+    "delete": {
+      "open": "Ištrinti šį restoraną",
+      "sure": "Ištrinti visam laikui: {name}?",
+      "note": "Jų QR kodai nustos veikti, planšetės bus atjungtos, mokamas planas baigsis, o duomenys ir paskyra bus ištrinti. Mokėjimai negrąžinami: jei reikia, pirmiausia grąžinkite pinigus. To atšaukti negalima.",
+      "type": "Patvirtinkite: įrašykite restorano pavadinimą",
+      "yes": "Ištrinti visam laikui",
+      "openOrders": "Klientai ten laukia užsakymų. Bandykite, kai jie bus užbaigti.",
+      "failed": "Neištrinta. Pabandykite dar kartą po akimirkos."
+    },
+    "refunded": "{name}: pinigai grąžinti",
+    "deleted": "{name}: ištrinta"
   },
   "fix": {
     "title": "Dar vienas dalykas",

@@ -1605,7 +1605,7 @@
     "writeOwner": "Email the owner",
     "pause": "Pause this restaurant",
     "start": "Start again",
-    "pauseNote": "Pausing stops new orders. Orders already open can be finished. A plan with a card keeps running: stop it in Stripe if needed.",
+    "pauseNote": "Pausing stops new orders. Orders already open can be finished. A paid plan keeps running.",
     "pausedNote": "It takes no new orders now.",
     "health": {
       "orders": "Orders",
@@ -1619,7 +1619,31 @@
     },
     "waitingOwner": "Waiting for {name} to correct the details",
     "noEmail": "Saved, but the email did not leave. Write to the owner yourself.",
-    "notSettled": "Saved, but Stripe was not told yet. Check this restaurant’s plan in Stripe."
+    "notSettled": "Saved, but Stripe was not told yet. Check this restaurant’s plan in Stripe.",
+    "payments": {
+      "title": "Payments",
+      "none": "No payments yet",
+      "unknown": "Payments can’t be shown: Stripe did not answer or is not connected.",
+      "back": "{price} given back",
+      "refund": "Refund",
+      "sure": "Give {price} back to {name}?",
+      "note": "It goes back to their card, usually in 5 to 10 working days. This can’t be undone.",
+      "stop": "Refund and stop the plan",
+      "only": "Refund, keep the plan",
+      "yes": "Refund",
+      "failed": "That did not fully go through. Look at the amounts above before you try again."
+    },
+    "delete": {
+      "open": "Delete this restaurant",
+      "sure": "Delete {name} for good?",
+      "note": "Their QR codes stop working, their tablets sign out, any paid plan ends, and their details and account are erased. Payments are not given back: refund first if you need to. This can’t be undone.",
+      "type": "Type the restaurant’s name to confirm",
+      "yes": "Delete for good",
+      "openOrders": "Customers are waiting for orders there. Try again once they are finished.",
+      "failed": "It was not deleted. Try again in a moment."
+    },
+    "refunded": "{name}: money given back",
+    "deleted": "{name} is deleted"
   },
   "fix": {
     "title": "One more thing",

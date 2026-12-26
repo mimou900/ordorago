@@ -24,6 +24,11 @@ for (const [what, width, height] of [
     await as(page, { "e2e-admin": "1" });
     const sent: string[] = [];
     await page.route("**/v1/admin/organizations/**", async (route) => {
+      if (route.request().method() === "GET") {
+        const paid = { cents: 45600, refundedCents: 0, currency: "eur" };
+        const payments = [{ ...paid, id: "ch_1", paidAt: "2026-12-20T10:00:00Z" }];
+        return route.fulfill({ status: 200, json: { payments } });
+      }
       sent.push(route.request().url().split("/organizations/")[1] ?? "");
       await route.fulfill({ status: 200, json: {} });
     });
@@ -60,6 +65,14 @@ for (const [what, width, height] of [
     await page.getByRole("button", { name: "Pause this restaurant" }).click();
     await expect(page.getByText("Noodle Box is paused")).toBeVisible();
     await shot("paused");
+    await page.getByRole("button", { name: "Refund" }).click();
+    await expect(page.getByText("Give €456.00 back to Noodle Box?")).toBeVisible();
+    await shot("refund");
+    await page.getByRole("button", { name: "Back" }).click();
+    await page.getByRole("button", { name: "Delete this restaurant" }).click();
+    await expect(page.getByRole("button", { name: "Delete for good" })).toBeDisabled();
+    await shot("delete");
+    await page.getByRole("button", { name: "Back" }).click();
     // The page's back button works, and a new decision sends the one before
     await page.goBack();
     await expect(page.getByRole("heading", { name: "Restaurants" })).toBeVisible();

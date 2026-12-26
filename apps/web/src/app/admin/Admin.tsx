@@ -18,6 +18,7 @@ import { API_URL } from "@/lib/api";
 import { draw } from "@/owner/look";
 import { Dish } from "@/owner/Shop";
 import { checksOf, type Check } from "./checks";
+import { DeleteRestaurant, Payments } from "./Money";
 import type { Health, Restaurant, ToCheck } from "./types";
 
 const UNDO_MS = 8000;
@@ -52,6 +53,7 @@ export function Admin(props: {
   /** On its way: it can't be undone any more. */
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState<"failed" | "noEmail" | "notSettled" | null>(null);
+  const [said, setSaid] = useState<string | null>(null);
   const waiting = useRef<Pending | null>(null);
 
   useEffect(() => {
@@ -115,6 +117,7 @@ export function Admin(props: {
     waiting.current = next;
     setSending(false);
     setProblem(null);
+    setSaid(null);
     setPending(next);
     location.hash = back;
   };
@@ -150,7 +153,17 @@ export function Admin(props: {
         {checking ? (
           <CheckOne key={checking.id} org={checking} now={props.now} act={act} />
         ) : one ? (
-          <RestaurantOne org={one} act={act} />
+          <RestaurantOne
+            key={one.id}
+            org={one}
+            act={act}
+            done={(text, back) => {
+              setProblem(null);
+              setSaid(text);
+              if (back) location.hash = back;
+              router.refresh();
+            }}
+          />
         ) : view.tab === "all" ? (
           <All restaurants={restaurants} />
         ) : view.tab === "health" ? (
@@ -169,8 +182,8 @@ export function Admin(props: {
               </button>
             )}
           </p>
-        ) : problem ? (
-          <p>{t(problem)}</p>
+        ) : problem || said ? (
+          <p>{problem ? t(problem) : said}</p>
         ) : null}
       </div>
     </div>
@@ -544,7 +557,16 @@ function All({ restaurants }: { restaurants: Restaurant[] }) {
   );
 }
 
-function RestaurantOne({ org, act }: { org: Restaurant; act: Act }) {
+function RestaurantOne({
+  org,
+  act,
+  done,
+}: {
+  org: Restaurant;
+  act: Act;
+  /** Something that can't be undone is done: say so, and leave the page if it is gone. */
+  done: (text: string, back?: string) => void;
+}) {
   const t = useTranslations("admin");
   const country = useCountry();
   const planLine = usePlanLine();
@@ -591,6 +613,15 @@ function RestaurantOne({ org, act }: { org: Restaurant; act: Act }) {
           {t(org.paused ? "start" : "pause")}
         </button>
         <p className="admin-note">{t(org.paused ? "pausedNote" : "pauseNote")}</p>
+        <Payments
+          org={org}
+          paying={isPaying(org)}
+          onRefunded={() => done(t("refunded", { name: org.name }))}
+        />
+        <DeleteRestaurant
+          org={org}
+          onDeleted={() => done(t("deleted", { name: org.name }), "all")}
+        />
       </div>
     </div>
   );

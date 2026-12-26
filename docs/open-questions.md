@@ -652,3 +652,26 @@ Decisions needed before or during the build. When one is answered, move it to
     test order leaves "Go live" as the next step. The setup guide passes over what was put off and
     keeps its button, so it is one tap away; it still counts as not done. A cookie on the owner's
     device remembers it for one location (`later-<location>`), nothing on the server.
+79. **The QR code is made when we approve the restaurant** (2026-12-26, founder's request; changes
+    decisions 49 and 50). Before that there is no code to print, open or share, and the setup guide
+    says why. The first button is **Download** (a PDF), not Print: few owners have a printer at
+    hand. A print shop's file, a picture and printing now are under "Other ways". Taking the code in
+    any of these ways ticks the step; it can also wait, like the steps of decision 78. The way on
+    also carries the steps put off in its address (`?later=`), so a tap before the page has woken
+    up counts too.
+80. **The free days come before any price** (2026-12-26, founder: owners "feel like they gonna pay
+    now"). On the plans page and on the website every plan starts at "€0 for 30 days", with the
+    later price, the saving and "+3 months free" under it. The founder first said 14 days, then
+    chose to keep 30. Said also while cards are not open yet. Still no countdown, no "most
+    popular", and the full amount and the later price are always shown (rule 10).
+81. **One look for every email** (2026-12-26, `apps/api/src/letter.ts`): Ink header with the logo as
+    text, one Ink button, and a plain text version with the same words. No pictures, no tracking.
+    Our own "restaurant to check" email has one button, View, which opens that restaurant on
+    `/admin` to approve or refuse, after signing in if needed.
+82. **We can give money back and delete a restaurant** (2026-12-26, `/admin`). Both ask first,
+    because they can't be undone. A refund gives back what is left of one payment, and can end the
+    plan at once. Deleting needs the restaurant's name typed, is refused while customers wait, and
+    ends the plan at Stripe first: if Stripe does not answer, nothing is deleted. It erases names,
+    address, links, logo, look, QR codes, staff names, invitations and the accounts of people with
+    no other restaurant. The order history stays (append-only, rule 2) but no longer says whose it
+    was. It gives no money back by itself, and the same restaurant may later sign up as new.
