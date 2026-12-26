@@ -275,7 +275,6 @@
       "title": "Užsakymas Nr. {number} nebesekamas",
       "lede": "Jei vis dar laukiate, paklauskite prie prekystalio."
     },
-    "trackAnother": "Sekti kitą užsakymą",
     "reconnecting": {
       "title": "Jungiamasi iš naujo…",
       "detail": "Paskutinis atnaujinimas {time}. Jūsų užsakymas vis dar sekamas."
@@ -1168,7 +1167,7 @@
         },
         "customers": {
           "title": "Jei sekate užsakymą",
-          "p1": "Paskyros nereikia. Niekada neklausiame jūsų vardo, el. pašto adreso ar telefono numerio ir nenaudojame jūsų buvimo vietos.",
+          "p1": "Paskyros nereikia. Niekada neklausiame jūsų vardo, el. pašto adreso ar telefono numerio. Kai kurie restoranai priima užsakymus tik viduje: tada telefonas paprašo jūsų vietos, vieną kartą ją palyginame su restorano vieta ir jos nesaugome.",
           "p2": "Saugome jūsų įvestą užsakymo numerį, restorano vietą, užsakymo būsenų pokyčius ir jų laikus, puslapio kalbą ir, jei jį paliekate, jūsų įvertinimą žvaigždutėmis.",
           "p3": "Jei įjungiate pranešimus, saugome adresą, kurį pranešimams pateikia jūsų telefonas ar naršyklė (žiniatinklio pranešimų adresą arba „Apple“ pranešimų raktą). Jis užšifruojamas ir ištrinamas praėjus 24 valandoms po užsakymo uždarymo.",
           "p4": "Jūsų telefonas 24 valandas saugo nuorodą į užsakymą, kad galėtumėte prie jo grįžti. ORDORAGO programėlė „iPhone“ telefonui naujausių užsakymų sąrašą saugo tik telefone.",

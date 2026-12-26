@@ -48,6 +48,8 @@ targets:
         NSSupportsLiveActivities: true
         # English here; each language's text comes from Customer/InfoPlist.xcstrings
         NSCameraUsageDescription: To scan the QR code at the restaurant counter.
+        # Only at a restaurant that takes orders inside (decision 72)
+        NSLocationWhenInUseUsageDescription: To check once that you are in the restaurant. We don’t keep it.
     entitlements:
       path: App/Ordorago.entitlements
       properties:
@@ -87,6 +89,8 @@ targets:
         UIRequiresFullScreen: true
         # Its home screen scans the counter QR when opened with no link
         NSCameraUsageDescription: To scan the QR code at the restaurant counter.
+        # Only at a restaurant that takes orders inside (decision 72)
+        NSLocationWhenInUseUsageDescription: To check once that you are in the restaurant. We don’t keep it.
         # XcodeGen leaves the App Clip's package type out; the App Store needs APPL
         CFBundlePackageType: APPL
         # HTTPS only, no encryption of our own: TestFlight and the App Store ask nothing

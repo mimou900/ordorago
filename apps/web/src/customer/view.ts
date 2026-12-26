@@ -692,7 +692,7 @@ function stars(ctx: RenderContext, o: OrderView) {
 }
 
 /** After collecting: a Google review and the restaurant's pages, or the private stars. */
-function thanks(ctx: RenderContext, o: OrderView): { block: string; review: boolean } {
+function thanks(ctx: RenderContext, o: OrderView): string {
   const { t } = ctx;
   const review = safeLinkUrl(ctx.branch.links?.review);
   const social = socialRow(ctx);
@@ -703,19 +703,14 @@ function thanks(ctx: RenderContext, o: OrderView): { block: string; review: bool
       "primary",
       `${ICONS.star}<span>${escapeHtml(t("thanks.reviewAction"))}</span>`,
     );
-    return {
-      block: `<section class="thanks" aria-labelledby="thanks-title"><h2 id="thanks-title">${escapeHtml(t("thanks.reviewTitle"))}</h2><p>${escapeHtml(t("thanks.reviewBody", { name: ctx.branch.name }))}</p>${button}${social}</section>`,
-      review: true,
-    };
+    return `<section class="thanks" aria-labelledby="thanks-title"><h2 id="thanks-title">${escapeHtml(t("thanks.reviewTitle"))}</h2><p>${escapeHtml(t("thanks.reviewBody", { name: ctx.branch.name }))}</p>${button}${social}</section>`;
   }
-  return { block: `<section class="thanks">${stars(ctx, o)}${social}</section>`, review: false };
+  return `<section class="thanks">${stars(ctx, o)}${social}</section>`;
 }
 
 function collectedScreen(ctx: RenderContext, o: OrderView) {
   const { t } = ctx;
-  const { block, review } = thanks(ctx, o);
-  // One primary per screen: with the review button, "Track another order" is a text link
-  const again = `<button class="${review ? "link" : "primary"}" type="button" data-action="again">${escapeHtml(t("trackAnother"))}</button>`;
+  const block = thanks(ctx, o);
   return `<div class="screen">
 ${top(ctx, "")}
 <div class="body end">
@@ -724,7 +719,7 @@ ${top(ctx, "")}
 <p class="lede">${escapeHtml(t("collected.note", { number: o.number }))}</p>
 ${block}
 </div>
-<div class="foot">${again}${poweredBy(t)}</div>
+<div class="foot">${poweredBy(t)}</div>
 </div>`;
 }
 
@@ -744,7 +739,7 @@ ${top(ctx, "")}
 <div>${heading(t("cancelled.title", { number: o.number }), "end-title")}<p class="lede">${escapeHtml(t("cancelled.lede"))}</p></div>
 ${reason}
 </div>
-<div class="foot"><button class="primary" type="button" data-action="again">${escapeHtml(t("trackAnother"))}</button></div>
+<div class="foot">${poweredBy(t)}</div>
 </div>`;
 }
 
@@ -756,7 +751,7 @@ ${top(ctx, "")}
 <span class="badge" aria-hidden="true">${ICONS.clock}</span>
 <div>${heading(t("expired.title", { number: o.number }), "end-title")}<p class="lede">${escapeHtml(t("expired.lede"))}</p></div>
 </div>
-<div class="foot"><button class="primary" type="button" data-action="again">${escapeHtml(t("trackAnother"))}</button>${poweredBy(t)}</div>
+<div class="foot">${poweredBy(t)}</div>
 </div>`;
 }
 

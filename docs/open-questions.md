@@ -464,8 +464,8 @@ Decisions needed before or during the build. When one is answered, move it to
     owner picks a setup by how busy the counter is: one printed code (up to about 40 orders an
     hour), two codes, at the till and where people wait (40 to 100), or numbered paper tickets,
     each with its own code (above 100). These limits come from a simulation with guessed scan
-    times; check them in the first restaurants. The iPhone App Clip still asks for the
-    number and needs an update. Tickets are printed 12 to an A4 sheet from "QR stand". A scan holds
+    times; check them in the first restaurants. The iPhone app and App Clip do the
+    same since 2026-12-26 (not in the App Store yet). Tickets are printed 12 to an A4 sheet from "QR stand". A scan holds
     only a random id until the customer confirms; the order's token comes with the yes. The rule is
     one module, `packages/shared/src/scan.ts`. Screens: `docs/design/counter-code.html`.
 64. **Counter, staff, team, order count and trials** (2026-12-24, approved by the founder;
@@ -587,8 +587,9 @@ Decisions needed before or during the build. When one is answered, move it to
     after 40 misses in 10 minutes from one address. A person who fakes their phone's position can
     still get in; the till's screen, with a new code for every order, is the strongest choice.
     Settings `guard` and `place` (no new table). Security review by a separate agent, 2026-12-25.
-    **Before the iPhone app is released**: it must understand the answers `not_added`,
-    `place_needed` and `too_far`.
+    The iPhone app and App Clip follow both rules since 2026-12-26: iOS asks for the place only
+    after our own screen says why, and the place is sent once and never kept. Reviewed by a
+    separate agent.
 73. **Personalised has the restaurant's own logo** (2026-12-25, asked for by the founder: "if he gonna
     select customized… he can add his logo also"). The owner picks any picture, sees it at once on a
     drawing of a customer's phone, sizes it with one slider and saves. It shows on the customer's page,

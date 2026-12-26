@@ -75,6 +75,29 @@ struct PublicAPITests {
     #expect(String(decoding: sent.httpBody ?? Data(), as: UTF8.self) == "{\"number\":\"34\"}")
   }
 
+  @Test func `a scan sends the place only when asked, and reads every answer`() async throws {
+    let (api, host) = api { request in
+      request.httpMethod == "POST"
+        ? .init(status: 200, body: "{\"scan\":\"abcdefgh2345\",\"state\":\"order\",\"number\":\"034\"}")
+        : .init(status: 200, body: "{\"state\":\"pick\",\"numbers\":[\"35\",\"34\"]}")
+    }
+    let start = try await api.scan(code: "gbd7byn4", here: nil)
+    #expect(start == ScanStart(scan: "abcdefgh2345", answer: .order(number: "034")))
+    _ = try await api.scan(code: "gbd7byn4", here: Here(lat: 54.5, lng: 25.5, accuracy: 20))
+    #expect(try await api.look(scan: "abcdefgh2345") == .pick(["35", "34"]))
+    let bodies = StubProtocol.requests(to: host).map { String(decoding: $0.httpBody ?? Data(), as: UTF8.self) }
+    #expect(bodies == ["{}", "{\"here\":{\"accuracy\":20,\"lat\":54.5,\"lng\":25.5}}", ""])
+  }
+
+  @Test(arguments: [
+    (403, "place_needed", APIError.placeNeeded), (403, "too_far", .tooFar),
+    (409, "not_added", .notAdded), (410, "scan_expired", .scanExpired),
+  ])
+  func `a refused scan says why`(status: Int, code: String, error: APIError) async throws {
+    let (api, _) = api { _ in .init(status: status, body: "{\"code\":\"\(code)\"}") }
+    await #expect(throws: error) { try await api.scan(code: "gbd7byn4", here: nil) }
+  }
+
   @Test func `a scanned ticket is sent on its own, without a number`() async throws {
     let (api, host) = api { _ in
       .init(status: 201, body: "{\"token\":\"\(Self.token)\",\"order\":\(ModelsTests.preparing)}")
