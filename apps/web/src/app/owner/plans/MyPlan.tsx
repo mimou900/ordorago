@@ -160,7 +160,7 @@ export function MyPlan({
         ) : null}
         {billing.paying ? null : (
           <li>
-            <a href="/owner/plans?change=1">
+            <a href={`/owner/plans?restaurant=${orgId}&change=1`}>
               <span>{t("change")}</span>
             </a>
           </li>

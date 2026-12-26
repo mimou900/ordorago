@@ -4,12 +4,14 @@
 // again while the page is in front, and at once when it comes back. Real numbers only (rule 10).
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { ApiError, api } from "@/lib/api";
 
 export interface TodayState {
   waiting: string[];
   ready: string[];
+  /** How many are open in all; the lists above hold the newest ones only. */
+  open?: { waiting: number; ready: number };
   orders: number;
   hours: { hour: number; orders: number }[];
 }
@@ -65,10 +67,20 @@ export function Today({ branchId, initial }: { branchId: string; initial: TodayS
   }, [refresh]);
 
   const orders = onScreen(today);
+  const { open } = today;
+  const many = open !== undefined && open.waiting + open.ready > ON_SCREEN;
+  const big = { b: (c: ReactNode) => <b>{c}</b> };
   const bars = hourBars(today.hours);
   return (
     <>
-      {orders.length > 0 ? (
+      {many ? (
+        <ul className="shop-live shop-many" aria-label={t("liveLabel")}>
+          <li>{t.rich("manyWaiting", { count: open.waiting, ...big })}</li>
+          <li className={open.ready > 0 ? "shop-ready" : undefined}>
+            {t.rich("manyReady", { count: open.ready, ...big })}
+          </li>
+        </ul>
+      ) : orders.length > 0 ? (
         <ul className="shop-live" aria-label={t("liveLabel")}>
           {orders.map((o) => (
             <li key={o.number} className={o.ready ? "shop-ready" : undefined}>

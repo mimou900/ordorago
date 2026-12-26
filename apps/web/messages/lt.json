@@ -120,7 +120,8 @@
       "trial": "Nemokamos dienos",
       "free": "Nemokamas",
       "pro": "Pro",
-      "own": "Asmeninis"
+      "own": "Asmeninis",
+      "pilot": "Be limito"
     },
     "cookHint": "Palieskite viską, ką parduodate.",
     "chosen": "Ką parduodate",
@@ -130,7 +131,9 @@
     "seeAll": "Rodyti visus ({count})",
     "noFood": "Sąraše nėra. Pasirinkite „Kažkas kita“ ir įrašykite.",
     "foodsMax": "Daugiausia {count}. Palieskite dar kartą, kad nuimtumėte.",
-    "paused": "Sustabdyta"
+    "paused": "Sustabdyta",
+    "manyWaiting": "<b>{count, number}</b>laukia",
+    "manyReady": "<b>{count, number}</b>{count, plural, one {paruoštas} few {paruošti} many {paruošto} other {paruoštų}}"
   },
   "review": {
     "rejectedTitle": "Nepavyko patikrinti jūsų restorano",

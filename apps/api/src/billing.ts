@@ -452,13 +452,13 @@ export function createBilling(deps: {
           await reconcile(stripe, orgId);
           return null;
         }
-        const back = `${env.WEB_URL}/owner/plans`;
+        const back = `${env.WEB_URL}/owner/plans?restaurant=${orgId}`;
         const session = await stripe.post<{ url: string }>("/checkout/sessions", {
           mode: "setup",
           currency: "eur",
           customer,
           client_reference_id: orgId,
-          success_url: `${back}?card=added`,
+          success_url: `${back}&card=added`,
           cancel_url: back,
         });
         return session.url;
@@ -539,7 +539,7 @@ export function createBilling(deps: {
         const { url } = await api.post<{ url: string }>("/billing_portal/sessions", {
           customer,
           configuration: ours.id,
-          return_url: `${env.WEB_URL}/owner/plans`,
+          return_url: `${env.WEB_URL}/owner/plans?restaurant=${orgId}`,
         });
         return url;
       });

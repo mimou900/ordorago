@@ -30,6 +30,24 @@ describe("today on the owner's home", () => {
     expect((await axe(container)).violations).toEqual([]);
   });
 
+  it("says how many are open on a busy day, not three numbers out of forty", async () => {
+    const { container } = renderWithIntl(
+      <Today
+        branchId="b1"
+        initial={state({
+          waiting: ["899", "898", "897"],
+          ready: ["890"],
+          open: { waiting: 38, ready: 6 },
+          orders: 1234,
+        })}
+      />,
+    );
+    const items = screen.getAllByRole("listitem").map((li) => li.textContent);
+    expect(items).toEqual(["38waiting", "6ready"]);
+    expect(container.querySelector(".shop-today")?.textContent).toBe("1,234orders today");
+    expect((await axe(container)).violations).toEqual([]);
+  });
+
   it("asks again by itself, and keeps the last numbers when that fails", async () => {
     vi.useFakeTimers();
     mockApi({ status: 200, body: state({ waiting: ["007"], orders: 1 }) }, { status: 500 });

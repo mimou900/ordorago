@@ -793,6 +793,10 @@ a.shop-go {
   grid-template-columns: repeat(3, 1fr);
   gap: 9px;
 }
+/* More open orders than fit: how many, not which */
+.shop-many {
+  grid-template-columns: 1fr 1fr;
+}
 .shop-live li {
   border-radius: 20px;
   background: var(--own-soft);
@@ -890,6 +894,30 @@ a.shop-go {
   bottom: -8px;
   width: 58px;
   height: 58px;
+}
+/* Their plan: one line, so the tiles for daily work stay first */
+.shop-plan {
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-radius: 24px;
+  padding: 10px 16px;
+  background: var(--own-soft);
+  color: inherit;
+  font: 700 17px/1.25 var(--font-ui);
+  text-decoration: none;
+}
+.shop-plan small {
+  display: block;
+  font-weight: 500;
+  font-size: 15px;
+}
+.shop-plan-go {
+  flex: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .shop-places {
   display: flex;

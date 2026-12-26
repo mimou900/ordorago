@@ -120,7 +120,8 @@
       "trial": "Free days",
       "free": "Free",
       "pro": "Pro",
-      "own": "Personalised"
+      "own": "Personalised",
+      "pilot": "No limits"
     },
     "cookHint": "Tap everything you sell.",
     "chosen": "What you sell",
@@ -130,7 +131,9 @@
     "seeAll": "See all {count}",
     "noFood": "Not in our list. Choose “Something else” and type it.",
     "foodsMax": "Up to {count}. Tap one again to take it off.",
-    "paused": "Paused"
+    "paused": "Paused",
+    "manyWaiting": "<b>{count, number}</b>waiting",
+    "manyReady": "<b>{count, number}</b>ready"
   },
   "review": {
     "rejectedTitle": "We couldn't check your restaurant",

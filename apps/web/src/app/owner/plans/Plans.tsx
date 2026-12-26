@@ -76,7 +76,7 @@ export function Plans({
       if (url) window.location.assign(url);
       else if (next) router.push(next);
       else {
-        router.push("/owner/plans?mine=1");
+        router.push(`/owner/plans?restaurant=${orgId}&mine=1`);
         router.refresh();
       }
     } catch {

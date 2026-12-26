@@ -2,7 +2,7 @@
 // docs/design/counter-and-team.html), on a phone, a tablet and a computer.
 import { expect, test, type Page } from "@playwright/test";
 
-async function as(page: Page, plan: "new" | "trial" | "free" | "over", lang = "en") {
+async function as(page: Page, plan: "pilot" | "new" | "trial" | "free" | "over", lang = "en") {
   const cookie = { domain: "127.0.0.1", path: "/" };
   await page.context().addCookies([
     { name: "e2e-owner", value: "approved", ...cookie },
@@ -23,11 +23,12 @@ for (const [what, width, height] of [
     await page.setViewportSize({ width, height });
     await as(page, "trial");
     await page.goto("/owner");
-    const pill = page.getByRole("link", { name: "24 free days left" });
-    await expect(pill).toBeVisible();
+    const mine = page.getByRole("link", { name: /Your plan.*24 free days left.*See plans/ });
+    await expect(mine).toBeVisible();
     expect(await sideways(page)).toBeLessThanOrEqual(0);
     await page.screenshot({ path: info.outputPath("home.png") });
-    await pill.click();
+    await page.getByRole("button", { name: "My account" }).click();
+    await page.getByRole("link", { name: "Your plan", exact: true }).click();
     await expect(page.getByText("62 of 100 today")).toBeVisible();
     expect(await sideways(page)).toBeLessThanOrEqual(0);
     await page.screenshot({ path: info.outputPath("count.png") });
@@ -62,6 +63,46 @@ for (const [what, width, height] of [
     }
     expect(await sideways(page)).toBeLessThanOrEqual(0);
     await page.screenshot({ path: info.outputPath("welcome.png") });
+  });
+}
+
+for (const [lang, words] of [
+  ["en", /No limits.*See plans/],
+  ["fr", /Sans limite.*Voir les offres/],
+  ["lt", /Be limito.*Žiūrėti planus/],
+] as const) {
+  test(`${lang}: a restaurant from before the plans finds them`, async ({ page }, info) => {
+    await page.setViewportSize({ width: 360, height: 780 });
+    await as(page, "pilot", lang);
+    await page.goto("/owner");
+    const row = page.getByRole("link", { name: words });
+    await expect(row).toBeVisible();
+    expect((await row.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+    expect(await sideways(page)).toBeLessThanOrEqual(0);
+    await page.screenshot({ path: info.outputPath("home.png"), fullPage: true });
+    await row.click();
+    await expect(page).toHaveURL(/\/owner\/plans\?restaurant=/);
+    await expect(page.locator(".plans-terms")).toBeVisible();
+    await page.screenshot({ path: info.outputPath("plans.png"), fullPage: true });
+  });
+}
+
+for (const [what, width, height] of [
+  ["small phone", 320, 640],
+  ["phone", 393, 780],
+  ["computer", 1280, 800],
+] as const) {
+  test(`a day with 900 orders on a ${what}`, async ({ page }, info) => {
+    await page.setViewportSize({ width, height });
+    await as(page, "trial", "fr");
+    await page
+      .context()
+      .addCookies([{ name: "e2e-busy", value: "1", domain: "127.0.0.1", path: "/" }]);
+    await page.goto("/owner");
+    await expect(page.locator(".shop-many li")).toHaveText(["138en attente", "26prêtes"]);
+    await expect(page.locator(".shop-today")).toContainText("900");
+    expect(await sideways(page)).toBeLessThanOrEqual(0);
+    await page.screenshot({ path: info.outputPath("busy.png"), fullPage: true });
   });
 }
 

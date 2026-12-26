@@ -116,6 +116,7 @@ describe("today's orders", () => {
     expect((await call("GET", url, cookie)).json()).toEqual({
       waiting: [],
       ready: [],
+      open: { waiting: 0, ready: 0 },
       orders: 0,
       hours: [],
     });
@@ -146,6 +147,7 @@ describe("today's orders", () => {
     expect((await call("GET", url, cookie)).json()).toEqual({
       waiting: ["005", "004", "003"],
       ready: ["006"],
+      open: { waiting: 4, ready: 1 },
       orders: 6,
       hours: [
         { hour: 11, orders: 1 },

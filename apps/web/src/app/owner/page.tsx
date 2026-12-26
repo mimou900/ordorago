@@ -78,6 +78,7 @@ export default async function OwnerHome({
 
   const t = await getTranslations("owner");
   const ts = await getTranslations("shop");
+  const tp = await getTranslations("plans");
   const managing = orgs.filter((o) => o.role !== "staff");
 
   // Decision 49: a restaurant ORDORAGO could not check has one way forward
@@ -92,6 +93,27 @@ export default async function OwnerHome({
         {ts(org.look ? "changeLook" : "cook")}
       </a>
     ) : null;
+
+  // Decision 83: every owner sees which plan they have, and the way to another one
+  const plansHref = (org: Organization) =>
+    org.role === "owner" && org.plan ? `/owner/plans?restaurant=${org.id}` : null;
+  const planRow = (org: Organization) => {
+    const href = plansHref(org);
+    if (!href || !org.plan) return null;
+    return (
+      <a href={href} className="shop-plan">
+        <span>
+          {t("plan")}
+          <small>
+            {org.plan.daysLeft
+              ? ts("freeDays", { count: org.plan.daysLeft })
+              : ts(`plans.${org.plan.plan}`)}
+          </small>
+        </span>
+        <span className="shop-plan-go">{tp("see")}</span>
+      </a>
+    );
+  };
 
   // Decision 50: the setup guide, for the first location not live yet
   const starting = managing.find(
@@ -109,7 +131,7 @@ export default async function OwnerHome({
       <ShopPage
         look={draw(starting.look)}
         name={starting.name}
-        corner={<AccountMenu name={starting.name} />}
+        corner={<AccountMenu name={starting.name} planHref={plansHref(starting)} />}
         stage={
           <div className="shop-stage-bar">
             <span />
@@ -123,6 +145,7 @@ export default async function OwnerHome({
           initial={setup}
           putOff={putOff}
         />
+        {planRow(starting)}
       </ShopPage>
     );
   }
@@ -142,7 +165,7 @@ export default async function OwnerHome({
       corner={
         <AccountMenu
           name={org.name}
-          {...(plan && plan !== "pilot" ? { planHref: `/owner/plan?location=${branch.id}` } : {})}
+          planHref={plan && plan !== "pilot" ? `/owner/plan?location=${branch.id}` : plansHref(org)}
         />
       }
       {...(branch.liveAt
@@ -151,13 +174,6 @@ export default async function OwnerHome({
             stage: (
               <div className="shop-stage-bar">
                 <span className="shop-pill">{ts(org.paused ? "paused" : "open")}</span>
-                {plan && plan !== "pilot" ? (
-                  <a href={`/owner/plan?location=${branch.id}`} className="shop-pill">
-                    {org.plan?.daysLeft
-                      ? ts("freeDays", { count: org.plan.daysLeft })
-                      : ts(`plans.${plan}`)}
-                  </a>
-                ) : null}
               </div>
             ),
           }
@@ -196,6 +212,7 @@ export default async function OwnerHome({
           {ts("mine")}
         </Tile>
       </ul>
+      {planRow(org)}
     </ShopPage>
   );
 }
