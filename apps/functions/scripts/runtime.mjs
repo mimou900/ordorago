@@ -1,7 +1,7 @@
 // Checks our encryption and signing inside Supabase's own runtime, in Docker: iPhone and
-// browser alerts, the sealed phone addresses and Stripe's signature. Some of its node:crypto
+// browser alerts, the sealed phone addresses, Stripe's signature and logos. Some of its Node
 // calls behave differently from Node's: one gave a signature that Apple refuses, without an
-// error, and one refused our key. So Node checks every result here.
+// error, one refused our key, and one ignored its size limit. So Node checks every result here.
 //   pnpm --filter @ordorago/functions runtime
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -20,6 +20,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { deflateSync } from "node:zlib";
 
 // The live project's version: its functions report "supabase-edge-runtime-1.75.0"
 const IMAGE =
@@ -60,7 +61,26 @@ const time = Math.floor(Date.now() / 1000);
 const event = '{"id":"evt_check"}';
 const secret = "whsec_check";
 const signature = createHmac("sha256", secret).update(`${time}.${event}`).digest("hex");
+const part = (type, data) => {
+  const size = Buffer.alloc(4);
+  size.writeUInt32BE(data.length);
+  return Buffer.concat([size, Buffer.from(type), data, Buffer.alloc(4)]);
+};
+const picture = (packed) => {
+  const head = Buffer.from([0, 0, 1, 0, 0, 0, 1, 0, 8, 0, 0, 0, 0]); // 256 x 256, grey
+  const start = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  const parts = [part("IHDR", head), part("IDAT", packed), part("IEND", Buffer.alloc(0))];
+  return Buffer.concat([start, ...parts]).toString("base64");
+};
+const pixels = Buffer.alloc(257 * 256);
+const logos = [
+  picture(deflateSync(pixels)),
+  picture(Buffer.concat([deflateSync(pixels), Buffer.from("a hidden file")])),
+  picture(deflateSync(pixels.subarray(1))),
+  picture(deflateSync(Buffer.alloc(100e6))),
+];
 const given = {
+  logos,
   sealed: seal(box),
   tampered: seal(changed),
   subscription: {
@@ -133,9 +153,11 @@ try {
   });
   assert.equal(message.toString(), "Ready 42");
 
+  assert.deepEqual(got.logos, [true, false, false, false], "logos: good, hidden, short, huge");
+
   assert.equal(got.stripe, true, "a real Stripe event is refused");
   assert.equal(got.forged, false, "a changed Stripe event is taken");
-  console.log("Supabase's runtime encrypts and signs like Node: alerts, addresses, Stripe");
+  console.log("Supabase's runtime encrypts and signs like Node: alerts, addresses, Stripe, logos");
 } finally {
   if (container) docker("stop", "-t", "1", container);
   rmSync(folder, { recursive: true, force: true });

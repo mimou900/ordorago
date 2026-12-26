@@ -1,8 +1,9 @@
 // Runs inside Supabase's own runtime (scripts/runtime.mjs): takes the settings the live server
-// takes, does all its encryption and signing, and answers with the results for Node to check.
+// takes, does all its encryption and signing, opens logos, and answers with the results for Node to check.
 import { endpointHash, openSecret, sealSecret, secretKey } from "@ordorago/db";
 import { apnsSender, type ApnsTransport } from "@ordorago/worker/apns";
 import { parseEnv } from "@ordorago/worker/env";
+import { checkedLogo } from "../../../api/src/logo.ts";
 import { signedByStripe } from "../../../api/src/stripe.ts";
 import { pushRequest } from "../../../worker/test/push-request.ts";
 import { edge } from "../../src/edge.ts";
@@ -13,6 +14,8 @@ interface Given {
   tampered: string;
   subscription: { endpoint: string; keys: { p256dh: string; auth: string } };
   stripe: { body: string; header: string; secret: string };
+  /** PNGs, base64. */
+  logos: string[];
 }
 
 function refuses(open: () => string): boolean {
@@ -62,6 +65,9 @@ edge.Deno.serve(async (request) => {
         privateKey: process.env.VAPID_PRIVATE_KEY ?? "",
         subject: process.env.VAPID_SUBJECT ?? "",
       }),
+      logos: await Promise.all(
+        given.logos.map(async (png) => (await checkedLogo(Buffer.from(png, "base64"))) !== null),
+      ),
       stripe: signedByStripe(Buffer.from(body), header, secret),
       forged: signedByStripe(Buffer.from(`${body} `), header, secret),
     });

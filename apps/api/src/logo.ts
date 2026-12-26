@@ -1,7 +1,6 @@
 // A restaurant's own logo (decision 73): part of the Personalised plan. Kept in the database, so
 // no new service; every new picture gets a new address, so phones can keep the old one for ever.
 import { randomUUID } from "node:crypto";
-import { inflateSync } from "node:zlib";
 import { eq, schema, sql, type Database } from "@ordorago/db";
 import { LOGO_SIZE, plainLogo } from "@ordorago/shared/logo";
 
@@ -92,11 +91,39 @@ export function createLogos({ db, apiUrl }: { db: Database; apiUrl: string }) {
 /** Bytes for each pixel's colours, by the PNG's colour type. */
 const CHANNELS: Record<number, number> = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 };
 
+/** Packed data goes in this much at a time: a kilobyte can't unpack to more than a megabyte. */
+const PIECE = 1024;
+
+/**
+ * How long this unpacks to, or null when it is broken, goes past `max` or has more after its
+ * end. The web's own unpacker, because Supabase's runtime ignores the options of node:zlib
+ * (`info`, `maxOutputLength`; measured 2026-12-26).
+ */
+async function unpackedLength(packed: Buffer, max: number): Promise<number | null> {
+  let at = 0;
+  const pieces = new ReadableStream<Uint8Array<ArrayBuffer>>({
+    pull(controller) {
+      if (at >= packed.length) return controller.close();
+      controller.enqueue(new Uint8Array(packed.subarray(at, (at += PIECE))));
+    },
+  });
+  let length = 0;
+  try {
+    for await (const chunk of pieces.pipeThrough(new DecompressionStream("deflate"))) {
+      length += (chunk as Uint8Array).length;
+      if (length > max) return null;
+    }
+    return length;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * The plain picture (packages/shared/src/logo.ts), and really one: what is inside unpacks to
  * exactly its pixels, so no other file can hide in it.
  */
-export function checkedLogo(bytes: Uint8Array): Buffer | null {
+export async function checkedLogo(bytes: Uint8Array): Promise<Buffer | null> {
   const plain = plainLogo(bytes);
   if (!plain) return null;
   const png = Buffer.from(plain);
@@ -111,17 +138,5 @@ export function checkedLogo(bytes: Uint8Array): Buffer | null {
       parts.push(png.subarray(data, data + png.readUInt32BE(at)));
     }
   }
-  try {
-    const packed = Buffer.concat(parts);
-    const { buffer, engine } = inflateSync(packed, {
-      maxOutputLength: size,
-      info: true,
-    }) as never as {
-      buffer: Buffer;
-      engine: { bytesWritten: number };
-    };
-    return buffer.length === size && engine.bytesWritten === packed.length ? png : null;
-  } catch {
-    return null;
-  }
+  return (await unpackedLength(Buffer.concat(parts), size)) === size ? png : null;
 }
