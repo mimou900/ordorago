@@ -38,7 +38,7 @@ import {
   type StaffOrder,
 } from "@/staff/queue";
 import { confirmClick, saveMuted, savedMuted } from "@/staff/sound";
-import { readStream, StreamRefused } from "@/staff/sse";
+import { readStream, StreamRefused, RETURN_MS } from "@/staff/sse";
 import {
   isNetworkError,
   loadTaps,
@@ -194,6 +194,8 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
     let stopped = false;
     let controller: AbortController | null = null;
     let retry: ReturnType<typeof setTimeout> | undefined;
+    let gap: ReturnType<typeof setTimeout> | undefined;
+    let noQr: ReturnType<typeof setTimeout> | undefined;
     let attempt = 0;
     let lastEvent = Date.now();
 
@@ -205,6 +207,8 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
       controller = current;
       lastEvent = Date.now();
       let first = true;
+      let liveSince = Infinity;
+      let routine = false;
       readStream(
         `${API_URL}/v1/branches/${branchId}/stream`,
         { headers: deviceHeaders(key), signal: current.signal },
@@ -213,9 +217,14 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
           if (event.event === "queue") {
             const queue = (JSON.parse(event.data) as { orders: StaffOrder[] }).orders;
             setOrders(queue.filter(isOpen));
-            // A new stream tells of the order QR screen again, if there still is one
-            if (first) setOrderQr(null);
+            // A new stream tells of the order QR screen again at once, if there still is one
+            if (first) {
+              liveSince = Date.now();
+              clearTimeout(noQr);
+              noQr = setTimeout(() => setOrderQr(null), 1_000);
+            }
             first = false;
+            clearTimeout(gap);
             setLive(true);
             setOffline(false);
             attempt = 0;
@@ -223,10 +232,14 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
             const order = JSON.parse(event.data) as StaffOrder;
             setOrders((previous) => applyOrder(previous, order));
           } else if (event.event === "order-qr") {
+            clearTimeout(noQr);
             setOrderQr(JSON.parse(event.data) as OrderQrState);
           }
         },
       )
+        .then(() => {
+          routine = Date.now() - liveSince > RETURN_MS;
+        })
         .catch((e: unknown) => {
           if (e instanceof StreamRefused && e.status === 401) {
             stopped = true;
@@ -237,6 +250,12 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
         })
         .finally(() => {
           if (stopped || current !== controller) return;
+          clearTimeout(gap);
+          if (routine) {
+            gap = setTimeout(() => setLive(false), RETURN_MS);
+            connect();
+            return;
+          }
           setLive(false);
           attempt += 1;
           retry = setTimeout(connect, Math.min(10_000, 1_000 * attempt));
@@ -259,6 +278,8 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
       stopped = true;
       controller?.abort();
       clearTimeout(retry);
+      clearTimeout(gap);
+      clearTimeout(noQr);
       clearInterval(watchdog);
       document.removeEventListener("visibilitychange", wake);
       window.removeEventListener("online", wake);

@@ -7,6 +7,7 @@
 // touched, and with no branches named the job does nothing.
 import { applyOrderTransition, schema, sql, type Database } from "@ordorago/db";
 import { commitReady, requestReady, type Actor } from "@ordorago/shared/orders";
+import { scheduleReadyCommit } from "./queue.ts";
 
 const system: Actor = { kind: "system" };
 /** How long a review order waits before READY: long enough to lock the phone. */
@@ -58,7 +59,11 @@ export async function advanceReviewOrders(
   let requested = 0;
   for (const { id } of waiting) {
     const outcome = await applyOrderTransition(db, id, (s) => requestReady(s, now, system));
-    if (outcome.ok) requested += 1;
+    if (!outcome.ok) continue;
+    requested += 1;
+    // Like a tap on the tablet: the commit comes when the window ends, not at the next run
+    const pendingUntil = outcome.value.state.readyPendingUntil?.getTime();
+    if (pendingUntil) await scheduleReadyCommit(db, { orderId: id, pendingUntil }, now);
   }
   return { requested, committed };
 }

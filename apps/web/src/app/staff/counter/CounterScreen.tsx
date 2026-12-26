@@ -21,7 +21,7 @@ import {
   type DeviceInfo,
 } from "@/staff/device";
 import { counterChime, saveMuted, savedMuted, unlockSound } from "@/staff/sound";
-import { readStream, StreamRefused } from "@/staff/sse";
+import { readStream, StreamRefused, RETURN_MS } from "@/staff/sse";
 import { useScreenOn } from "@/staff/useScreenOn";
 import "./counter.css";
 
@@ -96,6 +96,7 @@ export function CounterScreen({ texts }: { texts: Record<string, CounterTexts> }
     let stopped = false;
     let controller: AbortController | null = null;
     let retry: ReturnType<typeof setTimeout> | undefined;
+    let gap: ReturnType<typeof setTimeout> | undefined;
     let attempt = 0;
     let lastEvent = Date.now();
     const connect = () => {
@@ -105,6 +106,8 @@ export function CounterScreen({ texts }: { texts: Record<string, CounterTexts> }
       const current = new AbortController();
       controller = current;
       lastEvent = Date.now();
+      let liveSince = Infinity;
+      let routine = false;
       readStream(
         `${API_URL}/v1/device/counter`,
         { headers: deviceHeaders(key), signal: current.signal },
@@ -115,10 +118,15 @@ export function CounterScreen({ texts }: { texts: Record<string, CounterTexts> }
           const lists = JSON.parse(event.data) as { numbers: string[]; preparing?: string[] };
           setNumbers(lists.numbers);
           setPreparing(lists.preparing ?? []);
+          liveSince = Math.min(liveSince, Date.now());
+          clearTimeout(gap);
           setLive(true);
           attempt = 0;
         },
       )
+        .then(() => {
+          routine = Date.now() - liveSince > RETURN_MS;
+        })
         .catch((e: unknown) => {
           if (e instanceof StreamRefused && e.status === 401) {
             stopped = true;
@@ -128,6 +136,12 @@ export function CounterScreen({ texts }: { texts: Record<string, CounterTexts> }
         })
         .finally(() => {
           if (stopped || current !== controller) return;
+          clearTimeout(gap);
+          if (routine) {
+            gap = setTimeout(() => setLive(false), RETURN_MS);
+            connect();
+            return;
+          }
           setLive(false);
           attempt += 1;
           retry = setTimeout(connect, Math.min(10_000, 1_000 * attempt));
@@ -149,6 +163,7 @@ export function CounterScreen({ texts }: { texts: Record<string, CounterTexts> }
       stopped = true;
       controller?.abort();
       clearTimeout(retry);
+      clearTimeout(gap);
       clearInterval(watchdog);
       document.removeEventListener("visibilitychange", wake);
       window.removeEventListener("online", wake);

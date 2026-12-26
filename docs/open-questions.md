@@ -602,3 +602,16 @@ Decisions needed before or during the build. When one is answered, move it to
     Personalised is chosen during setup and the free days; it goes away and comes back with the plan
     by itself. Colours, animation and message of Personalised are still made by us with the
     restaurant (the 290 € design). Only works with the new server and Stripe on.
+74. **One provider for the server and the database: Supabase** (2026-12-26, asked for by the founder:
+    "remove fly at all… we just use the server of Supabase"). Replaces Fly.io, Redis and Neon
+    (decisions 37 and 52) and finishes decision 66. The API and the worker are the same code as
+    before, as two Edge Functions (`apps/functions`). Live updates travel through Postgres itself;
+    a function may live 150 seconds on the free plan, so a stream ends after 100 and the screen is
+    back at once without a word. The database calls the worker only when something is due. Every
+    table is closed to Supabase's own public web address, which is also off. The API keeps its
+    address, `api.app.ordorago.com`, through a small Vercel project that holds a secret: nobody
+    reaches the functions around it, and visitors can't fake their address. No test servers any more.
+    Measured on the real project before the move: 2,800 requests a minute from 24 phones at once,
+    none lost, half of them under 0.15 seconds. Known limits of the free plan: 500,000 calls a month,
+    which is a handful of busy restaurants; no backups made by Supabase; asleep after a week without
+    use. The paid plan (from $25 a month) lifts all three: to decide before the fifth restaurant.

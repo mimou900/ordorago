@@ -1,6 +1,6 @@
 // A stand-in for the ORDORAGO API's public customer endpoints, for the browser tests only.
 // It speaks the same JSON and Server-Sent Events as the real API, so Chromium, WebKit and
-// Firefox run the real customer page against it without Postgres or Redis.
+// Firefox run the real customer page against it without a database.
 //   Numbers from 900 up get a stream that sends nothing (a proxy holding it back, as on
 //   the founder's iPhone), so the page has to find READY by checking the status itself.
 //   POST /__test/{token}/ready makes an order READY, like staff pressing the button.

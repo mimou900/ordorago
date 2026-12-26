@@ -92,7 +92,7 @@ describe("worker environment", () => {
     const apns = {
       APNS_KEY_ID: "ABC123DEFG",
       APNS_TEAM_ID: "ZDUL8RVQSJ",
-      // The .p8 file, base64 on one line so it fits in a .env file and a Fly secret
+      // The .p8 file, base64 on one line so it fits in a .env file and a server secret
       APNS_PRIVATE_KEY: Buffer.from(pem).toString("base64"),
     };
 

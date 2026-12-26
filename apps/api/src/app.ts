@@ -304,6 +304,10 @@ export async function buildApp(options: {
     options: { prefix: DEFAULT_LIVE_PREFIX, ...options.live },
   });
   // Open streams would otherwise hold the server open; browsers reconnect elsewhere
+  // Orders are private and change all the time: nothing on the way may keep an answer
+  app.addHook("onSend", async (_request, reply) => {
+    if (!reply.hasHeader("cache-control")) reply.header("cache-control", "no-store");
+  });
   app.addHook("preClose", async () => live.endStreams());
 
   const store = createShortLived({ db, prefix: livePrefix });

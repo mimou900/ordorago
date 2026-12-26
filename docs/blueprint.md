@@ -48,7 +48,7 @@ Boring, proven tools a solo founder can run with Claude Code.
 *Diagram (missing): system architecture — 4 clients, 1 API, 1 worker.*
 
 Clients only talk to the API. The API saves every change to PostgreSQL with an outbox
-row; the worker reads the outbox, publishes live updates through Redis and sends
+row; the worker reads the outbox, publishes live updates through Postgres itself and sends
 alerts to the push services. (No SMS, ever: decision 34.)
 
 | Layer | Choice |
@@ -58,7 +58,7 @@ alerts to the push services. (No SMS, ever: decision 34.)
 | API | Fastify + Zod, REST and Server-Sent Events |
 | Worker | Jobs for alerts and reminders, kept in Postgres (decision 66) |
 | Database | PostgreSQL (managed, EU region) with Drizzle ORM |
-| Queue and pub/sub | Redis (managed, EU region) |
+| Queue and pub/sub | Postgres: a `jobs` table and LISTEN / NOTIFY (decisions 66 and 74) |
 | iOS | Swift, SwiftUI, ActivityKit (App Clip phase) |
 | Push | VAPID web push; APNs with token authentication |
 | Billing | Stripe Billing + Stripe Tax |
@@ -238,7 +238,7 @@ without reading instructions.
 - **Counter screen mode:** a full-screen view for a TV or spare tablet that shows READY
   numbers in lime. It also covers customers with no phone.
 - **Order QR screen** (decision 56): a tablet facing the customer shows the QR code of their
-  own new order. The code carries a random ticket kept in Redis for 15 minutes; the first
+  own new order. The code carries a random ticket kept in the database for 15 minutes; the first
   scan creates the order (or joins the open one with that number), later scans of the same
   code join it. Nothing enters the queue before a scan.
 - **Always visible:** branch name and a live connection indicator. If the connection
@@ -271,7 +271,7 @@ The READY pipeline:
 1. Staff taps READY → a 3-second undo window starts on the server (see "The READY undo
    window" below). When it ends without an undo, the order changes to READY and the
    `order_events` and outbox rows are written in the same transaction.
-2. A worker picks up the outbox row and publishes to Redis pub/sub, which pushes the
+2. A worker picks up the outbox row and publishes on the branch's channel, which pushes the
    change to every open customer page and staff screen over SSE.
 3. The worker creates one notification job per active subscription: web push (VAPID),
    App Clip alert (APNs), Live Activity update (APNs, push type `liveactivity`).
@@ -295,7 +295,7 @@ The READY pipeline:
 - Tests: commit after 3 s, undo inside the window, undo arriving late, two tablets tapping
   the same order, worker restart during the window.
 - **Safety net** (built 2026-11-05): every 10 s a sweep job commits any pending READY whose
-  window ended more than 5 s ago. Normally it finds nothing; it covers a job lost by Redis.
+  window ended more than 5 s ago. Normally it finds nothing; it covers a job that was never booked.
   A job that runs early (clock skew) is put back until the window ends.
 
 **The outbox reader** (built 2026-11-05): each row is handled inside the transaction that
@@ -361,15 +361,15 @@ accepting a push is not proof anyone saw it.
 
 **Live updates, as built (2026-11-09):**
 
-- One Redis channel per branch. A message names the order and the kind of change, never
+- One channel per branch (Postgres LISTEN / NOTIFY). A message names the order and the kind of change, never
   order data; the API re-reads the order and builds each stream's own view.
 - Changes customers see come from the outbox: the worker publishes each row it handles.
   Changes only staff see (a new order, the pending READY, its undo) write no outbox row;
   the API publishes them after its transaction, marked for staff, and customer streams
   drop them before reading anything (decision 30).
 - Every stream sends the current state first, then changes; a heartbeat comment every
-  25 s; a 15-minute lifetime, after which the browser reconnects (and staff sign-in is
-  checked again). If the API's Redis subscriber reconnects, every stream rebuilds its
+  25 s; a 100-second lifetime on the live server (15 minutes elsewhere), after which the browser reconnects (and staff sign-in is
+  checked again). If the API's own listener reconnects, every stream rebuilds its
   view from the database, since messages may have been lost meanwhile.
 - Customer stream (`event: order`): the same view as `GET /v1/public/orders/{token}`,
   sent only when it changed. A queue change (an order becomes READY, is recalled,
@@ -428,7 +428,7 @@ integrations use API keys.
   number is returned as is (200), a new one is 201.
 - `ready` answers 202 with `readyPendingUntil` and schedules the commit job. A second tap
   inside the window is 409 `ready_already_pending` with the same `readyPendingUntil`. If
-  Redis is unreachable the tap still stands and the sweep commits it a few seconds late.
+  the job cannot be booked the tap still stands and the sweep commits it a few seconds late.
 - `undo` undoes a pending READY, or a COLLECTED order within 2 minutes; late is 409
   `already_sent` or `undo_window_closed`. `cancel` requires `{ confirmed: true, reason }`
   with one of the four reason codes. Every refusal by the state machine is 409 with its code.
@@ -450,8 +450,7 @@ integrations use API keys.
 - The order token is redacted from request paths in the logs.
 - By design (rule 11), anyone who types an open number gets that shared order and can tap
   "I'm coming". Staff screens show "On the way" as a hint, never as proof of who is coming.
-- Rate limits use the in-memory store. Move them to the Redis store before the API runs
-  on more than one instance (§12).
+- Rate limits are counted in the database, so every copy of the server shares them.
 
 Rules for every endpoint: rate limits per IP and per token, validation with a shared
 schema library, consistent error format `{code, message}`, and every write emits an
@@ -594,15 +593,12 @@ specific branches; reports roll up across branches for the owner.
 Managed services in EU regions, one monorepo, automatic deploys. A solo founder should
 operate zero servers by hand.
 
-**Hosting:** not needed until staging. Shortlist, all in EU regions: Vercel (web), Fly.io
-(API + worker), Neon (Postgres), Upstash (Redis). Decide at the end of Phase 1.
+**Hosting, as built (2026-12-26, decision 74):** Supabase in Frankfurt runs the database and
+the server (the API and the worker as two Edge Functions); Vercel (`fra1`) runs the web app and
+the small front door that gives the API its address on our own domain. Web and API share the
+domain so the sign-in cookie works (decision 33). Setup and releases: `docs/production.md`.
 
-**Staging, as built (2026-11-09):** web on Vercel (`fra1`), API and worker on one Fly.io
-app in Frankfurt (two processes, one image from the repo's `Dockerfile`), Postgres on Neon
-and our own Redis on Fly.io (decision 37), both in Frankfurt. Web and API share the founder's domain so the
-sign-in cookie works (decision 33). Setup: `docs/staging.md`.
-
-**Environments:** local, staging, production. Every pull request gets a preview deploy of
+**Environments:** local and production. Every pull request gets a preview deploy of
 the web apps.
 
 **CI (GitHub Actions):** type check, lint, unit and integration tests, database migration

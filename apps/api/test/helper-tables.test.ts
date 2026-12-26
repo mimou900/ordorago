@@ -1,4 +1,4 @@
-// The counts and short-lived values that used to live in Redis, on real Postgres: nothing
+// The counts and short-lived values, on real Postgres: nothing
 // slips past when requests arrive together, windows end, and nothing readable is stored.
 import { randomBytes } from "node:crypto";
 import { connect, purgeExpiredHelpers, schema, sql, type Database } from "@ordorago/db";

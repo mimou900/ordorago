@@ -591,7 +591,7 @@ export const qrCodes = pgTable("qr_codes", {
 }).enableRLS();
 
 // ---------------------------------------------------------------- work that waits, limits and
-// short memories (docs/plans/2026-12-24-supabase.md). They replace Redis. No names, phone
+// short memories (docs/plans/2026-12-24-supabase.md). No names, phone
 // numbers or push addresses go in them. Row-level security is on with no policy: only the
 // server's own role, which owns the tables, can read them.
 

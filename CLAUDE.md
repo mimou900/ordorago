@@ -24,11 +24,12 @@ This project does not use Lovable. Ignore the Lovable note in the parent folder'
 - `apps/worker`: jobs for notifications and reminders, kept in the `jobs` table (decision 66)
 - `packages/db`: Drizzle ORM + PostgreSQL, migrations only through drizzle-kit
 - `packages/shared`: Zod schemas, types, i18n strings, design tokens
-- Redis for live updates only, until Supabase replaces it (decision 66). Local dev via Docker Compose.
+- Live updates travel through Postgres itself (LISTEN / NOTIFY); no Redis. Local dev via Docker Compose.
+- `apps/functions`: the live server, the API and the worker as two Supabase Edge Functions (decision 74)
 - Auth: Better Auth (email code plugin, Drizzle adapter; sessions in our database).
   Email: Resend. Web push: `web-push` (VAPID).
-- All hosting and vendors in EU regions. Hosting shortlist (decide at the end of
-  Phase 1): Vercel (web), Fly.io (API + worker + Redis, decision 37), Neon (Postgres).
+- All hosting and vendors in EU regions: Supabase (server and database), Vercel (web and the
+  API's address), Resend (email), Stripe (restaurants' payments).
 
 ## Non-negotiable rules
 
@@ -142,21 +143,21 @@ At the start of each task, name the skills you'll use in one line.
 - `pnpm dev` — run everything locally
 - `pnpm test` — all tests
 - `pnpm lint` / `pnpm typecheck`
-- `docker compose up -d` — local Postgres + Redis (first time: `cp .env.example .env` and set `BETTER_AUTH_SECRET`)
-- `pnpm services:check` — confirm Postgres and Redis answer at the URLs in `.env`
+- `docker compose up -d` — local Postgres (first time: `cp .env.example .env` and set `BETTER_AUTH_SECRET`)
+- `pnpm services:check` — confirm Postgres answers at the URL in `.env`
 - `pnpm db:reset` — wipe the local dev database, re-apply migrations and seed a demo owner (`owner@ordorago.test`), organization and branch; refuses non-local databases and production
 - `pnpm --filter @ordorago/db db:generate` — create a migration after editing `packages/db/src/schema.ts` (never write schema SQL by hand; custom SQL such as triggers uses `drizzle-kit generate --custom`)
 - `pnpm --filter @ordorago/db db:migrate` — apply migrations to the database in `DATABASE_URL`
-- `pnpm --filter @ordorago/db db:migrate:deploy` — the same without drizzle-kit (Fly's release step runs it from the image)
-- `docker build -t ordorago-api .` — the API + worker image staging runs; staging setup and deploys: `docs/staging.md`; the live servers and how to release: `docs/production.md`
+- `pnpm --filter @ordorago/db db:migrate:deploy` — the same without drizzle-kit
+- `pnpm --filter @ordorago/functions bundle` / `check` — build the live server's two functions and start them once; the live server and how to release it: `docs/production.md`; keys and accounts: `docs/staging.md`
 - Database tests create and drop their own throwaway database; they need `docker compose up -d`
-- `pnpm --filter @ordorago/api dev` — run the API on http://localhost:4000 (sign-in codes are printed to its log in development); needs Postgres and Redis
+- `pnpm --filter @ordorago/api dev` — run the API on http://localhost:4000 (sign-in codes are printed to its log in development); needs Postgres
 - `pnpm --filter @ordorago/api review list` — restaurants waiting to be checked; `review approve <org id>` / `review reject <org id>` decides and emails the owners (decision 49; uses `DATABASE_URL`, so run it where the database is)
-- `pnpm --filter @ordorago/worker dev` — run the worker (READY commits, pending sweep, outbox reader and live updates); needs Postgres and Redis
+- `pnpm --filter @ordorago/worker dev` — run the worker (READY commits, pending sweep, outbox reader and live updates); needs Postgres
 - `pnpm --filter @ordorago/web dev` — run the web app on http://localhost:3000 (needs the API running; sign in at `/sign-in`). It also rebuilds the customer page's inline script when `src/customer/view.ts` or `client.ts` change; the customer page is `/r/<counter code>` (`/r/demqr234` after `pnpm db:reset`)
 - Staff tablet locally: sign in as the owner, open `/owner` → "Screens" and type its 6-digit code at `/tablet` (one use, 10 minutes); or "Use this device instead" (`/staff/setup`), then `/staff`, or choose "Counter screen" for `/staff/counter` or "Order QR screen" for `/staff/order-qr` (the device keeps its key in local storage; revoke with `POST /v1/devices/<id>/revoke`)
 - `pnpm format` / `pnpm format:check` — Prettier (Markdown is excluded)
-- `pnpm --filter @ordorago/web test:e2e:stack` — the whole product against the real stack (API, worker, Postgres, Redis, the web build): a phone, the staff tablet and the counter screen; needs `docker compose up -d` and ports 4000 and 3299 free (it resets the local database through `pnpm --filter @ordorago/db db:seed-e2e`)
+- `pnpm --filter @ordorago/web test:e2e:stack` — the whole product against the real stack (API, worker, Postgres, the web build): a phone, the staff tablet and the counter screen; needs `docker compose up -d` and ports 4000 and 3299 free (it resets the local database through `pnpm --filter @ordorago/db db:seed-e2e`)
 - `pnpm --filter @ordorago/ios generate` — rewrite the App Clip's texts (`Localizable.xcstrings`, from the lt/fr/en `customer` messages) and `Brand.swift` (from the tokens) after changing either; CI fails if they drift. The iOS project itself (`apps/ios/project.yml`, XcodeGen) is built and tested only on GitHub's Macs by `.github/workflows/ios.yml`, which runs when `apps/ios/**` changes
 - `pnpm --filter @ordorago/web site:screens` — photograph the real product screens again for the website, in lt, fr and en (`public/site/screens`); run it after changing the customer page, the staff queue or the counter screen, on a `pnpm --filter @ordorago/web build` made with the default `API_URL` (ports 4000 and 3298 free, no database needed)
 - `pnpm --filter @ordorago/web test:e2e` — the customer page as a phone in Chromium (Chrome, Brave, Edge, Samsung), WebKit (Safari, every iPhone browser) and Firefox, against a fake API; first time: `pnpm --filter @ordorago/web exec playwright install chromium firefox webkit`

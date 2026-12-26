@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { axe } from "vitest-axe";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithIntl } from "../../../test/render";
@@ -126,6 +126,64 @@ describe("staff queue", () => {
     const stream = calls.find((c) => c.path.endsWith("/stream"));
     expect(stream?.headers.authorization).toBe(`Device ${KEY}`);
     expect((await axe(container)).violations).toEqual([]);
+  });
+
+  it("stays Live while the server swaps its stream, and says so only if it stays away", async () => {
+    vi.useFakeTimers();
+    try {
+      window.localStorage.setItem("ordorago:device-key", KEY);
+      const streams: { queue: () => void; end: () => void }[] = [];
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (url: string) => {
+          if (url.endsWith("/v1/device")) return Response.json(info);
+          return new Response(
+            new ReadableStream<Uint8Array>({
+              start(controller) {
+                streams.push({
+                  queue: () =>
+                    controller.enqueue(
+                      new TextEncoder().encode('event: queue\ndata: {"orders":[]}\n\n'),
+                    ),
+                  end: () => controller.close(),
+                });
+              },
+            }),
+          );
+        }),
+      );
+      const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+      renderWithIntl(<StaffQueue locales={["en"]} />);
+      await wait(10);
+      streams[0]?.queue();
+      await wait(20_000);
+      expect(screen.getByText("Live")).toBeTruthy();
+
+      // The routine end: the next stream is asked for at once, and nobody notices
+      streams[0]?.end();
+      await wait(500);
+      expect(streams).toHaveLength(2);
+      expect(screen.getByText("Live")).toBeTruthy();
+      streams[1]?.queue();
+      await wait(20_000);
+      expect(screen.getByText("Live")).toBeTruthy();
+
+      // This time the next one says nothing
+      streams[1]?.end();
+      await wait(2_100);
+      expect(screen.getByText("Reconnecting")).toBeTruthy();
+      streams[2]?.queue();
+      await wait(10);
+      expect(screen.getByText("Live")).toBeTruthy();
+
+      // One that ends at once is trouble, not routine: it backs off
+      streams[2]?.end();
+      await wait(10);
+      expect(screen.getByText("Reconnecting")).toBeTruthy();
+      expect(streams).toHaveLength(3);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("one tap on a number is READY; the same place then undoes it", async () => {

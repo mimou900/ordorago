@@ -43,6 +43,12 @@ export class StreamRefused extends Error {
   }
 }
 
+/**
+ * The server ends every stream after a while and expects the screen back at once. Only if it
+ * isn't back within this time does the screen say "Reconnecting".
+ */
+export const RETURN_MS = 2_000;
+
 export async function readStream(
   url: string,
   init: { headers: Record<string, string>; signal: AbortSignal },

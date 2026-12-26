@@ -1,4 +1,4 @@
-// Entry point for `pnpm --filter @ordorago/db db:migrate:deploy`, Fly's release step.
+// Entry point for `pnpm --filter @ordorago/db db:migrate:deploy`: migrations without drizzle-kit.
 // drizzle-kit writes the migrations; this only applies them (drizzle-orm's migrator records
 // them exactly as `drizzle-kit migrate` does), so the production image needs no dev tools.
 import { runMigrations } from "../migrate.ts";
