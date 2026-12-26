@@ -453,14 +453,13 @@ describe("the waiting scene (docs/design/waiting-animation.html)", () => {
 describe("collected: a Google review, the restaurant's pages, or private stars", () => {
   const collected = of(order({ status: "COLLECTED", queuePosition: null }));
 
-  it("with a review link: one Pearl primary to Google, social tiles, and a quiet 'track another'", () => {
+  it("with a review link: one Pearl primary to Google and social tiles", () => {
     const c = mount(renderScreen(collected, ctx({ branch: { ...branch, links: LINKS } })));
     const review = c.querySelector<HTMLAnchorElement>("a.primary");
     expect(review?.href).toBe(LINKS.review);
     expect(review?.textContent).toContain("Review on Google Maps");
     expect(review?.textContent).toContain("(opens in a new tab)");
     expect(c.querySelectorAll(".primary")).toHaveLength(1);
-    expect(c.querySelector('[data-action="again"]')?.className).toBe("link");
     expect([...c.querySelectorAll(".tile")].map((a) => a.textContent?.split(" (")[0])).toEqual([
       "Instagram",
       "Facebook",
@@ -490,7 +489,8 @@ describe("collected: a Google review, the restaurant's pages, or private stars",
     expect(stars[0]?.labels?.[0]?.textContent).toBe("1 star out of 5");
     expect(stars[4]?.labels?.[0]?.textContent).toBe("5 stars out of 5");
     expect(c.querySelector(".scale")?.textContent).toBe("BadGreat");
-    expect(c.querySelector('[data-action="again"]')?.className).toBe("primary");
+    // The next order starts with a new scan: no button for it
+    expect(c.querySelector("button")).toBeNull();
     expect(c.querySelector(".social")).toBeNull();
   });
 

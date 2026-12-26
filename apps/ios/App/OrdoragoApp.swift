@@ -17,9 +17,8 @@ struct OrdoragoApp: App {
         if let demo = demoScreen {
           demo
         } else if let opened {
-          // A new scan of an order QR code starts afresh, even at the same counter
-          OrderRoot(code: opened.invocation.code, ticket: opened.invocation.ticket,
-                    alerts: delegate.alerts)
+          // A new scan starts afresh, even at the same counter
+          OrderRoot(opened.invocation, alerts: delegate.alerts)
             .id(opened.id)
             .environment(\.goHome, { self.opened = nil })
         } else {
@@ -57,7 +56,7 @@ struct OrdoragoApp: App {
         // The offer card, not iOS's own question over it
         if delegate.alerts.asksOnJoin { delegate.alerts.asksOnJoin = false }
         return AnyView(
-          OrderRoot(code: "gbd7byn4", alerts: delegate.alerts,
+          OrderRoot(Invocation(code: "gbd7byn4", scanned: true), alerts: delegate.alerts,
                     service: DemoService(screen: screen), tokens: DemoTokens(screen: screen))
             .environment(\.goHome, {}))
       }

@@ -77,7 +77,8 @@ Write what failed and what was changed here, newest first, so the next run knows
     repeating jobs kept every finished run). Fixed in Task 19b (#48); `docs/staging.md`
     says what to check.
   - Android: after Collected there was no way to start a new order the same day. Fixed
-    in Task 19c (#49): "Track another order".
+    in Task 19c (#49): "Track another order". Replaced on 2026-12-26: scanning again starts a
+    new order, and a page opened 15 minutes after the end does too, so the button is gone.
   - iPhone: after the phone was locked, the page made no sound until reloaded (iOS
     leaves the sound stopped). Task 19d replaced sound that iOS reports as stopped: not
     enough, the re-test stayed silent because iOS still said "running". Task 19e: on

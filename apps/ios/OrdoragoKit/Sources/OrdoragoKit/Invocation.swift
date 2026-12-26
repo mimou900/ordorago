@@ -54,19 +54,38 @@ public func orderTicket(from url: URL) -> String? {
   return ticket
 }
 
+/// The order number on a numbered paper ticket's own code (`?n=`), or nil. Checked again by
+/// the server against the restaurant's own numbers.
+public func paperNumber(from url: URL) -> String? {
+  guard branchCode(from: url) != nil,
+    let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems,
+    let number = items.first(where: { $0.name == "n" })?.value,
+    (1...12).contains(number.count),
+    number.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-") })
+  else { return nil }
+  return number
+}
+
 /// What a link opens: a counter, and with an order QR screen's code its order right away.
 public struct Invocation: Hashable, Sendable {
   public let code: String
   public let ticket: String?
+  public let number: String?
+  /// A real scan or link, not an order opened from the app's list or an alert: with the last
+  /// order over, the customer is here for a new one.
+  public let scanned: Bool
 
-  public init(code: String, ticket: String? = nil) {
+  public init(code: String, ticket: String? = nil, number: String? = nil, scanned: Bool = false) {
     self.code = code
+    self.number = number
     self.ticket = ticket
+    self.scanned = scanned
   }
 
   public init?(url: URL) {
     guard let code = branchCode(from: url) else { return nil }
-    self.init(code: code, ticket: orderTicket(from: url))
+    self.init(
+      code: code, ticket: orderTicket(from: url), number: paperNumber(from: url), scanned: true)
   }
   /// What was scanned, typed or pasted inside the app: a whole link keeps its ticket.
   public init?(input: String) {
@@ -74,16 +93,16 @@ public struct Invocation: Hashable, Sendable {
     if trimmed.lowercased().hasPrefix("https://"), let url = URL(string: trimmed) {
       self.init(url: url)
     } else if let code = counterCode(fromInput: trimmed) {
-      self.init(code: code)
+      self.init(code: code, scanned: true)
     } else {
       return nil
     }
   }
 }
 
-/// One opening of a link. Its `id` is the screen's identity: scanning an order QR code again
-/// (after a weak signal, say) is a new opening, so it is tried again; opening the counter
-/// already on screen changes nothing.
+/// One opening of a link. Its `id` is the screen's identity: scanning a code again is a new
+/// opening, so it is tried again (the printed code may have the next order by now); opening
+/// the counter already on screen from the list or an alert changes nothing.
 public struct Opening: Identifiable, Sendable {
   public let id: Int
   public let invocation: Invocation
@@ -100,9 +119,11 @@ public struct Opening: Identifiable, Sendable {
   }
 
   public static func next(_ invocation: Invocation, after previous: Opening?, now: Date = .now) -> Opening {
-    if let previous, previous.invocation == invocation {
+    if let previous {
+      // From the list or an alert: the counter on screen already shows that order
+      if !invocation.scanned, previous.invocation.code == invocation.code { return previous }
       // iOS may deliver one link twice (as an activity and as a URL)
-      if invocation.ticket == nil || now.timeIntervalSince(previous.at) < 2 { return previous }
+      if previous.invocation == invocation, now.timeIntervalSince(previous.at) < 2 { return previous }
     }
     return Opening(id: (previous?.id ?? 0) + 1, invocation: invocation, at: now)
   }

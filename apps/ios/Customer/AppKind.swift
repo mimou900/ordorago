@@ -24,3 +24,15 @@ extension EnvironmentValues {
     set { self[GoHomeKey.self] = newValue }
   }
 }
+
+nonisolated private struct RestaurantLogoKey: EnvironmentKey {
+  static let defaultValue: URL? = nil
+}
+
+extension EnvironmentValues {
+  /// The logo of the restaurant on screen, if it has its own (decision 73).
+  var restaurantLogo: URL? {
+    get { self[RestaurantLogoKey.self] }
+    set { self[RestaurantLogoKey.self] = newValue }
+  }
+}

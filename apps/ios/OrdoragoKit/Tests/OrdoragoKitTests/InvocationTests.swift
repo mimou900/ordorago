@@ -57,18 +57,41 @@ struct OrderTicketTests {
 }
 
 struct OpeningTests {
-  private let scan = Invocation(code: "gbd7byn4", ticket: "abcdefgh2345")
+  private let scan = Invocation(code: "gbd7byn4", ticket: "abcdefgh2345", scanned: true)
   private let now = Date(timeIntervalSince1970: 1_800_000_000)
 
   @Test func `a link scanned or pasted inside the app keeps its ticket`() {
     #expect(Invocation(input: " https://ordorago.com/r/gbd7byn4?s=abcdefgh2345 ") == scan)
-    #expect(Invocation(input: "GBD7 BYN4") == Invocation(code: "gbd7byn4"))
+    #expect(Invocation(input: "GBD7 BYN4") == Invocation(code: "gbd7byn4", scanned: true))
     #expect(Invocation(input: "https://evil.example/r/gbd7byn4?s=abcdefgh2345") == nil)
   }
 
   @Test func `the same order code scanned again is tried again`() {
     let first = Opening.next(scan, after: nil, now: now)
     #expect(Opening.next(scan, after: first, now: now.addingTimeInterval(10)).id != first.id)
+  }
+
+  @Test func `the printed code scanned again opens again: there may be a next order`() {
+    let printed = Invocation(code: "gbd7byn4", scanned: true)
+    let first = Opening.next(printed, after: nil, now: now)
+    #expect(Opening.next(printed, after: first, now: now.addingTimeInterval(0.5)).id == first.id)
+    #expect(Opening.next(printed, after: first, now: now.addingTimeInterval(60)).id != first.id)
+    // Its alert tapped while it is on screen: nothing starts over
+    let alert = Invocation(code: "gbd7byn4")
+    #expect(Opening.next(alert, after: first, now: now.addingTimeInterval(60)).id == first.id)
+  }
+
+  @Test(arguments: [
+    ("https://ordorago.com/r/gbd7byn4?n=34", "34"),
+    ("https://ordorago.com/r/gbd7byn4?n=A-34", "A-34"),
+    ("https://ordorago.com/r/gbd7byn4", nil),
+    ("https://ordorago.com/r/gbd7byn4?n=", nil),
+    ("https://ordorago.com/r/gbd7byn4?n=3%2F4", nil),
+    ("https://evil.example/r/gbd7byn4?n=34", nil),
+  ] as [(String, String?)])
+  func `a numbered paper ticket says its number`(link: String, number: String?) throws {
+    let url = try #require(URL(string: link))
+    #expect(Invocation(url: url)?.number == number)
   }
 
   @Test func `one link delivered twice opens once`() {

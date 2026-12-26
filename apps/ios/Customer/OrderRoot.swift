@@ -3,9 +3,8 @@ import SwiftUI
 
 /// One counter's order: the screens, the live connection, and the alert hand-over.
 struct OrderRoot: View {
-  let code: String
-  /// From an order QR screen's code: opens that order with nothing to type.
-  let ticket: String?
+  /// The counter, and what its code or link opens there.
+  let invocation: Invocation
   @Bindable var alerts: AlertsHub
   @State private var model: OrderModel
   @State private var registration = AlertRegistration()
@@ -14,13 +13,15 @@ struct OrderRoot: View {
 
   private static let api = PublicAPI.configured
 
-  init(code: String, ticket: String? = nil, alerts: AlertsHub, service: (any OrderService)? = nil,
+  private var code: String { invocation.code }
+
+  init(_ invocation: Invocation, alerts: AlertsHub, service: (any OrderService)? = nil,
        tokens: (any TokenStore)? = nil) {
-    self.code = code
-    self.ticket = ticket
+    self.invocation = invocation
     self.alerts = alerts
     _model = State(initialValue: OrderModel(
-      code: code, service: service ?? Self.api, tokens: tokens ?? SavedOrders()))
+      code: invocation.code, service: service ?? Self.api, tokens: tokens ?? SavedOrders(),
+      places: PhonePlace()))
   }
 
   private var t: Strings {
@@ -36,9 +37,11 @@ struct OrderRoot: View {
       .environment(\.locale, t.locale)
       // Dark status bar text on the Lime READY screen, light text on Ink everywhere else
       .preferredColorScheme(model.screen == .ready || model.screen == .onTheWay ? .light : .dark)
+      .environment(\.restaurantLogo, model.branch?.logo)
       .task {
         if alerts.status != .ephemeral { await alerts.refreshStatus() }
-        await model.start(ticket: ticket)
+        await model.start(
+          ticket: invocation.ticket, number: invocation.number, scanned: invocation.scanned)
       }
       .onChange(of: phase) { _, now in
         switch now {

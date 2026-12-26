@@ -45,13 +45,27 @@ final class DemoService: OrderService {
     let review = screen == "collected" ? "\"https://g.page/r/kepykla/review\"" : "null"
     return decode("""
       {"code":"gbd7byn4","name":"Kepykla","logoUrl":null,"pickupText":"Collect it at the counter",
-       "defaultLocale":"en","languages":["lt","fr","en"],
+       "defaultLocale":"en","languages":["lt","fr","en"],"scan":\(scanning),"near":\(screen == "place"),
        "links":{"review":\(review),"instagram":"https://www.instagram.com/kepykla",
        "facebook":"https://www.facebook.com/kepykla","tiktok":null,"website":"https://kepykla.lt/"}}
       """)
   }
   func connect(code: String, number: String) async throws -> Connection { throw APIError.numberOutOfFormat }
   func connect(code: String, ticket: String) async throws -> Connection { throw APIError.ticketExpired }
+  private var scanning: Bool { ["confirm", "pick", "early", "place"].contains(screen) }
+  func scan(code: String, here: Here?) async throws -> ScanStart {
+    ScanStart(scan: "abcdefgh2345", answer: try await look(scan: ""))
+  }
+  func look(scan: String) async throws -> ScanAnswer {
+    switch screen {
+    case "confirm": .order(number: "034")
+    case "pick": .pick(["036", "035", "033"])
+    default: .early
+    }
+  }
+  func answer(scan: String, _ action: ScanAction, number: String) async throws -> ScanAnswer {
+    try await look(scan: scan)
+  }
   func order(token: String) async throws -> OrderView { view }
   func acknowledge(token: String) async throws -> OrderView { view }
   func rate(token: String, rating: Int) async throws {}
@@ -66,7 +80,7 @@ final class DemoService: OrderService {
 final class DemoTokens: TokenStore {
   let screen: String
   init(screen: String) { self.screen = screen }
-  func load(code: String) -> String? { screen == "connect" ? nil : "DemoDemoDemoDemoDemo01" }
+  func load(code: String) -> String? { ["connect", "confirm", "pick", "early", "place"].contains(screen) ? nil : "DemoDemoDemoDemoDemo01" }
   func save(_ token: String, code: String) {}
   func forget(code: String) {}
 }
