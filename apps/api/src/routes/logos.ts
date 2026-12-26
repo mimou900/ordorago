@@ -60,7 +60,7 @@ export function logoRoutes(
       if (!(await logos.of(orgId)).allowed) {
         throw new ApiError(403, "plan_needed", "The logo is part of Personalised.");
       }
-      const bytes = checkedLogo(Buffer.from(png, "base64"));
+      const bytes = await checkedLogo(Buffer.from(png, "base64"));
       if (!bytes) throw new ApiError(400, "not_a_logo", "Send one square PNG.");
       await logos.save(orgId, bytes);
       return logos.of(orgId);
