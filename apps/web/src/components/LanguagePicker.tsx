@@ -12,6 +12,10 @@ import { setLocale } from "@/i18n/actions";
 import { NATIVE_NAMES } from "@/i18n/locales";
 import { localePath, splitLocalePath } from "@/site/paths";
 
+/** More languages than this are not read at a glance: in alphabetical order, with a search. */
+const AT_A_GLANCE = 8;
+const plain = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
 /**
  * `tall`: the 64 px staff size (CLAUDE.md rule 6); otherwise 44 px. `solid`: a filled pill with the
  * language's own name, on the photo screens.
@@ -35,6 +39,22 @@ export function LanguagePicker({
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const menuId = useId();
+  const [typed, setTyped] = useState("");
+  const long = locales.length > AT_A_GLANCE;
+  // Found by its own name, its two letters, or its name in English or in the page's language
+  const listed = !long
+    ? locales
+    : [...locales]
+        .sort((a, b) => NATIVE_NAMES[a].localeCompare(NATIVE_NAMES[b]))
+        .filter((l) => {
+          if (!open || !typed.trim()) return true;
+          const names = [current, "en"].map((lang) =>
+            new Intl.DisplayNames([lang], { type: "language" }).of(l),
+          );
+          return [NATIVE_NAMES[l], l, ...names].some((n) =>
+            plain(n ?? "").startsWith(plain(typed.trim())),
+          );
+        });
 
   useEffect(() => {
     if (!open) return;
@@ -100,7 +120,10 @@ export function LanguagePicker({
         aria-expanded={open}
         aria-controls={menuId}
         disabled={pending}
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => {
+          setTyped("");
+          setOpen((o) => !o);
+        }}
         className={`inline-flex cursor-pointer items-center rounded-pill leading-none whitespace-nowrap font-semibold ${solid ? "h-12 gap-2.5 border-0 bg-pearl px-4 text-base text-ink" : `${tall ? "h-16" : "h-11"} gap-2 border-[1.5px] border-control-border bg-transparent px-3 text-[13px] tracking-[0.04em] text-pearl transition-colors duration-150 hover:border-text-tertiary aria-expanded:border-pearl`}`}
       >
         <svg
@@ -132,49 +155,68 @@ export function LanguagePicker({
           <path d="M6 9l6 6 6-6" />
         </svg>
       </button>
-      <ul
+      <div
         id={menuId}
         hidden={!open}
-        className="language-menu absolute end-0 top-[calc(100%+8px)] z-50 m-0 flex max-h-[min(340px,70dvh)] min-w-[220px] list-none overflow-y-auto overscroll-contain flex-col gap-0.5 rounded-[20px] bg-surface p-1.5 shadow-[0_24px_60px_-16px_rgb(0_0_0/0.5)]"
+        className="language-menu absolute end-0 top-[calc(100%+8px)] z-50 flex max-h-[min(340px,70dvh)] min-w-[220px] flex-col rounded-[20px] bg-surface p-1.5 shadow-[0_24px_60px_-16px_rgb(0_0_0/0.5)]"
       >
-        {locales.map((locale) => {
-          const isCurrent = locale === current;
-          return (
-            <li key={locale}>
-              <button
-                type="button"
-                lang={locale}
-                aria-current={isCurrent || undefined}
-                onClick={() => choose(locale)}
-                className={`flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-[14px] border-0 px-3 text-start text-base font-medium text-pearl hover:bg-ink focus-visible:bg-ink ${isCurrent ? "bg-ink" : "bg-transparent"}`}
-              >
-                <span
-                  aria-hidden="true"
-                  className="w-7 text-[12px] font-bold tracking-[0.04em] text-text-tertiary"
+        {long ? (
+          <input
+            type="search"
+            aria-label={t("languageSearch")}
+            placeholder={t("languageSearch")}
+            autoComplete="off"
+            enterKeyHint="search"
+            value={typed}
+            onChange={(e) => setTyped(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key !== "Enter") return;
+              e.preventDefault();
+              if (typed.trim() && listed[0]) choose(listed[0]);
+            }}
+            className="mb-1.5 h-12 w-full flex-none rounded-[14px] border-[1.5px] border-control-border bg-ink px-3 text-base text-pearl"
+          />
+        ) : null}
+        <ul className="m-0 flex list-none flex-col gap-0.5 overflow-y-auto overscroll-contain p-0">
+          {listed.map((locale) => {
+            const isCurrent = locale === current;
+            return (
+              <li key={locale}>
+                <button
+                  type="button"
+                  lang={locale}
+                  aria-current={isCurrent || undefined}
+                  onClick={() => choose(locale)}
+                  className={`flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-[14px] border-0 px-3 text-start text-base font-medium text-pearl hover:bg-ink focus-visible:bg-ink ${isCurrent ? "bg-ink" : "bg-transparent"}`}
                 >
-                  {locale.toUpperCase()}
-                </span>
-                <span className="flex-1">{NATIVE_NAMES[locale]}</span>
-                {isCurrent ? (
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.6"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
+                  <span
                     aria-hidden="true"
+                    className="w-7 text-[12px] font-bold tracking-[0.04em] text-text-tertiary"
                   >
-                    <path d="M5 12.5l4.5 4.5L19 7.5" />
-                  </svg>
-                ) : null}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+                    {locale.toUpperCase()}
+                  </span>
+                  <span className="flex-1">{NATIVE_NAMES[locale]}</span>
+                  {isCurrent ? (
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.6"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M5 12.5l4.5 4.5L19 7.5" />
+                    </svg>
+                  ) : null}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
     </div>
   );
 }

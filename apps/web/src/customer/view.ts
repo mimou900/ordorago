@@ -357,8 +357,21 @@ function muteButton(ctx: RenderContext) {
   return `<button class="icon-btn" type="button" data-action="mute" aria-label="${escapeHtml(label)}">${ctx.muted ? ICONS.soundOff : ICONS.soundOn}</button>`;
 }
 
+const LANGUAGES_IN_A_ROW = 4;
+
 function languagePicker(ctx: RenderContext) {
   if (ctx.languages.length < 2) return "";
+  // More than fit side by side on a phone: a menu, which opens without a script
+  if (ctx.languages.length > LANGUAGES_IN_A_ROW) {
+    const now = ctx.languages.find((l) => l.current)?.locale ?? "";
+    const rows = ctx.languages
+      .map(
+        (l) =>
+          `<a href="?lang=${encodeURIComponent(l.locale)}" lang="${escapeHtml(l.locale)}" hreflang="${escapeHtml(l.locale)}"${l.current ? ' aria-current="true"' : ""}>${escapeHtml(l.name)}</a>`,
+      )
+      .join("");
+    return `<details class="langs"><summary aria-label="${escapeHtml(ctx.t("languages"))}">${ICONS.globe}${escapeHtml(now.toUpperCase())}</summary><nav class="langs-menu" aria-label="${escapeHtml(ctx.t("languages"))}">${rows}</nav></details>`;
+  }
   const links = ctx.languages
     .map(
       (l) =>

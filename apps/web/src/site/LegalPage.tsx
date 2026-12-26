@@ -39,6 +39,8 @@ export function LegalPage({ page }: { page: LegalPageName }) {
             </h2>
             {Object.keys(section)
               .filter((k) => k !== "title")
+              // Said only while it is true: address suggestions can be switched off
+              .filter((k) => k !== "addresses" || process.env.ADDRESS_SEARCH_URL)
               .map((k) => (
                 <p
                   key={k}

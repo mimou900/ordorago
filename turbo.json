@@ -4,7 +4,15 @@
     "build": {
       "dependsOn": ["^build"],
       "outputs": ["dist/**", ".next/**", "!.next/cache/**"],
-      "env": ["API_URL", "APP_ORIGIN", "LANGUAGE_FLAGS", "SITE_ORIGIN", "VERCEL", "WEB_URL"]
+      "env": [
+        "ADDRESS_SEARCH_URL",
+        "API_URL",
+        "APP_ORIGIN",
+        "LANGUAGE_FLAGS",
+        "SITE_ORIGIN",
+        "VERCEL",
+        "WEB_URL"
+      ]
     },
     "typecheck": {
       "dependsOn": ["^build"]

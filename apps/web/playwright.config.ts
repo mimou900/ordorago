@@ -42,6 +42,7 @@ export default defineConfig({
       // A public key generated for these tests only (its private half was never kept)
       env: {
         API_URL,
+        ADDRESS_SEARCH_URL: `${API_URL}/photon/api/`,
         VAPID_PUBLIC_KEY:
           "BC7mBQII_pTXYNYSjxjFjsubrYBxeHEfB2iWlDGLmAVRlGnwyrui34IKKyc0kJzwAxWcrufs3MW0gvWNASaEBsY",
       },

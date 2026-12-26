@@ -83,12 +83,13 @@ test("the owner corrects only what we asked, with the right keyboard", async ({ 
   await as(page, { "e2e-fix": "1" });
   await page.goto("/owner");
   await expect(page).toHaveURL(/\/owner\/fix$/);
-  await expect(page.getByRole("textbox")).toHaveCount(2);
+  // The address box suggests addresses, which makes it a combobox
+  await expect(page.getByRole("textbox").or(page.getByRole("combobox"))).toHaveCount(2);
   await expect(page.getByLabel("Business phone")).toHaveAttribute("inputmode", "tel");
   await page.getByRole("button", { name: "Send again" }).click();
-  await expect(page.getByLabel("Address")).toBeFocused();
+  await expect(page.getByLabel("Address", { exact: true })).toBeFocused();
   await page.screenshot({ path: info.outputPath("fix.png") });
-  await page.getByLabel("Address").fill("Pilies g. 3, Vilnius");
+  await page.getByLabel("Address", { exact: true }).fill("Pilies g. 3, Vilnius");
   await page.getByLabel("Business phone").fill("+370 600 11111");
   // With the keyboard up the button can still be reached
   await page.setViewportSize({ width: 393, height: 431 });
@@ -98,6 +99,6 @@ test("the owner corrects only what we asked, with the right keyboard", async ({ 
   await page.getByRole("button", { name: "Send again" }).click();
   expect((await post).postDataJSON()).toEqual({
     address: "Pilies g. 3, Vilnius",
-    phone: "+370 600 11111",
+    phone: "+37060011111",
   });
 });

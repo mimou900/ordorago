@@ -1,6 +1,7 @@
 // What we can see from what the owner typed. Whether it is true, a person looks up with the
 // link: the page never says "found" without anybody having looked (rule 10).
 import { companyDigits } from "@ordorago/shared/plan";
+import { callingCode, isPhoneCountry } from "@/lib/phone";
 import type { ToCheck } from "./types";
 
 /** A French number carries its own check digit (Luhn). */
@@ -24,10 +25,12 @@ function companyLooksRight(country: string, companyNumber: string) {
   return digits.length >= 5;
 }
 
-const DIAL: Record<string, string> = { LT: "370", FR: "33", LV: "371", EE: "372" };
 const phoneLooksRight = (country: string, phone: string) => {
   const plain = phone.replace(/[^\d+]/g, "").replace(/^00/, "+");
-  return !plain.startsWith("+") || plain.startsWith(`+${DIAL[country] ?? ""}`);
+  return (
+    !plain.startsWith("+") ||
+    (isPhoneCountry(country) && plain.startsWith(`+${callingCode(country)}`))
+  );
 };
 
 const MAPS = /(^|\.)(google\.[a-z.]+|goo\.gl|maps\.apple\.com)$/;

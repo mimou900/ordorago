@@ -2,7 +2,8 @@
   "common": {
     "languageLabel": "Language: {language}",
     "logo": "ORDORAGO",
-    "skipToContent": "Skip to content"
+    "skipToContent": "Skip to content",
+    "languageSearch": "Search for a language"
   },
   "signIn": {
     "title": "Let’s get your counter ringing.",
@@ -42,12 +43,6 @@
     "nameLabel": "Restaurant name",
     "countryLabel": "Country",
     "countryHint": "Sets your languages and time zone. You can change them for each location.",
-    "countries": {
-      "LT": "Lithuania",
-      "FR": "France",
-      "LV": "Latvia",
-      "EE": "Estonia"
-    },
     "addressLabel": "Address",
     "websiteUrlLabel": "Website or Google Maps link",
     "websiteUrlHint": "Any public page that shows your restaurant.",
@@ -60,11 +55,29 @@
       "name": "Enter your business name.",
       "address": "Enter your restaurant's address.",
       "websiteUrl": "Enter a link that starts with https://, like your Google Maps page.",
-      "phone": "Enter a phone number we can call, with at least 6 digits.",
       "generic": "Your business wasn't saved. Check your connection and try again."
     },
     "thatsUs": "That’s us",
     "checkTitle": "Help us check it’s you"
+  },
+  "contact": {
+    "search": "Search for a country",
+    "none": "No country with that name.",
+    "close": "Close",
+    "code": "Country code: {country}, {code}",
+    "codes": "Country code",
+    "phoneExample": "For example {number}",
+    "phone": {
+      "empty": "Enter a phone number we can call.",
+      "letters": "A phone number has only digits. Take the letters out.",
+      "short": "This number is too short for {code}. Is a digit missing?",
+      "long": "This number is too long for {code}. Is there a digit too many?",
+      "wrong": "No {code} number looks like this. Check the digits and the country code."
+    },
+    "addresses": "{count, plural, =0 {No suggestions} one {# suggestion} other {# suggestions}}",
+    "addressList": "Suggested addresses",
+    "addNumber": "Add the building number",
+    "credit": "Addresses: OpenStreetMap"
   },
   "owner": {
     "account": "My account",
@@ -1215,6 +1228,7 @@
           "p2": "Supabase runs our servers, background jobs and database on Amazon Web Services in Frankfurt, Germany.",
           "p3": "Stripe takes the restaurants' subscription payments. A restaurant's customers never pay through us.",
           "p4": "Resend sends the sign-in emails from its EU region.",
+          "addresses": "When a restaurant owner types their address while signing up or correcting it, Photon, run by komoot GmbH in Germany, suggests addresses from OpenStreetMap. It receives the words typed, the chosen country, the browser's IP address and the rough area of the connection (about 10 km), so that nearby streets come first. We don't store that area. Customers never use it.",
           "p5": "Apple, Google, Mozilla and Microsoft deliver notifications to phones and browsers, depending on your device. They may handle the alert address outside the EU.",
           "p6": "Some of these companies are based in the United States. Where data leaves the EU, they rely on the EU–US Data Privacy Framework or the European Commission's standard contractual clauses."
         },
@@ -1605,8 +1619,7 @@
     "errors": {
       "companyNumber": "Enter your company number.",
       "address": "Enter the full address.",
-      "websiteUrl": "Enter a link that starts with https://",
-      "phone": "Enter a phone number we can call."
+      "websiteUrl": "Enter a link that starts with https://"
     }
   }
 }
