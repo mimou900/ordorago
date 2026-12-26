@@ -279,7 +279,6 @@
       "title": "Order #{number} is no longer tracked",
       "lede": "If you're still waiting, ask at the counter."
     },
-    "trackAnother": "Track another order",
     "reconnecting": {
       "title": "Reconnecting…",
       "detail": "Last update at {time}. Your order is still tracked."
@@ -1173,7 +1172,7 @@
         },
         "customers": {
           "title": "If you follow an order",
-          "p1": "You don't need an account. We never ask for your name, email address or phone number, and we don't use your location.",
+          "p1": "You don't need an account. We never ask for your name, email address or phone number. A few restaurants only take orders inside: there, your phone asks to share your location, we check it once against the restaurant's and don't store it.",
           "p2": "We store the order number you typed, the restaurant location, the order's status changes and their times, the language of the page and, if you give one, your star rating of the visit.",
           "p3": "If you turn on alerts, we store the address your phone or browser gives us for notifications (a web push address or an Apple push token). It is encrypted and deleted 24 hours after the order closes.",
           "p4": "Your phone keeps a link to the order for 24 hours so you can come back to it. The ORDORAGO app for iPhone keeps a list of your recent orders on the phone only.",

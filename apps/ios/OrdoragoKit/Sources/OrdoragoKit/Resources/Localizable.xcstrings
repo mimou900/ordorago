@@ -1442,29 +1442,6 @@
         }
       }
     },
-    "customer.trackAnother": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Track another order"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Suivre une autre commande"
-          }
-        },
-        "lt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sekti kitą užsakymą"
-          }
-        }
-      }
-    },
     "customer.reconnecting.title": {
       "extractionState": "manual",
       "localizations": {

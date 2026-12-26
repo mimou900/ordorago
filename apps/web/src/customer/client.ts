@@ -112,6 +112,8 @@ export interface Env {
 
 /** How long a saved order is resumed: data is minimal and kept a day at most (rule 4). */
 const KEEP_MS = 24 * 60 * 60 * 1000;
+/** A page opened again this long after the order was over is a new visit. */
+const NEW_VISIT_MS = 15 * 60 * 1000;
 /** "Reconnecting…" shows only if the server has not answered within this (customer-states 6). */
 const RECONNECTING_AFTER_MS = 2_000;
 const TOKEN = /^[A-Za-z0-9_-]{22}$/;
@@ -163,6 +165,8 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
 
   let screen: Screen = { kind: "loading" };
   let token: string | null = readSavedToken(env, branch.code);
+  /** When this phone first saw the order over (kept with it: a reload is no new start). */
+  let overSince: number | null = token ? savedOver() : null;
   let stream: EventSource | null = null;
   let lastUpdate: number | null = null;
   let reconnecting = false;
@@ -390,6 +394,7 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
     const sameOrder = screen.kind === "order" ? screen : null;
     show({ kind: "order", order, comingError: false, sending: sameOrder?.sending ?? false });
     if (isFinal(order)) closeStream();
+    noteOver();
     // The order is done with: the screen may sleep again
     if (isFinal(order) || order.status === "COLLECTED") {
       pagerOn = false;
@@ -553,6 +558,7 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
     }
     closeStream();
     token = null;
+    overSince = null;
     safeSet(storageKey(branch.code), null);
   }
 
@@ -695,6 +701,7 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
     if (typeof answer.token !== "string" || !TOKEN.test(answer.token)) throw new Error("token");
     stopScan();
     token = answer.token;
+    overSince = null;
     safeSet(storageKey(branch.code), JSON.stringify({ token, at: env.now() }));
     // Settled, by scan or by typing: a reload follows this order, not an old code
     env.dropTicket?.();
@@ -1118,19 +1125,48 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
     (root.querySelector(selector) as HTMLInputElement | null)?.focus();
   }
 
-  /** `scanAgain`: a new order, so the printed code's own way; else they want to type. */
-  function startOver(scanAgain: boolean) {
+  /** Collected, cancelled or expired: this order is over. */
+  function over() {
+    const status = orderStatus();
+    return status !== null && status !== "WAITING" && status !== "READY";
+  }
+
+  /** Keeps when the order was over; a Collected taken back forgets it. */
+  function noteOver() {
+    if (over() === (overSince !== null)) return;
+    overSince = over() ? env.now() : null;
+    const raw = safeGet(storageKey(branch.code));
+    if (!raw || !token) return;
+    const saved = JSON.parse(raw) as Record<string, unknown>;
+    safeSet(storageKey(branch.code), JSON.stringify({ ...saved, over: overSince ?? undefined }));
+  }
+
+  function savedOver(): number | null {
+    // `readSavedToken` read the same entry: it is JSON
+    const saved = JSON.parse(safeGet(storageKey(branch.code)) ?? "{}") as { over?: unknown };
+    return typeof saved.over === "number" ? saved.over : null;
+  }
+
+  /** Over since a while on this phone: whoever opens the page now is here for a new order. */
+  const longOver = () => over() && overSince !== null && env.now() - overSince > NEW_VISIT_MS;
+
+  /** The next order: the printed code's own way to it, or the number screen. */
+  async function newVisit() {
     ratingTimer = clear(ratingTimer);
     ratingGeneration += 1;
     rating = "idle";
     chosenRating = null;
     forget();
+    lastScan = wanted = null;
+    if (branch.scan) await startScan();
+    else show({ kind: "connect", number: "", error: null, sending: false });
+  }
+
+  /** "Change number": they want to type another one. */
+  function startOver() {
+    forget();
     // The next order is a new visit: it needs its own scan
     lastScan = wanted = null;
-    if (scanAgain && branch.scan) {
-      void startScan();
-      return;
-    }
     stopScan();
     connectForm();
     focusInput();
@@ -1179,10 +1215,7 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
         stopPager();
         break;
       case "change":
-        startOver(false);
-        break;
-      case "again":
-        startOver(true);
+        startOver();
         break;
       case "mine":
         void mine();
@@ -1226,7 +1259,8 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
     releaseScreen = null;
     void holdScreen();
     if (scan) void askScan();
-    void resume();
+    if (longOver()) void newVisit();
+    else void resume();
   };
   doc.addEventListener("visibilitychange", onVisibility);
 
@@ -1250,14 +1284,9 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
       else if (token) {
         await refresh();
         if (followingOpenOrder()) openStream();
-        // Scanned again with the last order over: they are here for a new one
-
-        const status = orderStatus();
-        const done = status !== null && status !== "WAITING" && status !== "READY";
-        if (branch.scan && (!token || (env.fresh && done))) {
-          forget();
-          await startScan();
-        }
+        // Scanned again with the last order over: they are here for a new one. The end
+        // screens have no button for it
+        if (!token || (env.fresh && over()) || longOver()) await newVisit();
       } else await startScan();
       // Allowed before: renew the subscription quietly (the browser may have rotated it)
       if (permissionNow() === "granted") await enableAlerts(Promise.resolve("granted"));

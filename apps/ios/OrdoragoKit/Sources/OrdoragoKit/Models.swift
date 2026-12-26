@@ -56,6 +56,16 @@ public struct Branch: Decodable, Sendable, Equatable {
   public var languages: [String]
   /// Shown after collecting (docs/design/review-links.html); absent from older servers.
   public var links: BranchLinks?
+  /// The one printed code finds the order itself (decision 63); absent from older servers.
+  public var scan: Bool?
+  /// Only phones inside the restaurant (decision 72).
+  public var near: Bool?
+
+  /// The restaurant's own logo, over HTTPS only.
+  public var logo: URL? {
+    guard let url = logoUrl.flatMap({ URL(string: $0) }), url.scheme == "https" else { return nil }
+    return url
+  }
 }
 
 /// A location's public links, checked by the API (packages/shared/src/links.ts).

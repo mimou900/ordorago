@@ -2,6 +2,13 @@
 public enum OrderScreen: Sendable, Equatable {
   case loading
   case connect
+  /// The printed code was scanned: is this number theirs? (decision 63)
+  case confirm(number: String)
+  case pick([String])
+  /// The counter hasn't added it yet; with the number they typed, if they did (decision 72)
+  case early(number: String?)
+  /// "Are you in the restaurant?", or why that didn't work (decision 72)
+  case place(PlaceProblem?)
   case notFound
   case unavailable
   case preparing(queuePosition: Int?)
@@ -23,6 +30,14 @@ public enum OrderScreen: Sendable, Equatable {
     case .cancelled: self = .cancelled(reason: view.cancelReason)
     case .expired: self = .expired
     case .unknown: return nil
+    }
+  }
+
+  /// Before there is an order: a scan being settled, or the number screen.
+  public var isBeforeOrder: Bool {
+    switch self {
+    case .connect, .confirm, .pick, .early, .place: true
+    default: false
     }
   }
 
