@@ -2,7 +2,7 @@
 // edit this file, run `pnpm --filter @ordorago/db db:generate`, commit the migration.
 import { ORDER_STATUSES } from "@ordorago/shared/orders";
 import type { FoodKind, Tint } from "@ordorago/shared/looks";
-import type { Plan } from "@ordorago/shared/plan";
+import type { PaidPlan, Plan, Term } from "@ordorago/shared/plan";
 import type { BranchSettings } from "@ordorago/shared/schemas";
 import { sql } from "drizzle-orm";
 import {
@@ -142,6 +142,47 @@ export const organizations = pgTable("organizations", {
   reviewedAt: at("reviewed_at"),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
+});
+
+/**
+ * The paid plan an owner chose and what Stripe says about it (decisions 65 and 71). The card
+ * itself never reaches us: Stripe keeps it, we keep its brand and last four digits.
+ */
+export const billing = pgTable("billing", {
+  orgId: uuid("org_id")
+    .primaryKey()
+    .references(() => organizations.id, { onDelete: "cascade" }),
+  /** What the owner agreed to pay for, as shown on the plans page. */
+  plan: text("plan").$type<PaidPlan>().notNull(),
+  term: text("term").$type<Term>().notNull(),
+  chosenAt: at("chosen_at").notNull(),
+  /** The page promised the 30 free days: without them nothing may be charged. */
+  freeDays: boolean("free_days").notNull(),
+  /** Stripe's id of the saved card; null until it is added. */
+  paymentMethodId: text("payment_method_id"),
+  cardBrand: text("card_brand"),
+  cardLast4: text("card_last4"),
+  subscriptionId: text("subscription_id").unique(),
+  /** What this choice started at Stripe. Null until it has: a choice starts once. */
+  subscribedFor: text("subscribed_for"),
+  /** Stripe's own word: trialing, active, past_due, canceled, unpaid… */
+  status: text("status"),
+  /** When the next payment is taken, or when it stops if cancelled. */
+  periodEndsAt: at("period_ends_at"),
+  /** The owner cancelled. Stripe may not know yet: stops_at_end says it does. */
+  cancelledAt: at("cancelled_at"),
+  /** Stripe confirmed that a paid plan ends with the time already paid. */
+  stopsAtEnd: boolean("stops_at_end").notNull().default(false),
+  /** Somebody is talking to Stripe about this restaurant until then: one at a time. */
+  leaseUntil: at("lease_until"),
+  leaseId: text("lease_id"),
+  updatedAt: updatedAt(),
+});
+
+/** Stripe sends an event again when in doubt: each id is handled once (decision 65). */
+export const stripeEvents = pgTable("stripe_events", {
+  id: text("id").primaryKey(),
+  handledAt: at("handled_at").notNull().defaultNow(),
 });
 
 export const branches = pgTable(

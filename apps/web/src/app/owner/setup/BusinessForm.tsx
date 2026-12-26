@@ -93,24 +93,33 @@ export function BusinessForm({
     setPending(true);
     setFailed(false);
     try {
-      const org = await api<{ id: string; returning?: boolean; look?: Look | null }>(
-        "/v1/organizations",
-        {
-          method: "POST",
-          body: {
-            look,
-            name: values.name.trim(),
-            country,
-            address: values.address.trim(),
-            websiteUrl: withHttps(values.websiteUrl),
-            phone: values.phone.trim(),
-            ...(companyNumber.trim() ? { companyNumber: companyNumber.trim() } : {}),
-          },
+      const org = await api<{
+        id: string;
+        returning?: boolean;
+        look?: Look | null;
+        plan?: object;
+      }>("/v1/organizations", {
+        method: "POST",
+        body: {
+          look,
+          name: values.name.trim(),
+          country,
+          address: values.address.trim(),
+          websiteUrl: withHttps(values.websiteUrl),
+          phone: values.phone.trim(),
+          ...(companyNumber.trim() ? { companyNumber: companyNumber.trim() } : {}),
         },
-      );
+      });
       // The live server can't keep it yet
       if (look && org.look === undefined) rememberLook(org.id, look);
-      router.push(org.returning ? "/owner/welcome" : "/owner/setup/location");
+      // A server from before the plans has none to choose
+      router.push(
+        org.returning
+          ? "/owner/welcome"
+          : org.plan
+            ? "/owner/plans?setup=1"
+            : "/owner/setup/location",
+      );
     } catch {
       setFailed(true);
       setPending(false);

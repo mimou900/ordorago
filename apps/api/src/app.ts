@@ -30,6 +30,8 @@ import { ApiError } from "./errors.ts";
 import { createLive, type LiveOptions } from "./live/index.ts";
 import { createMailer, type Mailer } from "./mailer.ts";
 import { createOrderQr } from "./order-qr.ts";
+import { createBilling } from "./billing.ts";
+import { billingRoutes } from "./routes/billing.ts";
 import { branchRoutes } from "./routes/branches.ts";
 import { deviceRoutes } from "./routes/devices.ts";
 import { invitationRoutes } from "./routes/invitations.ts";
@@ -308,6 +310,12 @@ export async function buildApp(options: {
   const orderQr = createOrderQr({ db, live, store });
   const scans = createScans({ db, live, store });
   organizationRoutes(app, { db, signedIn, mailer });
+  billingRoutes(app, {
+    db,
+    signedIn,
+    billing: createBilling({ env, db, log: app.log }),
+    webhookSecret: env.STRIPE_WEBHOOK_SECRET,
+  });
   branchRoutes(app, { db, signedIn, orderQr });
   invitationRoutes(app, { db, signedIn, mailer, webUrl: env.WEB_URL });
   const pins = createStaffPins({

@@ -63,6 +63,8 @@ export async function decideReview(options: {
   decision: "approved" | "rejected";
   /** We checked that a returning restaurant has a new owner: new free days (decision 64). */
   newOwner?: boolean;
+  /** Starts the free days at Stripe, or ends everything there after a refusal (decision 71). */
+  settle?: (orgId: string) => Promise<void>;
 }) {
   const { db, mailer, webUrl, orgId, decision, newOwner } = options;
   const now = new Date();
@@ -110,6 +112,14 @@ export async function decideReview(options: {
     return row;
   });
   if (!org) return null;
+  let settled = true;
+  try {
+    await options.settle?.(orgId);
+  } catch {
+    // The decision stands. It is finished at the owner's next visit, at Stripe's next event
+    // (three days before any first payment at the latest), or by running this again
+    settled = false;
+  }
   const owners = await db
     .select({ email: schema.user.email })
     .from(schema.memberships)
@@ -125,7 +135,7 @@ export async function decideReview(options: {
       url: `${new URL(webUrl).origin}/owner`,
     });
   }
-  return { org, emailed: owners.length };
+  return { org, emailed: owners.length, settled };
 }
 
 /** Restaurants waiting for a decision, oldest first, with their owners' addresses. */

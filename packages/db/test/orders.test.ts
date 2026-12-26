@@ -132,6 +132,7 @@ describe("migrations", () => {
     );
     expect(tables.map((t) => t.table_name)).toEqual([
       "account",
+      "billing",
       "branches",
       "devices",
       "invitations",
@@ -147,6 +148,7 @@ describe("migrations", () => {
       "session",
       "short_lived",
       "staff_pins",
+      "stripe_events",
       "subscriptions",
       "user",
       "verification",

@@ -556,3 +556,20 @@ Decisions needed before or during the build. When one is answered, move it to
     nothing changes for them and the old server keeps working). **Adding a food later is one entry
     in one file**: `docs/foods.md`; a test says what is missing. With more than 12 foods the page shows
     the common ones first, then "See all" and a search.
+71. **Choose a plan first, then the card** (2026-12-25, asked for by the founder: "restaurant owner
+    should choose the plan from the start, and after that he should add his credit card also… they
+    pay 0 until the free trial ends"). Right after the business details, the owner sees the plans and
+    adds a card on **Stripe's own page**: we never see the number, only its brand and last four
+    digits. Nothing is charged that day. When ORDORAGO approves the restaurant, the 30 free days start
+    and a subscription is made at Stripe whose first payment is on their last day. Not approved, or
+    cancelled before that day: nothing is ever charged. "Decide later" stays, so the website's "no
+    card needed" stays true, and the restaurant is on Free after its 30 days. Two years are paid once
+    and cover 27 months, then a year at a time. The personalised design (290 €, monthly only) is part
+    of the first payment. A failed payment keeps the plan while Stripe tries again; then Free, never
+    closed. Multi-branch asks for no card: we contact them. **Off until** `STRIPE_SECRET_KEY` and
+    `STRIPE_WEBHOOK_SECRET` are set on the new server; a live key also needs `STRIPE_LIVE=true`.
+    Our decision is written down before Stripe is
+    asked, and every run ends what is not wanted there, so an answer lost on the way can't charge
+    anybody (security review by a separate agent, 2026-12-25).
+    New tables `billing` and `stripe_events`. No Stripe package was added. Before the first real
+    payment: one full run with Stripe's test keys, and VAT settled with an accountant.

@@ -5,6 +5,7 @@
 //   pnpm --filter @ordorago/api review reject <organization id>
 import { existsSync } from "node:fs";
 import { connect } from "@ordorago/db";
+import { createBilling } from "../billing.ts";
 import { parseEnv } from "../env.ts";
 import { createMailer, oneLine } from "../mailer.ts";
 import { decideReview, listPending } from "../review.ts";
@@ -56,6 +57,11 @@ try {
     known
   ) {
     const mailer = createMailer(env, { warn: (...args: unknown[]) => console.warn(...args) });
+    const billing = createBilling({
+      env,
+      db,
+      log: { error: (_object, message) => console.error(message) },
+    });
     const result = await decideReview({
       db,
       mailer,
@@ -63,6 +69,7 @@ try {
       orgId,
       decision: command === "approve" ? "approved" : "rejected",
       newOwner: flag === "--new-owner",
+      settle: billing.settle,
     });
     if (!result) {
       console.error(`No organization ${orgId}.`);
@@ -71,6 +78,10 @@ try {
       console.log(
         `${result.org.name} is now ${result.org.reviewStatus} (plan: ${result.org.plan}); emailed ${result.emailed} owner(s).`,
       );
+      if (!result.settled) {
+        console.error("NOT finished at Stripe (no answer, or no key here): run this again.");
+        process.exitCode = 1;
+      }
     }
   } else {
     console.error(usage);

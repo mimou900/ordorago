@@ -27,6 +27,15 @@ describe("parseEnv", () => {
     expect(() => parseEnv({ ...base, BETTER_AUTH_SECRET: "" })).toThrow(/BETTER_AUTH_SECRET/);
   });
 
+  it("card payments: both values or none, and a live key needs its own yes", () => {
+    const hook = { STRIPE_WEBHOOK_SECRET: "whsec_x" };
+    expect(parseEnv({ ...base, ...hook, STRIPE_SECRET_KEY: "sk_test_x" })).toMatchObject(hook);
+    expect(() => parseEnv({ ...base, STRIPE_SECRET_KEY: "sk_test_x" })).toThrow(/go together/);
+    const live = { ...base, ...hook, STRIPE_SECRET_KEY: "rk_live_x" };
+    expect(() => parseEnv(live)).toThrow(/STRIPE_LIVE=true/);
+    expect(parseEnv({ ...live, STRIPE_LIVE: "true" }).STRIPE_LIVE).toBe("true");
+  });
+
   it("refuses a short auth secret", () => {
     expect(() => parseEnv({ ...base, BETTER_AUTH_SECRET: "too-short" })).toThrow(
       /BETTER_AUTH_SECRET/,
