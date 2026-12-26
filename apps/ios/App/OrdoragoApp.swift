@@ -20,7 +20,7 @@ struct OrdoragoApp: App {
           // A new scan starts afresh, even at the same counter
           OrderRoot(opened.invocation, alerts: delegate.alerts)
             .id(opened.id)
-            .environment(\.goHome, { self.opened = nil })
+            .goesHome { self.opened = nil }
         } else {
           HomeScreen(orders: orders, open: { open($0) })
         }
