@@ -72,3 +72,26 @@ describe("loggerOptions", () => {
     expect(log).not.toContain("SECRET-AUTH");
   });
 });
+
+describe("errors", () => {
+  const { err } = loggerOptions("info").serializers;
+
+  it("of a query never carry its values", () => {
+    const cause = Object.assign(new Error('invalid input: "owner@cafe.test"'), { code: "22P02" });
+    const failed = Object.assign(
+      new Error("Failed query: select $1\nparams: owner@cafe.test", { cause }),
+      { query: "select $1", params: ["owner@cafe.test"] },
+    );
+    const line = JSON.stringify(err(failed));
+    expect(line).not.toContain("owner@cafe.test");
+    expect(line).toContain("query failed: 22P02");
+    expect(line).toContain("logging.test.ts");
+  });
+
+  it("of ours keep their message", () => {
+    expect(err(new Error("the scan kept changing"))).toMatchObject({
+      type: "Error",
+      message: "the scan kept changing",
+    });
+  });
+});

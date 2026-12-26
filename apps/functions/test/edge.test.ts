@@ -24,6 +24,15 @@ describe("database addresses", () => {
     });
   });
 
+  it("never takes an address it doesn't know, which would have no encryption", () => {
+    expect(() =>
+      databaseUrls({
+        SUPABASE_DB_URL: "postgresql://postgres:s3cret@db.example.com:5432/postgres",
+        POOLER_HOST: "x",
+      }),
+    ).toThrow(/^SUPABASE_DB_URL is not a Supabase project's address$/);
+  });
+
   it("stops when one is missing", () => {
     expect(() => databaseUrls({ SUPABASE_DB_URL: direct })).toThrow(/POOLER_HOST/);
   });

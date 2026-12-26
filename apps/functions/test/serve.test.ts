@@ -118,6 +118,30 @@ describe("a request", () => {
   });
 });
 
+describe("a bad request", () => {
+  it("that is too large is refused before it is all in memory", async () => {
+    let sent = 0;
+    const endless = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        sent += 64 * 1024;
+        controller.enqueue(new Uint8Array(64 * 1024));
+      },
+    });
+    const post = { method: "POST", body: endless, duplex: "half" } as RequestInit;
+    expect((await ask("/v1/anything", post)).status).toBe(413);
+    expect(sent).toBeLessThan(1024 * 1024);
+  });
+
+  it("that breaks off, or has a made-up method, only fails itself", async () => {
+    const broken = new ReadableStream<Uint8Array>({
+      start: (controller) => controller.error(new Error("the phone left")),
+    });
+    const post = { method: "POST", body: broken, duplex: "half" } as RequestInit;
+    expect((await ask("/v1/anything", post)).status).toBe(400);
+    expect((await ask("/v1/anything", { method: "FOO" })).status).toBe(405);
+  });
+});
+
 describe("a live stream", () => {
   const readAll = (res: Response) => {
     const reader = (res.body as ReadableStream<Uint8Array>).getReader();

@@ -25,6 +25,14 @@ const RETRY_MS = 3_000;
  * first event back too. A 2 KB comment at the start fills that buffer; browsers ignore it.
  */
 const PADDING = `:${" ".repeat(2048)}\n\n`;
+/**
+ * Vercel's proxy sometimes keeps the newest piece of a stream until another one comes: a READY
+ * then waited for the next heartbeat (measured 2026-12-26: 6 of 10 first messages). So a few
+ * empty comments follow whatever was sent, for a bit over a second. With them all of 176
+ * arrived, half within 0.24 seconds.
+ */
+const NUDGE = ":\n\n";
+const NUDGE_STEPS_MS = [60, 60, 60, 60, 100, 100, 100, 200, 200, 300];
 
 export function openEventStream(
   reply: FastifyReply,
@@ -33,6 +41,7 @@ export function openEventStream(
   const body = new PassThrough();
   const callbacks: (() => void)[] = [];
   let closed = false;
+  let nudge: ReturnType<typeof setTimeout> | undefined;
 
   reply
     .header("content-type", "text/event-stream; charset=utf-8")
@@ -48,7 +57,19 @@ export function openEventStream(
   } else void reply.send(body);
 
   const write = (chunk: string) => {
-    if (!closed) body.write(chunk);
+    if (closed) return;
+    body.write(chunk);
+    clearTimeout(nudge);
+    const follow = (at: number) => {
+      const wait = NUDGE_STEPS_MS[at];
+      if (wait === undefined) return;
+      nudge = setTimeout(() => {
+        if (closed) return;
+        body.write(NUDGE);
+        follow(at + 1);
+      }, wait);
+    };
+    follow(0);
   };
 
   const close = () => {
@@ -56,6 +77,7 @@ export function openEventStream(
     closed = true;
     clearInterval(heartbeat);
     clearTimeout(lifetime);
+    clearTimeout(nudge);
     body.end();
     for (const callback of callbacks.splice(0)) callback();
   };

@@ -28,6 +28,8 @@ Every host under `app.ordorago.com` receives the sign-in cookie. Point nothing e
   queries that are sent before the last one was answered. **Live updates** are the exception:
   LISTEN needs the direct address. Both connections are made with Deno's own network calls
   (`apps/functions/src/socket.ts`); Node's lose answers over 16 KB there.
+- **Small pieces of a stream** can get stuck in the front door until more data comes, so a few empty
+  comments follow every message (`apps/api/src/live/sse.ts`).
 - **A live stream** ends after 100 seconds, because a function may live 150. Screens come back at
   once and say nothing unless it takes over 2 seconds.
 - **The worker** has no process of its own. Every second the database looks whether something is

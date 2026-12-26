@@ -26,6 +26,12 @@ export function secretSetting(settings: Settings, name: string): string {
   return value;
 }
 
+const LOCAL = new Set(["127.0.0.1", "localhost", "db", "supabase_db_ordorago"]);
+
+/** An error for the log, without the values a database error carries. */
+export const errorLine = (error: unknown) =>
+  error instanceof Error ? `${error.name}: ${error.message.split("\n")[0]}` : "unknown";
+
 /**
  * Supabase tells a function the database's direct address. Queries go through its transaction
  * pooler instead (as Supabase advises for functions, of which many may run at once); only
@@ -37,8 +43,12 @@ export function databaseUrls(settings: Settings): { pooled: string; direct: stri
   if (!direct || !host) throw new Error("SUPABASE_DB_URL and POOLER_HOST must be set");
   const pooled = new URL(direct);
   const project = /^db\.([a-z]+)\.supabase\.co$/.exec(pooled.hostname)?.[1];
-  // On a computer (supabase start) there is one address for both
-  if (!project) return { pooled: direct, direct };
+  // On a computer (supabase start) there is one address for both, without encryption. Any other
+  // address is a mistake: never go on in the clear.
+  if (!project) {
+    if (LOCAL.has(pooled.hostname)) return { pooled: direct, direct };
+    throw new Error("SUPABASE_DB_URL is not a Supabase project's address");
+  }
   pooled.username = `${pooled.username}.${project}`;
   pooled.hostname = host;
   pooled.port = "6543";
@@ -50,9 +60,8 @@ export const openDatabase = (urls: { pooled: string; direct: string }, max: numb
     directUrl: urls.direct,
     max,
     idleSeconds: 20,
-    // `supabase start` runs one database, without encryption, for both
     socket: (hostname, port) =>
-      openSocket(edge.Deno, { hostname, port, secure: urls.pooled !== urls.direct }),
+      openSocket(edge.Deno, { hostname, port, secure: !LOCAL.has(hostname) }),
   });
 
 /** The settings with the address our own checks ask for. */
