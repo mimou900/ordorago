@@ -96,11 +96,12 @@ jobs:
           shoot fr place
           shoot lt collectedStars
           # The App Store page is made from these (docs/design/app-store)
-          for lang in fr lt; do
-            for screen in confirm preparing ready onTheWay cards; do
-              shoot "$lang" "$screen"
-            done
+          for screen in confirm ready onTheWay cards; do
+            shoot fr "$screen"
           done
+          shoot lt confirm
+          shoot lt preparing
+          shoot lt cards
           # The full app (Task 21a): its home, with and without orders, and the alerts offer
           xcodebuild build -project Ordorago.xcodeproj -scheme Ordorago \
             -destination "id=$udid" -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet
@@ -116,7 +117,6 @@ jobs:
           done
           app lt home
           app fr homeOrders
-          app lt homeOrders
 
       - name: Upload the screenshots
         if: github.event_name == 'pull_request'

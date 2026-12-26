@@ -1,7 +1,7 @@
 # App Store listing (draft for version 1.0)
 
-Every field App Store Connect asks for, ready to paste. English is the source. The
-Lithuanian and French listings need a native speaker, like the app's texts. The App Review
+Every field App Store Connect asks for, ready to paste. English is the source and French
+is below. The App Store has no Lithuanian: phones in Lithuania see the English page. The App Review
 notes are in `docs/app-review.md`.
 
 ## App information
@@ -26,15 +26,15 @@ notes are in `docs/app-review.md`.
 
 **Promotional text (170):**
 
-> No more pagers. Scan the QR code at the counter, type your order number, and your phone
-> rings when your order is ready.
+> No more pagers. Scan the QR code at the counter, go and sit down, and your phone rings when
+> your order is ready.
 
 **Description:**
 
 > ORDORAGO replaces the restaurant pager with your own phone.
 >
-> At the counter, scan the ORDORAGO QR code and type the number on your receipt. Then go
-> and sit down. When the kitchen presses READY, your phone rings and vibrates, even when
+> Scan the ORDORAGO QR code at the counter and your order opens. Some places ask for the
+> number on your receipt. Then go and sit down. When the kitchen presses READY, your phone rings and vibrates, even when
 > it's locked, until you tap "I'm coming".
 >
 > • No account, no name, no phone number.
@@ -48,6 +48,42 @@ notes are in `docs/app-review.md`.
 >
 > For restaurants: ORDORAGO is a subscription for businesses, sold on ordorago.com.
 > There is nothing to buy in the app.
+
+## French page
+
+| Field | Value |
+| --- | --- |
+| Subtitle (30) | Votre téléphone est le bipeur |
+| Keywords (100) | bipeur,commande prête,retrait,à emporter,restaurant,café,comptoir,file d'attente,snack,collecte |
+
+**Promotional text (170):**
+
+> Fini les bipeurs. Scannez le QR code au comptoir, allez vous asseoir, et votre téléphone
+> sonne quand votre commande est prête.
+
+**Description:**
+
+> ORDORAGO remplace le bipeur du restaurant par votre propre téléphone.
+>
+> Scannez le QR code ORDORAGO au comptoir et votre commande s'ouvre. Certains restaurants
+> demandent le numéro de votre ticket. Ensuite, allez vous asseoir. Dès que la cuisine
+> annonce que c'est prêt, votre téléphone sonne et vibre, même verrouillé, jusqu'à ce que
+> vous touchiez « J'arrive ».
+>
+> • Pas de compte, pas de nom, pas de numéro de téléphone.
+> • Suivez votre commande sur l'écran verrouillé pendant l'attente.
+> • Sonne comme un bipeur et vibre toutes les quelques secondes jusqu'à votre réponse.
+> • Vos commandes récentes restent 24 heures sur votre téléphone.
+> • En français, en anglais et en lituanien.
+>
+> Pas besoin d'installer l'app : scanner le code ouvre un petit extrait d'app. Installez
+> ORDORAGO pour garder vos commandes récentes et pour que la sonnerie passe à travers les
+> modes de concentration.
+>
+> Pour les restaurants : ORDORAGO est un abonnement pour professionnels, vendu sur
+> ordorago.com. Il n'y a rien à acheter dans l'app.
+
+App Clip subtitle: Voyez quand votre commande est prête
 
 ## App Privacy ("Data collection")
 
@@ -79,9 +115,15 @@ three together (a test checks the two files).
 
 ## Screenshots
 
-At least one set for the 6.9-inch iPhone (1320 × 2868) or the 6.5-inch (1284 × 2778 or
-1242 × 2688), showing the app in use: the home screen, an order waiting, READY, and the
-order card on the Lock Screen.
+Six pictures of 1206 × 2622 (Apple's first size) and 1320 × 2868 (6.9-inch) in English and French, made by
+`node docs/design/app-store/render.mjs` from `docs/design/app-store/page.html`. The first
+three show in search results, so they tell the whole story: scan, go sit down, it rings.
+Every phone shows a real screen (photographed by `.github/workflows/ios.yml`). No prices, no
+other platforms, no web addresses: Apple refuses those.
+
+The same command makes the wide pictures for the product page header (3840 × 1646) and
+search (3840 × 2560). Sizes and safe areas:
+[Apple's creative asset specifications](https://developer.apple.com/app-store/creative-assets-specifications).
 
 ## Availability
 
