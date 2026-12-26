@@ -10,6 +10,8 @@ export type ErrorCode =
   | "slug_taken"
   | "default_locale_not_offered"
   | "rate_limited"
+  | "plan_needed"
+  | "not_a_logo"
   | "internal_error"
   | "number_out_of_format"
   | "order_qr_unavailable"

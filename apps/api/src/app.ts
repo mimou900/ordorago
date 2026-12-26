@@ -39,6 +39,7 @@ import { staffPinRoutes } from "./routes/staff-pins.ts";
 import { tabletCodeRoutes } from "./routes/tablet-codes.ts";
 import { orderRoutes } from "./routes/orders.ts";
 import { addressGroup, publicRoutes } from "./routes/public.ts";
+import { logoRoutes } from "./routes/logos.ts";
 import { organizationRoutes } from "./routes/organizations.ts";
 import { requireDevice, requireSignIn, requireStaff } from "./session.ts";
 import { createCounters, rateLimitStore, type Count } from "./counter.ts";
@@ -310,6 +311,7 @@ export async function buildApp(options: {
   const orderQr = createOrderQr({ db, live, store });
   const scans = createScans({ db, live, store });
   organizationRoutes(app, { db, signedIn, mailer });
+  logoRoutes(app, { db, signedIn, apiUrl: env.BETTER_AUTH_URL });
   billingRoutes(app, {
     db,
     signedIn,

@@ -171,6 +171,8 @@ Roadmap and gates: `docs/blueprint.md` §14.
   - [x] Order QR screen (2026-12-22, decision 56): a tablet facing the customer shows the code of their own order; staff type the number or ORDORAGO gives it, as the owner chooses. The iPhone app and App Clip read the code from version 1.1 (not in the App Store yet; 1.0 asks for the number)
   - [ ] New restaurant area (decisions 61 to 65, `docs/plans/2026-12-24-restaurant-area.md`): counter screen (#119) and staff screen built; next is one printed code
   - [x] Plan and card while signing up (decision 71), off until the Stripe keys are set on the new server
+  - [x] Real customers only (decision 72): only orders the counter added, and only phones inside if the owner wants; needs the new server
+  - [x] The restaurant's own logo on Personalised (decision 73); needs the new server and Stripe
 - [ ] Gate "pilot-ready": full flow works on every device in the test matrix
 - [ ] Phase 2 Pilot (weeks 9–12): 3–5 restaurants in LT and FR, before/after data, Stripe
 - [ ] Gate "real usage": 3 restaurants use it every service for 2 weeks

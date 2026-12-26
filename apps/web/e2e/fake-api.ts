@@ -570,6 +570,14 @@ async function ownerRoute(req: IncomingMessage, res: ServerResponse, path: strin
     ownerSend(req, res, 200, {});
     return true;
   }
+  // The own logo (decision 73): cookie `e2e-logo`. The answer is the picture itself
+  const logo = /^\/v1\/organizations\/[^/]+\/logo$/.test(path);
+  if (logo && (req.headers.cookie ?? "").includes("e2e-logo=")) {
+    const { png = null } =
+      req.method === "POST" ? ((await body(req)) as { png: string | null }) : {};
+    ownerSend(req, res, 200, { url: png && `data:image/png;base64,${png}`, allowed: true });
+    return true;
+  }
   const pays = /(?:^|;\s*)e2e-billing=([a-z]+)/.exec(req.headers.cookie ?? "")?.[1];
   const liveAt = shop ? "2026-12-15T08:00:00Z" : null;
   const answers: Record<string, unknown> = {

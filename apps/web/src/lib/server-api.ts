@@ -54,6 +54,12 @@ export interface Organization {
   returning?: boolean;
 }
 
+/** The restaurant's own logo (decision 73), and whether its plan has one. */
+export interface OwnLogo {
+  url: string | null;
+  allowed: boolean;
+}
+
 export interface Branch {
   id: string;
   timezone: string;

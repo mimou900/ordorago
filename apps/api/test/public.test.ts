@@ -330,7 +330,8 @@ describe("I'm coming", () => {
     const events = await ctx.db
       .select()
       .from(schema.orderEvents)
-      .where(eq(schema.orderEvents.orderId, id));
+      .where(eq(schema.orderEvents.orderId, id))
+      .orderBy(schema.orderEvents.id);
     expect(events.filter((e) => e.type === "acknowledged")).toHaveLength(1);
     expect(events.at(-1)).toMatchObject({ actorKind: "customer", actorUserId: null });
   });

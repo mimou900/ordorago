@@ -187,7 +187,8 @@
     "plan": "Votre offre",
     "welcome": "Bon retour",
     "plans": "Offres",
-    "over": "En version gratuite"
+    "over": "En version gratuite",
+    "logo": "Votre logo"
   },
   "customer": {
     "titles": {
@@ -1425,7 +1426,22 @@
     "change": "Changer de formule",
     "goOn": "Continuer",
     "error": "Ça n’a pas marché. Réessayez dans un instant.",
-    "pick": "Choisissez votre formule"
+    "pick": "Choisissez votre formule",
+    "addLogo": "Ajouter votre logo",
+    "changeLogo": "Changer votre logo"
+  },
+  "logo": {
+    "title": "Votre logo",
+    "lede": "Vos clients le voient sur leur téléphone et sur l’écran du comptoir.",
+    "pick": "Choisir une image",
+    "other": "Choisir une autre image",
+    "size": "Taille",
+    "save": "Utiliser ce logo",
+    "saved": "Vos clients le voient maintenant",
+    "next": "Continuer",
+    "remove": "Retirer le logo",
+    "cant": "Cette image ne s’ouvre pas. Essayez un PNG ou un JPEG.",
+    "failed": "L’enregistrement a échoué. Réessayez."
   },
   "notFound": {
     "title": "Cette page n’existe pas",

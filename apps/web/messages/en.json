@@ -187,7 +187,8 @@
     "plan": "Your plan",
     "welcome": "Welcome back",
     "plans": "Plans",
-    "over": "Now on Free"
+    "over": "Now on Free",
+    "logo": "Your logo"
   },
   "customer": {
     "titles": {
@@ -1425,7 +1426,22 @@
     "change": "Change the plan",
     "goOn": "Go on",
     "error": "That didn’t work. Try again in a moment.",
-    "pick": "Choose your plan"
+    "pick": "Choose your plan",
+    "addLogo": "Add your logo",
+    "changeLogo": "Change your logo"
+  },
+  "logo": {
+    "title": "Your logo",
+    "lede": "Customers see it on their phone and on your counter screen.",
+    "pick": "Choose a picture",
+    "other": "Choose another picture",
+    "size": "Size",
+    "save": "Use this logo",
+    "saved": "Your customers see it now",
+    "next": "Go on",
+    "remove": "Take it off",
+    "cant": "That picture didn’t open. Try a PNG or JPEG.",
+    "failed": "That didn’t save. Try again."
   },
   "notFound": {
     "title": "This page isn't here",

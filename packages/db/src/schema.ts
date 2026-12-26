@@ -10,6 +10,7 @@ import {
   boolean,
   char,
   check,
+  customType,
   date,
   index,
   integer,
@@ -25,6 +26,7 @@ import {
   type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 
+const bytea = customType<{ data: Buffer }>({ dataType: () => "bytea" });
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 const updatedAt = () => timestamp("updated_at", { withTimezone: true }).notNull().defaultNow();
 const at = (name: string) => timestamp(name, { withTimezone: true });
@@ -176,6 +178,18 @@ export const billing = pgTable("billing", {
   /** Somebody is talking to Stripe about this restaurant until then: one at a time. */
   leaseUntil: at("lease_until"),
   leaseId: text("lease_id"),
+  updatedAt: updatedAt(),
+});
+
+/** The restaurant's own logo (decision 73): one small PNG, checked before it is kept. */
+export const logos = pgTable("logos", {
+  orgId: uuid("org_id")
+    .primaryKey()
+    .references(() => organizations.id, { onDelete: "cascade" }),
+  /** New for every picture: it is the picture's public address. */
+  id: uuid("id").notNull().unique(),
+  url: text("url").notNull(),
+  png: bytea("png").notNull(),
   updatedAt: updatedAt(),
 });
 

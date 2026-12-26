@@ -139,6 +139,7 @@ describe("migrations", () => {
       "devices",
       "invitations",
       "jobs",
+      "logos",
       "memberships",
       "notifications",
       "order_events",

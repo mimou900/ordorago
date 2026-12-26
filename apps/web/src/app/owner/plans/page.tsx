@@ -1,6 +1,6 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
-import { getOrganizations, serverGet, type Branch } from "@/lib/server-api";
+import { getOrganizations, serverGet, type Branch, type OwnLogo } from "@/lib/server-api";
 import { draw } from "@/owner/look";
 import { MyPlan, type Billing } from "./MyPlan";
 import { Plans } from "./Plans";
@@ -31,9 +31,10 @@ export default async function PlansPage({
   const locale = await getLocale();
   const days = org.plan?.daysLeft;
   const { setup, card, change } = await searchParams;
-  const [billing, branches] = await Promise.all([
+  const [billing, branches, logo] = await Promise.all([
     serverGet<Billing>(`/v1/organizations/${org.id}/billing`),
     serverGet<Branch[]>("/v1/branches"),
+    serverGet<OwnLogo>(`/v1/organizations/${org.id}/logo`),
   ]);
   const next = branches?.length ? "/owner" : "/owner/setup/location";
   const added = card === "added";
@@ -50,6 +51,7 @@ export default async function PlansPage({
           date={periodEndsAt ? day(new Date(periodEndsAt), locale) : null}
           added={added}
           next={next}
+          logo={logo?.allowed ? (logo.url ? "change" : "add") : null}
         />
       );
     }

@@ -3,6 +3,7 @@
 // pending READY window, staff, ids or other orders. Loads many orders at once, so a change
 // that moves a whole queue costs a few queries, not a few per open phone.
 import { inArray, schema, sql, type Database } from "@ordorago/db";
+import { logoUrlOfBranch } from "./logo.ts";
 import { COLLECTED_UNDO_WINDOW_MS, customerView } from "@ordorago/shared/orders";
 
 type OrderRow = typeof schema.orders.$inferSelect;
@@ -46,7 +47,7 @@ export async function loadCustomerViews(
   if (orderIds.length === 0) return result;
 
   const rows = await db
-    .select({ order: schema.orders, branch: schema.branches })
+    .select({ order: schema.orders, branch: schema.branches, logoUrl: logoUrlOfBranch })
     .from(schema.orders)
     .innerJoin(schema.branches, sql`${schema.branches.id} = ${schema.orders.branchId}`)
     .where(inArray(schema.orders.id, [...orderIds]));
@@ -110,7 +111,7 @@ export async function loadCustomerViews(
     }
   }
 
-  for (const { order, branch } of rows) {
+  for (const { order, branch, logoUrl } of rows) {
     const view = customerView(order);
     result.set(order.id, {
       view: {
@@ -124,7 +125,7 @@ export async function loadCustomerViews(
         branch: {
           code: codes.get(branch.id) ?? null,
           name: branch.name,
-          logoUrl: branch.logoUrl,
+          logoUrl,
           pickupText: branch.pickupText,
         },
       },
