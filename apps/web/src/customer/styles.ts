@@ -73,7 +73,7 @@ export const CUSTOMER_CSS = `${fontFaces}
 *,*::before,*::after{box-sizing:border-box}
 html{background:var(--ink);color:var(--pearl);font:16px/1.45 var(--ui);-webkit-text-size-adjust:100%}
 html[lang=ar]{--ui:${stack(fonts.arabic)};--display:${stack(fonts.arabic)}}
-body{margin:0;min-height:100dvh}
+body{margin:0;min-height:100dvh;padding-bottom:var(--keyboard,0)}
 button,input{font:inherit;color:inherit}
 :where(a,button,input,[tabindex]):focus-visible{outline:3px solid var(--pearl);outline-offset:3px}
 h1:focus{outline:none}
@@ -82,6 +82,10 @@ h1:focus-visible{outline:3px solid currentColor;outline-offset:3px}
 #app{min-height:100dvh}
 .screen{min-height:100dvh;max-width:480px;margin-inline:auto;padding:32px 24px 28px;display:flex;flex-direction:column;gap:20px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
+.top.has-back{justify-content:flex-start}
+.has-back .logo{display:none}
+.has-back .rest+*{margin-inline-start:auto}
+.flip:dir(rtl){transform:scaleX(-1)}
 .rest{display:flex;align-items:center;gap:12px;min-width:0}
 .rest b{font:700 18px/1.2 var(--display);overflow-wrap:anywhere}
 .logo{flex:none;width:44px;height:44px;border-radius:50%;background:var(--raised);display:grid;place-items:center;font:700 17px var(--display);object-fit:cover}
@@ -152,21 +156,51 @@ h1:focus-visible{outline:3px solid currentColor;outline-offset:3px}
 .end{justify-content:center}
 .badge{width:72px;height:72px;border-radius:50%;background:var(--surface);display:grid;place-items:center}
 .end-title{margin:0;font:700 34px/1.1 var(--display);overflow-wrap:anywhere}
-.end-sub{margin:4px 0 0;font:700 34px/1.1 var(--display);color:var(--text-2)}
 .end .lede{margin-top:10px}
 .reason{background:var(--surface);border-radius:var(--r-card);padding:16px 20px}
 .reason small{display:block;color:var(--text-3);font-size:13px}
 .reason b{font-weight:600;font-size:18px}
-.dots{display:flex;gap:10px}
-.dots i{width:28px;height:28px;border-radius:50%;background:var(--pearl)}
-.dots .ready{background:var(--signal-lime);box-shadow:0 0 .4em rgb(200 240 49/.4)}
-/* After collecting: the review invitation or private stars, and the restaurant's pages.
-   Pearl on Ink only: lime means READY (rule 8). */
-.thanks{display:flex;flex-direction:column;gap:14px;padding-block-start:20px;border-block-start:1.5px solid var(--divider)}
+/* After collecting (docs/design/app-first-screen.html): one question under the food, then thank
+   you. Pearl on Ink only: lime means READY (rule 8). */
+.past{position:relative;isolation:isolate}
+.photo{position:absolute;z-index:-1;inset:0 0 auto;height:min(52%,460px);background:var(--surface) url(/customer/table.webp) 50%/cover;-webkit-mask-image:linear-gradient(#000 45%,transparent);mask-image:linear-gradient(#000 45%,transparent)}
+@media (min-width:481px){.photo{top:20px;border-radius:28px}}
+.after .photo{height:min(66%,560px)}
+.past .rest,.past .icon-btn{background:color-mix(in srgb,var(--ink) 84%,transparent)}
+.past .rest{border-radius:var(--r-pill);padding:6px;padding-inline-end:18px}
+.past .has-back .rest{padding:10px 18px}
+.past .body{justify-content:flex-end;gap:14px;padding-block-start:150px}
+.past .end-title{font-size:38px}
+.got{margin:0;display:flex;align-items:center;gap:9px;font-weight:600;font-size:17px}
+.got i{width:28px;height:28px;border-radius:50%;background:var(--pearl);color:var(--ink);display:grid;place-items:center}
+.got svg{stroke-width:3.4}
+.thanks{display:flex;flex-direction:column;gap:12px;margin-block-start:4px;padding:20px 20px 8px;border-radius:28px;background:var(--surface)}
+.quiet{color:var(--text-2);text-decoration:none}
+.others{width:100%;min-height:60px;display:flex;align-items:center;gap:8px;padding:8px 14px 8px 18px;border:1.5px solid var(--control);border-radius:20px;background:none;font-weight:600;font-size:15px;text-align:start;cursor:pointer}
+.others span{flex:1}
+.others svg{flex:none}
+.others b{font:700 17px/1 var(--display);padding:7px 9px;border-radius:10px;background:var(--raised);color:var(--amber-text)}
+.others .on{background:var(--signal-lime);color:#14161f}
+.others .off{color:var(--coral)}
+/* Several orders */
+.list{justify-content:flex-start;gap:18px}
+.group h2{margin:0 0 10px;font-weight:600;font-size:15px;color:var(--text-2)}
+.group ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.group button{width:100%;border:0;text-align:start;cursor:pointer}
+.group .ready-tiles{grid-template-columns:1fr 1fr}
+.ready-tiles li:only-child{grid-column:1/-1}
+.ready-tile{min-height:124px;padding:14px 18px 16px;border-radius:24px;background:var(--signal-lime);color:#14161f}
+.ready-tile strong{display:block;font:700 54px/1 var(--display);letter-spacing:-.03em;overflow-wrap:anywhere}
+.ready-tile span{margin-top:8px;display:flex;justify-content:space-between;align-items:center;gap:6px;font-weight:600;font-size:15px}
+.ready-tiles li:only-child strong{font-size:82px}
+.line{min-height:64px;display:flex;align-items:center;gap:14px;padding:8px 16px 8px 20px;border-radius:20px;background:var(--surface);color:var(--pearl)}
+.line strong{flex:1;font:700 30px/1 var(--display);color:var(--amber-text)}
+.line em{font-style:normal;font-weight:600;font-size:15px;color:var(--coral)}
+.duo{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
+.duo .tile{border:0;font:600 14px/1.2 var(--ui);cursor:pointer}
+.duo .tile:only-child{flex-direction:row;gap:10px;font-size:16px}
 .thanks h2,.stars legend{margin:0;padding:0;font:700 22px/1.2 var(--display)}
 .thanks>p{margin:0;color:var(--text-2);font-size:15px}
-.second{width:100%;min-height:56px;display:flex;align-items:center;justify-content:center;gap:10px;padding:6px 18px;border:1.5px solid var(--control);border-radius:var(--r-pill);background:none;color:var(--pearl);font-weight:600;font-size:17px;cursor:pointer}
-.second svg{flex:none}
 .mine{margin:0;font-weight:400}
 .mine small{display:block}
 .mine .big{display:block;letter-spacing:-.02em;font-size:clamp(76px,31vw,124px)}
@@ -225,10 +259,9 @@ a.primary svg{flex:none}
 @media (prefers-color-scheme:light){
 :root{${themeVars(lightTheme)};color-scheme:light}
 .screen.ready{${themeVars(darkTheme)}}
-.card:not(.recalled),.reason,.tile,.badge,.screen:not(.ready) .icon-btn{box-shadow:inset 0 0 0 1.5px var(--divider)}
+.card:not(.recalled),.reason,.tile,.badge,.thanks,.line,.screen:not(.ready) .icon-btn{box-shadow:inset 0 0 0 1.5px var(--divider)}
 .scene .am{stroke:var(--pearl);stroke-width:4}
 .steps .now i,.mark .o.ready{border-color:var(--pearl)}
-.dots .ready{box-shadow:inset 0 0 0 2.5px var(--pearl)}
 /* Faded text still has to reach 4.5:1 on Pearl */
 .dim{opacity:.92}
 }
@@ -240,6 +273,9 @@ a.primary svg{flex:none}
 .spread .scene svg{height:clamp(72px,12vh,88px)}
 .spread .steps{gap:6px}
 .spread .card{padding:14px 16px}
+.past .body{padding-block-start:90px;gap:10px}
+.past .end-title{font-size:32px}
+.thanks{padding:15px 18px 4px;gap:9px}
 }
 [data-resume] .when-new,:root:not([data-resume]) .when-resume{display:none}
 @media (prefers-reduced-motion:no-preference){

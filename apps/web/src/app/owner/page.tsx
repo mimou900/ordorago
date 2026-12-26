@@ -6,9 +6,9 @@ import { getOrganizations, serverGet, type Branch, type Organization } from "@/l
 import { foodOf, type FoodKind } from "@ordorago/shared/foods";
 import { draw, paletteStyle } from "@/owner/look";
 import { ShopPage } from "@/owner/ShopPage";
+import { AccountMenu } from "./AccountMenu";
 import { ReviewStatus } from "./ReviewStatus";
 import { SetupGuide, type SetupState } from "./SetupGuide";
-import { SignOutButton } from "./SignOutButton";
 import { Today, type TodayState } from "./Today";
 
 export async function generateMetadata() {
@@ -77,13 +77,12 @@ export default async function OwnerHome({
 
   const t = await getTranslations("owner");
   const ts = await getTranslations("shop");
-  const signOut = <SignOutButton label={t("signOut")} />;
   const managing = orgs.filter((o) => o.role !== "staff");
 
   // Decision 49: a restaurant ORDORAGO could not check has one way forward
   const rejected = managing.find((o) => o.reviewStatus === "rejected");
   if (rejected && !orgs.some((o) => o.reviewStatus === "approved")) {
-    return <ReviewStatus look={draw(rejected.look)} name={rejected.name} signOut={signOut} />;
+    return <ReviewStatus look={draw(rejected.look)} name={rejected.name} />;
   }
 
   const lookLink = (org: Organization) =>
@@ -104,6 +103,7 @@ export default async function OwnerHome({
       <ShopPage
         look={draw(starting.look)}
         name={starting.name}
+        corner={<AccountMenu name={starting.name} />}
         stage={
           <div className="shop-stage-bar">
             <span />
@@ -116,7 +116,6 @@ export default async function OwnerHome({
           branch={{ id: next.id, name: next.name }}
           initial={setup}
         />
-        {signOut}
       </ShopPage>
     );
   }
@@ -133,6 +132,12 @@ export default async function OwnerHome({
       look={look}
       name={org.name}
       home
+      corner={
+        <AccountMenu
+          name={org.name}
+          {...(plan && plan !== "pilot" ? { planHref: `/owner/plan?location=${branch.id}` } : {})}
+        />
+      }
       {...(branch.liveAt
         ? {
             openWord: ts(org.paused ? "paused" : "open"),
@@ -184,7 +189,6 @@ export default async function OwnerHome({
           {ts("mine")}
         </Tile>
       </ul>
-      {signOut}
     </ShopPage>
   );
 }

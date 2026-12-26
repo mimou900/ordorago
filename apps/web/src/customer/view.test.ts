@@ -19,6 +19,7 @@ import {
   type BranchInfo,
   type Messages,
   type OrderView,
+  type OtherOrder,
   type RenderContext,
   type Screen,
   WAIT_CYCLE_MS,
@@ -40,8 +41,15 @@ describe("formatMessage: the ICU subset the page uses", () => {
   it.each(Object.keys(ALL) as (keyof typeof ALL)[])(
     "matches next-intl for every customer message in %s",
     (locale) => {
-      const messages = ALL[locale].customer as unknown as Messages;
-      const reference = createTranslator({ locale, messages: ALL[locale], namespace: "customer" });
+      const messages = {
+        ...ALL[locale].customer,
+        web: ALL[locale].customerWeb,
+      } as unknown as Messages;
+      const reference = createTranslator({
+        locale,
+        messages: { customer: messages } as never,
+        namespace: "customer" as never,
+      });
       for (const [key, template] of leaves(messages)) {
         for (const count of [0, 1, 2, 3, 5, 11, 12, 21, 22, 25, 101]) {
           const values = { count, number: "034", time: "14:05", example: "A034", name: "Kepykla" };
@@ -100,7 +108,7 @@ const branch: BranchInfo = {
   pickupText: "Collect it at the counter",
   numberFormat: { kind: "range", min: 1, max: 999 },
 };
-const t = createTranslate("en", en.customer as unknown as Messages);
+const t = createTranslate("en", { ...en.customer, web: en.customerWeb } as unknown as Messages);
 const LINKS = {
   review: "https://g.page/r/CU1abc/review",
   instagram: "https://instagram.com/kepykla",
@@ -140,6 +148,12 @@ function mount(html: string) {
   return document.body;
 }
 
+const OTHERS: OtherOrder[] = [
+  { number: "035", status: "READY", acknowledged: false },
+  { number: "036", status: "WAITING", acknowledged: false },
+  { number: "112", status: "CANCELLED", acknowledged: false },
+];
+
 const STATES: [string, Screen, Partial<RenderContext>?][] = [
   ["connect", { kind: "connect", number: "", error: null, sending: false }],
   ["connect with an error", { kind: "connect", number: "1250", error: "format", sending: false }],
@@ -176,6 +190,11 @@ const STATES: [string, Screen, Partial<RenderContext>?][] = [
     of(order({ status: "CANCELLED", queuePosition: null, cancelReason: "out_of_stock" })),
   ],
   ["expired", of(order({ status: "EXPIRED", queuePosition: null }))],
+  ["preparing, with others", of(order()), { others: OTHERS }],
+  ["collected, with others", of(order({ status: "COLLECTED" })), { others: OTHERS }],
+  ["several orders", { kind: "orders" }, { others: OTHERS }],
+  ["after", { kind: "after" }, { branch: { ...branch, links: LINKS } }],
+  ["after, with others", { kind: "after" }, { others: OTHERS }],
 ];
 
 describe("every state", () => {
@@ -450,6 +469,31 @@ describe("the waiting scene (docs/design/waiting-animation.html)", () => {
   });
 });
 
+describe("several orders at once", () => {
+  it("the ready ones come first, big; each opens by its number", () => {
+    const c = mount(renderScreen({ kind: "orders" }, ctx({ others: OTHERS })));
+    expect([...c.querySelectorAll("h2")].map((h) => h.textContent)).toEqual([
+      "Ready 1",
+      "Being prepared 2",
+    ]);
+    expect(c.querySelector(".ready-tile")?.getAttribute("data-number")).toBe("035");
+    expect(c.querySelector('.line[data-number="112"]')?.textContent).toContain("Cancelled");
+    expect(c.querySelector('[data-action="add"]')?.textContent).toBe("Add another order");
+  });
+
+  it("one order alone shows no way back to others, and offers to add one", () => {
+    const c = mount(renderScreen(of(order()), ctx()));
+    expect(c.querySelector('[data-action="home"]')).toBeNull();
+    expect(c.querySelector('[data-action="add"]')).not.toBeNull();
+  });
+
+  it("the end of one order leads to the others, ready in lime", () => {
+    const c = mount(renderScreen(of(order({ status: "COLLECTED" })), ctx({ others: OTHERS })));
+    expect(c.querySelector(".others")?.textContent).toContain("Your other orders");
+    expect(c.querySelector(".others .on")?.textContent).toBe("035");
+  });
+});
+
 describe("collected: a Google review, the restaurant's pages, or private stars", () => {
   const collected = of(order({ status: "COLLECTED", queuePosition: null }));
 
@@ -460,7 +504,12 @@ describe("collected: a Google review, the restaurant's pages, or private stars",
     expect(review?.textContent).toContain("Review on Google Maps");
     expect(review?.textContent).toContain("(opens in a new tab)");
     expect(c.querySelectorAll(".primary")).toHaveLength(1);
-    expect([...c.querySelectorAll(".tile")].map((a) => a.textContent?.split(" (")[0])).toEqual([
+    // The restaurant's pages come after it: one question at a time
+    expect(c.querySelector(".tile")).toBeNull();
+    const after = mount(
+      renderScreen({ kind: "after" }, ctx({ branch: { ...branch, links: LINKS } })),
+    );
+    expect([...after.querySelectorAll(".tile")].map((a) => a.textContent?.split(" (")[0])).toEqual([
       "Instagram",
       "Facebook",
       "TikTok",
@@ -468,7 +517,7 @@ describe("collected: a Google review, the restaurant's pages, or private stars",
     ]);
     // No stars next to the Google link: that would be review gating
     expect(c.querySelector('input[name="rating"]')).toBeNull();
-    for (const a of c.querySelectorAll("a[target]")) {
+    for (const a of [review, ...after.querySelectorAll("a[target]")] as Element[]) {
       expect(a.getAttribute("target")).toBe("_blank");
       expect(a.getAttribute("rel")).toBe("noopener noreferrer");
       expect(a.getAttribute("referrerpolicy")).toBe("no-referrer");
@@ -481,7 +530,7 @@ describe("collected: a Google review, the restaurant's pages, or private stars",
     expect(block).not.toMatch(/lime|ready/i);
   });
 
-  it("without a review link: five stars with names, the scale, and 'track another' stays primary", () => {
+  it("without a review link: five stars with names, the scale, and a way past them", () => {
     const c = mount(renderScreen(collected, ctx()));
     const stars = [...c.querySelectorAll<HTMLInputElement>('input[name="rating"]')];
     expect(stars.map((s) => s.value)).toEqual(["1", "2", "3", "4", "5"]);
@@ -490,7 +539,7 @@ describe("collected: a Google review, the restaurant's pages, or private stars",
     expect(stars[4]?.labels?.[0]?.textContent).toBe("5 stars out of 5");
     expect(c.querySelector(".scale")?.textContent).toBe("BadGreat");
     // The next order starts with a new scan: no button for it
-    expect(c.querySelector("button")).toBeNull();
+    expect([...c.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Not now"]);
     expect(c.querySelector(".social")).toBeNull();
   });
 

@@ -172,17 +172,17 @@ function EnterCode(props: { email: string; next: string; top: ReactNode; onChang
         email={props.email}
         onSignedIn={() => window.location.assign(props.next)}
         sentTo={
-          <p className="night-text">
-            {t.rich("lede", {
-              email: props.email,
-              strong: (chunks) => <bdi>{chunks}</bdi>,
-            })}
-          </p>
-        }
-        back={
-          <button type="button" className="quiet-link" onClick={props.onChange}>
-            {t("change")}
-          </button>
+          <div>
+            <p className="night-text">
+              {t.rich("lede", {
+                email: props.email,
+                strong: (chunks) => <bdi>{chunks}</bdi>,
+              })}
+            </p>
+            <button type="button" className="quiet-link px-0" onClick={props.onChange}>
+              {t("change")}
+            </button>
+          </div>
         }
       />
     </NightPage>

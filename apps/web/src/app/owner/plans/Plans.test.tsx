@@ -117,6 +117,7 @@ describe("the plan they have", () => {
     const { container } = show({}, null, true);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Card saved");
     expect(screen.getByText(/Nothing is charged today/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Go on" })).toBeTruthy();
     expect((await axe(container)).violations).toEqual([]);
   });
 
@@ -124,6 +125,9 @@ describe("the plan they have", () => {
     const fetchMock = mockApi({ status: 200, body: {} });
     show({}, "23 January");
     expect(screen.getByText("First payment on 23 January")).toBeTruthy();
+    // The arrow at the top is the way back: no second one at the end
+    expect(screen.queryByRole("link", { name: "Go on" })).toBeNull();
+    expect(screen.getByRole("button", { name: /Card and invoices.*4242/ })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Cancel the plan" }));
     expect(fetchMock).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Yes, cancel" }));

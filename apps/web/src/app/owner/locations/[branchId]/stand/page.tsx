@@ -7,6 +7,7 @@ import { qrDots } from "@/lib/qr";
 import { getOrganizations, serverGet, type Branch } from "@/lib/server-api";
 import { ticketNumbers, TICKETS_PER_PRINT } from "@/lib/tickets";
 import { draw } from "@/owner/look";
+import { BackButton } from "@/owner/BackButton";
 import { ShopPage } from "@/owner/ShopPage";
 import { PrintButton } from "./PrintButton";
 import { PrintStudio } from "./PrintStudio";
@@ -77,6 +78,7 @@ export default async function StandPage({
       <ShopPage
         look={draw(org?.look)}
         name={branch.name}
+        back={<BackButton href="/owner" label={ts("back")} />}
         scene={
           <ul className="tickets" lang={mainLocale}>
             {tickets.numbers.map((number) => (
@@ -112,11 +114,6 @@ export default async function StandPage({
         ) : null}
         <div className="shop-end">
           <PrintButton label={t("print")} />
-          <div className="quiet-links pt-2">
-            <a href="/owner" className="quiet-link">
-              {ts("back")}
-            </a>
-          </div>
         </div>
       </ShopPage>
     </div>

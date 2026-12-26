@@ -223,3 +223,41 @@ test("pager mode: offered where push isn't on, turns on and off, never breaks th
   await expect(page.locator('[data-slot="waiting-extras"]')).toBeHidden();
   expect(errors).toEqual([]);
 });
+
+test("two orders at once: the ready one takes the screen, and its end leads back to the other", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 375, height: 667 });
+  const first = await connect(page, "71");
+  await page.getByRole("button", { name: "Add another order" }).click();
+  await page.getByLabel("Order number").fill("72");
+  await page.getByRole("button", { name: "Track my order" }).click();
+  await expect(page.locator(".big")).toHaveText("#072");
+
+  await page.getByRole("button", { name: "Back to your orders" }).click();
+  await expect(page.locator(".line")).toHaveCount(2);
+  await staffPressesReady(page, first);
+  await expect(page.locator(".ready-number")).toHaveText("#071");
+  await page.getByRole("button", { name: "I'm coming" }).click();
+  await page.request.post(`${API}/__test/${first}/collected`);
+  await expect(page.getByRole("heading", { name: "Enjoy your meal!" })).toBeVisible();
+  const wide = () =>
+    page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    );
+  expect(await wide()).toBe(false);
+
+  await page.getByRole("button", { name: "Not now" }).click();
+  await expect(page.getByRole("heading", { name: "Thank you!" })).toBeVisible();
+  expect(await wide()).toBe(false);
+  await page.getByRole("button", { name: "Back to your orders" }).last().click();
+  await expect(page.locator(".big")).toHaveText("#072");
+
+  // Opened again: only the order that is still open
+  await page.reload();
+  await expect(page.locator(".big")).toHaveText("#072");
+  await expect(page.getByRole("button", { name: "Back to your orders" })).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

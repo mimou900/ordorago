@@ -90,7 +90,7 @@ test("connect, READY after the server's window, I'm coming, Collected; the count
   await expect(card(staff, number, ", ready, customer on the way")).toBeVisible();
 
   await card(staff, number, ", ready, customer on the way").click();
-  await expect(phone.getByRole("heading", { name: "Collected." })).toBeVisible();
+  await expect(phone.getByRole("heading", { name: "Enjoy your meal!" })).toBeVisible();
   await expect(tile).toHaveCount(0);
   await expect(card(staff, number)).toHaveCount(0);
 

@@ -8,7 +8,8 @@ import { useCallback, useEffect, useState } from "react";
 import { ErrorText } from "@/components/ui";
 import { api } from "@/lib/api";
 import type { Drawn } from "@/owner/look";
-import { GoButton, SETUP_STEPS, ShopPage, Steps } from "@/owner/ShopPage";
+import { BackButton } from "@/owner/BackButton";
+import { GoButton, SETUP_STEPS, ShopPage, Later, Steps } from "@/owner/ShopPage";
 
 export const LOOK_EVERY_MS = 2_000;
 
@@ -127,6 +128,8 @@ export function TestOrder({
     <ShopPage
       look={look}
       name={name}
+      back={<BackButton href="/owner" label={ts("back")} />}
+      corner={settingUp && !rang ? <Later label={tt("later")} /> : undefined}
       stage={
         settingUp ? (
           <Steps now={6} total={SETUP_STEPS} label={ts("step", { now: 6, total: SETUP_STEPS })} />
@@ -224,11 +227,6 @@ export function TestOrder({
             {t("here")}
           </a>
         )}
-        <div className="quiet-links pt-2">
-          <a href="/owner" className="quiet-link">
-            {settingUp && !rang ? tt("later") : ts("back")}
-          </a>
-        </div>
       </div>
     </ShopPage>
   );

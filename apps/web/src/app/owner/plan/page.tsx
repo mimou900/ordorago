@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { notFound, redirect } from "next/navigation";
 import { getOrganizations, serverGet, type Branch, type PlanLimit } from "@/lib/server-api";
 import { draw } from "@/owner/look";
+import { BackButton } from "@/owner/BackButton";
 import { ShopPage } from "@/owner/ShopPage";
 import { CountRing } from "./CountRing";
 import "./plan.css";
@@ -37,7 +38,11 @@ export default async function PlanPage({
   const t = await getTranslations("plan");
   const { orders, limit } = count;
   return (
-    <ShopPage look={draw(org.look)} name={org.name}>
+    <ShopPage
+      look={draw(org.look)}
+      name={org.name}
+      back={<BackButton href={`/owner?location=${branch.id}`} label={t("back")} />}
+    >
       <h1>{t("count")}</h1>
       <CountRing
         orders={orders}
@@ -53,9 +58,6 @@ export default async function PlanPage({
       <div className="shop-end">
         <a href="/owner/plans" className="shop-go">
           {(await getTranslations("plans"))("see")}
-        </a>
-        <a href={`/owner?location=${branch.id}`} className="shop-second">
-          {t("back")}
         </a>
       </div>
     </ShopPage>

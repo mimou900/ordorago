@@ -30,7 +30,7 @@ const ORDER_QR_TICKET = "e2eticket234";
 
 interface Order {
   number: string;
-  status: "WAITING" | "READY";
+  status: "WAITING" | "READY" | "COLLECTED";
   acknowledged: boolean;
   held: boolean;
   streams: Set<ServerResponse>;
@@ -241,14 +241,14 @@ const server = createServer(async (req, res) => {
     return;
   }
 
-  const control = /^\/__test\/([A-Za-z0-9_-]{22})\/ready$/.exec(path);
+  const control = /^\/__test\/([A-Za-z0-9_-]{22})\/(ready|collected)$/.exec(path);
   if (control && req.method === "POST") {
     const target = orders.get(control[1] as string);
     if (!target) {
       send(res, 404);
       return;
     }
-    target.status = "READY";
+    target.status = control[2] === "ready" ? "READY" : "COLLECTED";
     push(target);
     send(res, 200, view(target));
     return;

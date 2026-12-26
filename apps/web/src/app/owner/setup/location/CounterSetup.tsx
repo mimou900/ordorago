@@ -12,6 +12,7 @@ import { ErrorText } from "@/components/ui";
 import { ApiError, api } from "@/lib/api";
 import { formatFromReceipt, makeSlug } from "@/lib/setup";
 import type { Drawn } from "@/owner/look";
+import { BackButton } from "@/owner/BackButton";
 import { Choice } from "@/owner/Choice";
 import { NumberStory, OneCode, Receipt, Ticket, TwoCodes } from "@/owner/CounterPictures";
 import { GoButton, SETUP_STEPS, ShopPage, Steps } from "@/owner/ShopPage";
@@ -186,6 +187,7 @@ export function CounterSetup({
       look={look}
       name={name}
       stage={stage(4)}
+      back={ways ? <BackButton label={t("back")} onClick={() => setStep("way")} /> : undefined}
       scene={
         <NumberStory
           receipt={
@@ -233,13 +235,6 @@ export function CounterSetup({
           <GoButton type="submit" disabled={pending}>
             {ts("next")}
           </GoButton>
-          {ways ? (
-            <div className="quiet-links pt-2">
-              <button type="button" className="quiet-link" onClick={() => setStep("way")}>
-                {t("back")}
-              </button>
-            </div>
-          ) : null}
         </div>
       </form>
     </ShopPage>

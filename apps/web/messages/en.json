@@ -67,6 +67,8 @@
     "checkTitle": "Help us check it’s you"
   },
   "owner": {
+    "account": "My account",
+    "plan": "Your plan",
     "title": "Your locations",
     "signOut": "Sign out"
   },
@@ -379,6 +381,22 @@
         "again": "Try again"
       }
     }
+  },
+  "customerWeb": {
+    "orders": "Your orders",
+    "ready": "Ready",
+    "waiting": "Being prepared",
+    "cancelled": "Cancelled",
+    "add": "Add another order",
+    "back": "Back",
+    "backToOrders": "Back to your orders",
+    "others": "Your other orders",
+    "got": "#{number} collected",
+    "later": "Not now",
+    "done": "Done",
+    "thanks": "Thank you!",
+    "soon": "See you soon.",
+    "close": "You can close this page."
   },
   "staff": {
     "live": "Live",

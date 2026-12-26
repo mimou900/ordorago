@@ -26,7 +26,7 @@ export function NowFree({ orgId }: { orgId: string }) {
         <a href="/owner/plans" className="shop-go" onClick={told}>
           {t("overSee", { price })}
         </a>
-        <a href="/owner" className="quiet-link justify-self-center" onClick={told}>
+        <a href="/owner" className="shop-second" onClick={told}>
           {t("stay")}
         </a>
       </div>

@@ -156,7 +156,7 @@
 .team-log svg {
   flex: none;
 }
-@container (max-width: 359px) {
+@container (max-width: 380px) {
   .team-person {
     grid-template-columns: auto minmax(0, 1fr);
   }

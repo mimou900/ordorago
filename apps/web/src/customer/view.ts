@@ -58,10 +58,17 @@ export type Screen =
   /** Only inside the restaurant: says why before the phone asks, or what went wrong. */
   | { kind: "place"; problem: "denied" | "far" | null; sending: boolean }
   | { kind: "share"; order: OrderView; ticket: string }
+  /** Several orders at this counter: the ready ones first. */
+  | { kind: "orders" }
+  /** After the end screen's one question: thank you, and the restaurant's own pages. */
+  | { kind: "after" }
   | { kind: "order"; order: OrderView; comingError: boolean; sending: boolean };
 
 export type ConnectError =
   "empty" | "format" | "rateLimited" | "busy" | "expired" | "paused" | "generic";
+
+/** Another order this phone follows at the same counter. */
+export type OtherOrder = Pick<OrderView, "number" | "status" | "acknowledged">;
 
 /** What a screen shows, by name: the page reacts when it changes (motion, sound, focus). */
 export type ScreenKey =
@@ -72,6 +79,8 @@ export type ScreenKey =
   | "early"
   | "place"
   | "share"
+  | "orders"
+  | "after"
   | "preparing"
   | "recalled"
   | "ready"
@@ -261,6 +270,10 @@ const ICONS = {
   ),
   phone: svg('<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/>', 20),
   friend: svg('<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M19 8v6M16 11h6"/>', 22),
+  back: svg('<path d="M15 5l-7 7 7 7"/>', 22, ' class="flip"'),
+  go: svg('<path d="M9 5l7 7-7 7"/>', 20, ' class="flip"'),
+  plus: svg('<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>', 24),
+  tick: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 16),
   cross: svg('<path d="M7 7l10 10M17 7 7 17"/>', 30),
   check: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 56, ' class="check"'),
   pin: svg(
@@ -324,6 +337,8 @@ export interface RenderContext {
   soundAsleep?: boolean;
   /** The star rating on the collected screen: being sent, sent, or refused. */
   rating?: RatingState;
+  /** The other orders this phone follows here (all of them on the "orders" screen). */
+  others?: readonly OtherOrder[];
 }
 
 export type RatingState = "idle" | "saving" | "saved" | "error";
@@ -353,8 +368,17 @@ function languagePicker(ctx: RenderContext) {
   return `<nav class="langs" aria-label="${escapeHtml(ctx.t("languages"))}">${ICONS.globe}${links}</nav>`;
 }
 
-const top = (ctx: RenderContext, end: string) =>
-  `<div class="top">${restaurant(ctx.branch)}${end}</div>`;
+/** With other orders waiting, every screen has the same way back to them, in the same corner. */
+const top = (ctx: RenderContext, end: string) => {
+  const back = ctx.others?.length
+    ? `<button class="icon-btn" type="button" data-action="home" aria-label="${escapeHtml(ctx.t("web.backToOrders"))}">${ICONS.back}</button>`
+    : "";
+  return `<div class="top${back ? " has-back" : ""}">${back}${restaurant(ctx.branch)}${end}</div>`;
+};
+
+/** They chose a language before their first order; the space goes to the way back. */
+const topWithLanguages = (ctx: RenderContext) =>
+  top(ctx, ctx.others?.length ? "" : languagePicker(ctx));
 
 function steps(t: Translate, dim: boolean) {
   return `<ol class="steps${dim ? " dim" : ""}" aria-label="${escapeHtml(t("steps.label"))}">
@@ -442,7 +466,7 @@ function connectScreen(ctx: RenderContext, s: Extract<Screen, { kind: "connect" 
     ? `<p class="error" id="${errorId}">${ICONS.error}<span>${escapeHtml(t(`connect.errors.${s.error}`))}</span></p>`
     : "";
   return `<div class="screen">
-${top(ctx, languagePicker(ctx))}
+${topWithLanguages(ctx)}
 <div class="body">
 ${heading(t("connect.title"), "title")}
 <p class="lede">${escapeHtml(t("connect.lede"))}</p>
@@ -516,17 +540,20 @@ function alertCard(ctx: RenderContext): { card: string; action: string } {
 const textLink = (action: string, label: string) =>
   `<button class="link" type="button" data-action="${action}">${escapeHtml(label)}</button>`;
 
-/** Only where the server can make a friend's code (decision 63). */
-const shareButton = (ctx: RenderContext) =>
-  ctx.branch.scan
-    ? `<button class="second" type="button" data-action="share">${ICONS.friend}<span>${escapeHtml(ctx.t("scan.share"))}</span></button>`
-    : "";
+/** Side by side: a friend follows this order, or this phone follows one more. */
+const moreActions = (ctx: RenderContext) => {
+  const tile = (action: string, icon: string, label: string) =>
+    `<button class="tile" type="button" data-action="${action}">${icon}<span>${escapeHtml(label)}</span></button>`;
+  // Only where the server can make a friend's code (decision 63)
+  const share = ctx.branch.scan ? tile("share", ICONS.friend, ctx.t("scan.share")) : "";
+  return `<div class="duo">${share}${tile("add", ICONS.plus, ctx.t("web.add"))}</div>`;
+};
 
 /** The order that waited for this scan: one tap says it is theirs and lets the phone ring. */
 function confirmScreen(ctx: RenderContext, s: Extract<Screen, { kind: "confirm" }>) {
   const { t } = ctx;
   return `<div class="screen">
-${top(ctx, languagePicker(ctx))}
+${topWithLanguages(ctx)}
 <div class="body center">
 <div class="numblock"><h1 class="mine" tabindex="-1" data-focus><small>${escapeHtml(t("order.yourOrder"))}</small> <span class="big">${escapeHtml(t("order.number", { number: s.number }))}</span></h1></div>
 ${waitingArt(waitingScene(ctx.branch.code, s.number))}
@@ -545,7 +572,7 @@ function pickScreen(ctx: RenderContext, s: Extract<Screen, { kind: "pick" }>) {
     )
     .join("");
   return `<div class="screen">
-${top(ctx, languagePicker(ctx))}
+${topWithLanguages(ctx)}
 <div class="body">
 <div>${heading(t("scan.which"), "title")}<p class="lede">${escapeHtml(t("scan.whichHint"))}</p></div>
 <ul class="picks">${numbers}</ul>
@@ -557,7 +584,7 @@ ${top(ctx, languagePicker(ctx))}
 function earlyScreen(ctx: RenderContext, s: Extract<Screen, { kind: "early" }>) {
   const { t } = ctx;
   return `<div class="screen">
-${top(ctx, languagePicker(ctx))}
+${topWithLanguages(ctx)}
 <div class="body center">
 ${waitingArt("pan")}
 <div>${heading(s.number ? t("scan.notAdded", { number: s.number }) : t("scan.early"), "title")}<p class="lede">${escapeHtml(t(s.number ? "scan.notAddedHint" : "scan.earlyHint"))}</p></div>
@@ -570,7 +597,7 @@ function placeScreen(ctx: RenderContext, s: Extract<Screen, { kind: "place" }>) 
   const { t } = ctx;
   const words = s.problem ?? "ask";
   return `<div class="screen">
-${top(ctx, languagePicker(ctx))}
+${topWithLanguages(ctx)}
 <div class="body center">
 <span class="badge" aria-hidden="true">${ICONS.place}</span>
 <div>${heading(t(`scan.place.${words}`), "title")}<p class="lede">${escapeHtml(t(`scan.place.${words}Hint`))}</p></div>
@@ -618,7 +645,7 @@ ${steps(t, dim)}
 ${alert.card}
 <div class="extras" data-slot="waiting-extras" hidden></div>
 </div>
-<div class="foot"><p class="live">${escapeHtml(t("preparing.live"))}</p>${alert.action}${recalled ? "" : shareButton(ctx)}</div>
+<div class="foot"><p class="live">${escapeHtml(t("preparing.live"))}</p>${alert.action}${recalled ? "" : moreActions(ctx)}</div>
 </div>`;
 }
 
@@ -645,8 +672,8 @@ ${heading(t("ready.title"), "ready-title")}
 }
 
 /** A link that leaves the page: new tab, and the order's address never goes with it. */
-const outLink = (t: Translate, href: string, cls: string, inner: string) =>
-  `<a class="${cls}" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">${inner}<span class="sr-only"> ${escapeHtml(t("thanks.newTab"))}</span></a>`;
+const outLink = (t: Translate, href: string, cls: string, inner: string, action = "") =>
+  `<a class="${cls}"${action ? ` data-action="${action}"` : ""} href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">${inner}<span class="sr-only"> ${escapeHtml(t("thanks.newTab"))}</span></a>`;
 
 const SOCIAL: readonly { kind: LinkKind; icon: keyof typeof ICONS; name: string | null }[] = [
   { kind: "instagram", icon: "instagram", name: "Instagram" },
@@ -692,35 +719,102 @@ function stars(ctx: RenderContext, o: OrderView) {
   return `<fieldset class="stars"><legend>${escapeHtml(t("thanks.rateTitle"))}</legend><div class="row">${inputs}</div>${status}</fieldset>`;
 }
 
-/** After collecting: a Google review and the restaurant's pages, or the private stars. */
+/** After collecting, one question: a Google review, or the private stars. "Not now" is as easy. */
 function thanks(ctx: RenderContext, o: OrderView): string {
   const { t } = ctx;
   const review = safeLinkUrl(ctx.branch.links?.review);
-  const social = socialRow(ctx);
+  const later = `<button class="link quiet" type="button" data-action="later">${escapeHtml(t(ctx.rating === "saved" ? "web.done" : "web.later"))}</button>`;
   if (review) {
     const button = outLink(
       t,
       review,
       "primary",
       `${ICONS.star}<span>${escapeHtml(t("thanks.reviewAction"))}</span>`,
+      "review",
     );
-    return `<section class="thanks" aria-labelledby="thanks-title"><h2 id="thanks-title">${escapeHtml(t("thanks.reviewTitle"))}</h2><p>${escapeHtml(t("thanks.reviewBody", { name: ctx.branch.name }))}</p>${button}${social}</section>`;
+    return `<section class="thanks" aria-labelledby="thanks-title"><h2 id="thanks-title">${escapeHtml(t("thanks.reviewTitle"))}</h2><p>${escapeHtml(t("thanks.reviewBody", { name: ctx.branch.name }))}</p>${button}${later}</section>`;
   }
-  return `<section class="thanks">${stars(ctx, o)}${social}</section>`;
+  return `<section class="thanks">${stars(ctx, o)}${later}</section>`;
 }
 
 function collectedScreen(ctx: RenderContext, o: OrderView) {
   const { t } = ctx;
-  const block = thanks(ctx, o);
-  return `<div class="screen">
+  return `<div class="screen past">
+<div class="photo" aria-hidden="true"></div>
 ${top(ctx, "")}
-<div class="body end">
-<span class="dots" aria-hidden="true"><i></i><i></i><i class="ready"></i></span>
-<div>${heading(t("collected.title"), "end-title")}<p class="end-sub">${escapeHtml(t("collected.subtitle"))}</p></div>
-<p class="lede">${escapeHtml(t("collected.note", { number: o.number }))}</p>
-${block}
+<div class="body">
+<p class="got"><i aria-hidden="true">${ICONS.tick}</i>${escapeHtml(t("web.got", { number: o.number }))}</p>
+${heading(t("collected.subtitle"), "end-title")}
+${thanks(ctx, o)}
+${otherOrders(ctx)}
 </div>
-<div class="foot">${poweredBy(t)}</div>
+</div>`;
+}
+
+/** The end of the visit: nothing left to answer. */
+function afterScreen(ctx: RenderContext) {
+  const { t } = ctx;
+  const next = ctx.others?.length
+    ? mainButton("home", t("web.backToOrders"))
+    : `<p class="live">${escapeHtml(t("web.close"))}</p>${poweredBy(t)}`;
+  return `<div class="screen past after">
+<div class="photo" aria-hidden="true"></div>
+${top(ctx, "")}
+<div class="body">
+<div>${heading(t("web.thanks"), "end-title")}<p class="lede">${escapeHtml(t("web.soon"))}</p></div>
+${socialRow(ctx)}
+</div>
+<div class="foot">${next}</div>
+</div>`;
+}
+
+const onlyNumber = (o: OtherOrder) =>
+  `<b class="${o.status === "READY" ? "on" : o.status === "CANCELLED" ? "off" : ""}">${escapeHtml(o.number)}</b>`;
+
+/** One line at the end of an order: the others, the ready ones in lime. */
+function otherOrders(ctx: RenderContext) {
+  if (!ctx.others?.length) return "";
+  return `<button class="others" type="button" data-action="home"><span>${escapeHtml(ctx.t("web.others"))}</span>${ctx.others.slice(0, 3).map(onlyNumber).join(" ")}${ICONS.go}</button>`;
+}
+
+/** Several orders: what is ready is big and first, the rest is one short line each. */
+function ordersScreen(ctx: RenderContext) {
+  const { t } = ctx;
+  const all = ctx.others ?? [];
+  const open = (o: OtherOrder, cls: string, inner: string) =>
+    `<li><button class="${cls}" type="button" data-action="open" data-number="${escapeHtml(o.number)}">${inner}</button></li>`;
+  const group = (
+    title: string,
+    cls: string,
+    orders: OtherOrder[],
+    item: (o: OtherOrder) => string,
+  ) =>
+    orders.length
+      ? `<section class="group"><h2>${escapeHtml(title)} <span>${orders.length}</span></h2><ul class="${cls}">${orders.map(item).join("")}</ul></section>`
+      : "";
+  const ready = all.filter((o) => o.status === "READY");
+  const rest = all.filter((o) => o.status !== "READY");
+  return `<div class="screen">
+${top({ ...ctx, others: [] }, muteButton(ctx))}
+${soundBanner(ctx)}
+<div class="body list">
+${heading(t("web.orders"), "title")}
+${group(t("web.ready"), "ready-tiles", ready, (o) =>
+  open(
+    o,
+    "ready-tile",
+    `<strong>${escapeHtml(o.number)}</strong><span>${escapeHtml(t(o.acknowledged ? "app.status.onTheWay" : "app.status.ready"))}${ICONS.go}</span>`,
+  ),
+)}
+${group(t("web.waiting"), "rows", rest, (o) =>
+  open(
+    o,
+    "line",
+    `<strong>${escapeHtml(o.number)}</strong>${o.status === "CANCELLED" ? `<em>${escapeHtml(t("web.cancelled"))}</em>` : ""}${ICONS.go}`,
+  ),
+)}
+</div>
+<div class="foot">${mainButton("add", t("web.add"))}</div>
 </div>`;
 }
 
@@ -740,7 +834,7 @@ ${top(ctx, "")}
 <div>${heading(t("cancelled.title", { number: o.number }), "end-title")}<p class="lede">${escapeHtml(t("cancelled.lede"))}</p></div>
 ${reason}
 </div>
-<div class="foot">${poweredBy(t)}</div>
+<div class="foot">${otherOrders(ctx)}${poweredBy(t)}</div>
 </div>`;
 }
 
@@ -752,7 +846,7 @@ ${top(ctx, "")}
 <span class="badge" aria-hidden="true">${ICONS.clock}</span>
 <div>${heading(t("expired.title", { number: o.number }), "end-title")}<p class="lede">${escapeHtml(t("expired.lede"))}</p></div>
 </div>
-<div class="foot">${poweredBy(t)}</div>
+<div class="foot">${otherOrders(ctx)}${poweredBy(t)}</div>
 </div>`;
 }
 
@@ -772,6 +866,10 @@ export function renderScreen(screen: Screen, ctx: RenderContext): string {
       return placeScreen(ctx, screen);
     case "share":
       return shareScreen(ctx, screen);
+    case "orders":
+      return ordersScreen(ctx);
+    case "after":
+      return afterScreen(ctx);
     case "order": {
       const o = screen.order;
       switch (screenKey(screen)) {
@@ -813,6 +911,6 @@ export function screenTitle(screen: Screen, t: Translate, branch: BranchInfo): s
   const page =
     screen.kind === "order" || screen.kind === "share"
       ? t("titles.order", { number: screen.order.number })
-      : t("titles.connect");
+      : t(screen.kind === "orders" ? "web.orders" : "titles.connect");
   return `${page} · ${branch.name}`;
 }

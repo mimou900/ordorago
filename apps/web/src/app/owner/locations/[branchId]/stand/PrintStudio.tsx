@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { ErrorText } from "@/components/ui";
 import type { Drawn } from "@/owner/look";
+import { BackButton } from "@/owner/BackButton";
 import { GoButton, ShopPage } from "@/owner/ShopPage";
 import { posterPdf } from "./pdf";
 import {
@@ -192,6 +193,7 @@ export function PrintStudio({
       <ShopPage
         look={look}
         name={name}
+        back={<BackButton href="/owner" label={ts("back")} />}
         scene={
           <canvas ref={big} className="poster" data-size={size} role="img" aria-label={qrLabel} />
         }
@@ -275,11 +277,6 @@ export function PrintStudio({
             ))}
           </div>
           {failed ? <ErrorText alert>{t("failed")}</ErrorText> : null}
-          <div className="quiet-links pt-2">
-            <a href="/owner" className="quiet-link">
-              {ts("back")}
-            </a>
-          </div>
         </div>
       </ShopPage>
     </div>
