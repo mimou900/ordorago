@@ -7,6 +7,7 @@ import { foodOf, type FoodKind } from "@ordorago/shared/foods";
 import { draw, paletteStyle } from "@/owner/look";
 import { ShopPage } from "@/owner/ShopPage";
 import { AccountMenu } from "./AccountMenu";
+import type { Billing } from "./plans/MyPlan";
 import { ReviewStatus } from "./ReviewStatus";
 import { laterFrom, putOffFrom } from "./put-off";
 import { SetupGuide, type SetupState } from "./SetupGuide";
@@ -94,25 +95,41 @@ export default async function OwnerHome({
       </a>
     ) : null;
 
-  // Decision 83: every owner sees which plan they have, and the way to another one
+  // Decision 83: every owner sees which plan they have, and the way to another one. First on the
+  // page while there is something to decide or put right, last once a plan and a card are chosen
   const plansHref = (org: Organization) =>
     org.role === "owner" && org.plan ? `/owner/plans?restaurant=${org.id}` : null;
-  const planRow = (org: Organization) => {
+  const planLine = async (org: Organization) => {
     const href = plansHref(org);
-    if (!href || !org.plan) return null;
-    return (
-      <a href={href} className="shop-plan">
+    if (!href || !org.plan) return { first: null, last: null };
+    const billing = await serverGet<Billing>(`/v1/organizations/${org.id}/billing`).catch(
+      () => null,
+    );
+    const chosen = billing?.card && !billing.cancelled ? billing.chosen : null;
+    const settled = chosen !== null && !billing?.paymentFailed;
+    const now = billing?.paymentFailed
+      ? tp("failed")
+      : chosen
+        ? tp(`names.${chosen.plan}`)
+        : org.plan.daysLeft
+          ? ts("freeDays", { count: org.plan.daysLeft })
+          : ts(`plans.${org.plan.plan}`);
+    const go = billing?.paying ? "changeCard" : chosen ? "change" : "see";
+    const line = (
+      <a
+        href={href}
+        className="shop-plan"
+        data-first={!settled || undefined}
+        data-failed={billing?.paymentFailed || undefined}
+      >
         <span>
           {t("plan")}
-          <small>
-            {org.plan.daysLeft
-              ? ts("freeDays", { count: org.plan.daysLeft })
-              : ts(`plans.${org.plan.plan}`)}
-          </small>
+          <small>{now}</small>
         </span>
-        <span className="shop-plan-go">{tp("see")}</span>
+        <span className="shop-plan-go">{tp(go)}</span>
       </a>
     );
+    return settled ? { first: null, last: line } : { first: line, last: null };
   };
 
   // Decision 50: the setup guide, for the first location not live yet
@@ -127,6 +144,7 @@ export default async function OwnerHome({
       ...putOffFrom(next.id, (name) => kept.get(name)?.value),
       ...laterFrom((await searchParams).later),
     ];
+    const line = await planLine(starting);
     return (
       <ShopPage
         look={draw(starting.look)}
@@ -139,13 +157,14 @@ export default async function OwnerHome({
           </div>
         }
       >
+        {starting.plan?.daysLeft ? line.first : null}
         <SetupGuide
           orgName={starting.name}
           branch={{ id: next.id, name: next.name }}
           initial={setup}
           putOff={putOff}
         />
-        {planRow(starting)}
+        {starting.plan?.daysLeft ? line.last : (line.first ?? line.last)}
       </ShopPage>
     );
   }
@@ -154,6 +173,7 @@ export default async function OwnerHome({
   const branch = branches.find((b) => b.id === location) ?? (branches[0] as Branch);
   const org = orgs.find((o) => o.id === branch.orgId) ?? (orgs[0] as Organization);
   const today = await serverGet<TodayState>(`/v1/branches/${branch.id}/today`).catch(() => null);
+  const line = await planLine(org);
   const colours = (kind: FoodKind) => paletteStyle(foodOf(kind));
   const look = draw(org.look);
   const plan = org.role === "owner" ? org.plan?.plan : undefined;
@@ -180,6 +200,7 @@ export default async function OwnerHome({
         : {})}
     >
       <h1 className="sr-only">{org.name}</h1>
+      {line.first}
       {branches.length > 1 ? (
         <nav className="shop-places" aria-label={t("title")}>
           {branches.map((b) => (
@@ -212,7 +233,7 @@ export default async function OwnerHome({
           {ts("mine")}
         </Tile>
       </ul>
-      {planRow(org)}
+      {line.last}
     </ShopPage>
   );
 }

@@ -106,6 +106,55 @@ for (const [what, width, height] of [
   });
 }
 
+for (const [state, words, above] of [
+  ["choose", /24 free days left.*See plans/, true],
+  ["saved", /Your plan.*Pro.*Change the plan/, false],
+  ["paying", /Your plan.*Pro.*Card and invoices/, false],
+  ["failed", /payment didn’t go through.*Card and invoices/, true],
+] as const) {
+  test(`the plan line, ${state}: first only while something is open`, async ({ page }, info) => {
+    await page.setViewportSize({ width: 360, height: 780 });
+    await as(page, "trial");
+    await page
+      .context()
+      .addCookies([{ name: "e2e-billing", value: state, domain: "127.0.0.1", path: "/" }]);
+    await page.goto("/owner");
+    const plan = await page.getByRole("link", { name: words }).boundingBox();
+    const orders = await page.locator(".shop-live").boundingBox();
+    expect((plan?.y ?? 0) < (orders?.y ?? 0)).toBe(above);
+    expect(await sideways(page)).toBeLessThanOrEqual(0);
+    await page.screenshot({ path: info.outputPath("line.png"), fullPage: true });
+  });
+}
+
+for (const [shop, width] of [
+  ["kebab", 1280],
+  ["kebab", 1000],
+  ["kebab", 393],
+  ["", 1280],
+  ["", 393],
+] as const) {
+  test(`the account button never covers the plan: ${shop || "setting up"}, ${width} px`, async ({
+    page,
+  }, info) => {
+    await page.setViewportSize({ width, height: 800 });
+    await as(page, "trial");
+    await page
+      .context()
+      .addCookies([{ name: "e2e-shop", value: shop, domain: "127.0.0.1", path: "/" }]);
+    await page.goto("/owner");
+    const plan = await page.getByRole("link", { name: /24 free days left/ }).boundingBox();
+    const account = await page.getByRole("button", { name: "My account" }).boundingBox();
+    if (!plan || !account) throw new Error("not on the page");
+    const apart =
+      plan.x + plan.width <= account.x ||
+      plan.y >= account.y + account.height ||
+      plan.y + plan.height <= account.y;
+    expect(apart).toBe(true);
+    await page.screenshot({ path: info.outputPath("account.png") });
+  });
+}
+
 test("on Free the count is for the month", async ({ page }) => {
   await as(page, "free");
   await page.goto("/owner/plan");

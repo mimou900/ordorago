@@ -23,7 +23,7 @@ export function NowFree({ orgId }: { orgId: string }) {
         <p className="mt-2.5 mb-0 text-[17px] text-text-secondary">{t("overText")}</p>
       </div>
       <div className="shop-end">
-        <a href="/owner/plans" className="shop-go" onClick={told}>
+        <a href={`/owner/plans?restaurant=${orgId}`} className="shop-go" onClick={told}>
           {t("overSee", { price })}
         </a>
         <a href="/owner" className="shop-second" onClick={told}>

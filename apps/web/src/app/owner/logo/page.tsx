@@ -23,6 +23,6 @@ export default async function LogoPage({
   const logo = org && (await serverGet<OwnLogo>(`/v1/organizations/${org.id}/logo`));
   // An API from before the logos
   if (!org || !logo) notFound();
-  if (!logo.allowed) redirect("/owner/plans");
+  if (!logo.allowed) redirect(`/owner/plans?restaurant=${org.id}`);
   return <LogoEditor orgId={org.id} name={org.name} look={draw(org.look)} url={logo.url} />;
 }

@@ -132,7 +132,7 @@ export function BusinessForm({
         org.returning
           ? "/owner/welcome"
           : org.plan
-            ? "/owner/plans?setup=1"
+            ? `/owner/plans?restaurant=${org.id}&setup=1`
             : "/owner/setup/location",
       );
     } catch {

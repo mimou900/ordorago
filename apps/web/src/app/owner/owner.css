@@ -919,6 +919,27 @@ a.shop-go {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+/* While there is something to decide: a real button, right under the picture */
+.shop-plan[data-first] .shop-plan-go {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 0 16px;
+  background: light-dark(#14161f, #f6f4ee);
+  color: light-dark(#f6f4ee, #14161f);
+  font-size: 15px;
+  text-decoration: none;
+}
+/* A payment that failed takes a sentence: the button goes under it */
+.shop-plan[data-failed] {
+  flex-direction: column;
+  align-items: stretch;
+  padding: 16px;
+}
+.shop-plan[data-failed] .shop-plan-go {
+  justify-content: center;
+}
 .shop-places {
   display: flex;
   gap: 8px;
@@ -1569,8 +1590,13 @@ a.shop-go {
   .shop-home .shop-panel {
     padding-top: 92px;
   }
-  .shop-home .shop-panel:has(.shop-places) {
+  .shop-home .shop-panel:has(.shop-places),
+  .shop-home .shop-panel:has(.shop-plan[data-first]) {
     padding-top: 30px;
+  }
+  /* The plan, when it comes first, sits beside the account instead of under it */
+  .shop-home .shop-plan[data-first] {
+    margin-inline-end: 72px;
   }
   .shop-home .shop-places {
     margin-inline-end: 58px;

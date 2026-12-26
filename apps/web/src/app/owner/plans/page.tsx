@@ -28,7 +28,7 @@ export default async function PlansPage({
   // An API from before the plans has none to choose
   const theirs = orgs.filter((o) => o.role === "owner" && o.plan);
   const { restaurant, setup, card, change } = await searchParams;
-  const org = theirs.find((o) => o.id === restaurant) ?? theirs[0];
+  const org = restaurant ? theirs.find((o) => o.id === restaurant) : theirs[0];
   if (!org) notFound();
   const locale = await getLocale();
   const days = org.plan?.daysLeft;
@@ -60,6 +60,7 @@ export default async function PlansPage({
   return (
     <Plans
       name={org.name}
+      several={theirs.length > 1}
       orgId={org.id}
       billing={billing}
       next={setup ? next : null}
