@@ -8,6 +8,7 @@ import { draw, paletteStyle } from "@/owner/look";
 import { ShopPage } from "@/owner/ShopPage";
 import { AccountMenu } from "./AccountMenu";
 import { ReviewStatus } from "./ReviewStatus";
+import { putOffFrom } from "./put-off";
 import { SetupGuide, type SetupState } from "./SetupGuide";
 import { Today, type TodayState } from "./Today";
 
@@ -99,6 +100,7 @@ export default async function OwnerHome({
   const next = starting ? branches.find((b) => b.orgId === starting.id && !b.liveAt) : undefined;
   const setup = next ? await serverGet<SetupState>(`/v1/branches/${next.id}/setup`) : null;
   if (starting && next && setup) {
+    const kept = await cookies();
     return (
       <ShopPage
         look={draw(starting.look)}
@@ -115,6 +117,7 @@ export default async function OwnerHome({
           orgName={starting.name}
           branch={{ id: next.id, name: next.name }}
           initial={setup}
+          putOff={putOffFrom(next.id, (name) => kept.get(name)?.value)}
         />
       </ShopPage>
     );

@@ -14,6 +14,7 @@ import { api } from "@/lib/api";
 import { OneCode } from "@/owner/CounterPictures";
 import { ScreenPicture } from "@/owner/ScreenPictures";
 import { GoButton } from "@/owner/ShopPage";
+import type { PutOff } from "./put-off";
 
 export interface SetupState {
   reviewStatus: "pending" | "approved" | "rejected" | null;
@@ -24,14 +25,20 @@ export interface SetupState {
 }
 
 type StepKey = "business" | "location" | "stand" | "tablet" | "test" | "live";
-type StepState = "done" | "now" | "todo" | "locked";
+type StepState = "done" | "now" | "todo" | "later" | "locked";
 
 const ORDER: readonly StepKey[] = ["business", "location", "stand", "tablet", "test", "live"];
 const NEEDS_APPROVAL: ReadonlySet<StepKey> = new Set(["tablet", "test", "live"]);
 export const POLL_MS = 10_000;
 
-/** Each step's state: done from the data, locked until approved, the first open one is "now". */
-export function stepStates(state: SetupState): Record<StepKey, StepState> {
+/**
+ * Each step's state: done from the data, locked until approved, the first open one is "now".
+ * One the owner put off is passed over, so it never stands in the way of the next (decision 78).
+ */
+export function stepStates(
+  state: SetupState,
+  putOff: readonly PutOff[] = [],
+): Record<StepKey, StepState> {
   const done: Record<StepKey, boolean> = {
     business: true,
     location: true,
@@ -46,6 +53,7 @@ export function stepStates(state: SetupState): Record<StepKey, StepState> {
   for (const key of ORDER) {
     if (done[key]) result[key] = "done";
     else if (NEEDS_APPROVAL.has(key) && !approved) result[key] = "locked";
+    else if ((putOff as readonly StepKey[]).includes(key)) result[key] = "later";
     else if (!nowTaken) {
       result[key] = "now";
       nowTaken = true;
@@ -117,17 +125,19 @@ export function SetupGuide({
   orgName,
   branch,
   initial,
+  putOff,
 }: {
   orgName: string;
   branch: { id: string; name: string };
   initial: SetupState;
+  putOff: readonly PutOff[];
 }) {
   const t = useTranslations("guide");
   const router = useRouter();
   const [state, setState] = useState(initial);
   const [busy, setBusy] = useState<"stand" | "live" | null>(null);
   const [failed, setFailed] = useState(false);
-  const steps = stepStates(state);
+  const steps = stepStates(state, putOff);
   const doneCount = ORDER.filter((k) => steps[k] === "done").length;
 
   const refresh = useCallback(async () => {
@@ -236,6 +246,20 @@ export function SetupGuide({
     ),
   };
 
+  /** The way back to a step that was put off. */
+  const comeBack: Partial<Record<StepKey, ReactNode>> = {
+    tablet: (
+      <a href={`/owner/tablet?location=${branch.id}`} className="shop-second">
+        {t("tablet.open")}
+      </a>
+    ),
+    test: (
+      <a href={`/owner/test?location=${branch.id}`} className="shop-second">
+        {t("test.open")}
+      </a>
+    ),
+  };
+
   return (
     <>
       <h1>{t("title", { name: orgName })}</h1>
@@ -281,6 +305,7 @@ export function SetupGuide({
               </div>
               {now ? PICTURES[key] : null}
               {now && action[key] ? <div className="guide-do">{action[key]}</div> : null}
+              {s === "later" ? <div className="guide-do">{comeBack[key]}</div> : null}
             </li>
           );
         })}

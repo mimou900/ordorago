@@ -65,10 +65,19 @@ export function Steps({ now, total, label }: { now: number; total: number; label
 }
 
 /** Skipping a step of setting up: in the top corner, away from the step's own button. */
-export function Later({ label }: { label: string }) {
+export function Later({
+  label,
+  href,
+  onClick,
+}: {
+  label: string;
+  /** The next step, never the one being put off. */
+  href: string;
+  onClick: () => void;
+}) {
   return (
     <div className="shop-corner">
-      <a href="/owner" className="shop-later">
+      <a href={href} className="shop-later" onClick={onClick}>
         {label}
       </a>
     </div>

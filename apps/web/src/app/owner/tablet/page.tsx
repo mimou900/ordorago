@@ -5,6 +5,7 @@ import { draw } from "@/owner/look";
 import { getOrganizations, serverGet, type Branch } from "@/lib/server-api";
 import { headers } from "next/headers";
 import "../owner.css";
+import type { SetupState } from "../SetupGuide";
 import { ConnectTablet } from "./ConnectTablet";
 
 export async function generateMetadata() {
@@ -24,6 +25,10 @@ export default async function ConnectTabletPage({
   if (!branch || !org || org.role === "staff" || org.reviewStatus !== "approved") {
     redirect("/owner");
   }
+  const settingUp = branch.liveAt === null;
+  const setup = settingUp
+    ? await serverGet<SetupState>(`/v1/branches/${branch.id}/setup`).catch(() => null)
+    : null;
   const sent = await headers();
   const host = sent.get("host") ?? "ordorago.com";
   const here = `${host.startsWith("localhost") || host.startsWith("127.") ? "http" : "https"}://${host}`;
@@ -32,7 +37,8 @@ export default async function ConnectTabletPage({
   return (
     <ConnectTablet
       branchId={branch.id}
-      settingUp={branch.liveAt === null}
+      settingUp={settingUp}
+      afterLater={setup?.testOrderReady ? "/owner" : `/owner/test?location=${branch.id}`}
       look={draw(org.look)}
       name={org.name}
       address={`${origin}/tablet`}

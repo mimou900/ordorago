@@ -3,6 +3,7 @@ import { axe } from "vitest-axe";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { bodyOf, mockApi, renderWithIntl } from "../../../../test/render";
 import { draw } from "@/owner/look";
+import { putOffFrom } from "../put-off";
 import { ConnectTablet } from "./ConnectTablet";
 
 afterEach(() => {
@@ -14,11 +15,17 @@ const render = (settingUp = true) =>
     <ConnectTablet
       branchId="b1"
       settingUp={settingUp}
+      afterLater="/owner/test?location=b1"
       look={draw({ foodKind: "kebab", also: [], dish: null, tint: null })}
       name="Kebabinė Užupis"
       address="https://ordorago.com/tablet"
     />,
   );
+const cookie = (name: string) =>
+  document.cookie
+    .split("; ")
+    .find((c) => c.startsWith(`${name}=`))
+    ?.slice(name.length + 1);
 const address = (all: string) => (_: string, el: Element | null) =>
   el?.tagName === "BDI" && el.textContent === all;
 const later = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString();
@@ -72,9 +79,12 @@ describe("connect your tablet", () => {
     expect(screen.getByRole("link", { name: "Use this device" }).getAttribute("href")).toBe(
       "/staff/setup?mine&location=b1&then=owner",
     );
-    expect(screen.getByRole("link", { name: "I’ll do this later" }).getAttribute("href")).toBe(
-      "/owner",
-    );
+    // Later means the next step, and the guide remembers it
+    const wait = screen.getByRole("link", { name: "I’ll do this later" });
+    expect(wait.getAttribute("href")).toBe("/owner/test?location=b1");
+    wait.addEventListener("click", (e) => e.preventDefault());
+    fireEvent.click(wait);
+    expect(putOffFrom("b1", cookie)).toEqual(["tablet"]);
   });
 
   it("takes a new code by itself when the old one has ended", async () => {

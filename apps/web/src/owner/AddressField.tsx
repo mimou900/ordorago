@@ -75,6 +75,12 @@ export function AddressField({
         });
         const found = response.ok ? suggestionsFrom(await response.json(), text, country) : [];
         if (stop.signal.aborted) return;
+        // Typed in full already: nothing to offer, and a list would lie over the button below
+        if (found.some((s) => !s.city && s.address.trim().toLowerCase() === text.toLowerCase())) {
+          setList([]);
+          setSaid(null);
+          return;
+        }
         setList(found);
         setActive(-1);
         setSaid(found.length);

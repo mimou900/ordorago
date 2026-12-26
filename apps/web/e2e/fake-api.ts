@@ -793,7 +793,10 @@ async function ownerRoute(req: IncomingMessage, res: ServerResponse, path: strin
     },
     [`/v1/branches/${OWNER_BRANCH}/setup`]: {
       reviewStatus: status,
-      standPrintedAt: null,
+      // Cookie `e2e-printed=1`: the stand is done, the tablet is next
+      standPrintedAt: /(?:^|;\s*)e2e-printed=1/.test(req.headers.cookie ?? "")
+        ? "2026-12-26T10:00:00Z"
+        : null,
       tablets: 0,
       testOrderReady: false,
       liveAt: null,

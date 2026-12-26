@@ -647,3 +647,8 @@ Decisions needed before or during the build. When one is answered, move it to
     account, no promise that it is always up), only from the chosen country. On while
     `ADDRESS_SEARCH_URL=https://photon.komoot.io/api/` is set on Vercel; the privacy page then says
     so by itself. Any address can always be typed by hand.
+78. **"I'll do this later" goes on to the next step** (2026-12-26, founder: "it keeps stuck in that
+    step"). Putting off the tablet opens the test order, which works without one; putting off the
+    test order leaves "Go live" as the next step. The setup guide passes over what was put off and
+    keeps its button, so it is one tap away; it still counts as not done. A cookie on the owner's
+    device remembers it for one location (`later-<location>`), nothing on the server.

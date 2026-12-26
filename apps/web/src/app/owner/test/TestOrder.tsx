@@ -10,6 +10,7 @@ import { api } from "@/lib/api";
 import type { Drawn } from "@/owner/look";
 import { BackButton } from "@/owner/BackButton";
 import { GoButton, SETUP_STEPS, ShopPage, Later, Steps } from "@/owner/ShopPage";
+import { putOff } from "../put-off";
 
 export const LOOK_EVERY_MS = 2_000;
 
@@ -129,7 +130,11 @@ export function TestOrder({
       look={look}
       name={name}
       back={<BackButton href="/owner" label={ts("back")} />}
-      corner={settingUp && !rang ? <Later label={tt("later")} /> : undefined}
+      corner={
+        settingUp && !rang ? (
+          <Later label={tt("later")} href="/owner" onClick={() => putOff(branchId, "test")} />
+        ) : undefined
+      }
       stage={
         settingUp ? (
           <Steps now={6} total={SETUP_STEPS} label={ts("step", { now: 6, total: SETUP_STEPS })} />
