@@ -890,8 +890,9 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
       calling().map(async (o) => {
         try {
           const res = await request(`/v1/public/orders/${o.token}/acknowledge`, { method: "POST" });
-          // "On the way" only once the counter knows
-          if (res.ok) otherChanged(o, (await res.json()) as OrderView);
+          const order = res.ok ? ((await res.json()) as OrderView) : null;
+          // "On the way" only once the counter knows, and never over news that came meanwhile
+          if (order if (order) otherChanged(o, order);if (order) otherChanged(o, order); o.order.status === "READY") otherChanged(o, order);
         } catch {
           // It comes on the screen next, with its own button
         }
@@ -1439,17 +1440,21 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
 
   async function coming() {
     if (screen.kind !== "order" || !token) return;
-    const current = screen;
     const asked = token;
-    screen = { ...current, sending: true, comingError: false };
+    const stopSending = () => {
+      if (screen.kind === "order") screen = { ...screen, sending: false };
+    };
+    screen = { ...screen, sending: true, comingError: false };
     render();
     try {
       const res = await request(`/v1/public/orders/${asked}/acknowledge`, { method: "POST" });
       if (res.ok) {
         const order = (await res.json()) as OrderView;
         if (token === asked) {
-          screen = { ...current, sending: false };
-          apply(order);
+          stopSending();
+          // Collected or taken back while the answer was on its way: that news is the newer one
+          if (latest?.status === "READY") apply(order);
+          else render();
         }
         await comingForAll();
         return;
@@ -1457,7 +1462,7 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
       if (token !== asked) return;
       if (res.status === 409) {
         // No longer READY (recalled meanwhile): show what is true now
-        screen = { ...current, sending: false };
+        stopSending();
         await refresh();
         return;
       }

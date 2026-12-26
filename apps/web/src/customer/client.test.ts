@@ -311,6 +311,27 @@ describe("live updates", () => {
     expect(root.querySelector('[data-action="coming"]')).toBeNull();
   });
 
+  it.each([
+    ["collected", { status: "COLLECTED" }, "Enjoy your meal!"],
+    ["taken back", { status: "WAITING", recalled: true }, "Your order needs a little more time."],
+  ] as const)(
+    "I'm coming, answered after the staff's news (%s): the news stays",
+    async (_, news, words) => {
+      await connected();
+      lastStream().emit("order", view({ status: "READY" }));
+      await flush();
+      let reply: (r: { status: number; body: unknown }) => void = () => undefined;
+      answer(`POST /v1/public/orders/${TOKEN}/acknowledge`, new Promise((r) => (reply = r)));
+      (root.querySelector('[data-action="coming"]') as HTMLElement).click();
+      lastStream().emit("order", view(news));
+      await flush();
+      reply({ status: 200, body: view({ status: "READY", acknowledged: true }) });
+      await flush();
+      expect(text()).toContain(words);
+      expect(text()).not.toContain("You're on your way!");
+    },
+  );
+
   it("I'm coming that fails says so and lets the customer tap again", async () => {
     await connected();
     lastStream().emit("order", view({ status: "READY" }));
@@ -1861,6 +1882,28 @@ describe("several orders at the same counter", () => {
     const button = root.querySelector('[data-action="coming"]') as HTMLButtonElement;
     expect(root.querySelector(".ready-number")?.textContent).toContain("034");
     expect(button.disabled || button.getAttribute("aria-disabled") === "true").toBe(false);
+  });
+
+  it("another order's old answer never undoes that it was collected", async () => {
+    await two();
+    streamOf(SECOND).emit("order", view({ number: "035", status: "READY" }));
+    await flush();
+    streamOf(TOKEN).emit("order", view({ status: "READY" }));
+    await flush();
+    answer(`POST /v1/public/orders/${SECOND}/acknowledge`, {
+      status: 200,
+      body: view({ number: "035", status: "READY", acknowledged: true }),
+    });
+    let reply: (r: { status: number; body: unknown }) => void = () => undefined;
+    answer(`POST /v1/public/orders/${TOKEN}/acknowledge`, new Promise((r) => (reply = r)));
+    tap('[data-action="coming"]');
+    await flush();
+    streamOf(TOKEN).emit("order", view({ status: "COLLECTED" }));
+    await flush();
+    reply({ status: 200, body: view({ status: "READY", acknowledged: true }) });
+    await flush();
+    // Nothing else is open: no way "back to your orders"
+    expect(root.querySelector('[data-action="home"]')).toBeNull();
   });
 
   it("one I'm coming the counter didn't hear is asked again, never shown as sent", async () => {
