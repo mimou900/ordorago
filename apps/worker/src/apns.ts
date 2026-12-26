@@ -8,7 +8,7 @@
 // Failures throw ApnsSendError, a PushSendError: the alert loop treats both channels the
 // same way. Apple's reason ("BadDeviceToken", "Unregistered"...) is kept for the logs; the
 // device token never is.
-import { createPrivateKey, sign, type KeyObject } from "node:crypto";
+import { createPrivateKey, webcrypto } from "node:crypto";
 import { PushSendError } from "./push.ts";
 
 export interface ApnsConfig {
@@ -135,19 +135,25 @@ export function apnsSender(
 ): ApnsSender {
   const now = options.now ?? Date.now;
   const timeoutMs = options.timeoutMs ?? 10_000;
-  const key: KeyObject = createPrivateKey(config.privateKey);
+  // Web Crypto, not node:crypto's sign(): Supabase's runtime ignores its `dsaEncoding` there and
+  // gives a signature Apple refuses (measured 2026-12-26). This one is the same everywhere.
+  const algorithm = { name: "ECDSA", namedCurve: "P-256", hash: "SHA-256" };
+  const pkcs8 = createPrivateKey(config.privateKey).export({ type: "pkcs8", format: "der" });
   let jwt: { token: string; at: number } | null = null;
 
-  function bearer(): string {
+  /** Only a token that was signed is kept: after a failure the next send signs again. */
+  async function bearer(): Promise<string> {
     const t = now();
     if (jwt && t - jwt.at < TOKEN_LIFETIME_MS) return jwt.token;
     const signed = `${b64({ alg: "ES256", kid: config.keyId })}.${b64({
       iss: config.teamId,
       iat: Math.floor(t / 1000),
     })}`;
-    const signature = sign("sha256", Buffer.from(signed), { key, dsaEncoding: "ieee-p1363" });
-    jwt = { token: `${signed}.${signature.toString("base64url")}`, at: t };
-    return jwt.token;
+    const key = await webcrypto.subtle.importKey("pkcs8", pkcs8, algorithm, false, ["sign"]);
+    const signature = await webcrypto.subtle.sign(algorithm, key, Buffer.from(signed));
+    const token = `${signed}.${Buffer.from(signature).toString("base64url")}`;
+    jwt = { token, at: t };
+    return token;
   }
 
   const topicOf = (message: ApnsMessage) =>
@@ -179,12 +185,16 @@ export function apnsSender(
   };
 
   const send: ApnsSend = async (deviceToken, message) => {
+    const token = await bearer().catch(() => {
+      // Our own word, never the error: it says the key is the problem, not Apple or the phone
+      throw new ApnsSendError(null, "SigningFailed");
+    });
     let answer: ApnsAnswer;
     try {
       answer = await transport.post(
         { origin: config.url, path: `/3/device/${deviceToken}` },
         {
-          authorization: `bearer ${bearer()}`,
+          authorization: `bearer ${token}`,
           // Each app has its topic; the order card's is derived from it
           "apns-topic":
             message.pushType === "liveactivity"

@@ -21,11 +21,21 @@ globalThis.global ??= globalThis;
 globalThis.setImmediate ??= __timers.setImmediate;
 globalThis.clearImmediate ??= __timers.clearImmediate;`;
 
+/** Both functions, or one other file: `bundle.mjs <from> <to>` (scripts/runtime.mjs). */
+const [from, to] = process.argv.slice(2);
+const files =
+  from && to
+    ? [[from, to]]
+    : ["api", "jobs"].map((name) => [
+        at(`../src/${name}.ts`),
+        at(`../../../supabase/functions/${name}/index.js`),
+      ]);
+
 await Promise.all(
-  ["api", "jobs"].map((name) =>
+  files.map(([entry, outfile]) =>
     build({
-      entryPoints: [at(`../src/${name}.ts`)],
-      outfile: at(`../../../supabase/functions/${name}/index.js`),
+      entryPoints: [entry],
+      outfile,
       bundle: true,
       platform: "node",
       format: "esm",
