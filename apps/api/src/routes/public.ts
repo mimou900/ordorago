@@ -36,7 +36,7 @@ import { logoUrlFor } from "../logo.ts";
 import { loadCustomerView, type CustomerViewResult } from "../customer-view.ts";
 import type { Counters } from "../counter.ts";
 import { ApiError, notFound } from "../errors.ts";
-import { isPaused, paused, reviewStatusOfBranch } from "../review.ts";
+import { requireMayOpen, reviewStatusOfBranch } from "../review.ts";
 import { linksOf } from "./branches.ts";
 import type { Live } from "../live/index.ts";
 import type { OrderQr, Ticket } from "../order-qr.ts";
@@ -370,9 +370,7 @@ export function publicRoutes(
     const now = new Date();
     const serviceDate = serviceDateFor(branch.timezone, now);
     // A paused restaurant takes no new orders; joining one that is open still works
-    if ((await isPaused(db, branch.id)) && !(await openOrderOf(branch.id, number, serviceDate))) {
-      throw paused();
-    }
+    await requireMayOpen(db, branch.id, number, serviceDate);
     const { mine, release } = await reserveNewOrder(branch.id, request.ip);
     let result: Awaited<ReturnType<typeof insertOrder>>;
     try {

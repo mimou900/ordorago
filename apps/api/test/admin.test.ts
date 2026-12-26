@@ -104,7 +104,12 @@ describe("checking a restaurant", () => {
   it("approves once, and tells the owner", async () => {
     const shop = await restaurant();
     const res = await decide(shop.id, "approved");
-    expect(res.json()).toEqual({ reviewStatus: "approved", plan: "trial", emailed: true });
+    expect(res.json()).toEqual({
+      reviewStatus: "approved",
+      plan: "trial",
+      emailed: true,
+      settled: true,
+    });
     expect(ctx.reviewDecisions.at(-1)).toMatchObject({ to: shop.email, approved: true });
     expect((await decide(shop.id, "rejected")).json().code).toBe("already_started");
     expect((await toCheck()).map((o) => o.id)).not.toContain(shop.id);
@@ -241,6 +246,8 @@ describe("a paused restaurant", () => {
       daysLeft: 30,
       owners: [shop.email],
     });
+    // The number bar finds the open one again, also straight to READY
+    expect((await add("12")).statusCode).toBe(200);
     await pause(false);
     expect((await add("13")).statusCode).toBe(201);
   });

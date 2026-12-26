@@ -1558,7 +1558,7 @@
     "writeOwner": "Rašyti savininkui",
     "pause": "Sustabdyti šį restoraną",
     "start": "Paleisti iš naujo",
-    "pauseNote": "Sustabdžius nauji užsakymai nepriimami. Pradėtus galima užbaigti.",
+    "pauseNote": "Sustabdžius nauji užsakymai nepriimami. Pradėtus galima užbaigti. Planas su kortele tęsiasi: jei reikia, sustabdykite jį „Stripe“.",
     "pausedNote": "Naujų užsakymų dabar nepriima.",
     "health": {
       "orders": "Užsakymai",
@@ -1571,7 +1571,8 @@
       "ms": "Atsako per {ms, number} ms"
     },
     "waitingOwner": "{name}: laukiame pataisytų duomenų",
-    "noEmail": "Išsaugota, bet laiškas neišsiųstas. Parašykite savininkui patys."
+    "noEmail": "Išsaugota, bet laiškas neišsiųstas. Parašykite savininkui patys.",
+    "notSettled": "Išsaugota, bet „Stripe“ dar nepranešta. Patikrinkite šio restorano planą „Stripe“."
   },
   "fix": {
     "title": "Dar vienas dalykas",

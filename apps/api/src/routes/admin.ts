@@ -240,6 +240,7 @@ export function adminRoutes(
         reviewStatus: result?.org.reviewStatus,
         plan: result?.org.plan,
         emailed: result?.emailed === result?.owners,
+        settled: result?.settled ?? true,
       };
     },
   );

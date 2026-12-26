@@ -1558,7 +1558,7 @@
     "writeOwner": "Email the owner",
     "pause": "Pause this restaurant",
     "start": "Start again",
-    "pauseNote": "Pausing stops new orders. Orders already open can be finished.",
+    "pauseNote": "Pausing stops new orders. Orders already open can be finished. A plan with a card keeps running: stop it in Stripe if needed.",
     "pausedNote": "It takes no new orders now.",
     "health": {
       "orders": "Orders",
@@ -1571,7 +1571,8 @@
       "ms": "Answers in {ms, number} ms"
     },
     "waitingOwner": "Waiting for {name} to correct the details",
-    "noEmail": "Saved, but the email did not leave. Write to the owner yourself."
+    "noEmail": "Saved, but the email did not leave. Write to the owner yourself.",
+    "notSettled": "Saved, but Stripe was not told yet. Check this restaurant’s plan in Stripe."
   },
   "fix": {
     "title": "One more thing",

@@ -115,6 +115,18 @@ it("offers no undo for what is already on its way, and says when the email did n
   expect(screen.getByText(/the email did not leave/)).toBeTruthy();
 });
 
+it("says when Stripe could not be told", async () => {
+  vi.stubGlobal(
+    "fetch",
+    async () => new Response(JSON.stringify({ emailed: true, settled: false })),
+  );
+  vi.useFakeTimers();
+  show("check/a1");
+  fireEvent.click(screen.getByRole("button", { name: "Refuse" }));
+  await act(() => vi.advanceTimersByTimeAsync(8100));
+  expect(screen.getByText(/Stripe was not told/)).toBeTruthy();
+});
+
 it("says so when it could not be saved", async () => {
   mockApi({ status: 500 });
   vi.useFakeTimers();

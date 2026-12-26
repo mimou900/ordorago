@@ -1601,6 +1601,20 @@ describe("a photo of the code, at home (decision 72)", () => {
     expect(lastStream().url).toContain(TOKEN);
   });
 
+  it.each([
+    ["a typed number", 403, "restaurant_paused"],
+    ["a number that needed the scan", 409, "not_added"],
+  ])("%s at a paused restaurant: says so once, and asks no more", async (_what, status, code) => {
+    answer(START, ok({ scan: SCAN, state: "early" }));
+    answer("POST /v1/public/branches/demqr234/connect", { status, body: { code } });
+    answer(SAY, { status: 403, body: { code: "restaurant_paused" } });
+    await open(false);
+    await tap("type");
+    await type("34");
+    expect(page.screen).toMatchObject({ kind: "connect", number: "34", error: "paused" });
+    expect(calls.filter((c) => c === START)).toHaveLength(1);
+  });
+
   it("typed long after the scan: a new one is asked for, and the number is kept", async () => {
     const place = phone();
     answer(START, ok({ scan: SCAN, state: "type" }), ok({ scan: SCAN, state: "early" }));

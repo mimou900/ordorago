@@ -40,7 +40,7 @@ import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { canSeeBranch } from "../authz.ts";
 import { ApiError, notFound } from "../errors.ts";
-import { requireApprovedBranch, requireOpenBranch } from "../review.ts";
+import { requireApprovedBranch, requireMayOpen, requireOpenBranch } from "../review.ts";
 import type { LiveSignal } from "../live/hub.ts";
 import type { Live } from "../live/index.ts";
 import type { OrderQr } from "../order-qr.ts";
@@ -367,7 +367,6 @@ export function orderRoutes(
     async (request, reply) => {
       const caller = staffOf(request);
       const branch = await visibleBranch(caller, request.params.branchId);
-      await requireOpenBranch(db, branch.id);
       const settings = branchSettingsSchema.parse(branch.settings);
       const parsed = parseOrderNumber(request.body.number, settings.numberFormat);
       if (!parsed.ok) {
@@ -379,11 +378,13 @@ export function orderRoutes(
         );
       }
       const now = new Date();
+      const serviceDate = serviceDateFor(branch.timezone, now);
+      await requireMayOpen(db, branch.id, parsed.number, serviceDate);
       if (request.body.skip?.length) await skipUnscanned(branch.id, request.body.skip);
       const { order, created } = await insertOrder(db, {
         branchId: branch.id,
         number: parsed.number,
-        serviceDate: serviceDateFor(branch.timezone, now),
+        serviceDate,
         source: "staff",
         actor: caller.actor,
         now,
@@ -400,7 +401,6 @@ export function orderRoutes(
   /** A branch with an order QR screen, in the given mode; 409 otherwise. */
   async function orderQrBranch(caller: StaffCaller, branchId: string, mode: OrderQrMode) {
     const branch = await visibleBranch(caller, branchId);
-    await requireOpenBranch(db, branch.id);
     const settings = branchSettingsSchema.parse(branch.settings);
     if (settings.orderQr !== mode || !(await orderQr.hasScreen(branch.id))) {
       throw new ApiError(409, "order_qr_unavailable", "The order QR screen can't do that here.");
@@ -418,6 +418,7 @@ export function orderRoutes(
         request.params.branchId,
         "staff",
       );
+      await requireOpenBranch(db, branch.id);
       const parsed = parseOrderNumber(request.body.number, settings.numberFormat);
       if (!parsed.ok) {
         throw new ApiError(
@@ -449,6 +450,7 @@ export function orderRoutes(
     { onRequest: staff, schema: { params: branchParams, body: orderQrBody } },
     async (request) => {
       const { branch } = await orderQrBranch(staffOf(request), request.params.branchId, "auto");
+      await requireOpenBranch(db, branch.id);
       await orderQr.skip(branch, request.body.number);
       return orderQr.staffView(branch);
     },

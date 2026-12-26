@@ -1558,7 +1558,7 @@
     "writeOwner": "Écrire au propriétaire",
     "pause": "Mettre ce restaurant en pause",
     "start": "Reprendre",
-    "pauseNote": "La pause arrête les nouvelles commandes. Celles en cours peuvent être terminées.",
+    "pauseNote": "La pause arrête les nouvelles commandes. Celles en cours peuvent être terminées. Une offre avec carte continue : arrêtez-la dans Stripe si besoin.",
     "pausedNote": "Il ne prend plus de nouvelles commandes.",
     "health": {
       "orders": "Commandes",
@@ -1571,7 +1571,8 @@
       "ms": "Répond en {ms, number} ms"
     },
     "waitingOwner": "{name} doit encore corriger ses informations",
-    "noEmail": "Enregistré, mais l’e-mail n’est pas parti. Écrivez vous-même au propriétaire."
+    "noEmail": "Enregistré, mais l’e-mail n’est pas parti. Écrivez vous-même au propriétaire.",
+    "notSettled": "Enregistré, mais Stripe n’a pas encore été prévenu. Vérifiez l’offre de ce restaurant dans Stripe."
   },
   "fix": {
     "title": "Encore une chose",

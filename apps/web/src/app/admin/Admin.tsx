@@ -51,7 +51,7 @@ export function Admin(props: {
   const [pending, setPending] = useState<Pending | null>(null);
   /** On its way: it can't be undone any more. */
   const [sending, setSending] = useState(false);
-  const [problem, setProblem] = useState<"failed" | "noEmail" | null>(null);
+  const [problem, setProblem] = useState<"failed" | "noEmail" | "notSettled" | null>(null);
   const waiting = useRef<Pending | null>(null);
 
   useEffect(() => {
@@ -79,7 +79,11 @@ export function Admin(props: {
     }).then(
       async (r) => {
         if (!r.ok) return "failed";
-        const answer = (await r.json().catch(() => null)) as { emailed?: boolean } | null;
+        const answer = (await r.json().catch(() => null)) as {
+          emailed?: boolean;
+          settled?: boolean;
+        } | null;
+        if (answer?.settled === false) return "notSettled";
         return answer?.emailed === false ? "noEmail" : null;
       },
       () => "failed" as const,

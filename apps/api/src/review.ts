@@ -35,6 +35,31 @@ export async function requireOpenBranch(db: Database, branchId: string) {
   }
 }
 
+/**
+ * A paused restaurant opens no order for this number, by staff or by customer. One that is
+ * open already goes on: it is found, not opened.
+ */
+export async function requireMayOpen(
+  db: Database,
+  branchId: string,
+  number: string,
+  serviceDate: string,
+) {
+  if (!(await isPaused(db, branchId))) return;
+  const [open] = await db
+    .select({ id: schema.orders.id })
+    .from(schema.orders)
+    .where(
+      and(
+        eq(schema.orders.branchId, branchId),
+        eq(schema.orders.number, number),
+        eq(schema.orders.serviceDate, serviceDate),
+        inArray(schema.orders.status, ["WAITING", "READY"]),
+      ),
+    );
+  if (!open) throw paused();
+}
+
 export const paused = () =>
   new ApiError(403, "restaurant_paused", "This restaurant is paused. Write to ORDORAGO.");
 
