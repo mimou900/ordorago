@@ -5,6 +5,7 @@
 // dialog), its managers, its staff PINs and its printable QR stand.
 import type { Locale } from "@ordorago/shared/locales";
 import { LINK_KINDS, normalizeLink, type LinkError, type LinkKind } from "@ordorago/shared/links";
+import { UNSURE_MAX_M, type Place } from "@ordorago/shared/place";
 import { numberFormatSchema } from "@ordorago/shared/schemas";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
@@ -67,6 +68,8 @@ export function LocationSettings({
   const [main, setMain] = useState(branch.defaultLocale);
   const [orderQr, setOrderQr] = useState(branch.settings.orderQr);
   const [counter, setCounter] = useState(branch.settings.counter);
+  const [guard, setGuard] = useState(branch.settings.guard);
+  const [place, setPlace] = useState(branch.settings.place);
   const [format, setFormat] = useState<Format>(branch.settings.numberFormat);
   const [range, setRange] = useState(() =>
     branch.settings.numberFormat.kind === "range"
@@ -134,6 +137,8 @@ export function LocationSettings({
     main,
     orderQr,
     counter,
+    guard,
+    place,
     format.kind,
     range,
     prefix,
@@ -199,6 +204,8 @@ export function LocationSettings({
             autoCloseHours: h,
             ...(orderQr ? { orderQr } : {}),
             ...(counter ? { counter } : {}),
+            ...(guard ? { guard } : {}),
+            ...(place !== undefined ? { place } : {}),
           },
           links: checked,
         },
@@ -359,6 +366,39 @@ export function LocationSettings({
                       />
                     ))}
                   </fieldset>
+                </Fold>
+              ) : null}
+
+              {guard ? (
+                <Fold
+                  icon="shield"
+                  colours="bakery"
+                  title={t("guard.title")}
+                  now={t(
+                    place
+                      ? "guard.nowInside"
+                      : guard === "added"
+                        ? "guard.nowAdded"
+                        : "guard.nowOpen",
+                  )}
+                  lede={t("guard.lede")}
+                >
+                  <div className="set-ways">
+                    {/* Numbered tickets are orders the customer opens */}
+                    {counter !== "tickets" ? (
+                      <Choice
+                        many
+                        name="guard"
+                        checked={guard === "added"}
+                        label={t("guard.added")}
+                        hint={t("guard.addedHint")}
+                        badge={t("recommended")}
+                        picture={<OnOff on={guard === "added"} />}
+                        onChoose={() => setGuard(guard === "added" ? "open" : "added")}
+                      />
+                    ) : null}
+                    <Inside place={place ?? null} onChange={setPlace} />
+                  </div>
                 </Fold>
               ) : null}
 
@@ -551,6 +591,84 @@ export function LocationSettings({
         )}
       </ShopPage>
     </div>
+  );
+}
+
+function OnOff({ on }: { on: boolean }) {
+  return (
+    <svg viewBox="0 0 74 42" aria-hidden="true">
+      <rect
+        x="2"
+        y="2"
+        width="70"
+        height="38"
+        rx="19"
+        fill={on ? "currentColor" : "none"}
+        stroke="currentColor"
+        strokeWidth="3"
+      />
+      <circle
+        cx={on ? 53 : 21}
+        cy="21"
+        r="12"
+        fill={on ? "var(--shop-card)" : "currentColor"}
+        className="set-knob"
+      />
+    </svg>
+  );
+}
+
+/** "Only inside my restaurant": the owner's phone, at the counter, says where that is. */
+function Inside({ place, onChange }: { place: Place | null; onChange(place: Place | null): void }) {
+  const t = useTranslations("settings.guard");
+  const [state, setState] = useState<"finding" | "found" | "failed" | "unsure" | null>(null);
+
+  function toggle() {
+    if (place) {
+      onChange(null);
+      setState(null);
+      return;
+    }
+    if (state === "finding") return;
+    if (!navigator.geolocation) {
+      setState("failed");
+      return;
+    }
+    setState("finding");
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        // A computer often guesses a whole city: that would keep every customer out
+        if (coords.accuracy > UNSURE_MAX_M) {
+          setState("unsure");
+          return;
+        }
+        onChange({ lat: coords.latitude, lng: coords.longitude });
+        setState("found");
+      },
+      () => setState("failed"),
+      { enableHighAccuracy: true, timeout: 15_000, maximumAge: 0 },
+    );
+  }
+
+  return (
+    <>
+      <Choice
+        many
+        name="inside"
+        checked={place !== null}
+        label={t("inside")}
+        hint={t("insideHint")}
+        picture={<OnOff on={place !== null} />}
+        onChoose={toggle}
+      />
+      <div role="status">
+        {state === "failed" || state === "unsure" ? (
+          <ErrorText>{t(state)}</ErrorText>
+        ) : (
+          <Hint>{t(state ?? (place ? "found" : "how"))}</Hint>
+        )}
+      </div>
+    </>
   );
 }
 
@@ -800,7 +918,7 @@ function Counter({ branchId }: { branchId: string }) {
         <Hint>{t("devicesHint")}</Hint>
       </Fold>
       <a href={`/owner/pins/${branchId}`} className="set-row">
-        <Disc icon="crowd" colours="kebab" />
+        <Disc icon="crowd" colours="bakery" />
         <span className="set-what">
           <b>{t("pins")}</b>
           {pins !== null ? <small>{t("pinsCount", { count: pins })}</small> : null}

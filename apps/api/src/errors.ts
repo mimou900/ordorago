@@ -45,6 +45,9 @@ export type ErrorCode =
   | "payments_off"
   | "payments_unavailable"
   | "already_paying"
+  | "not_added"
+  | "place_needed"
+  | "too_far"
   | "terms_changed"
   | "bad_signature"
   // Refusals from the order state machine (409), passed through as they are

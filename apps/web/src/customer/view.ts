@@ -33,6 +33,8 @@ export interface BranchInfo {
   links?: BranchLinks;
   /** The server opens the order that waits for its scan (decision 63); absent on an older one. */
   scan?: boolean;
+  /** Only phones inside the restaurant may open an order here (decision 72). */
+  near?: boolean;
   numberFormat:
     | { kind: "range"; min: number; max: number }
     | { kind: "prefix"; prefix: string; digits: number };
@@ -52,7 +54,9 @@ export type Screen =
   | { kind: "confirm"; number: string; sending: boolean }
   | { kind: "pick"; numbers: string[] }
   /** `long`: waited a while, so typing the number is offered as a button. */
-  | { kind: "early"; long: boolean }
+  | { kind: "early"; long: boolean; number?: string }
+  /** Only inside the restaurant: says why before the phone asks, or what went wrong. */
+  | { kind: "place"; problem: "denied" | "far" | null; sending: boolean }
   | { kind: "share"; order: OrderView; ticket: string }
   | { kind: "order"; order: OrderView; comingError: boolean; sending: boolean };
 
@@ -65,6 +69,7 @@ export type ScreenKey =
   | "confirm"
   | "pick"
   | "early"
+  | "place"
   | "share"
   | "preparing"
   | "recalled"
@@ -244,6 +249,10 @@ const ICONS = {
   soundOn: svg('<path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/>'),
   soundOff: svg('<path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l5 5M22 9l-5 5"/>'),
   clock: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', 30),
+  place: svg(
+    '<path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+    30,
+  ),
   clockSmall: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', 20),
   bell: svg(
     '<path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>',
@@ -550,9 +559,22 @@ function earlyScreen(ctx: RenderContext, s: Extract<Screen, { kind: "early" }>) 
 ${top(ctx, languagePicker(ctx))}
 <div class="body center">
 ${waitingArt("pan")}
-<div>${heading(t("scan.early"), "title")}<p class="lede">${escapeHtml(t("scan.earlyHint"))}</p></div>
+<div>${heading(s.number ? t("scan.notAdded", { number: s.number }) : t("scan.early"), "title")}<p class="lede">${escapeHtml(t(s.number ? "scan.notAddedHint" : "scan.earlyHint"))}</p></div>
 </div>
 <div class="foot">${s.long ? mainButton("type", t("scan.type")) : textLink("type", t("scan.type"))}</div>
+</div>`;
+}
+
+function placeScreen(ctx: RenderContext, s: Extract<Screen, { kind: "place" }>) {
+  const { t } = ctx;
+  const words = s.problem ?? "ask";
+  return `<div class="screen">
+${top(ctx, languagePicker(ctx))}
+<div class="body center">
+<span class="badge" aria-hidden="true">${ICONS.place}</span>
+<div>${heading(t(`scan.place.${words}`), "title")}<p class="lede">${escapeHtml(t(`scan.place.${words}Hint`))}</p></div>
+</div>
+<div class="foot"><button class="primary" type="button" data-action="here"${s.sending ? " disabled" : ""}>${escapeHtml(t(s.problem ? "scan.place.again" : "scan.place.here"))}</button></div>
 </div>`;
 }
 
@@ -750,6 +772,8 @@ export function renderScreen(screen: Screen, ctx: RenderContext): string {
       return pickScreen(ctx, screen);
     case "early":
       return earlyScreen(ctx, screen);
+    case "place":
+      return placeScreen(ctx, screen);
     case "share":
       return shareScreen(ctx, screen);
     case "order": {

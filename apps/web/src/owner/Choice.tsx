@@ -9,9 +9,12 @@ export function Choice({
   badge,
   picture,
   onChoose,
+  many = false,
 }: {
   /** The radio group's name: one per question on the page. */
   name: string;
+  /** On or off by itself, not one of a group. */
+  many?: boolean;
   checked: boolean;
   label: string;
   hint: string;
@@ -21,7 +24,7 @@ export function Choice({
 }) {
   return (
     <label className="set-way">
-      <input type="radio" name={name} checked={checked} onChange={onChoose} />
+      <input type={many ? "checkbox" : "radio"} name={name} checked={checked} onChange={onChoose} />
       <span>
         <b>{label}</b>
         <small>{hint}</small>

@@ -93,3 +93,29 @@ test("staff: skip who doesn't scan, or turn the order's own code round", async (
   await page.getByRole("button", { name: "Done" }).click();
   await expect(page.getByRole("dialog")).toBeHidden();
 });
+
+test("only inside: at home it opens nothing, at the counter it does (decision 72)", async ({
+  page,
+  context,
+}, info) => {
+  await context.grantPermissions(["geolocation"]).catch(() => undefined);
+  await context.setGeolocation({ latitude: 54.75, longitude: 25.28, accuracy: 20 });
+  // The page may ask; the pages around it still may not
+  const res = await page.goto("/r/scanqr55");
+  expect(res?.headers()["permissions-policy"]).toContain("geolocation=(self)");
+  const far = page.getByRole("heading", { name: "You’re not in the restaurant" });
+  const ask = page.getByRole("button", { name: "Yes, I’m here" });
+  // A browser that says "allowed before" is not asked again
+  await expect(far.or(ask)).toBeVisible();
+  if (await ask.isVisible()) await ask.click();
+  await expect(far).toBeVisible();
+  for (const size of PHONES) {
+    await page.setViewportSize(size);
+    await fits(page);
+  }
+  await page.setViewportSize({ width: 393, height: 659 });
+  await page.screenshot({ path: info.outputPath("far.png") });
+  await context.setGeolocation({ latitude: 54.69, longitude: 25.28, accuracy: 20 });
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByRole("heading", { name: /#034/ })).toBeVisible();
+});

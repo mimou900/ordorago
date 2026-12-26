@@ -573,3 +573,19 @@ Decisions needed before or during the build. When one is answered, move it to
     anybody (security review by a separate agent, 2026-12-25).
     New tables `billing` and `stripe_events`. No Stripe package was added. Before the first real
     payment: one full run with Stripe's test keys, and VAT settled with an accountant.
+72. **A photo of the code is worth nothing at home** (2026-12-25, asked for by the founder: "if
+    someone take picture of the QR code and goes to his home… and keep entering to other orders"). Two
+    switches in the location's settings, "Real customers only". **Only orders you added** (on for
+    every new restaurant, off for the ones of before): a typed number nobody added at the counter
+    never reaches the staff screen; the phone says "34 isn't added yet" and opens it by itself once
+    it is. **Only inside my restaurant** (off until the owner turns it on, standing at the counter
+    with a phone): the customer's phone shares its place once, after a screen that says why; we
+    compare it (150 m, plus how unsure the phone is, at most 150 m more), and never keep or log it. It
+    is off by default because some customers refuse to share their place, and then need the counter.
+    The scan then counts as "was inside" for 30 minutes, never longer. A code on the till's screen, a
+    shared link and numbered tickets work as before. Trying numbers one after the other is stopped
+    after 40 misses in 10 minutes from one address. A person who fakes their phone's position can
+    still get in; the till's screen, with a new code for every order, is the strongest choice.
+    Settings `guard` and `place` (no new table). Security review by a separate agent, 2026-12-25.
+    **Before the iPhone app is released**: it must understand the answers `not_added`,
+    `place_needed` and `too_far`.

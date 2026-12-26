@@ -39,6 +39,14 @@ const config: NextConfig = {
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
         ],
       },
+      ...["/r/:path*", "/owner/:path*"].map((source) => ({
+        // "Only inside my restaurant" (decision 72): the customer's phone is asked, and the
+        // owner's once to save the place. The later header wins
+        source,
+        headers: [
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self)" },
+        ],
+      })),
       {
         // iPhone lab (decision 35): audio segments of the pager stream. iOS checks the type
         // (nosniff is on), and a .ts name would be mistaken for TypeScript in the repo

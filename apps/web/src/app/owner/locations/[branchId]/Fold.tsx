@@ -33,6 +33,7 @@ const ICONS = {
       <path d="M8 21h8M12 17v4" />
     </>
   ),
+  shield: <path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6zM8.5 12l2.5 2.5 4.5-5" />,
   key: (
     <>
       <circle cx="8" cy="15" r="5" />

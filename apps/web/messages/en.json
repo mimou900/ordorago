@@ -361,7 +361,19 @@
       "shareCode": "QR code to follow order {number}",
       "send": "Send a link",
       "sent": "Link ready to send",
-      "back": "Back to {number}"
+      "back": "Back to {number}",
+      "notAdded": "{number} isn’t added yet",
+      "notAddedHint": "It opens here as soon as the counter adds it",
+      "place": {
+        "ask": "Are you in the restaurant?",
+        "askHint": "Your phone will ask to share your location. We check it once and don’t keep it.",
+        "here": "Yes, I’m here",
+        "denied": "We couldn’t see where you are",
+        "deniedHint": "Allow location for this page, or ask at the counter.",
+        "far": "You’re not in the restaurant",
+        "farHint": "Orders open only inside. Try again at the counter.",
+        "again": "Try again"
+      }
     }
   },
   "staff": {
@@ -598,6 +610,22 @@
     "closing": "Closing",
     "closeAfter": "Close open orders after",
     "closeHint": "An order nobody collected closes by itself, so tomorrow starts clean. 1 to 24 hours.",
+    "guard": {
+      "title": "Real customers only",
+      "nowOpen": "Anyone with the code",
+      "nowAdded": "Orders you added",
+      "nowInside": "Inside only",
+      "lede": "Stops people using a photo of your code from home.",
+      "added": "Only orders you added",
+      "addedHint": "A made-up number never shows on your screen",
+      "inside": "Only inside my restaurant",
+      "insideHint": "Phones share their location once. If someone says no, you help them at the counter",
+      "how": "Turn it on with your phone, standing at your counter.",
+      "finding": "Finding your counter…",
+      "found": "Your counter is set.",
+      "failed": "We couldn’t see where you are. Allow location, then try again.",
+      "unsure": "We’re not sure where you are. Use a phone, near a window."
+    },
     "links": "Reviews and social",
     "linksLede": "After collecting their order, customers are invited to review you on Google Maps and follow you. Leave a field empty to hide it.",
     "linkReview": "Google Maps review link",

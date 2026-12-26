@@ -361,7 +361,19 @@
       "shareCode": "QR kodas užsakymui {number} sekti",
       "send": "Siųsti nuorodą",
       "sent": "Nuoroda paruošta siųsti",
-      "back": "Atgal į {number}"
+      "back": "Atgal į {number}",
+      "notAdded": "{number} dar nepridėtas",
+      "notAddedHint": "Atsidarys čia, kai tik jį pridės prie kasos",
+      "place": {
+        "ask": "Ar esate restorane?",
+        "askHint": "Telefonas paklaus jūsų vietos. Patikrinsime vieną kartą ir jos nesaugosime.",
+        "here": "Taip, aš čia",
+        "denied": "Nepavyko nustatyti jūsų vietos",
+        "deniedHint": "Leiskite šiam puslapiui matyti vietą arba kreipkitės prie kasos.",
+        "far": "Jūs ne restorane",
+        "farHint": "Užsakymai atsidaro tik viduje. Bandykite prie kasos.",
+        "again": "Bandyti dar kartą"
+      }
     }
   },
   "staff": {
@@ -598,6 +610,22 @@
     "closing": "Uždarymas",
     "closeAfter": "Uždaryti atvirus užsakymus po",
     "closeHint": "Neatsiimtas užsakymas užsidaro pats, kad kita diena prasidėtų švariai. Nuo 1 iki 24 valandų.",
+    "guard": {
+      "title": "Tik tikri klientai",
+      "nowOpen": "Visi, kas turi kodą",
+      "nowAdded": "Jūsų pridėti užsakymai",
+      "nowInside": "Tik viduje",
+      "lede": "Neleidžia naudoti jūsų kodo nuotraukos iš namų.",
+      "added": "Tik jūsų pridėti užsakymai",
+      "addedHint": "Išgalvotas numeris niekada nepasirodo jūsų ekrane",
+      "inside": "Tik mano restorane",
+      "insideHint": "Telefonas vieną kartą pasako savo vietą. Jei kas nesutinka, padedate prie kasos",
+      "how": "Įjunkite savo telefonu, stovėdami prie kasos.",
+      "finding": "Ieškome jūsų kasos…",
+      "found": "Jūsų kasos vieta nustatyta.",
+      "failed": "Nepavyko nustatyti jūsų vietos. Leiskite ją matyti ir bandykite dar kartą.",
+      "unsure": "Vieta nustatyta netiksliai. Naudokite telefoną prie lango."
+    },
     "links": "Atsiliepimai ir socialiniai tinklai",
     "linksLede": "Atsiėmę užsakymą, klientai kviečiami palikti atsiliepimą „Google Maps“ ir sekti jus. Palikite lauką tuščią, kad jo nerodytume.",
     "linkReview": "„Google Maps“ atsiliepimo nuoroda",

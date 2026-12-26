@@ -10,7 +10,7 @@ import {
   signIn,
   type TestContext,
 } from "./helpers.ts";
-import { SCANNED_PER_ADDRESS } from "../src/routes/public.ts";
+import { MISSES_PER_ADDRESS, SCANNED_PER_ADDRESS } from "../src/routes/public.ts";
 
 let ctx: TestContext;
 let cookie: string;
@@ -31,7 +31,7 @@ beforeAll(async () => {
 afterAll(() => ctx.close());
 
 function call(
-  method: "GET" | "POST",
+  method: "GET" | "POST" | "PATCH",
   url: string,
   options: { cookie?: string; key?: string; payload?: unknown } = {},
 ) {
@@ -91,6 +91,16 @@ async function counter() {
       ).json().id as string,
     act: (orderId: string, what: string, payload: object = {}) =>
       call("POST", `/v1/orders/${orderId}/${what}`, { key, payload }),
+    set: async (settings: object) =>
+      expect(
+        (await call("PATCH", `/v1/branches/${id}`, { cookie, payload: { settings } })).statusCode,
+      ).toBe(200),
+    start: (payload?: object) =>
+      call("POST", `/v1/public/branches/${counterCode}/scan`, { payload }),
+    say: async (scan: string, payload: object) =>
+      call("POST", `/v1/public/scans/${scan}`, { payload }),
+    look: async (scan: string) => (await call("GET", `/v1/public/scans/${scan}`)).json(),
+    info: async () => (await call("GET", `/v1/public/branches/${counterCode}`)).json(),
     connect: (payload: object) =>
       call("POST", `/v1/public/branches/${counterCode}/connect`, { payload }),
     scan: async () => {
@@ -360,5 +370,166 @@ describe("one printed code", () => {
     // Skipping someone else's order does nothing either
     await other.add("35", id);
     expect(await mine.seen()).toEqual({ "034": "waiting" });
+  });
+});
+
+describe("a photo of the code, at home (decision 72)", () => {
+  const COUNTER = { lat: 54.68916, lng: 25.2798 };
+  const inside = { here: { ...COUNTER, accuracy: 30 } };
+  const home = { here: { lat: 54.7, lng: 25.2798, accuracy: 20 } };
+
+  it("a number the counter never added puts nothing on the staff's list", async () => {
+    const c = await counter();
+    await c.set({ guard: "added" });
+    const res = await c.connect({ number: "77" });
+    expect(res.statusCode).toBe(409);
+    expect(res.json().code).toBe("not_added");
+    expect(await c.orders()).toEqual([]);
+    // Added: typing it works as always
+    await c.add("77");
+    expect((await c.connect({ number: "77" })).statusCode).toBe(200);
+  });
+
+  it("typed before it was added: it opens by itself, and only that number", async () => {
+    const c = await counter();
+    await c.set({ guard: "added" });
+    const { scan } = (await c.start()).json();
+    expect((await c.say(scan, { action: "type", number: "35" })).json()).toEqual({
+      state: "early",
+    });
+    await c.add("34");
+    expect(await c.look(scan)).toEqual({ state: "early" });
+    await c.add("35");
+    expect(await c.look(scan)).toMatchObject({ state: "following", order: { number: "035" } });
+    expect(await c.seen()).toEqual({ "034": "waiting", "035": "confirmed" });
+    // One scan, one order
+    await c.say(scan, { action: "type", number: "34" });
+    expect(await c.look(scan)).toMatchObject({ state: "following", order: { number: "035" } });
+    expect((await c.seen())["034"]).toBe("waiting");
+  });
+
+  it("a number that can't exist is refused in a scan too", async () => {
+    const c = await counter();
+    const { scan } = (await c.start()).json();
+    const res = await c.say(scan, { action: "type", number: "A9999" });
+    expect(res.statusCode).toBe(400);
+    expect(res.json().code).toBe("number_out_of_format");
+    expect((await c.say("x".repeat(22), { action: "type", number: "34" })).statusCode).toBe(410);
+  });
+
+  it("restaurants where customers type keep working the same", async () => {
+    const c = await counter();
+    expect((await c.connect({ number: "12" })).statusCode).toBe(201);
+    const { scan } = (await c.start()).json();
+    expect((await c.say(scan, { action: "type", number: "13" })).json()).toMatchObject({
+      state: "following",
+      order: { number: "013" },
+    });
+    expect(Object.keys(await c.seen()).sort()).toEqual(["012", "013"]);
+  });
+
+  it("numbered tickets are opened by the customer, with or without the rule", async () => {
+    const c = await counter();
+    await c.set({ guard: "added", counter: "tickets" });
+    expect((await c.connect({ number: "12" })).statusCode).toBe(201);
+  });
+
+  it("only inside: at home the code, typing and old links open nothing", async () => {
+    const c = await counter();
+    await c.set({ place: COUNTER });
+    await c.add("34");
+    expect(await c.info()).toMatchObject({ near: true });
+    for (const [res, code] of [
+      [await c.start(), "place_needed"],
+      [await c.start({}), "place_needed"],
+      [await c.start(home), "too_far"],
+      [await c.start({ here: { ...home.here, accuracy: 1e9 } }), "too_far"],
+      [await c.connect({ number: "34" }), "place_needed"],
+      [await c.connect({ number: "99" }), "place_needed"],
+    ] as const) {
+      expect([res.statusCode, res.json().code]).toEqual([403, code]);
+    }
+    expect(await c.seen()).toEqual({ "034": "waiting" });
+    const ok = (await c.start(inside)).json();
+    expect(ok).toMatchObject({ state: "order", number: "034" });
+    // Where the restaurant or the phone is, is in no answer
+    expect(JSON.stringify([ok, await c.info()])).not.toContain("54.6");
+  });
+
+  it("inside, typing works through the scan", async () => {
+    const c = await counter();
+    await c.set({ place: COUNTER, guard: "added" });
+    await c.add("34");
+    await c.add("35");
+    const { scan } = (await c.start(inside)).json();
+    expect((await c.say(scan, { action: "type", number: "34" })).json()).toMatchObject({
+      state: "following",
+      order: { number: "034" },
+    });
+  });
+
+  it("many numbers at once into one scan open one order, and a failure gives it back", async () => {
+    const c = await counter();
+    const { scan } = (await c.start()).json();
+    // Out of format: nothing opened, the scan still works
+    await c.say(scan, { action: "type", number: "A1" });
+    await Promise.all(
+      Array.from({ length: 8 }, (_, i) => c.say(scan, { action: "type", number: String(i + 1) })),
+    );
+    expect(await c.orders()).toHaveLength(1);
+    expect(await c.look(scan)).toMatchObject({ state: "following" });
+  });
+
+  it("the half hour is counted from the scan: typing at home never makes it longer", async () => {
+    const c = await counter();
+    await c.set({ guard: "added", place: COUNTER });
+    const { scan } = (await c.start(inside)).json();
+    const real = Date.now;
+    try {
+      Date.now = () => real() + 29 * 60_000;
+      expect((await c.say(scan, { action: "type", number: "35" })).statusCode).toBe(200);
+      Date.now = () => real() + 31 * 60_000;
+      expect((await c.say(scan, { action: "type", number: "35" })).statusCode).toBe(410);
+    } finally {
+      Date.now = real;
+    }
+  });
+
+  it("scanned before the owner asked for the place: asked now", async () => {
+    const c = await counter();
+    const { scan } = (await c.start()).json();
+    await c.set({ place: COUNTER });
+    const res = await c.say(scan, { action: "type", number: "34" });
+    expect([res.statusCode, res.json().code]).toEqual([403, "place_needed"]);
+  });
+
+  it("trying every number is stopped, and tells nothing after that", async () => {
+    const c = await counter();
+    await c.set({ guard: "added" });
+    await c.add("900");
+    const remoteAddress = freshIp();
+    const guess = async (number: number) =>
+      (
+        await ctx.app.inject({
+          method: "POST",
+          url: `/v1/public/branches/${c.code}/connect`,
+          remoteAddress,
+          payload: { number: String(number) },
+        })
+      ).statusCode;
+    // The per-minute limit comes first on one route: count what earlier minutes missed
+    const seen = new Set<number>();
+    for (let n = 1; n <= MISSES_PER_ADDRESS + 5; n += 1) seen.add(await guess(n));
+    expect([...seen].sort()).toEqual([409, 429]);
+    expect(await guess(900)).toBe(429);
+    expect(await c.seen()).toEqual({ "900": "waiting" });
+    // Everybody else is served
+    expect((await c.connect({ number: "900" })).statusCode).toBe(200);
+  });
+
+  it("no location asked: nothing changes, and the page isn't told to ask", async () => {
+    const c = await counter();
+    expect(await c.info()).not.toHaveProperty("near");
+    expect((await c.start()).statusCode).toBe(200);
   });
 });
