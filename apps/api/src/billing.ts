@@ -10,6 +10,7 @@ import { randomUUID } from "node:crypto";
 import { and, eq, isNull, lt, or, schema, sql, type Database } from "@ordorago/db";
 import { priceOf, type PaidPlan, type Term } from "@ordorago/shared/plan";
 import type { Env } from "./env.ts";
+import { isDeleted } from "./delete-restaurant.ts";
 import { ApiError, notFound } from "./errors.ts";
 import { StripeError, createStripe, type Stripe } from "./stripe.ts";
 
@@ -429,6 +430,7 @@ export function createBilling(deps: {
         .onConflictDoNothing();
       return alone(orgId, async () => {
         const org = await orgOf(orgId);
+        if (isDeleted(org)) throw notFound("Organization not found.");
         // Asked at Stripe, not here: the first payment may be a minute old
         if (stripe && org.stripeCustomerId) {
           const all = await subscriptionsOf(stripe, orgId, org.stripeCustomerId);
@@ -584,6 +586,8 @@ export function createBilling(deps: {
           if (left !== choice.cents) {
             throw new ApiError(409, "amount_changed", "The amount changed. Look again.");
           }
+          // The plan first: if the answer about the money is lost, no card is charged again
+          if (choice.stop) await endPlan(api, orgId, customer);
           // Stripe itself never gives back more than was paid, also if this is asked again
           const { status } = await api.post<{ status: string }>("/refunds", {
             charge: charge.id,
@@ -598,7 +602,7 @@ export function createBilling(deps: {
           throw new ApiError(409, "already_refunded", "This was given back already.");
         }
         if (!choice.stop) return;
-        await endPlan(api, orgId, customer);
+        if (left === 0) await endPlan(api, orgId, customer);
         await reconcile(api, orgId);
       });
     },

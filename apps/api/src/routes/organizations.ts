@@ -20,6 +20,7 @@ import type { FastifyInstance, FastifyRequest, onRequestHookHandler } from "fast
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { canCreateBranch, canEditOrganization } from "../authz.ts";
+import { isDeleted } from "../delete-restaurant.ts";
 import { ApiError, forbidden, isUniqueViolation, notFound } from "../errors.ts";
 import type { Mailer } from "../mailer.ts";
 import { earlierRestaurant } from "../review.ts";
@@ -300,16 +301,21 @@ export function organizationRoutes(
         // reached. Before that there is no code: decideReview() makes it (decision 79)
         const branch = await db.transaction(async (tx) => {
           const [org] = await tx
-            .select({ status: schema.organizations.reviewStatus })
+            .select({
+              name: schema.organizations.name,
+              address: schema.organizations.address,
+              reviewStatus: schema.organizations.reviewStatus,
+            })
             .from(schema.organizations)
             .where(eq(schema.organizations.id, orgId))
             // Approved at this very moment: one of the two makes the code
             .for("share");
+          if (!org || isDeleted(org)) throw notFound("Organization not found.");
           const [created] = (await tx
             .insert(schema.branches)
             .values({ ...request.body, orgId })
             .returning()) as [typeof schema.branches.$inferSelect];
-          if (org?.status === "approved") await ensureCounterCode(tx, created.id);
+          if (org.reviewStatus === "approved") await ensureCounterCode(tx, created.id);
           return created;
         });
         return reply.status(201).send(toBranchDto(branch));

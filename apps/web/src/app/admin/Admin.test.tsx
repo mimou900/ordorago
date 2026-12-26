@@ -204,3 +204,20 @@ it("deleting needs the restaurant's name, and says when customers are waiting", 
   expect(pathOf(fetchMock.mock.calls[2])).toMatch(/\/b1\/delete$/);
   expect(window.location.hash).toBe("#all");
 });
+
+it("money back but the plan not stopped: it can still be stopped", async () => {
+  const back = { ...payment, refundedCents: 45600 };
+  const fetchMock = mockApi(
+    { status: 200, body: { payments: [payment] } },
+    { status: 502, body: {} },
+    { status: 200, body: { payments: [back] } },
+    { status: 200, body: { refunded: true } },
+    { status: 200, body: { payments: [back] } },
+  );
+  show("all/b1", { plan: "pro", daysLeft: null });
+  fireEvent.click(await screen.findByRole("button", { name: "Refund" }));
+  fireEvent.click(screen.getByRole("button", { name: "Refund and stop the plan" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Stop the plan" }));
+  await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(5));
+  expect(bodyOf(fetchMock.mock.calls[3] as unknown[])).toMatchObject({ cents: 0, stop: true });
+});

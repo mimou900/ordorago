@@ -95,6 +95,18 @@ export function Payments({
                   {t("payments.refund")}
                 </button>
               ) : null}
+              {left === 0 && paying ? (
+                // The money went back but the plan goes on: by choice, or because Stripe stopped
+                // answering in between. Asking again never gives money back twice
+                <button
+                  type="button"
+                  className="admin-small"
+                  disabled={busy}
+                  onClick={() => void refund(p, true)}
+                >
+                  {t("payments.end")}
+                </button>
+              ) : null}
               {left > 0 && asked === p.id ? (
                 <div className="admin-sure" role="group" aria-labelledby={`refund-${p.id}`}>
                   <b id={`refund-${p.id}`}>

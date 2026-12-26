@@ -1631,7 +1631,8 @@
       "stop": "Grąžinti ir sustabdyti planą",
       "only": "Grąžinti, planą palikti",
       "yes": "Grąžinti",
-      "failed": "Pavyko ne viskas. Prieš bandydami dar kartą, pažiūrėkite sumas aukščiau."
+      "failed": "Pavyko ne viskas. Prieš bandydami dar kartą, pažiūrėkite sumas aukščiau.",
+      "end": "Sustabdyti planą"
     },
     "delete": {
       "open": "Ištrinti šį restoraną",

@@ -331,11 +331,11 @@ export function adminRoutes(
     },
     async (request) => {
       const { orgId } = request.params;
+      const what = { orgId, ...request.body, by: callerOf(request).userId };
+      // Before too: the money may go back and the next step fail
+      request.log.warn(what, "refund asked");
       await billing.refund(orgId, request.body);
-      request.log.warn(
-        { orgId, ...request.body, by: callerOf(request).userId },
-        "payment refunded",
-      );
+      request.log.warn(what, "payment refunded");
       return { refunded: true };
     },
   );

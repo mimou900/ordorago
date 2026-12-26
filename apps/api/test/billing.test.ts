@@ -608,6 +608,16 @@ describe("money back and closing (decision 82)", () => {
     expect((await s.subs()).map((x) => x.status)).toEqual(["canceled"]);
   });
 
+  it("the plan ends before the money goes back, so a lost answer never charges again", async () => {
+    const s = await payer();
+    const before = stripe.calls.length;
+    await refund(s.id, s.charge.id, 3900, true);
+    const order = stripe.calls.slice(before).map((c) => `${c.method} ${c.path.split("/")[1]}`);
+    expect(order.indexOf("DELETE subscriptions")).toBeLessThan(order.indexOf("POST refunds"));
+    await refund(s.id, s.charge.id, 0, true);
+    expect(s.charge.amount_refunded).toBe(3900);
+  });
+
   it("two taps together give it back once", async () => {
     const s = await payer();
     const both = await Promise.allSettled([

@@ -318,15 +318,16 @@ describe("deleting a restaurant (decision 82)", () => {
     const branch = await branchOf(shop);
     await decide(shop.id, "approved");
     expect((await remove(shop.id, "Another name")).json().code).toBe("other_name");
-    const order = (
-      await call("POST", `/v1/branches/${branch}/orders`, shop.cookie, { number: "12" })
-    ).json() as { id: string };
+    await call("POST", `/v1/branches/${branch}/orders`, shop.cookie, { number: "12" });
     expect((await remove(shop.id, shop.name)).json().code).toBe("open_orders");
     expect((await call("GET", "/v1/branches", shop.cookie)).json()).toHaveLength(1);
+    // Refused: it takes orders as before
+    const next = await call("POST", `/v1/branches/${branch}/orders`, shop.cookie, { number: "13" });
+    expect(next.statusCode, next.body).toBe(201);
     await ctx.db
       .update(schema.orders)
       .set({ status: "EXPIRED", closedAt: new Date() })
-      .where(eq(schema.orders.id, order.id));
+      .where(eq(schema.orders.branchId, branch));
     expect((await remove(shop.id, ` ${shop.name.toUpperCase()} `)).statusCode).toBe(200);
   });
 

@@ -7,6 +7,9 @@ import { ApiError, notFound } from "./errors.ts";
 
 /** What is left where a name has to be. */
 const DELETED = "-";
+/** Requests that were already on their way must not write anything back. */
+export const isDeleted = (org: { name: string; reviewStatus: string; address: string | null }) =>
+  org.name === DELETED && org.reviewStatus === "rejected" && org.address === null;
 
 const plain = (name: string) => name.normalize("NFC").replace(/\s+/g, " ").trim().toLowerCase();
 
@@ -24,7 +27,7 @@ export async function deleteRestaurant(options: {
   const read = async (from: Pick<Database, "select">) => {
     const [org] = await from.select().from(organizations).where(eq(organizations.id, orgId));
     // One that was deleted already has nobody left
-    if (!org || org.name === DELETED) throw notFound("Organization not found.");
+    if (!org || isDeleted(org)) throw notFound("Organization not found.");
     if (plain(org.name) !== plain(name)) {
       throw new ApiError(409, "other_name", "That is not this restaurant's name.");
     }
@@ -37,9 +40,21 @@ export async function deleteRestaurant(options: {
     if (open) throw new ApiError(409, "open_orders", "Customers are waiting for their orders.");
     return org;
   };
-  await read(db);
-  // Stripe first: if it can't be told, nothing is deleted and the plan can still be found
-  const customer = await billing.close(orgId);
+  const { pausedAt } = await read(db);
+  // No new orders from here on: one that came while Stripe answers would stop us halfway
+  const pause = (at: Date | null) =>
+    db.update(organizations).set({ pausedAt: at }).where(eq(organizations.id, orgId));
+  await pause(pausedAt ?? new Date());
+  let customer: string | null;
+  try {
+    await read(db);
+    // Stripe first: if it can't be told, nothing is deleted and the plan can still be found
+    customer = await billing.close(orgId);
+  } catch (error) {
+    await pause(pausedAt);
+    throw error;
+  }
+  // From here a refusal leaves it paused: its plan is over, and asking again finishes the job
 
   await db.transaction(async (tx) => {
     await tx
@@ -48,8 +63,13 @@ export async function deleteRestaurant(options: {
       .where(eq(organizations.id, orgId))
       .for("update");
     const org = await read(tx);
-    // A card given in between would be left behind
-    if (org.stripeCustomerId !== customer) {
+    // A card given in between, or right now, would be left behind
+    const [busy] = await tx
+      .select({ until: schema.billing.leaseUntil })
+      .from(schema.billing)
+      .where(eq(schema.billing.orgId, orgId))
+      .for("update");
+    if (org.stripeCustomerId !== customer || (busy?.until && busy.until > new Date())) {
       throw new ApiError(409, "try_again", "It changed meanwhile. Try again.");
     }
     const now = new Date();
@@ -93,6 +113,17 @@ export async function deleteRestaurant(options: {
     await tx.delete(schema.logos).where(eq(schema.logos.orgId, orgId));
     await tx.delete(schema.invitations).where(eq(schema.invitations.orgId, orgId));
     await tx.delete(schema.billing).where(eq(schema.billing.orgId, orgId));
+    // Their accounts first, as opening another restaurant does: that one is then seen below
+    const members = tx
+      .select({ id: memberships.userId })
+      .from(memberships)
+      .where(eq(memberships.orgId, orgId));
+    await tx
+      .select({ id: user.id })
+      .from(user)
+      .where(inArray(user.id, members))
+      .orderBy(user.id)
+      .for("update");
     const people = await tx
       .delete(memberships)
       .where(eq(memberships.orgId, orgId))

@@ -1631,7 +1631,8 @@
       "stop": "Rembourser et arrêter l’offre",
       "only": "Rembourser, garder l’offre",
       "yes": "Rembourser",
-      "failed": "Tout n’est pas passé. Regardez les montants ci-dessus avant de réessayer."
+      "failed": "Tout n’est pas passé. Regardez les montants ci-dessus avant de réessayer.",
+      "end": "Arrêter l’offre"
     },
     "delete": {
       "open": "Supprimer ce restaurant",

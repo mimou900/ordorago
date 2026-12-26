@@ -1631,7 +1631,8 @@
       "stop": "Refund and stop the plan",
       "only": "Refund, keep the plan",
       "yes": "Refund",
-      "failed": "That did not fully go through. Look at the amounts above before you try again."
+      "failed": "That did not fully go through. Look at the amounts above before you try again.",
+      "end": "Stop the plan"
     },
     "delete": {
       "open": "Delete this restaurant",

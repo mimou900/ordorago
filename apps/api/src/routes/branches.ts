@@ -20,6 +20,7 @@ import type { FastifyInstance, onRequestHookHandler } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { canEditBranch, canEditOrganization, canSeeBranch } from "../authz.ts";
+import { isDeleted } from "../delete-restaurant.ts";
 import { ApiError, forbidden, isUniqueViolation, notFound } from "../errors.ts";
 import type { OrderQr } from "../order-qr.ts";
 import { requireApprovedBranch, reviewStatusOfBranch } from "../review.ts";
@@ -150,11 +151,20 @@ export function branchRoutes(
       }
 
       try {
-        const [updated] = (await db
-          .update(schema.branches)
-          .set({ ...fields, ...linkColumns(links), settings, updatedAt: new Date() })
-          .where(eq(schema.branches.id, branch.id))
-          .returning()) as [BranchRow];
+        const updated = await db.transaction(async (tx) => {
+          const [org] = await tx
+            .select()
+            .from(schema.organizations)
+            .where(eq(schema.organizations.id, branch.orgId))
+            .for("share");
+          if (!org || isDeleted(org)) throw notFound("Branch not found.");
+          const [row] = (await tx
+            .update(schema.branches)
+            .set({ ...fields, ...linkColumns(links), settings, updatedAt: new Date() })
+            .where(eq(schema.branches.id, branch.id))
+            .returning()) as [BranchRow];
+          return row;
+        });
         // A code on the order QR screen may no longer fit the new settings. The settings are
         // saved either way: the screen also puts itself right within its next check
         if (settingsUpdate?.orderQr || settingsUpdate?.numberFormat) {
