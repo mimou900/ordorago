@@ -27,7 +27,7 @@ public struct OrderTiming: Sendable {
 
 /// Why a number was refused, for the connect screen's message.
 public enum ConnectProblem: Sendable, Equatable {
-  case empty, format, rateLimited, busy, expired, generic
+  case empty, format, rateLimited, busy, paused, expired, generic
 }
 
 /// The private star rating on the collected screen: being sent, sent, or refused.
@@ -367,6 +367,7 @@ public final class OrderModel {
     case .ticketExpired: .expired
     case .rateLimited: .rateLimited
     case .busy: .busy
+    case .paused: .paused
     default: .generic
     }
   }

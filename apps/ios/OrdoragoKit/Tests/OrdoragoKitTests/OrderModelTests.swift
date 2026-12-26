@@ -201,6 +201,7 @@ struct OrderModelTests {
     (APIError.numberOutOfFormat, ConnectProblem.format),
     (APIError.rateLimited, ConnectProblem.rateLimited),
     (APIError.busy, ConnectProblem.busy),
+    (APIError.paused, ConnectProblem.paused),
     (APIError.http(503), ConnectProblem.generic),
   ])
   func `a refused number says why`(error: APIError, problem: ConnectProblem) async {
