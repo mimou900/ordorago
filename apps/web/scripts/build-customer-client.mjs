@@ -21,7 +21,9 @@ function transpile(file) {
       "m",
     ).test(source);
     if (!FILES.includes(spec.replace("./", "")) && !typeOnly) {
-      throw new Error(`${file} imports "${spec}": the customer script may import only ${FILES.join(", ")}`);
+      throw new Error(
+        `${file} imports "${spec}": the customer script may import only ${FILES.join(", ")}`,
+      );
     }
   }
   const { outputText } = ts.transpileModule(source, {
