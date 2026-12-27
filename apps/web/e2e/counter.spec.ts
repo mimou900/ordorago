@@ -101,7 +101,7 @@ const layoutProblems = (page: Page) =>
     }
     for (const list of [".counter-ready", ".counter-preparing"]) {
       const area = document.querySelector(list)?.getBoundingClientRect();
-      for (const el of document.querySelectorAll(`${list} li, ${list} .counter-newest`))
+      for (const el of document.querySelectorAll(`${list} li`))
         if (area && el.getBoundingClientRect().bottom > area.bottom + 1)
           problems.push(`below its area: ${el.textContent}`);
     }
@@ -139,6 +139,7 @@ for (const [name, width, height] of [
     await page.getByRole("button", { name: /Tap to turn on the sound/ }).click();
     await expect(page.locator(".counter-idle")).toBeVisible();
     expect(await layoutProblems(page), "no orders").toEqual([]);
+    const sizes: number[] = [];
     for (const [numbers, preparing] of [
       [[], run(34, 5)],
       [run(34, 1), run(40, 3)],
@@ -154,6 +155,16 @@ for (const [name, width, height] of [
         Math.min(18, preparing.length),
       );
       expect(await layoutProblems(page), `${numbers.length}+${preparing.length}`).toEqual([]);
+      if (numbers.length === 0) continue;
+      const lettering = await page
+        .locator(".counter-ready .counter-number")
+        .evaluateAll((els) => els.map((el) => parseFloat(getComputedStyle(el).fontSize)));
+      // Every ready number is the same size
+      expect(new Set(lettering).size).toBe(1);
+      sizes.push(lettering[0] ?? 0);
     }
+    // Big, and smaller only because there are more of them
+    expect(sizes).toEqual([...sizes].sort((a, b) => b - a));
+    expect(sizes[0]).toBeGreaterThan(Math.min(width, height) * 0.2);
   });
 }

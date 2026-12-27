@@ -420,11 +420,11 @@
     "reconnecting": "Reconnexion",
     "lists": {
       "preparing": "En préparation",
-      "preparingHint": "Touchez un numéro quand c’est prêt",
+      "preparingHint": "C’est prêt ? Touchez le numéro",
       "ready": "Prêtes",
-      "readyHint": "Touchez une fois récupérée",
-      "cancelHint": "Touchez la commande à annuler",
-      "notReadyHint": "Touchez un numéro qui n’est pas encore prêt"
+      "readyHint": "Le client l’a ? Touchez le numéro",
+      "none": "Aucune commande",
+      "noneHint": "Un client commande ? Touchez « + Nouvelle commande »."
     },
     "tile": {
       "minutes": "{minutes} min",
@@ -433,15 +433,17 @@
       "pending": "Commande {number}, bientôt prête. Annuler",
       "ready": "Commande {number}, prête. Marquer récupérée",
       "onTheWay": "Commande {number}, prête, client en route. Marquer récupérée",
-      "notReady": "Commande {number}. Pas encore prête",
-      "cancel": "Commande {number}. L’annuler",
       "saved": "Commande {number}. {action} enregistré, envoi au retour de la connexion. Annuler",
-      "readyNoPhone": "{number} est prête. Pas de téléphone : appelez le numéro. Appuyez une fois récupérée"
+      "readyNoPhone": "{number} est prête. Pas de téléphone : appelez le numéro. Appuyez une fois récupérée",
+      "savedShort": "Enregistré",
+      "coming": "Arrive",
+      "callOut": "À appeler"
     },
     "bar": {
-      "find": "Chercher ou ajouter un numéro",
-      "add": "Ajouter {number}",
-      "cancelMode": "Annuler ou rappeler une commande"
+      "newOrder": "+ Nouvelle commande",
+      "newOrderNumber": "+ Nouvelle commande {number}",
+      "other": "Autre numéro",
+      "cancel": "Supprimer une commande"
     },
     "actions": {
       "ready": "PRÊTE",
@@ -450,31 +452,28 @@
       "notReady": "Pas encore prête"
     },
     "keypad": {
-      "empty": "Tapez le numéro",
+      "empty": "Tapez le numéro de commande",
       "delete": "Effacer le dernier chiffre",
       "outOfRange": "Ici, les numéros vont de {min} à {max}.",
-      "outOfPrefix": "Ici, les numéros ressemblent à {example}."
-    },
-    "announce": {
-      "added": "{number} ajoutée.",
-      "readyPending": "{number} : PRÊTE dans 3 secondes.",
-      "undone": "{number} : PRÊTE annulé.",
-      "collected": "{number} récupérée.",
-      "reopened": "{number} est de nouveau ouverte.",
-      "recalled": "{number} est revenue en attente."
-    },
-    "snack": {
-      "collected": "{number} récupérée"
+      "outOfPrefix": "Ici, les numéros ressemblent à {example}.",
+      "which": "Quelle commande voulez-vous supprimer ?",
+      "isNew": "Nouvelle commande",
+      "none": "Aucune commande en cours avec ce numéro",
+      "preparing": "En préparation, {minutes} min",
+      "foodReady": "C’est prêt",
+      "given": "Remise au client",
+      "cancel": "Supprimer cette commande",
+      "needsInternet": "Il faut internet pour supprimer."
     },
     "sound": {
-      "on": "Son activé. Couper",
-      "off": "Son coupé. Activer"
+      "on": "Son : oui",
+      "off": "Son : non"
     },
     "errors": {
-      "generic": "Ça n'est pas passé. Vérifiez la connexion et réessayez.",
-      "alreadySent": "Trop tard pour annuler : le client a déjà été prévenu que {number} est prête.",
-      "changed": "{number} a changé sur un autre écran. La file est à jour.",
-      "paused": "ORDORAGO est en pause pour ce restaurant. Pas de nouvelle commande, mais vous pouvez terminer celles en cours."
+      "generic": "Pas envoyé. Touchez encore.",
+      "alreadySent": "{number} : trop tard, le téléphone a déjà sonné.",
+      "changed": "{number} a été modifiée sur un autre écran.",
+      "paused": "En pause par ORDORAGO : pas de nouvelle commande. Terminez celles en cours."
     },
     "loading": "Chargement de la file",
     "notSetUp": {
@@ -515,11 +514,11 @@
     },
     "cancel": {
       "pinTitle": "Saisissez votre code",
-      "pinLede": "L'annulation est enregistrée à votre nom.",
+      "pinLede": "La suppression est enregistrée à votre nom.",
       "pinDots": "{count} chiffres sur 4 saisis",
       "close": "Fermer",
-      "title": "Annuler la commande {number} ?",
-      "lede": "Le client est prévenu immédiatement. C'est définitif.",
+      "title": "Supprimer la commande {number} ?",
+      "lede": "Le client est prévenu tout de suite. C’est définitif.",
       "why": "Pourquoi ?",
       "reasons": {
         "out_of_stock": "Un produit est en rupture",
@@ -528,24 +527,20 @@
         "other": "Autre raison"
       },
       "keep": "Garder la commande",
-      "confirm": "Annuler la commande",
+      "confirm": "Supprimer",
       "pinWrong": "Ce code n'est pas le bon. {count, plural, one {# essai restant} other {# essais restants}}.",
-      "pinLocked": "Trop de codes erronés. Réessayez dans {minutes} min.",
-      "cancelled": "{number} annulée."
+      "pinLocked": "Trop de codes erronés. Réessayez dans {minutes} min."
     },
     "offline": {
-      "pill": "Hors ligne",
-      "banner": "Hors ligne. Continuez : {count, plural, =0 {les actions sont enregistrées} one {# action est enregistrée} other {# actions sont enregistrées}} et partiront au retour de la connexion.",
-      "savedAnnounce": "{number} : enregistré, part dès le retour en ligne.",
-      "dropped": "{number} a changé pendant la coupure. Cette action n'a pas été envoyée."
+      "pill": "Pas d’internet. Continuez{count, plural, =0 {} other { (#)}}",
+      "dropped": "{number} a été modifiée pendant la coupure. Votre geste n’a pas été utilisé."
     },
     "phone": {
       "history": "Historique",
-      "empty": "Aucune commande pour l'instant.",
       "historyEmpty": "Rien de clôturé aujourd'hui.",
-      "collectedAt": "Récupérée · {time}",
-      "cancelledAt": "Annulée · {time}",
-      "expiredAt": "Clôturée · {time}"
+      "collectedAt": "Remise, {time}",
+      "cancelledAt": "Supprimée, {time}",
+      "expiredAt": "Fermée toute seule, {time}"
     },
     "pins": {
       "title": "Mon équipe",
@@ -575,21 +570,71 @@
       "notAllowed": "Seul un propriétaire ou le responsable du lieu gère l’équipe."
     },
     "orderQr": {
-      "show": "Afficher le QR code",
-      "onScreen": "Sur l'écran du client",
-      "notScanned": "Pas encore scanné",
-      "byItself": "Change tout seul après un scan",
+      "show": "Montrer le QR code",
       "hide": "Masquer",
-      "next": "Numéro suivant",
-      "shown": "{number} est sur l'écran du client."
+      "next": "Numéro suivant"
     },
     "scan": {
-      "waiting": "Pas encore scannée",
-      "show": "Afficher le code",
-      "skipAdd": "Passer {skipped}, ajouter {number}",
+      "show": "Montrer le QR code",
       "codeAlt": "Code QR de la commande {number}",
       "turn": "Tournez l’écran vers le client",
       "done": "Terminé"
+    },
+    "header": {
+      "how": "Comment ça marche",
+      "full": "Plein écran",
+      "exitFull": "Quitter le plein écran",
+      "menu": "Menu",
+      "language": "Langue",
+      "back": "Retour aux commandes"
+    },
+    "line": {
+      "what": "Touchez un numéro quand son plat est prêt. Le téléphone du client sonne.",
+      "calling": "<b>{number}</b> Le téléphone du client va sonner",
+      "callOut": "<b>{number}</b> Pas de téléphone. Appelez le numéro",
+      "given": "<b>{number}</b> Remise au client",
+      "added": "<b>{number}</b> Ajoutée",
+      "back": "<b>{number}</b> De nouveau en préparation",
+      "reopened": "<b>{number}</b> De nouveau prête",
+      "gone": "<b>{number}</b> Supprimée. Le client est prévenu.",
+      "saved": "<b>{number}</b> Enregistré. Envoyé au retour d’internet.",
+      "sent": "De nouveau en ligne. Tout est envoyé.",
+      "notScanned": "<b>{number}</b> Le client n’a pas encore scanné",
+      "onScreen": "<b>{number}</b> Sur l’écran du client",
+      "ok": "OK"
+    },
+    "practice": {
+      "title": "Comment ça marche",
+      "lede": "Essayez en 4 touches. C’est un exercice : aucun téléphone ne sonne.",
+      "start": "Commencer l’exercice",
+      "skip": "Passer",
+      "name": "Exercice",
+      "stop": "Arrêter l’exercice",
+      "waiting": "{count, plural, one {# commande en attente} other {# commandes en attente}}",
+      "add": "Un client commande. Touchez « + Nouvelle commande {number} ».",
+      "ready": "Le plat du {number} est prêt. Touchez {number}.",
+      "wait": "<b>{number}</b> À la fin de la barre, le téléphone sonne.",
+      "phone": "<b>{number}</b> Le téléphone du client sonne.",
+      "next": "Suivant",
+      "wrong": "Mauvais numéro ? Touchez Annuler avant la fin de la barre.",
+      "give": "Le client arrive. Donnez le plat, puis touchez {number}.",
+      "done": "C’est tout",
+      "work": "Commencer à travailler",
+      "again": "Refaire l’exercice",
+      "tips": {
+        "offline": {
+          "title": "Pas d’internet ?",
+          "text": "Continuez. Vos gestes sont enregistrés et envoyés plus tard."
+        },
+        "callOut": {
+          "title": "« À appeler » ?",
+          "text": "Ce client n’a pas de téléphone. Appelez son numéro."
+        },
+        "orange": {
+          "title": "Numéro orange ?",
+          "text": "Ce client attend depuis le plus longtemps."
+        }
+      }
     }
   },
   "counter": {

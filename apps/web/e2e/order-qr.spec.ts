@@ -5,7 +5,10 @@ import { expect, test, type Page } from "@playwright/test";
 import { qrSvg } from "../src/lib/qr";
 
 const as = (page: Page, letter: string) =>
-  page.addInitScript((key) => localStorage.setItem("ordorago:device-key", key), letter.repeat(43));
+  page.addInitScript((key) => {
+    localStorage.setItem("ordorago:device-key", key);
+    localStorage.setItem("ordorago:staff-practice", "1");
+  }, letter.repeat(43));
 const sideways = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 
@@ -66,9 +69,12 @@ for (const [what, width, height] of [
     await page.setViewportSize({ width, height });
     await as(page, "s");
     await page.goto("/staff");
-    await page.getByRole("textbox", { name: "Find or add a number" }).fill("777");
-    await page.getByRole("button", { name: "Show QR code" }).click();
-    const strip = page.getByRole("region", { name: /On the customer's screen/ });
+    await page.getByRole("button", { name: "Other number" }).click();
+    const pad = page.getByRole("dialog", { name: "Other number" });
+    for (let i = 0; i < 3; i += 1)
+      await pad.getByRole("button", { name: "7", exact: true }).click();
+    await pad.getByRole("button", { name: "Show QR code" }).click();
+    const strip = page.getByRole("region", { name: /On the customer’s screen/ });
     await expect(strip.getByText("777")).toBeVisible();
     const hide = strip.getByRole("button", { name: "Hide" });
     expect((await hide.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(64);

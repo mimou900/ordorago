@@ -1,17 +1,17 @@
 "use client";
 
-// The counter screen (docs/design/counter-and-team.html, decision 64): a TV or spare tablet
-// facing customers, always dark. Lime tiles are ready, the newest one the biggest; amber numbers
-// are being prepared. A number that becomes ready pops in (the one animation) and chimes.
+// The counter screen (docs/design/scan-and-big-numbers.html, decisions 64 and 85): a TV or spare
+// tablet facing customers, always dark. Lime tiles are ready, amber numbers are being prepared,
+// all as big as the space allows: they get smaller only when there are many. A number that becomes ready pops in (the one animation) and chimes.
 // Pending READYs never show as ready. Nothing can be tapped, except once to allow sound
 // (browsers only play sound after a tap) and the mute button (CLAUDE.md rule 7).
 import type { Look } from "@ordorago/shared/looks";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { API_URL, ApiError } from "@/lib/api";
 import { draw } from "@/owner/look";
 import { Dish } from "@/owner/Shop";
-import { counterLayout, newNumbers } from "@/staff/counter";
+import { counterLayout, fitNumbers, newNumbers } from "@/staff/counter";
 import {
   deviceApi,
   deviceHeaders,
@@ -53,7 +53,7 @@ export function CounterScreen({ texts }: { texts: Record<string, CounterTexts> }
   const [soundAsked, setSoundAsked] = useState(false);
   const [muted, setMuted] = useState(false);
   const previous = useRef<string[] | null>(null);
-  const newestTile = useRef<HTMLDivElement>(null);
+  const readyList = useRef<HTMLUListElement>(null);
   const soundOn = useRef(false);
 
   // Who this screen is; a queue tablet or a missing key goes to the right place
@@ -172,7 +172,7 @@ export function CounterScreen({ texts }: { texts: Record<string, CounterTexts> }
 
   useScreenOn(info !== null);
 
-  // A number that becomes ready chimes and pops in on the big tile
+  // A number that becomes ready chimes and pops in
   useEffect(() => {
     if (numbers === null) return;
     const before = previous.current;
@@ -182,15 +182,18 @@ export function CounterScreen({ texts }: { texts: Record<string, CounterTexts> }
     if (added.length === 0) return;
     if (soundOn.current && !muted) counterChime();
     const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    newestTile.current?.animate?.(
-      reduce
-        ? [{ opacity: 0 }, { opacity: 1 }]
-        : [
-            { opacity: 0, transform: "scale(0.7)" },
-            { opacity: 1, transform: "scale(1)" },
-          ],
-      { duration: 350, easing: "cubic-bezier(0.34, 1.4, 0.64, 1)" },
-    );
+    for (const tile of readyList.current?.querySelectorAll<HTMLElement>("[data-number]") ?? []) {
+      if (!added.includes(tile.dataset.number ?? "")) continue;
+      tile.animate?.(
+        reduce
+          ? [{ opacity: 0 }, { opacity: 1 }]
+          : [
+              { opacity: 0, transform: "scale(0.7)" },
+              { opacity: 1, transform: "scale(1)" },
+            ],
+        { duration: 350, easing: "cubic-bezier(0.34, 1.4, 0.64, 1)" },
+      );
+    }
   }, [numbers, muted]);
 
   if (!info || numbers === null) {
@@ -211,7 +214,6 @@ export function CounterScreen({ texts }: { texts: Record<string, CounterTexts> }
   const second = secondLocale ? texts[secondLocale] : undefined;
   if (!main) return null;
   const layout = counterLayout(numbers, preparing);
-  const { newest, others, othersMore } = layout;
   const alsoIn = (word: keyof CounterTexts) =>
     second ? <small lang={secondLocale}>{second[word]}</small> : null;
   const code = (
@@ -243,11 +245,7 @@ export function CounterScreen({ texts }: { texts: Record<string, CounterTexts> }
   const idle = numbers.length === 0 && preparing.length === 0;
 
   return (
-    <div
-      lang={branch.defaultLocale}
-      className="always-dark counter text-pearl"
-      style={{ "--fit": layout.fit } as CSSProperties}
-    >
+    <div lang={branch.defaultLocale} className="always-dark counter text-pearl">
       <main id="main" className="counter-main">
         {/* The ready list, read by screen readers when it changes; the tiles are visual */}
         <p className="sr-only" aria-live="polite">
@@ -269,18 +267,7 @@ export function CounterScreen({ texts }: { texts: Record<string, CounterTexts> }
           </div>
         ) : (
           <>
-            <section
-              className="counter-ready"
-              data-fill={
-                numbers.length > 5
-                  ? "many"
-                  : numbers.length > 1
-                    ? "some"
-                    : newest === undefined
-                      ? "none"
-                      : "one"
-              }
-            >
+            <section className="counter-ready">
               <h1 className="ready-title">
                 <svg
                   viewBox="0 0 24 24"
@@ -296,37 +283,28 @@ export function CounterScreen({ texts }: { texts: Record<string, CounterTexts> }
                 {main.title}
                 {alsoIn("title")}
               </h1>
-              {newest === undefined ? (
+              {layout.ready.length === 0 ? (
                 <p className="counter-next">{main.empty}</p>
               ) : (
-                <div
-                  ref={newestTile}
-                  data-number={newest}
-                  className="counter-number counter-newest"
-                  aria-hidden="true"
+                <Numbers
+                  list={readyList}
+                  count={layout.ready.length + (layout.readyMore > 0 ? 1 : 0)}
+                  characters={layout.characters}
                 >
-                  {newest}
-                </div>
-              )}
-              {others.length > 0 ? (
-                <ul className="counter-others" aria-hidden="true">
-                  {others.map((n) => (
+                  {layout.ready.map((n) => (
                     <li key={n} data-number={n} className="counter-number">
                       {n}
                     </li>
                   ))}
-                  {othersMore > 0 ? (
+                  {layout.readyMore > 0 ? (
                     <li className="counter-more" dir="ltr">
-                      {t("more", { count: othersMore })}
+                      {t("more", { count: layout.readyMore })}
                     </li>
                   ) : null}
-                </ul>
-              ) : null}
+                </Numbers>
+              )}
             </section>
-            <section
-              className="counter-preparing"
-              data-fill={preparing.length > 8 ? "many" : "some"}
-            >
+            <section className="counter-preparing">
               <h2>
                 <i aria-hidden="true" />
                 {main.preparing}
@@ -337,14 +315,18 @@ export function CounterScreen({ texts }: { texts: Record<string, CounterTexts> }
                   ? t("preparingList", { numbers: preparing.join(", ") })
                   : null}
               </p>
-              <ul aria-hidden="true">
+              <Numbers
+                count={layout.preparing.length + (layout.preparingMore > 0 ? 1 : 0)}
+                characters={layout.characters}
+                biggest={0.26}
+              >
                 {layout.preparing.map((n) => (
                   <li key={n}>{n}</li>
                 ))}
                 {layout.preparingMore > 0 ? (
                   <li dir="ltr">{t("more", { count: layout.preparingMore })}</li>
                 ) : null}
-              </ul>
+              </Numbers>
             </section>
           </>
         )}
@@ -415,5 +397,61 @@ export function CounterScreen({ texts }: { texts: Record<string, CounterTexts> }
         </button>
       ) : null}
     </div>
+  );
+}
+
+/** A list of numbers that fills its space with the biggest letters that fit. */
+function Numbers({
+  list,
+  count,
+  characters,
+  biggest,
+  children,
+}: {
+  list?: React.RefObject<HTMLUListElement | null>;
+  count: number;
+  characters: number;
+  /** The biggest letters, as a share of the list's width. */
+  biggest?: number;
+  children: ReactNode;
+}) {
+  const own = useRef<HTMLUListElement>(null);
+  const element = list ?? own;
+  const [space, setSpace] = useState({ width: 0, height: 0 });
+  useEffect(() => {
+    const ul = element.current;
+    if (!ul || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() =>
+      setSpace({ width: ul.clientWidth, height: ul.clientHeight }),
+    );
+    observer.observe(ul);
+    return () => observer.disconnect();
+  }, [element]);
+  const { width, height } = space;
+  const fit = fitNumbers(
+    width,
+    height,
+    count,
+    characters,
+    biggest === undefined ? undefined : biggest * width,
+  );
+  return (
+    <ul
+      ref={element}
+      aria-hidden="true"
+      className="counter-numbers"
+      style={
+        fit
+          ? {
+              gridTemplateColumns: `repeat(${fit.columns}, minmax(0, 1fr))`,
+              gridTemplateRows: `repeat(${fit.rows}, minmax(0, 1fr))`,
+              gap: fit.gap,
+              fontSize: fit.size,
+            }
+          : undefined
+      }
+    >
+      {children}
+    </ul>
   );
 }

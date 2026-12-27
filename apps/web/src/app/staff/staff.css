@@ -1,221 +1,623 @@
 /*
- * The staff screen (docs/design/counter-and-team.html, decision 64): big numbers in a grid that
- * fills the screen, READY orders beside it (below it on a phone), and the number bar at the
- * bottom. Amber is late, lime (set in globals.css) is ready, red is only for cancelling.
+ * The staff screen (docs/design/staff-rush.html, decision 85): two lists of numbers as big as the
+ * space allows, one line that says what to do, and three buttons. Amber is late or waits for
+ * staff, lime (set in globals.css) is ready, red is only for errors and cancelling.
  */
 .staff-screen {
   display: flex;
   flex-direction: column;
-  height: 100dvh;
+  block-size: 100dvh;
+  padding: 10px 14px max(env(safe-area-inset-bottom), 14px);
+  gap: 12px;
 }
+.staff-screen button {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.staff-screen button:disabled {
+  cursor: not-allowed;
+}
+.staff-top {
+  display: flex;
+  flex: none;
+  gap: 10px;
+  align-items: center;
+  min-block-size: 64px;
+}
+.staff-top > p {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  margin: 0;
+  overflow: hidden;
+  font: 700 23px/1.2 var(--font-display);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.staff-net {
+  flex: 0 1 auto;
+  padding: 9px 16px;
+  border-radius: 99px;
+  background: var(--color-amber);
+  color: var(--color-ink-fixed);
+  font: 700 16px/1.2 var(--font-ui);
+}
+.staff-tools {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  align-items: center;
+}
+.staff-tools button,
+.staff-top > button {
+  flex: none;
+  min-block-size: 64px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 18px;
+  background: transparent;
+  color: var(--color-pearl);
+  font: 600 17px/1.2 var(--font-ui);
+  white-space: nowrap;
+}
+.staff-tools button:hover {
+  background: var(--color-surface);
+}
+.staff-top > button {
+  padding: 0 22px;
+  border: 2px solid var(--color-control-border);
+}
+.staff-tools .staff-how {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.staff-select {
+  min-block-size: 64px;
+  max-inline-size: 100%;
+  margin-inline-start: 8px;
+  padding-inline: 14px 44px;
+  border: 2px solid var(--color-control-border);
+  border-radius: 18px;
+  appearance: none;
+  /* The arrow that says it is a list */
+  background:
+    linear-gradient(45deg, transparent 50%, var(--color-pearl) 50%) calc(100% - 25px) 54% / 8px 8px
+      no-repeat,
+    linear-gradient(-45deg, transparent 50%, var(--color-pearl) 50%) calc(100% - 17px) 54% / 8px 8px
+      no-repeat,
+    var(--color-surface);
+  color: var(--color-pearl);
+  cursor: pointer;
+  font: 600 17px/1.2 var(--font-ui);
+}
+[dir="rtl"] .staff-select {
+  background-position:
+    17px 54%,
+    25px 54%,
+    0 0;
+}
+.staff-select option {
+  background: var(--color-surface);
+  color: var(--color-pearl);
+}
+.staff-top > .staff-menu {
+  display: none;
+}
+
 .staff-main {
   display: flex;
   flex: 1;
   flex-direction: column;
   gap: 12px;
-  min-height: 0;
-  padding: 14px;
+  min-block-size: 0;
   outline: none;
 }
 .staff-lists {
   display: grid;
   flex: 1;
-  grid-template-columns: minmax(0, 2.3fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 2.15fr) minmax(0, 1fr);
   gap: 14px;
-  min-height: 0;
+  min-block-size: 0;
 }
 .staff-lists section {
+  position: relative;
   display: flex;
   flex-direction: column;
-  min-height: 0;
+  min-block-size: 0;
 }
 .staff-lists h2 {
   margin: 0;
-  font: 700 21px/1.2 var(--font-display);
+  font: 700 30px/1 var(--font-display);
+  letter-spacing: -0.02em;
 }
 .staff-lists h2 span {
   color: var(--color-text-secondary);
 }
-.staff-lists p {
-  margin: 0;
-  color: var(--color-text-secondary);
-  font: 500 14px/1.4 var(--font-ui);
+.staff-lists section > p {
+  margin: 5px 0 9px;
+  font: 600 19px/1.3 var(--font-ui);
 }
 .staff-lists ul {
   display: grid;
   flex: 1;
-  grid-auto-rows: 86px;
-  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
-  gap: 9px;
+  grid-auto-rows: var(--row, 86px);
+  grid-template-columns: repeat(var(--columns, 4), minmax(0, 1fr));
+  gap: 10px;
   align-content: start;
-  margin: 5px -5px 0;
-  padding: 5px;
+  min-block-size: 0;
+  margin: 0 -4px;
+  padding: 4px;
   overflow-y: auto;
   overscroll-behavior: contain;
   list-style: none;
 }
 .staff-lists li {
-  display: grid;
-  min-width: 0;
+  min-inline-size: 0;
 }
-.staff-lists section + section ul {
-  grid-auto-rows: 72px;
-  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
-}
-
-.staff-lists li button {
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 3px;
-  padding: 4px;
+.staff-lists li > * {
+  position: relative;
+  display: flex;
+  box-sizing: border-box;
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
+  justify-content: center;
+  inline-size: 100%;
+  block-size: 100%;
+  padding: 0;
+  overflow: hidden;
   border: 0;
   border-radius: 20px;
   color: var(--color-pearl);
-  cursor: pointer;
-  font: 700 38px/1 var(--font-display);
+  font: 700 var(--number, 38px) / 0.95 var(--font-display);
   letter-spacing: -0.03em;
-  touch-action: manipulation;
   transition: transform 0.15s ease-out;
 }
 .staff-lists li button:active {
   transform: scale(0.97);
 }
 .staff-lists li small {
-  display: flex;
-  gap: 4px;
-  align-items: center;
-  font: 600 14px/1 var(--font-ui);
+  font: 600 var(--words, 15px) / 1.1 var(--font-ui);
   letter-spacing: 0;
-  white-space: nowrap;
 }
-.staff-lists li button[data-state="waiting"] {
+.staff-lists [data-state="waiting"] {
   background: var(--color-raised);
 }
-.staff-lists li button[data-state="late"] {
+.staff-lists [data-state="late"] {
   background: var(--color-amber);
   color: var(--color-ink-fixed);
 }
-.staff-lists li button[data-state="pending"] {
+.staff-lists [data-state="pending"] {
+  padding-block-end: 17px;
   background: var(--color-pearl);
   color: var(--color-ink);
-  font-size: 26px;
 }
-.staff-lists li button[data-state="saved"] {
-  border: 2px dashed var(--color-control-border);
+.staff-lists [data-state="saved"] {
+  border: 3px dashed var(--color-control-border);
   background: var(--color-surface);
-  font-size: 26px;
 }
-.staff-lists li button:is([data-state="pending"], [data-state="saved"]) small {
-  font-size: 15px;
-  text-decoration: underline;
-}
-.staff-lists li button[data-state="ready"] {
+.staff-lists [data-state="ready"] {
   color: var(--color-ink-fixed);
-  font-size: 32px;
 }
-.staff-lists li button[data-state="cancel"] {
-  background: #5b2b2b;
-  color: #fff;
+/* The number leaves softly, once; its place closes up later */
+.staff-lists .staff-gone {
+  animation: staff-gone 0.4s ease-in both;
 }
-.staff-lists li button[data-found] {
-  outline: 4px solid var(--color-pearl);
-  outline-offset: 0;
+@keyframes staff-gone {
+  to {
+    opacity: 0;
+    transform: scale(0.8);
+  }
 }
-.staff-lists ul[data-dense] {
-  grid-auto-rows: 66px;
-  grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
-  gap: 7px;
+.staff-none {
+  display: grid;
+  flex: 1;
+  gap: 6px;
+  place-content: center;
+  justify-items: center;
+  font: 600 21px/1.4 var(--font-ui);
+  text-align: center;
 }
-.staff-lists ul[data-dense] li button {
-  border-radius: 16px;
-  font-size: 30px;
+.staff-none b {
+  font: 700 38px/1.1 var(--font-display);
+  letter-spacing: -0.02em;
 }
-.staff-lists ul[data-dense] li button:is([data-state="pending"], [data-state="saved"]) {
-  font-size: 22px;
+
+/* The time that is really left to undo */
+.staff-time {
+  position: absolute;
+  inset-inline: 14px;
+  inset-block-end: 9px;
+  block-size: 8px;
+  overflow: hidden;
+  border-radius: 9px;
+  background: color-mix(in srgb, currentcolor 28%, transparent);
+}
+.staff-time::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9px;
+  background: currentcolor;
+  transform-origin: 0 50%;
+  animation: staff-time var(--time) linear both;
+}
+[dir="rtl"] .staff-time::after {
+  transform-origin: 100% 50%;
+}
+.staff-time[data-loop]::after {
+  animation-iteration-count: infinite;
+}
+@keyframes staff-time {
+  to {
+    transform: scaleX(0);
+  }
+}
+
+/* One line that never changes size or place */
+.staff-say {
+  display: flex;
+  flex: none;
+  gap: 14px;
+  align-items: center;
+  box-sizing: border-box;
+  min-block-size: 76px;
+  padding: 6px;
+  padding-inline-start: 22px;
+  border-radius: 22px;
+  background: var(--color-surface);
+  font: 600 21px/1.25 var(--font-ui);
+}
+.staff-say p {
+  flex: 1;
+  min-inline-size: 0;
+  margin: 0;
+}
+.staff-say b {
+  margin-inline-end: 6px;
+  font: 700 34px/1 var(--font-display);
+}
+.staff-say button {
+  position: relative;
+  flex: none;
+  min-block-size: 64px;
+  padding: 0 30px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--color-ink);
+  color: var(--color-pearl);
+  font: 700 21px/1.2 var(--font-ui);
+}
+.staff-say button:has(.staff-time) {
+  padding-block-end: 12px;
+}
+.staff-say button:disabled {
+  opacity: 0.6;
+}
+.staff-say[data-tone="done"] {
+  background: var(--color-pearl);
+  color: var(--color-ink);
+}
+.staff-say:is([data-tone="waits"], [data-tone="error"]) {
+  background: var(--color-amber);
+  color: var(--color-ink-fixed);
+}
+.staff-say[data-tone="error"] {
+  background: var(--color-coral);
+}
+.staff-say:is([data-tone="waits"], [data-tone="error"]) button {
+  background: var(--color-ink-fixed);
+  color: var(--color-paper);
 }
 
 .staff-bar {
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.3fr) auto;
-  gap: 10px;
-  align-items: center;
+  flex: none;
+  grid-template-columns: 1.5fr 0.8fr 0.8fr;
+  gap: 12px;
 }
-.staff-bar input {
-  box-sizing: border-box;
-  width: 100%;
-  height: 66px;
-  padding: 0 16px;
-  border: 2px solid var(--color-control-border);
-  border-radius: 20px;
-  background: var(--color-surface);
-  color: var(--color-pearl);
-  font: 700 24px/1 var(--font-display);
-}
-.staff-bar input::placeholder {
-  color: var(--color-text-secondary);
-  font-size: 16px;
-  opacity: 1;
-}
-.staff-bar-steps {
-  display: flex;
-  gap: 10px;
-}
-.staff-bar-steps button {
-  flex: 1;
-  min-width: 0;
-  padding: 4px 12px;
-}
-.staff-bar-error {
-  grid-column: 1 / -1;
-  margin: 0;
-  font: 600 15px/1.3 var(--font-ui);
-}
-.staff-cancel-mode {
-  display: grid;
-  place-items: center;
-  width: 66px;
-  height: 66px;
-  border: 2px solid var(--color-control-border);
-  border-radius: 20px;
+.staff-bar button {
+  min-inline-size: 0;
+  min-block-size: 84px;
+  padding: 0 8px;
+  border: 3px solid var(--color-control-border);
+  border-radius: 24px;
   background: transparent;
   color: var(--color-pearl);
-  cursor: pointer;
+  font: 700 22px/1.1 var(--font-display);
 }
-.staff-cancel-mode:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
+.staff-bar .staff-add {
+  border-color: var(--color-pearl);
+  background: var(--color-pearl);
+  color: var(--color-ink);
+  font-size: 27px;
 }
-.staff-cancel-mode[aria-pressed="true"] {
-  border-color: var(--color-coral);
-  background: var(--color-coral);
-  color: var(--color-ink-fixed);
+.staff-bar button:disabled {
+  opacity: 0.5;
+}
+.staff-bar[data-alone] {
+  grid-template-columns: 1fr 1fr;
+}
+
+/* Dialogs over the screen */
+.staff-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  background: var(--color-veil);
+}
+.staff-sheet {
+  display: grid;
+  box-sizing: border-box;
+  gap: 12px;
+  inline-size: min(560px, 94vw);
+  max-block-size: 97dvh;
+  padding: 26px;
+  overflow: auto;
+  border-radius: 32px;
+  outline: none;
+  background: var(--color-ink);
+  color: var(--color-pearl);
+}
+.staff-sheet h2 {
+  margin: 0;
+  font: 700 38px/1.05 var(--font-display);
+  letter-spacing: -0.02em;
+}
+.staff-sheet p {
+  margin: 0;
+  font: 500 20px/1.4 var(--font-ui);
+}
+.staff-sheet ul {
+  display: grid;
+  gap: 14px;
+  margin: 4px 0 8px;
+  padding: 0;
+  font: 500 19px/1.4 var(--font-ui);
+  list-style: none;
+}
+.staff-sheet li b {
+  display: block;
+}
+.staff-sheet > button,
+.staff-found button {
+  min-block-size: 72px;
+  border-radius: 20px;
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.staff-sheet-wide {
+  grid-template-columns: 330px minmax(0, 1fr);
+  gap: 22px;
+  inline-size: min(800px, 96vw);
+  padding: 20px;
+}
+.staff-keys {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  align-content: start;
+}
+.staff-keys button {
+  block-size: 96px;
+  padding: 0;
+  border: 0;
+  border-radius: 20px;
+  background: var(--color-raised);
+  color: var(--color-pearl);
+  font: 700 36px/1 var(--font-display);
+}
+.staff-found {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-inline-size: 0;
+}
+.staff-found output {
+  display: grid;
+  flex: none;
+  place-items: center;
+  block-size: 96px;
+  border: 3px solid var(--color-control-border);
+  border-radius: 20px;
+  font: 700 58px/1 var(--font-display);
+}
+.staff-found p {
+  min-block-size: 29px;
+  font-weight: 600;
+}
+.staff-found p span {
+  display: block;
+}
+.staff-found .staff-danger {
+  border: 3px solid var(--color-coral-text);
+  background: transparent;
+  color: var(--color-coral-text);
+}
+.staff-found .staff-danger:disabled {
+  opacity: 0.5;
+}
+.staff-found .staff-close {
+  margin-block-start: auto;
+}
+.staff-menu-list {
+  display: grid;
+  gap: 10px;
+}
+.staff-menu-list button {
+  min-block-size: 68px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--color-raised);
+  color: var(--color-pearl);
+  font: 600 19px/1.2 var(--font-ui);
+  text-align: start;
+}
+.staff-menu-list button:disabled {
+  opacity: 0.5;
+}
+.staff-menu-list .staff-select {
+  min-block-size: 68px;
+  margin: 0;
+}
+.staff-menu-list .staff-menu-close {
+  border: 3px solid var(--color-control-border);
+  background: transparent;
+  text-align: center;
 }
 .staff-history {
   flex: 1;
-  min-height: 0;
+  min-block-size: 0;
   overflow-y: auto;
 }
+.staff-history h1 {
+  margin: 0 0 12px;
+  font: 700 30px/1.1 var(--font-display);
+}
 
-@media (max-width: 767px) {
-  .staff-main {
-    gap: 10px;
-    padding: 12px 10px max(env(safe-area-inset-bottom), 12px);
+/* Practice: the one thing to press stands out, the rest waits */
+.staff-screen [data-aim="false"]:not([data-state="pending"]) {
+  opacity: 0.28;
+}
+.staff-screen [data-aim="true"] {
+  outline: 6px solid var(--color-pearl);
+  outline-offset: 3px;
+}
+.staff-screen[data-practice] .staff-lists ul {
+  margin: -6px -10px;
+  padding: 10px;
+  overflow: visible;
+}
+.staff-dots {
+  display: flex;
+  gap: 7px;
+}
+.staff-dots i {
+  box-sizing: border-box;
+  inline-size: 12px;
+  block-size: 12px;
+  border: 2px solid currentcolor;
+  border-radius: 50%;
+}
+.staff-dots [data-done] {
+  background: currentcolor;
+}
+/* The customer's phone, with their READY screen (its lime is set in globals.css) */
+.staff-phone {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-end: 8px;
+  z-index: 2;
+  display: grid;
+  box-sizing: border-box;
+  place-content: center;
+  inline-size: 190px;
+  block-size: 250px;
+  border: 9px solid var(--color-ink-fixed);
+  border-block-end: 0;
+  border-radius: 30px 30px 0 0;
+  box-shadow: 0 0 0 2px var(--color-control-border);
+  color: var(--color-ink-fixed);
+  font: 700 26px/1 var(--font-display);
+  text-align: center;
+  animation: staff-phone 0.3s ease-out;
+}
+.staff-phone b {
+  font-size: 76px;
+  letter-spacing: -0.04em;
+}
+@keyframes staff-phone {
+  from {
+    opacity: 0;
+    transform: translateY(60px);
   }
+}
+
+/* A tablet held upright, a phone, a small window */
+@media (max-width: 1023px) {
+  .staff-screen {
+    gap: 8px;
+    padding: 6px 10px max(env(safe-area-inset-bottom), 10px);
+  }
+  .staff-main {
+    gap: 8px;
+  }
+  .staff-tools {
+    display: none;
+  }
+  .staff-top > .staff-menu {
+    display: block;
+  }
+  .staff-top > p {
+    font-size: 19px;
+  }
+  .staff-net {
+    padding: 7px 11px;
+    font-size: 14px;
+  }
+  .staff-lists h2 {
+    font-size: 24px;
+  }
+  .staff-lists section > p {
+    margin: 3px 0 5px;
+    font-size: 16px;
+  }
+  .staff-lists li > * {
+    border-radius: 18px;
+  }
+  .staff-lists [data-state="pending"] {
+    gap: 1px;
+    padding-block-end: 13px;
+    font-size: calc(var(--number, 38px) * 0.85);
+  }
+  .staff-time {
+    inset-block-end: 6px;
+    block-size: 6px;
+  }
+  .staff-say {
+    gap: 8px;
+    min-block-size: 78px;
+    padding-inline-start: 14px;
+    font-size: 17px;
+  }
+  .staff-say b {
+    font-size: 26px;
+  }
+  .staff-say button {
+    padding: 0 16px;
+    font-size: 17px;
+  }
+  .staff-bar,
+  .staff-bar[data-alone] {
+    grid-template-columns: 1.5fr 1fr;
+  }
+  .staff-bar button {
+    min-block-size: 72px;
+    font-size: 20px;
+  }
+  .staff-bar .staff-add {
+    font-size: 21px;
+  }
+  /* It is in the Menu here */
+  .staff-bar .staff-cancel {
+    display: none;
+  }
+  .staff-bar[data-alone] {
+    grid-template-columns: 1fr;
+  }
+  .staff-dots {
+    display: none;
+  }
+}
+
+@media (max-width: 1023px) and (orientation: portrait) {
   .staff-lists {
     grid-template-rows: minmax(0, 1fr) auto;
     grid-template-columns: minmax(0, 1fr);
-  }
-  .staff-lists ul {
-    grid-auto-rows: 78px;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .staff-lists ul[data-dense] {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  .staff-lists ul[data-dense] li button {
-    padding: 2px;
-    font-size: 27px;
+    gap: 8px;
   }
   /* Ready orders slide sideways in one row, so the ones being prepared keep the room */
   .staff-lists section + section ul {
@@ -224,20 +626,123 @@
     overflow-x: auto;
     overflow-y: hidden;
   }
+  .staff-screen[data-practice] .staff-lists section + section ul {
+    min-block-size: 78px;
+  }
   .staff-lists section + section li {
     flex: none;
-    width: 84px;
-    height: 72px;
+    inline-size: 116px;
+    block-size: 78px;
   }
-  .staff-bar {
-    grid-template-columns: minmax(0, 1fr) auto;
+  .staff-lists section + section li > * {
+    font-size: 32px;
   }
-  .staff-bar-steps {
-    grid-row: 1;
+  .staff-lists section + section li small {
+    font-size: 15px;
+  }
+  .staff-phone {
+    inset-block-end: 100%;
+    inline-size: 132px;
+    block-size: 170px;
+    border-block-end: 9px solid var(--color-ink-fixed);
+    border-radius: 26px;
+    font-size: 18px;
+  }
+  .staff-phone b {
+    font-size: 52px;
+  }
+}
+
+/* A phone on its side: the line and the buttons share one row */
+@media (max-width: 1023px) and (orientation: landscape) and (max-height: 520px) {
+  .staff-main {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-columns: 1fr 1fr;
+  }
+  .staff-lists,
+  .staff-history {
     grid-column: 1 / -1;
   }
-  .staff-bar-error {
-    grid-row: 3;
+  .staff-lists section > p {
+    display: none;
+  }
+  .staff-lists h2 {
+    margin-block-end: 4px;
+  }
+  .staff-say b {
+    font-size: 22px;
+  }
+  .staff-phone {
+    inline-size: 120px;
+    block-size: 150px;
+    font-size: 17px;
+  }
+  .staff-phone b {
+    font-size: 46px;
+  }
+  .staff-sheet {
+    gap: 8px;
+    padding: 14px;
+  }
+  .staff-sheet h2 {
+    font-size: 28px;
+  }
+  .staff-sheet-wide {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    padding: 8px;
+  }
+  .staff-keys {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .staff-keys > span {
+    display: none;
+  }
+}
+
+@media (max-width: 699px) {
+  .staff-sheet h2 {
+    font-size: 31px;
+  }
+}
+@media (max-width: 699px) and (orientation: portrait) {
+  /* "Stop practice" says it already */
+  .staff-screen[data-practice] .staff-top:has(.staff-net) > p {
+    display: none;
+  }
+  .staff-screen[data-practice] .staff-net {
+    margin-inline-end: auto;
+  }
+  .staff-sheet-wide {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding: 14px;
+  }
+  .staff-keys,
+  .staff-found {
+    gap: 8px;
+  }
+  .staff-keys button {
+    block-size: 64px;
+  }
+  .staff-found output {
+    block-size: 64px;
+    font-size: 40px;
+  }
+  .staff-found button {
+    min-block-size: 64px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .staff-lists .staff-gone,
+  .staff-phone {
+    animation-duration: 1ms;
+  }
+  /* Three steps, one for each second: the time is still shown */
+  .staff-time::after {
+    animation-timing-function: steps(3);
   }
 }
 
@@ -276,19 +781,4 @@
 }
 .staff-code button {
   inline-size: 100%;
-}
-/* On a phone the button is its picture: the numbers need the room */
-@media (max-width: 560px) {
-  .staff-scan button {
-    inline-size: 64px;
-    padding: 0;
-  }
-  .staff-scan button span {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
 }

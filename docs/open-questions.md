@@ -685,3 +685,12 @@ Decisions needed before or during the build. When one is answered, move it to
 84. **A busy day is told in totals** (2026-12-26, founder: "if they have 900 orders"). Up to three
     open orders, the owner's home shows their numbers. With more, it shows how many wait and how
     many are ready; the numbers themselves are the staff tablet's job. The page never grows.
+85. **The staff screen for a new worker in a rush** (2026-12-27, founder: "think like a very
+    stupid counter worker"; `docs/design/staff-rush.html`). Changes decision 64: words instead of
+    pictures, two lists, one line that says what to do or what just happened, and three buttons
+    ("+ New order", "Other number", "Cancel an order"). A bar shows the real 3 seconds left to
+    undo. The first time on a device, and from "How it works", four practice taps teach it;
+    nothing is sent. The language is a select, ready for many. New orders added without internet
+    are shown as "Saved" too. On the counter screen every ready number has the same size, as big
+    as fits: the newest comes first but is no longer bigger, because the customer looks for their
+    own number, not for the newest.

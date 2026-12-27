@@ -419,12 +419,12 @@
     "live": "Live",
     "reconnecting": "Reconnecting",
     "lists": {
-      "preparing": "Being prepared",
-      "preparingHint": "Tap a number when it’s ready",
+      "preparing": "Preparing",
+      "preparingHint": "Food ready? Tap its number",
       "ready": "Ready",
-      "readyHint": "Tap when collected",
-      "cancelHint": "Tap the order to cancel",
-      "notReadyHint": "Tap a number that isn’t ready yet"
+      "readyHint": "Customer has it? Tap its number",
+      "none": "No orders",
+      "noneHint": "A customer orders? Tap “+ New order”."
     },
     "tile": {
       "minutes": "{minutes} min",
@@ -433,15 +433,17 @@
       "pending": "Order {number}, about to be ready. Undo",
       "ready": "Order {number}, ready. Mark collected",
       "onTheWay": "Order {number}, ready, customer on the way. Mark collected",
-      "notReady": "Order {number}. Not ready yet",
-      "cancel": "Order {number}. Cancel it",
       "saved": "Order {number}. {action} saved, sends when online. Undo",
-      "readyNoPhone": "{number} is ready. No phone: call the number. Press when collected"
+      "readyNoPhone": "{number} is ready. No phone: call the number. Press when collected",
+      "savedShort": "Saved",
+      "coming": "Coming",
+      "callOut": "Call out loud"
     },
     "bar": {
-      "find": "Find or add a number",
-      "add": "Add {number}",
-      "cancelMode": "Cancel or take back an order"
+      "newOrder": "+ New order",
+      "newOrderNumber": "+ New order {number}",
+      "other": "Other number",
+      "cancel": "Cancel an order"
     },
     "actions": {
       "ready": "READY",
@@ -450,31 +452,28 @@
       "notReady": "Not ready yet"
     },
     "keypad": {
-      "empty": "Type the number",
+      "empty": "Type the order number",
       "delete": "Delete last digit",
       "outOfRange": "Numbers here go from {min} to {max}.",
-      "outOfPrefix": "Numbers here look like {example}."
-    },
-    "announce": {
-      "added": "{number} added.",
-      "readyPending": "{number}: READY in 3 seconds.",
-      "undone": "{number}: READY undone.",
-      "collected": "{number} collected.",
-      "reopened": "{number} is open again.",
-      "recalled": "{number} is back in Waiting."
-    },
-    "snack": {
-      "collected": "{number} collected"
+      "outOfPrefix": "Numbers here look like {example}.",
+      "which": "Which order do you want to cancel?",
+      "isNew": "New order",
+      "none": "No open order with this number",
+      "preparing": "Preparing, {minutes} min",
+      "foodReady": "Food is ready",
+      "given": "Given to customer",
+      "cancel": "Cancel this order",
+      "needsInternet": "Cancelling needs the internet."
     },
     "sound": {
-      "on": "Sound on. Mute",
-      "off": "Sound off. Turn on"
+      "on": "Sound: on",
+      "off": "Sound: off"
     },
     "errors": {
-      "generic": "That didn't go through. Check the connection and try again.",
-      "alreadySent": "Too late to undo: the customer was already told {number} is ready.",
-      "changed": "{number} changed on another screen. The queue is up to date.",
-      "paused": "ORDORAGO is paused for this restaurant. New orders can’t be added; you can finish the open ones."
+      "generic": "Not sent. Tap again.",
+      "alreadySent": "{number}: too late to undo, the phone already rang.",
+      "changed": "{number} changed on another screen.",
+      "paused": "Paused by ORDORAGO: no new orders. Finish the open ones."
     },
     "loading": "Loading the queue",
     "notSetUp": {
@@ -519,7 +518,7 @@
       "pinDots": "{count} of 4 digits entered",
       "close": "Close",
       "title": "Cancel order {number}?",
-      "lede": "The customer is told straight away. This can't be undone.",
+      "lede": "The customer is told right away. You can’t undo this.",
       "why": "Why?",
       "reasons": {
         "out_of_stock": "Something is out of stock",
@@ -530,22 +529,18 @@
       "keep": "Keep the order",
       "confirm": "Cancel order",
       "pinWrong": "That PIN isn't right. {count, plural, one {# try left} other {# tries left}}.",
-      "pinLocked": "Too many wrong PINs. Try again in {minutes} min.",
-      "cancelled": "{number} cancelled."
+      "pinLocked": "Too many wrong PINs. Try again in {minutes} min."
     },
     "offline": {
-      "pill": "Offline",
-      "banner": "Offline. Keep working: {count, plural, =0 {taps are saved} one {# tap is saved} other {# taps are saved}} and will send when the connection is back.",
-      "savedAnnounce": "{number}: saved, sends when online.",
-      "dropped": "{number} changed while offline. That tap was not sent."
+      "pill": "No internet. Keep working{count, plural, =0 {} other { (#)}}",
+      "dropped": "{number} changed while you were offline. Your tap was not used."
     },
     "phone": {
       "history": "History",
-      "empty": "No orders right now.",
       "historyEmpty": "Nothing closed yet today.",
-      "collectedAt": "Collected · {time}",
-      "cancelledAt": "Cancelled · {time}",
-      "expiredAt": "Closed · {time}"
+      "collectedAt": "Given, {time}",
+      "cancelledAt": "Cancelled, {time}",
+      "expiredAt": "Closed by itself, {time}"
     },
     "pins": {
       "title": "My team",
@@ -576,20 +571,70 @@
     },
     "orderQr": {
       "show": "Show QR code",
-      "onScreen": "On the customer's screen",
-      "notScanned": "Not scanned yet",
-      "byItself": "Changes by itself after a scan",
       "hide": "Hide",
-      "next": "Next number",
-      "shown": "{number} is on the customer's screen."
+      "next": "Next number"
     },
     "scan": {
-      "waiting": "Not scanned yet",
-      "show": "Show the code",
-      "skipAdd": "Skip {skipped}, add {number}",
+      "show": "Show QR code",
       "codeAlt": "QR code for order {number}",
       "turn": "Turn it to the customer",
       "done": "Done"
+    },
+    "header": {
+      "how": "How it works",
+      "full": "Full screen",
+      "exitFull": "Exit full screen",
+      "menu": "Menu",
+      "language": "Language",
+      "back": "Back to orders"
+    },
+    "line": {
+      "what": "Tap a number when its food is ready. The customer’s phone rings.",
+      "calling": "<b>{number}</b> The customer’s phone will ring",
+      "callOut": "<b>{number}</b> No phone. Call the number out loud",
+      "given": "<b>{number}</b> Given to the customer",
+      "added": "<b>{number}</b> Added",
+      "back": "<b>{number}</b> Back to preparing",
+      "reopened": "<b>{number}</b> Ready again",
+      "gone": "<b>{number}</b> Cancelled. The customer knows.",
+      "saved": "<b>{number}</b> Saved. Sent when the internet is back.",
+      "sent": "Back online. Everything was sent.",
+      "notScanned": "<b>{number}</b> The customer hasn’t scanned yet",
+      "onScreen": "<b>{number}</b> On the customer’s screen",
+      "ok": "OK"
+    },
+    "practice": {
+      "title": "How it works",
+      "lede": "Try it in 4 taps. This is practice: no phone rings.",
+      "start": "Start practice",
+      "skip": "Skip",
+      "name": "Practice",
+      "stop": "Stop practice",
+      "waiting": "{count, plural, one {# order waiting} other {# orders waiting}}",
+      "add": "A customer orders. Tap “+ New order {number}”.",
+      "ready": "The food for {number} is ready. Tap {number}.",
+      "wait": "<b>{number}</b> When the bar ends, the phone rings.",
+      "phone": "<b>{number}</b> The customer’s phone rings.",
+      "next": "Next",
+      "wrong": "Wrong number? Tap Undo before the bar ends.",
+      "give": "The customer comes. Give the food, then tap {number}.",
+      "done": "That’s all",
+      "work": "Start working",
+      "again": "Practice again",
+      "tips": {
+        "offline": {
+          "title": "No internet?",
+          "text": "Keep tapping. Taps are saved and sent later."
+        },
+        "callOut": {
+          "title": "“Call out loud”?",
+          "text": "That customer has no phone. Call the number."
+        },
+        "orange": {
+          "title": "Orange number?",
+          "text": "That customer has waited the longest."
+        }
+      }
     }
   },
   "counter": {

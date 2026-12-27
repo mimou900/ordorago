@@ -1,6 +1,6 @@
 /*
- * The counter screen (docs/design/counter-and-team.html, decision 64). Every size is a share of
- * the screen (--u), so a TV, a tablet and a phone show the same picture and nothing is cut off.
+ * The counter screen (docs/design/scan-and-big-numbers.html, decisions 64 and 85). Every size is a share of
+ * the screen (--u), and the numbers fill the room that is left (fitNumbers), so a TV, a tablet and a phone show the same picture and nothing is cut off.
  * Lime (set in globals.css) is ready, amber is being prepared; red
  * never appears here.
  */
@@ -39,21 +39,27 @@
 .counter-number,
 .counter-more,
 .counter-preparing li {
+  min-width: 0;
   font-family: var(--font-display);
   font-weight: 700;
   line-height: 1;
   letter-spacing: -0.03em;
 }
 
+/* The numbers: their columns and size come from fitNumbers */
+.counter-numbers {
+  display: grid;
+  min-height: 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  font-size: calc(var(--u) * 6);
+}
+
 /* Ready */
 .counter-ready {
   display: grid;
   min-height: 0;
-  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) calc(var(--u) * 17);
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
   gap: calc(var(--u) * 1.3);
-}
-.counter-ready h1 {
-  grid-column: 1 / -1;
 }
 .counter-ready h1 svg {
   width: 1.15em;
@@ -64,39 +70,6 @@
   place-items: center;
   border-radius: calc(var(--u) * 1.6);
   color: var(--color-ink-fixed);
-}
-.counter-newest {
-  min-height: 0;
-  border-radius: calc(var(--u) * 3);
-  font-size: calc(var(--u) * 22 * var(--fit));
-}
-.counter-others {
-  display: grid;
-  grid-auto-rows: calc(var(--u) * 8.2);
-  gap: calc(var(--u) * 0.9);
-  align-content: start;
-  font-size: calc(var(--u) * 6 * var(--fit));
-}
-.counter-ready[data-fill="one"] .counter-newest,
-.counter-ready[data-fill="none"] .counter-next {
-  grid-column: 1 / -1;
-}
-.counter-ready[data-fill="one"] .counter-newest {
-  font-size: calc(var(--u) * 27 * var(--fit));
-}
-.counter-ready[data-fill="many"] {
-  grid-template-columns: minmax(0, 27fr) minmax(0, 32fr);
-}
-.counter-ready[data-fill="many"] .counter-newest {
-  font-size: calc(var(--u) * 15 * var(--fit));
-}
-.counter-ready[data-fill="many"] .counter-others {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-auto-rows: calc(var(--u) * 5.2);
-  font-size: calc(var(--u) * 4 * var(--fit));
-}
-.counter-ready[data-fill="many"] .counter-others li {
-  border-radius: calc(var(--u) * 1.2);
 }
 /* Nothing ready yet, while orders are being prepared */
 .counter-next {
@@ -127,17 +100,9 @@
   border-radius: 50%;
   background: var(--color-amber);
 }
-.counter-preparing ul {
+.counter-preparing li {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: calc(var(--u) * 1.6);
-  align-content: start;
-  font-size: calc(var(--u) * 6 * var(--fit));
-}
-.counter-preparing[data-fill="many"] ul {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: calc(var(--u) * 1) calc(var(--u) * 0.8);
-  font-size: calc(var(--u) * 4.1 * var(--fit));
+  place-items: center;
 }
 
 /* No orders at all: the code is the whole message */
@@ -241,24 +206,6 @@
     grid-row: 1 / 3;
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: repeat(2, minmax(0, 1fr));
-  }
-  .counter-ready,
-  .counter-ready[data-fill="many"] {
-    grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
-  }
-  .counter-others {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  .counter-ready[data-fill="many"] .counter-others {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    grid-auto-rows: calc(var(--u) * 5.4);
-  }
-  .counter-preparing ul {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  .counter-preparing[data-fill="many"] ul {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    font-size: calc(var(--u) * 3.6 * var(--fit));
   }
   .counter-place {
     display: none;

@@ -1,29 +1,28 @@
 import { describe, expect, it } from "vitest";
 import { qrSvg } from "@/lib/qr";
 import { GET } from "@/app/qr/[code]/route";
-import { counterLayout, newNumbers, PREPARING_SHOWN, READY_SHOWN } from "./counter";
+import { counterLayout, fitNumbers, newNumbers, PREPARING_SHOWN, READY_SHOWN } from "./counter";
 
 const nums = (n: number) => Array.from({ length: n }, (_, i) => String(i + 1).padStart(3, "0"));
 
 describe("counter screen's places", () => {
-  it("puts the newest ready number on the big tile and the others after it, newest first", () => {
+  it("puts the newest ready number first", () => {
     expect(counterLayout(["034", "036", "039"], ["040"])).toEqual({
-      newest: "039",
-      others: ["036", "034"],
-      othersMore: 0,
+      ready: ["039", "036", "034"],
+      readyMore: 0,
       preparing: ["040"],
       preparingMore: 0,
-      fit: 1,
+      characters: 3,
     });
-    expect(counterLayout([]).newest).toBeUndefined();
+    expect(counterLayout([]).ready).toEqual([]);
   });
 
   it("shows up to 19 ready numbers; beyond that the last place counts the rest", () => {
-    expect(counterLayout(nums(READY_SHOWN))).toMatchObject({ newest: "019", othersMore: 0 });
-    expect(counterLayout(nums(READY_SHOWN)).others).toHaveLength(READY_SHOWN - 1);
+    expect(counterLayout(nums(READY_SHOWN))).toMatchObject({ readyMore: 0 });
+    expect(counterLayout(nums(READY_SHOWN)).ready).toHaveLength(READY_SHOWN);
     const rush = counterLayout(nums(60));
-    expect(rush.others).toHaveLength(READY_SHOWN - 2);
-    expect(1 + rush.others.length + rush.othersMore).toBe(60);
+    expect(rush.ready).toHaveLength(READY_SHOWN - 1);
+    expect(rush.ready.length + rush.readyMore).toBe(60);
   });
 
   it("keeps the oldest 18 being prepared and counts the rest", () => {
@@ -33,9 +32,31 @@ describe("counter screen's places", () => {
     expect(rush.preparing.length + rush.preparingMore).toBe(60);
   });
 
-  it("shrinks numbers longer than three characters so they fit their tile", () => {
-    expect(counterLayout(["1034"]).fit).toBe(0.75);
-    expect(counterLayout(["7"], ["AB0034"]).fit).toBe(0.5);
+  it("numbers are big, and get smaller only when there are more of them", () => {
+    const size = (count: number, characters = 3) =>
+      fitNumbers(1100, 700, count, characters)?.size ?? 0;
+    const sizes = [1, 2, 4, 6, 9, 12, 19].map((n) => size(n));
+    expect(sizes).toEqual([...sizes].sort((a, b) => b - a));
+    expect(sizes[0]).toBeGreaterThan(450);
+    expect(sizes.at(-1)).toBeGreaterThan(80);
+    expect(size(1, counterLayout(["A034"]).characters)).toBeLessThan(size(1));
+    expect(fitNumbers(600, 700, 1, 3, 150)?.size).toBe(150);
+  });
+
+  it("they always fit the space, on a wide screen and an upright one", () => {
+    for (const [width, height] of [
+      [1100, 700],
+      [700, 900],
+    ] as const)
+      for (let count = 1; count <= READY_SHOWN; count += 1) {
+        const fit = fitNumbers(width, height, count, 3);
+        if (!fit) throw new Error("no size");
+        const { columns, rows, gap, size } = fit;
+        expect(columns * rows).toBeGreaterThanOrEqual(count);
+        expect(rows * size + (rows - 1) * gap).toBeLessThanOrEqual(height);
+        expect(columns * size * 1.7 + (columns - 1) * gap).toBeLessThanOrEqual(width);
+      }
+    expect(fitNumbers(0, 0, 3, 3)).toBeNull();
   });
 
   it("finds the numbers that just became ready", () => {

@@ -79,6 +79,7 @@ const offlineFetch: Handler = () => {
 beforeEach(() => {
   window.localStorage.clear();
   window.localStorage.setItem("ordorago:device-key", KEY);
+  window.localStorage.setItem("ordorago:staff-practice", "1");
 });
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -89,10 +90,20 @@ function pressPin(dialog: HTMLElement, pin: string) {
   for (const d of pin) fireEvent.click(within(dialog).getByRole("button", { name: d }));
 }
 
-/** Cancel mode on, then the order. */
+/** Types a number on the screen's own keys, after `opener`. */
+function typeAfter(opener: string, value: string) {
+  fireEvent.click(screen.getByRole("button", { name: opener }));
+  const pad = within(screen.getByRole("dialog", { name: opener }));
+  for (const d of value) fireEvent.click(pad.getByRole("button", { name: d }));
+  return pad;
+}
+
+/** Cancel an order, its number, then "Cancel this order". */
 function startCancel() {
-  fireEvent.click(screen.getByRole("button", { name: "Cancel or take back an order" }));
-  fireEvent.click(screen.getByRole("button", { name: "Order 043. Cancel it" }));
+  screen.getByRole("button", { name: "Cancel an order" }).focus();
+  const pad = typeAfter("Cancel an order", "43");
+  expect(pad.queryByRole("button", { name: "Food is ready" })).toBeNull();
+  fireEvent.click(pad.getByRole("button", { name: "Cancel this order" }));
 }
 
 describe("cancel with a staff PIN (S4)", () => {
@@ -109,7 +120,7 @@ describe("cancel with a staff PIN (S4)", () => {
     expect((await axe(reasons)).violations).toEqual([]);
   });
 
-  it("Cancel mode, PIN, reason, Cancel order: sends the PIN and reason, then the order leaves", async () => {
+  it("The number, PIN, reason, Cancel order: sends the PIN and reason, then the order leaves", async () => {
     const waiting = order({ number: "043" });
     let sent: unknown;
     const calls = fakeApi([waiting], {
@@ -132,7 +143,7 @@ describe("cancel with a staff PIN (S4)", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(sent).toEqual({ confirmed: true, reason: "kitchen_closed", pin: "4821" });
     expect(screen.queryByRole("button", { name: /^Order 043/ })).toBeNull();
-    expect(screen.getByText("043 cancelled.")).toBeTruthy();
+    expect(screen.getByText("043 Cancelled. The customer knows.")).toBeTruthy();
     expect(calls.filter((c) => c.method === "POST")).toHaveLength(1);
   });
 
@@ -161,16 +172,16 @@ describe("cancel with a staff PIN (S4)", () => {
     );
   });
 
-  it("Close or Escape closes without cancelling and gives focus back to the order", async () => {
+  it("Close or Escape closes without cancelling and gives focus back", async () => {
     const calls = fakeApi([order({ number: "043" })]);
     renderWithIntl(<StaffQueue locales={["en"]} />);
     await screen.findByRole("button", { name: /^Order 043/ });
     startCancel();
-    const more = screen.getByRole("button", { name: "Order 043. Cancel it" });
+    const opener = screen.getByRole("button", { name: "Cancel an order" });
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
-    await waitFor(() => expect(document.activeElement).toBe(more));
-    fireEvent.click(more);
+    await waitFor(() => expect(document.activeElement).toBe(opener));
+    startCancel();
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(calls.some((c) => c.method === "POST")).toBe(false);
@@ -183,21 +194,35 @@ describe("offline taps (S3)", () => {
     renderWithIntl(<StaffQueue locales={["en"]} />);
     fireEvent.click(await screen.findByRole("button", { name: /^Order 043/ }));
     const saved = await screen.findByRole("button", { name: /READY saved, sends when online/ });
-    expect(screen.getByText(/Offline\. Keep working: 1 tap is saved/)).toBeTruthy();
-    expect(screen.getAllByText("Offline").length).toBeGreaterThan(0);
+    expect(screen.getByText("No internet. Keep working (1)")).toBeTruthy();
+    expect(screen.getByText("043 Saved. Sent when the internet is back.")).toBeTruthy();
     // Saved on the device: a reload keeps it
     const stored = JSON.parse(window.localStorage.getItem("ordorago:staff-taps") ?? "[]");
     expect(stored).toMatchObject([
       { kind: "ready", number: "043", path: "/v1/orders/id-043/ready" },
     ]);
     // Cancelling needs the connection
-    expect(screen.getByRole("button", { name: "Cancel or take back an order" })).toHaveProperty(
+    expect(screen.getByRole("button", { name: "Cancel an order" })).toHaveProperty(
       "disabled",
       true,
     );
     fireEvent.click(saved);
     await screen.findByRole("button", { name: "Order 043, 1 min. Mark ready" });
     expect(window.localStorage.getItem("ordorago:staff-taps")).toBeNull();
+  });
+
+  it("new orders without internet show as saved, each with its own number", async () => {
+    fakeApi([order({ number: "043" })], {
+      [`POST /v1/branches/${BRANCH}/orders`]: offlineFetch,
+    });
+    renderWithIntl(<StaffQueue locales={["en"]} />);
+    fireEvent.click(await screen.findByRole("button", { name: "+ New order 044" }));
+    const saved = await screen.findByRole("button", { name: /^Order 044\. New order saved/ });
+    expect(screen.getByRole("button", { name: "+ New order 045" })).toBeTruthy();
+    // Taken back, its number is free again
+    fireEvent.click(saved);
+    expect(screen.queryByRole("button", { name: /^Order 044/ })).toBeNull();
+    expect(screen.getByRole("button", { name: "+ New order 044" })).toBeTruthy();
   });
 
   it("saved taps are sent in order when the queue is live again", async () => {
@@ -253,17 +278,19 @@ describe("History", () => {
     await screen.findByText("Live");
     fireEvent.click(screen.getByRole("button", { name: /History/ }));
     await screen.findByText("031");
-    expect(screen.getByText(/^Collected · /)).toBeTruthy();
-    expect(screen.getByText(/^Cancelled · /)).toBeTruthy();
+    expect(screen.getByText(/^Given, /)).toBeTruthy();
+    expect(screen.getByText(/^Cancelled, /)).toBeTruthy();
     expect(screen.getAllByRole("button", { name: "Undo" })).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
-    await waitFor(() => expect(screen.queryByText("031")).toBeNull());
+    await waitFor(() => expect(screen.queryByText(/^Given, /)).toBeNull());
+    fireEvent.click(screen.getByRole("button", { name: "Back to orders" }));
+    await screen.findByRole("button", { name: /^Order 031, ready/ });
   });
 });
 
 describe("the customer's order QR screen (decision 56)", () => {
-  const input = () => screen.getByRole("textbox", { name: "Find or add a number" });
-  const type = (value: string) => fireEvent.change(input(), { target: { value } });
+  const type = (value: string) => typeAfter("Other number", value);
+  const strip = () => screen.queryByRole("region", { name: /On the customer’s screen/ });
   const start = async (
     orderQr: { screen: boolean; mode: "staff" | "auto"; number: string | null },
     actions: Record<string, Handler> = {},
@@ -279,7 +306,7 @@ describe("the customer's order QR screen (decision 56)", () => {
     await start({ screen: false, mode: "staff", number: null });
     type("34");
     expect(screen.queryByRole("button", { name: "Show QR code" })).toBeNull();
-    expect(screen.queryByText("On the customer's screen")).toBeNull();
+    expect(strip()).toBeNull();
   });
 
   it("staff type the number and show its code; Hide takes it away", async () => {
@@ -293,15 +320,13 @@ describe("the customer's order QR screen (decision 56)", () => {
     expect(screen.queryByRole("button", { name: "Show QR code" })).toBeNull();
     type("34");
     fireEvent.click(await screen.findByRole("button", { name: "Show QR code" }));
-    expect(await screen.findByText("On the customer's screen")).toBeTruthy();
-    expect(screen.getByText("Not scanned yet")).toBeTruthy();
+    await waitFor(() => expect(strip()).toBeTruthy());
     expect(calls.find((c) => c.path.endsWith("/order-qr"))?.body).toEqual({ number: "034" });
-    expect(screen.getByText("034 is on the customer's screen.")).toBeTruthy();
-    // Ready for the next number
-    expect(input()).toHaveProperty("value", "");
+    expect(screen.getByText("034 On the customer’s screen")).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect((await axe(view.container)).violations).toEqual([]);
     fireEvent.click(screen.getByRole("button", { name: "Hide" }));
-    await waitFor(() => expect(screen.queryByText("On the customer's screen")).toBeNull());
+    await waitFor(() => expect(strip()).toBeNull());
   });
 
   it("the filled button is the next step: the code for a new number, READY for a waiting one", async () => {
@@ -311,10 +336,11 @@ describe("the customer's order QR screen (decision 56)", () => {
     type("34");
     await screen.findByRole("button", { name: "Show QR code" });
     expect(filled("Show QR code")).toBe(true);
-    expect(filled("READY")).toBe(false);
+    expect(filled("Food is ready")).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
     type("43");
     expect(filled("Show QR code")).toBe(false);
-    expect(filled("READY")).toBe(true);
+    expect(filled("Food is ready")).toBe(true);
   });
 
   it("ORDORAGO gives the number: no code button, and Next number names the one on screen", async () => {
@@ -322,7 +348,8 @@ describe("the customer's order QR screen (decision 56)", () => {
       { screen: true, mode: "auto", number: "035" },
       { [`${PATH}/next`]: () => Response.json({ screen: true, mode: "auto", number: "036" }) },
     );
-    expect(await screen.findByText("Changes by itself after a scan")).toBeTruthy();
+    await waitFor(() => expect(strip()).toBeTruthy());
+    expect(screen.queryByRole("button", { name: /New order/ })).toBeNull();
     expect(screen.queryByRole("button", { name: "Show QR code" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Next number" }));
     expect(await screen.findByText("036")).toBeTruthy();
@@ -338,8 +365,11 @@ describe("the customer's order QR screen (decision 56)", () => {
       },
     );
     fireEvent.click(await screen.findByRole("button", { name: "Hide" }));
-    await waitFor(() => expect(screen.queryByRole("button", { name: "Show QR code" })).toBeNull());
-    expect(screen.queryByText("On the customer's screen")).toBeNull();
+    // Where the line was, the refusal is said until OK
+    fireEvent.click(await screen.findByRole("button", { name: "OK" }));
+    await waitFor(() => expect(strip()).toBeNull());
+    type("34");
+    expect(screen.queryByRole("button", { name: "Show QR code" })).toBeNull();
   });
 
   it("offline, a code is never saved for later", async () => {
@@ -351,6 +381,6 @@ describe("the customer's order QR screen (decision 56)", () => {
     await waitFor(() => expect(show).toHaveProperty("disabled", true));
     expect(window.localStorage.getItem("ordorago:staff-taps") ?? "[]").toBe("[]");
     // What was typed is still there to try again
-    expect(input()).toHaveProperty("value", "34");
+    expect(screen.getByRole("status", { name: "Type the order number" }).textContent).toBe("34");
   });
 });
