@@ -63,7 +63,7 @@ async function tablet(browser: Browser) {
 
 /** Types a number on the tablet's own keys, after one of its buttons. */
 async function typeOn(staff: Page, number: string, opener = "Other number") {
-  await staff.getByRole("button", { name: opener, exact: true }).click();
+  await staff.getByRole("button", { name: new RegExp(`^${opener}`) }).click();
   const pad = staff.getByRole("dialog", { name: opener });
   for (const d of number) await pad.getByRole("button", { name: d, exact: true }).click();
   return pad;
@@ -121,8 +121,13 @@ test("Not ready yet takes READY back; the customer is told, then READY comes aga
   await expect(phone.getByRole("heading", { name: "Your order is ready!" })).toBeVisible({
     timeout: 20_000,
   });
-  await (await typeOn(staff, number)).getByRole("button", { name: "Not ready yet" }).click();
-  // Back to Being prepared, with the recall message
+  await staff.getByRole("button", { name: "Problem?" }).click();
+  await staff.getByRole("button", { name: /^The food isn’t ready yet/ }).click();
+  await staff
+    .getByRole("dialog", { name: "Which number isn’t ready?" })
+    .getByRole("button", { name: `Order ${padded(number)}, ready for` })
+    .click();
+  // Back to Being prepared, and the page says sorry
   await expect(phone.getByRole("heading", { name: "Being prepared" })).toBeVisible();
   await expect(
     phone.getByRole("paragraph").filter({ hasText: "Your order needs a little more time" }),
@@ -134,12 +139,35 @@ test("Not ready yet takes READY back; the customer is told, then READY comes aga
   });
 });
 
+test("the customer never came: staff close the order, and the phone says it is over", async ({
+  browser,
+}) => {
+  const number = freshNumber();
+  const phone = await customer(browser, number);
+  const staff = await tablet(browser);
+  await card(staff, number).click();
+  await expect(phone.getByRole("heading", { name: "Your order is ready!" })).toBeVisible({
+    timeout: 20_000,
+  });
+  await staff.getByRole("button", { name: "Problem?" }).click();
+  await staff.getByRole("button", { name: /^The customer never came/ }).click();
+  await staff
+    .getByRole("dialog", { name: "Who never came?" })
+    .getByRole("button", { name: `Order ${padded(number)}, ready for` })
+    .click();
+  await expect(
+    phone.getByRole("heading", { name: `Order #${padded(number)} is no longer tracked` }),
+  ).toBeVisible();
+  await expect(card(staff, number)).toHaveCount(0);
+});
+
 test("cancelling on the tablet needs a staff PIN; the customer sees the reason", async ({
   browser,
 }) => {
   const number = freshNumber();
   const phone = await customer(browser, number);
   const staff = await tablet(browser);
+  await staff.getByRole("button", { name: "Problem?" }).click();
   const found = await typeOn(staff, number, "Cancel an order");
   await found.getByRole("button", { name: "Cancel this order" }).click();
   const pin = staff.getByRole("dialog", { name: "Enter your PIN" });

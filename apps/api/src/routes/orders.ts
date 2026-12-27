@@ -18,6 +18,7 @@ import {
   CANCEL_REASONS,
   cancel,
   collect,
+  notCollected,
   recall,
   requestReady,
   undoCollect,
@@ -515,6 +516,14 @@ export function orderRoutes(
     { onRequest: staff, schema: { params: orderParams } },
     async (request) =>
       toStaffOrderDto(await transition(staffOf(request), request.params.orderId, recall)),
+  );
+
+  /** "The customer never came": closes a READY order as not collected (decision 87). */
+  r.post(
+    "/v1/orders/:orderId/not-collected",
+    { onRequest: staff, schema: { params: orderParams } },
+    async (request) =>
+      toStaffOrderDto(await transition(staffOf(request), request.params.orderId, notCollected)),
   );
 
   r.post(

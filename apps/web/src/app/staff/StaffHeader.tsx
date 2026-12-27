@@ -50,21 +50,16 @@ function useFullScreen() {
 
 export function StaffTools({
   muted,
-  offline,
   locales,
   onHow,
   onHistory,
   onSound,
-  onCancel,
 }: {
   muted: boolean;
-  offline: boolean;
   locales: readonly Locale[];
   onHow(): void;
   onHistory(): void;
   onSound(): void;
-  /** Only in the Menu: on a wide screen it is in the bar below. */
-  onCancel(): void;
 }) {
   const t = useTranslations("staff");
   const full = useFullScreen();
@@ -107,9 +102,6 @@ export function StaffTools({
                 {tool.label}
               </button>
             ))}
-            <button type="button" disabled={offline} onClick={closeAnd(onCancel)}>
-              {t("bar.cancel")}
-            </button>
             <LanguageSelect locales={locales} />
             <button type="button" className="staff-menu-close" onClick={() => setMenu(false)}>
               {t("cancel.close")}

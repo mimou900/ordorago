@@ -414,7 +414,11 @@
     "done": "Done",
     "thanks": "Thank you!",
     "soon": "See you soon.",
-    "close": "You can close this page."
+    "close": "You can close this page.",
+    "recalled": {
+      "title": "Sorry, it isn't ready yet",
+      "body": "Your order needs a little more time. We'll alert you again when it's ready."
+    }
   },
   "staff": {
     "live": "Live",
@@ -438,13 +442,15 @@
       "readyNoPhone": "{number} is ready. No phone: call the number. Press when collected",
       "savedShort": "Saved",
       "coming": "Coming",
-      "callOut": "Call out loud"
+      "callOut": "Call out loud",
+      "readySince": "Order {number}, ready for {minutes} min. Mark collected"
     },
     "bar": {
       "newOrder": "+ New order",
       "newOrderNumber": "+ New order {number}",
       "other": "Other number",
-      "cancel": "Cancel an order"
+      "cancel": "Cancel an order",
+      "problem": "Problem?"
     },
     "actions": {
       "ready": "READY",
@@ -541,7 +547,8 @@
       "historyEmpty": "Nothing closed yet today.",
       "collectedAt": "Given, {time}",
       "cancelledAt": "Cancelled, {time}",
-      "expiredAt": "Closed by itself, {time}"
+      "expiredAt": "Closed by itself, {time}",
+      "neverCameAt": "Never collected, {time}"
     },
     "pins": {
       "title": "My team",
@@ -602,7 +609,9 @@
       "sent": "Back online. Everything was sent.",
       "notScanned": "<b>{number}</b> The customer hasn’t scanned yet",
       "onScreen": "<b>{number}</b> On the customer’s screen",
-      "ok": "OK"
+      "ok": "OK",
+      "early": "<b>{number}</b> Back to preparing. The customer’s phone says sorry.",
+      "never": "<b>{number}</b> Closed. The customer never came."
     },
     "practice": {
       "title": "How it works",
@@ -623,6 +632,14 @@
       "work": "Start working",
       "again": "Practice again",
       "tips": {
+        "early": {
+          "title": "Tapped ready too early?",
+          "text": "Tap “Problem?”. The customer’s phone says sorry."
+        },
+        "never": {
+          "title": "Nobody comes?",
+          "text": "Call the number. Still nobody? Tap “Problem?” to close it."
+        },
         "offline": {
           "title": "No internet?",
           "text": "Keep tapping. Taps are saved and sent later."
@@ -636,6 +653,22 @@
           "text": "That customer has waited the longest."
         }
       }
+    },
+    "problem": {
+      "title": "What happened?",
+      "early": "The food isn’t ready yet",
+      "earlyHint": "It was tapped too early. The customer’s phone says sorry.",
+      "never": "The customer never came",
+      "neverHint": "Call the number out loud first. Then close the order here.",
+      "cancelHint": "The restaurant can’t make it. The customer is told.",
+      "none": "No number is ready right now.",
+      "which": {
+        "early": "Which number isn’t ready?",
+        "never": "Who never came?"
+      },
+      "number": "Order {number}, ready for {minutes} min",
+      "back": "Back",
+      "needsInternet": "This needs the internet."
     }
   },
   "counter": {

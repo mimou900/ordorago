@@ -202,7 +202,7 @@ describe("pushMessage", () => {
 
   it("correction and cancelled carry no I'm coming button", () => {
     expect(pushMessage("en", "correction", values)).toMatchObject({
-      title: "Order #021 needs a little more time",
+      title: "Sorry, order #021 isn't ready yet",
       body: "We'll alert you again when it's ready.",
     });
     expect(pushMessage("en", "correction", values).coming).toBeUndefined();

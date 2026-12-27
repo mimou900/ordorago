@@ -11,6 +11,7 @@ import {
   customerView,
   expire,
   isOnTheWay,
+  notCollected,
   recall,
   requestReady,
   staffView,
@@ -525,6 +526,50 @@ describe("expire", () => {
     ["EXPIRED", expired],
   ])("is rejected on a %s order", (_status, make) => {
     rejected(expire(make(), at(seconds(200)), system), "order_closed");
+  });
+});
+
+// ---------------------------------------------------------------- "The customer never came"
+
+describe("notCollected: staff close a READY order nobody came for", () => {
+  it("ends like auto-close, never as COLLECTED, and the event names the staff member", () => {
+    const result = ok(notCollected(ready(), at(seconds(900)), staff));
+    expect(result.state.status).toBe("EXPIRED");
+    expect(result.state.collectedAt).toBeNull();
+    expect(result.state.closedAt).toEqual(at(seconds(900)));
+    expect(result.event).toEqual({
+      type: "expired",
+      actor: staff,
+      at: at(seconds(900)),
+      payload: {},
+    });
+    expect(result.outbox).toEqual({ kind: "order.expired" });
+  });
+
+  it("works on an 'On the way' order: they said so, and still never came", () => {
+    const acked = ok(acknowledge(ready(), at(seconds(5)), customer)).state;
+    expect(ok(notCollected(acked, at(seconds(900)), staff)).state.status).toBe("EXPIRED");
+  });
+
+  it("is rejected while the food isn't ready, also in the 3-second window", () => {
+    rejected(notCollected(waiting(), at(seconds(10)), staff), "not_ready");
+    rejected(notCollected(pending(), at(1000), staff), "not_ready");
+  });
+
+  it.each([
+    ["COLLECTED", collected],
+    ["CANCELLED", cancelled],
+    ["EXPIRED", expired],
+  ])("is rejected on a %s order", (_status, make) => {
+    rejected(notCollected(make(), at(seconds(200)), staff), "order_closed");
+  });
+
+  it.each([
+    ["a customer", customer],
+    ["the system", system],
+    ["a POS", { kind: "pos" } as Actor],
+  ])("can only be done by staff, never %s", (_who, actor) => {
+    rejected(notCollected(ready(), at(seconds(900)), actor), "staff_only");
   });
 });
 

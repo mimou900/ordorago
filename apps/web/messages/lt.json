@@ -414,7 +414,11 @@
     "done": "Baigti",
     "thanks": "Ačiū!",
     "soon": "Iki greito!",
-    "close": "Galite uždaryti šį puslapį."
+    "close": "Galite uždaryti šį puslapį.",
+    "recalled": {
+      "title": "Atsiprašome, dar neparuošta",
+      "body": "Jūsų užsakymui reikia šiek tiek daugiau laiko. Pranešime dar kartą, kai jis bus paruoštas."
+    }
   },
   "staff": {
     "live": "Tiesiogiai",
@@ -438,13 +442,15 @@
       "readyNoPhone": "{number} paruoštas. Telefono nėra: iškvieskite numerį. Paspauskite, kai atsiims",
       "savedShort": "Išsaugota",
       "coming": "Ateina",
-      "callOut": "Pašaukite"
+      "callOut": "Pašaukite",
+      "readySince": "Užsakymas {number}, paruoštas prieš {minutes} min. Pažymėti atsiimtu"
     },
     "bar": {
       "newOrder": "+ Naujas užsakymas",
       "newOrderNumber": "+ Naujas užsakymas {number}",
       "other": "Kitas numeris",
-      "cancel": "Panaikinti užsakymą"
+      "cancel": "Panaikinti užsakymą",
+      "problem": "Problema?"
     },
     "actions": {
       "ready": "PARUOŠTA",
@@ -541,7 +547,8 @@
       "historyEmpty": "Šiandien dar nieko neuždaryta.",
       "collectedAt": "Atiduota, {time}",
       "cancelledAt": "Panaikinta, {time}",
-      "expiredAt": "Užsidarė savaime, {time}"
+      "expiredAt": "Užsidarė savaime, {time}",
+      "neverCameAt": "Neatsiimta, {time}"
     },
     "pins": {
       "title": "Mano komanda",
@@ -602,7 +609,9 @@
       "sent": "Internetas grįžo. Viskas išsiųsta.",
       "notScanned": "<b>{number}</b> Klientas dar nenuskaitė kodo",
       "onScreen": "<b>{number}</b> Rodoma kliento ekrane",
-      "ok": "Gerai"
+      "ok": "Gerai",
+      "early": "<b>{number}</b> Vėl gaminama. Kliento telefonas atsiprašo.",
+      "never": "<b>{number}</b> Uždaryta. Klientas neatėjo."
     },
     "practice": {
       "title": "Kaip tai veikia",
@@ -623,6 +632,14 @@
       "work": "Pradėti darbą",
       "again": "Kartoti pratimą",
       "tips": {
+        "early": {
+          "title": "Palietėte per anksti?",
+          "text": "Palieskite „Problema?“. Kliento telefonas atsiprašys."
+        },
+        "never": {
+          "title": "Niekas neateina?",
+          "text": "Pašaukite numerį. Vis tiek nieko? Palieskite „Problema?“ ir uždarykite."
+        },
         "offline": {
           "title": "Nėra interneto?",
           "text": "Dirbkite toliau. Palietimai išsaugomi ir išsiunčiami vėliau."
@@ -636,6 +653,22 @@
           "text": "Šis klientas laukia ilgiausiai."
         }
       }
+    },
+    "problem": {
+      "title": "Kas nutiko?",
+      "early": "Maistas dar neparuoštas",
+      "earlyHint": "Paliesta per anksti. Kliento telefonas atsiprašo.",
+      "never": "Klientas neatėjo",
+      "neverHint": "Pirmiausia garsiai pašaukite numerį. Tada čia uždarykite užsakymą.",
+      "cancelHint": "Restoranas negali jo pagaminti. Klientui pranešama.",
+      "none": "Šiuo metu nėra paruoštų numerių.",
+      "which": {
+        "early": "Kuris numeris neparuoštas?",
+        "never": "Kas neatėjo?"
+      },
+      "number": "Užsakymas {number}, paruoštas prieš {minutes} min.",
+      "back": "Atgal",
+      "needsInternet": "Tam reikia interneto."
     }
   },
   "counter": {

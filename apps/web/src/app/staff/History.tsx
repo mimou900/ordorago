@@ -38,7 +38,7 @@ export function HistoryList({
             ? t("phone.collectedAt", { time: at })
             : o.status === "CANCELLED"
               ? t("phone.cancelledAt", { time: at })
-              : t("phone.expiredAt", { time: at });
+              : t(o.readyAt === null ? "phone.expiredAt" : "phone.neverCameAt", { time: at });
         const undoable =
           o.status === "COLLECTED" &&
           o.collectedAt !== null &&

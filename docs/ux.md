@@ -40,7 +40,7 @@ removes one of those three.
 | Middle of the wait | "I'm bored" | Nothing to do | Optional waiting experience (section 5) |
 | Leaves the table or locks the phone | "Will I miss it?" | Buzzer range, or nothing | Alerts on, or pager mode with screen on and chime |
 | READY | "Finally!" | Number shouted into noise | Full lime screen, chime, vibration where possible |
-| READY recalled by staff | "Wait, is it ready or not?" | Walks up to the counter for nothing | The READY screen calmly gives way to Preparing: "Almost! Your order needs a little more time. We'll alert you again when it's ready." No sound. A short correction alert only on channels that already got the READY alert |
+| READY recalled by staff | "Wait, is it ready or not?" | Walks up to the counter for nothing | The READY screen calmly gives way to Preparing: "Sorry, it isn't ready yet. Your order needs a little more time. We'll alert you again when it's ready." No sound. A short correction alert only on channels that already got the READY alert |
 | Walking to the counter | "Do they know I'm coming?" | Staff calling again | "I'm coming" shows on the staff screen |
 | Collected | "Done." | Hand back a buzzer | One calm thank-you, page closes itself |
 | Next visit | "Oh, this again, easy." | — | Page remembers their language on this phone, no account |
@@ -78,8 +78,9 @@ Design rules for staff screens:
 1. **One action per number** (decision 64). The whole tile is the button: READY while it is
    being prepared, Undo in the same place for 3 seconds, Collected once it is ready. The rare
    things are behind words, not pictures (decision 85): "Other number" opens big keys and says
-   what can be done with that number ("Not ready yet" for one announced too early), and "Cancel
-   an order" asks which one, then for a PIN.
+   what can be done with that number, and "Problem?" (decision 87) asks what happened, then
+   which number: the food isn't ready yet, the customer never came, or cancel an order (with a
+   PIN).
 2. **Targets of 64 px or more** on every tile and button, not the 44 px minimum.
 3. **No number moves under a finger.** An order that leaves keeps its place empty until nobody
    has touched the screen for 1.5 seconds; new ones go to the end. The four oldest orders

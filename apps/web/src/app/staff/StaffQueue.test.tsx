@@ -386,6 +386,77 @@ describe("staff queue", () => {
     expect(calls.filter((c) => c.method === "POST")).toHaveLength(1);
   });
 
+  const problem = (label: RegExp | string) => {
+    press("Problem?");
+    const what = within(screen.getByRole("dialog", { name: "What happened?" }));
+    fireEvent.click(what.getByRole("button", { name: label }));
+  };
+
+  it("Problem? The food isn't ready yet: two taps, and the line says the phone says sorry", async () => {
+    window.localStorage.setItem("ordorago:device-key", KEY);
+    const ready = order({ number: "036", status: "READY", readyAt: now(), scan: "confirmed" });
+    const calls = fakeApi([ready, order({ number: "037" })], {
+      "POST /v1/orders/id-036/recall": () =>
+        order({ number: "036", recalled: true, scan: "confirmed" }),
+    });
+    renderWithIntl(<StaffQueue locales={["en"]} />);
+    await screen.findByRole("button", { name: /^Order 036, ready/ });
+    press("Problem?");
+    expect((await axe(screen.getByRole("dialog"))).violations).toEqual([]);
+    press(/^The food isn’t ready yet/);
+    const which = screen.getByRole("dialog", { name: "Which number isn’t ready?" });
+    expect((await axe(which)).violations).toEqual([]);
+    // Only what was announced can be taken back
+    expect(within(which).queryByRole("button", { name: /037/ })).toBeNull();
+    fireEvent.click(within(which).getByRole("button", { name: "Order 036, ready for 0 min" }));
+    await screen.findByRole("button", { name: /^Order 036, taken back/ });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(
+      screen.getAllByText("036 Back to preparing. The customer’s phone says sorry.").length,
+    ).toBeGreaterThan(0);
+    expect(calls.filter((c) => c.method === "POST")).toHaveLength(1);
+  });
+
+  it("without a phone, nobody is said to be told", async () => {
+    window.localStorage.setItem("ordorago:device-key", KEY);
+    fakeApi([order({ number: "036", status: "READY", readyAt: now(), scan: "waiting" })], {
+      "POST /v1/orders/id-036/recall": () =>
+        order({ number: "036", recalled: true, scan: "waiting" }),
+    });
+    renderWithIntl(<StaffQueue locales={["en"]} />);
+    await screen.findByText("Call out loud");
+    problem(/^The food isn’t ready yet/);
+    press("Order 036, ready for 0 min");
+    expect((await screen.findAllByText("036 Back to preparing")).length).toBeGreaterThan(0);
+  });
+
+  it("Problem? The customer never came: the ready order says its minutes, then closes", async () => {
+    window.localStorage.setItem("ordorago:device-key", KEY);
+    const readyAt = new Date(Date.now() - 12 * 60_000).toISOString();
+    const ready = order({ number: "036", status: "READY", readyAt });
+    const calls = fakeApi([ready], {
+      "POST /v1/orders/id-036/not-collected": () => ({ ...ready, status: "EXPIRED" }),
+    });
+    renderWithIntl(<StaffQueue locales={["en"]} />);
+    await screen.findByRole("button", { name: "Order 036, ready for 12 min. Mark collected" });
+    problem(/^The customer never came/);
+    press("Order 036, ready for 12 min");
+    await waitFor(() => expect(screen.queryByRole("button", { name: /^Order 036/ })).toBeNull());
+    expect(screen.getAllByText("036 Closed. The customer never came.").length).toBeGreaterThan(0);
+    expect(calls.filter((c) => c.method === "POST")).toHaveLength(1);
+  });
+
+  it("nothing ready: those two problems can't be chosen, and the words say why", async () => {
+    window.localStorage.setItem("ordorago:device-key", KEY);
+    fakeApi([order({ number: "037" })]);
+    renderWithIntl(<StaffQueue locales={["en"]} />);
+    await screen.findByRole("button", { name: /^Order 037/ });
+    press("Problem?");
+    const early = screen.getByRole("button", { name: /^The food isn’t ready yet/ });
+    expect(early).toHaveProperty("disabled", true);
+    expect(early.textContent).toContain("No number is ready right now.");
+  });
+
   it("a customer without a phone is said in words, not with a picture", async () => {
     window.localStorage.setItem("ordorago:device-key", KEY);
     fakeApi([
@@ -413,7 +484,7 @@ describe("staff queue", () => {
     screen.getByRole("button", { name: "Menu" }).focus();
     press("Menu");
     const menu = within(screen.getByRole("dialog", { name: "Menu" }));
-    for (const name of ["How it works", "History", "Sound: on", "Cancel an order"])
+    for (const name of ["How it works", "History", "Sound: on"])
       expect(menu.getByRole("button", { name })).toBeTruthy();
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();

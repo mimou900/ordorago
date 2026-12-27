@@ -1,6 +1,7 @@
 "use client";
 
-// The three buttons under the orders: the next order, any other number, and cancelling.
+// The three buttons under the orders: the next order, any other number, and when something is
+// wrong (decision 87).
 import { useTranslations } from "next-intl";
 import { useRef } from "react";
 
@@ -11,23 +12,21 @@ export function StaffBar({
   next,
   adds = true,
   busy,
-  offline,
   practice,
   onAdd,
   onOther,
-  onCancel,
+  onProblem,
 }: {
   /** The number after the last one; null when there is none yet, then staff type it. */
   next: string | null;
   /** ORDORAGO gives the numbers itself at some tills (decision 56): nothing to add. */
   adds?: boolean;
   busy?: boolean;
-  offline?: boolean;
   /** Practice: only the first button works, and only when it is its turn. */
   practice?: { add: boolean };
   onAdd(number: string): void;
   onOther(): void;
-  onCancel(): void;
+  onProblem(): void;
 }) {
   const t = useTranslations("staff.bar");
   const last = useRef(0);
@@ -59,12 +58,13 @@ export function StaffBar({
       </button>
       <button
         type="button"
-        className="staff-cancel"
+        className="staff-problem"
+        aria-haspopup="dialog"
         data-aim={practice ? false : undefined}
-        disabled={offline || practice !== undefined}
-        onClick={onCancel}
+        disabled={practice !== undefined}
+        onClick={onProblem}
       >
-        {t("cancel")}
+        {t("problem")}
       </button>
     </div>
   );

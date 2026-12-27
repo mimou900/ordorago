@@ -414,7 +414,11 @@
     "done": "Terminé",
     "thanks": "Merci !",
     "soon": "À bientôt.",
-    "close": "Vous pouvez fermer cette page."
+    "close": "Vous pouvez fermer cette page.",
+    "recalled": {
+      "title": "Désolé, ce n'est pas encore prêt",
+      "body": "Votre commande a besoin d'un peu plus de temps. Nous vous préviendrons à nouveau dès qu'elle sera prête."
+    }
   },
   "staff": {
     "live": "En direct",
@@ -438,13 +442,15 @@
       "readyNoPhone": "{number} est prête. Pas de téléphone : appelez le numéro. Appuyez une fois récupérée",
       "savedShort": "Enregistré",
       "coming": "Arrive",
-      "callOut": "À appeler"
+      "callOut": "À appeler",
+      "readySince": "Commande {number}, prête depuis {minutes} min. Marquer récupérée"
     },
     "bar": {
       "newOrder": "+ Nouvelle commande",
       "newOrderNumber": "+ Nouvelle commande {number}",
       "other": "Autre numéro",
-      "cancel": "Supprimer une commande"
+      "cancel": "Supprimer une commande",
+      "problem": "Problème ?"
     },
     "actions": {
       "ready": "PRÊTE",
@@ -541,7 +547,8 @@
       "historyEmpty": "Rien de clôturé aujourd'hui.",
       "collectedAt": "Remise, {time}",
       "cancelledAt": "Supprimée, {time}",
-      "expiredAt": "Fermée toute seule, {time}"
+      "expiredAt": "Fermée toute seule, {time}",
+      "neverCameAt": "Jamais récupérée, {time}"
     },
     "pins": {
       "title": "Mon équipe",
@@ -602,7 +609,9 @@
       "sent": "De nouveau en ligne. Tout est envoyé.",
       "notScanned": "<b>{number}</b> Le client n’a pas encore scanné",
       "onScreen": "<b>{number}</b> Sur l’écran du client",
-      "ok": "OK"
+      "ok": "OK",
+      "early": "<b>{number}</b> De nouveau en préparation. Le téléphone du client s’excuse.",
+      "never": "<b>{number}</b> Fermée. Le client n’est jamais venu."
     },
     "practice": {
       "title": "Comment ça marche",
@@ -623,6 +632,14 @@
       "work": "Commencer à travailler",
       "again": "Refaire l’exercice",
       "tips": {
+        "early": {
+          "title": "Touché trop tôt ?",
+          "text": "Touchez « Problème ? ». Le téléphone du client s’excuse."
+        },
+        "never": {
+          "title": "Personne ne vient ?",
+          "text": "Appelez le numéro. Toujours personne ? Touchez « Problème ? » pour fermer."
+        },
         "offline": {
           "title": "Pas d’internet ?",
           "text": "Continuez. Vos gestes sont enregistrés et envoyés plus tard."
@@ -636,6 +653,22 @@
           "text": "Ce client attend depuis le plus longtemps."
         }
       }
+    },
+    "problem": {
+      "title": "Que se passe-t-il ?",
+      "early": "Le plat n’est pas encore prêt",
+      "earlyHint": "Le numéro a été touché trop tôt. Le téléphone du client s’excuse.",
+      "never": "Le client n’est jamais venu",
+      "neverHint": "Appelez d’abord le numéro à voix haute. Puis fermez la commande ici.",
+      "cancelHint": "Le restaurant ne peut pas la faire. Le client est prévenu.",
+      "none": "Aucun numéro n’est prêt pour le moment.",
+      "which": {
+        "early": "Quel numéro n’est pas prêt ?",
+        "never": "Qui n’est jamais venu ?"
+      },
+      "number": "Commande {number}, prête depuis {minutes} min",
+      "back": "Retour",
+      "needsInternet": "Il faut internet pour cela."
     }
   },
   "counter": {

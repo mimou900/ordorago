@@ -9,6 +9,7 @@ import {
   maxDigits,
   minutesSince,
   numberToAdd,
+  readyMinutes,
   type StaffOrder,
 } from "./queue";
 
@@ -89,6 +90,16 @@ describe("late orders", () => {
   it("never count one that is about to be ready", () => {
     const pending = { ...waitingSince(20, "1"), readyPendingUntil: iso(3_000) };
     expect(lateOrders([pending], T0).size).toBe(0);
+  });
+});
+
+describe("a ready order nobody comes for", () => {
+  it("says its minutes from the fifth on", () => {
+    const now = Date.parse("2026-12-28T12:10:00Z");
+    const ready = (readyAt: string | null) => order({ number: "034", status: "READY", readyAt });
+    expect(readyMinutes(ready("2026-12-28T12:05:01Z"), now)).toBeNull();
+    expect(readyMinutes(ready("2026-12-28T12:05:00Z"), now)).toBe(5);
+    expect(readyMinutes(ready(null), now)).toBeNull();
   });
 });
 

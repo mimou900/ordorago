@@ -184,7 +184,7 @@ export function Practice({ waiting, onStop }: { waiting: number; onStop(): void 
           practice={{ add: step === "add" }}
           onAdd={() => setStep("ready")}
           onOther={onStop}
-          onCancel={onStop}
+          onProblem={onStop}
         />
       </main>
       <p className="sr-only" aria-live="polite">
@@ -194,7 +194,7 @@ export function Practice({ waiting, onStop }: { waiting: number; onStop(): void 
         <Sheet label={t("practice.done")} onClose={onStop}>
           <h2>{t("practice.done")}</h2>
           <ul>
-            {(["offline", "callOut", "orange"] as const).map((tip) => (
+            {(["early", "never", "offline", "callOut", "orange"] as const).map((tip) => (
               <li key={tip}>
                 <b>{t(`practice.tips.${tip}.title`)}</b>
                 {t(`practice.tips.${tip}.text`)}
