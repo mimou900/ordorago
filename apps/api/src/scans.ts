@@ -220,7 +220,8 @@ export function createScans(deps: { db: Database; live: Live; store: ShortLived 
     try {
       for (let attempt = 0; attempt < 8 && !won; attempt += 1) {
         const seen = await read(id);
-        if (!seen || seen.value.mine) break;
+        // Taken, or refused while this was on its way
+        if (!seen || seen.value.mine || seen.value.refused.includes(order.id)) break;
         const next: Scan = {
           ...seen.value,
           orderId: order.id,
@@ -468,9 +469,23 @@ export function createScans(deps: { db: Database; live: Live; store: ShortLived 
         const next = { ...scan, orderId: null, refused };
         if (auto) {
           // Together: an order is never left with a phone that said no
-          const done = await db.transaction(async (tx) =>
-            (await save(id, seen, next, tx)) ? { back: await giveBackOrder(tx, orderId) } : null,
-          );
+          const done = await db
+            .transaction(async (tx) => {
+              if (!(await save(id, seen, next, tx))) return null;
+              const back = await giveBackOrder(tx, orderId);
+              if (back) return { back };
+              // Called ready at this very moment: it stays with this phone, which rings
+              const [now] = await tx
+                .select({ status: schema.orders.status })
+                .from(schema.orders)
+                .where(eq(schema.orders.id, orderId));
+              if (now?.status === "READY") throw new ScanChanged();
+              return { back };
+            })
+            .catch((error: unknown) => {
+              if (error instanceof ScanChanged) return null;
+              throw error;
+            });
           if (!done) continue;
           if (done.back) await live.publishStaff(done.back, "unscanned");
           return settle(id, reserve);
