@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ORDORAGO staff tablet for busy moments</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=Outfit:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* Lime only ever means READY. Amber: waiting long. Coral: cancel. */
+:root{color-scheme:light dark;--bg:light-dark(#F6F4EE,#14161F);--fg:light-dark(#14161F,#F6F4EE);--card:light-dark(#FFFFFF,#1E2130);--tile:light-dark(#E6E2D8,#2B2F40);--line:light-dark(#8A8679,#737889);--t2:light-dark(#5A5D6B,#A3A6B4);--red:light-dark(#B3261E,#FF5A4E);--board:light-dark(#DAD6CA,#090A0F);--d:Outfit,Inter,system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--board);color:var(--fg);font:500 17px/1.45 Inter,system-ui,sans-serif}
+h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:4px solid var(--fg);outline-offset:3px}
+.wrap{max-width:1212px;margin:auto;padding:24px 16px 56px}.wrap>h1{font:700 34px/1.1 var(--d);letter-spacing:-.02em}.wrap>p{margin-top:8px;color:var(--t2);max-width:62ch}
+.try{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}.try button{min-height:44px;padding:0 18px;border-radius:99px;border:2px solid var(--line);font-weight:600}.try [aria-pressed=true]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.tab{position:relative;width:100%;aspect-ratio:1180/820;container-type:size;border-radius:26px;overflow:hidden;background:var(--bg);box-shadow:0 30px 70px -34px #000a}
+.s{height:100%;display:flex;flex-direction:column;padding:14px;gap:12px}
+.top{display:flex;align-items:center;justify-content:space-between;height:52px}.top b{font:700 23px var(--d)}.top div{display:flex;gap:8px}.top button{min-height:64px;margin:-6px 0;padding:0 16px;border-radius:18px;font-weight:600;display:flex;gap:9px;align-items:center}
+.lists{flex:1;min-height:0;display:grid;grid-template-columns:2.15fr 1fr;gap:14px}
+.box{display:flex;flex-direction:column;min-height:0}.box h2{font:700 30px/1 var(--d);letter-spacing:-.02em}.box h2 span{color:var(--t2)}.box>p{font-size:19px;font-weight:600;margin:5px 0 9px}
+.grid{flex:1;min-height:0;display:grid;gap:10px;grid-auto-rows:var(--h);align-content:start;overflow-y:auto;padding:4px;margin:0 -4px}
+.t{width:100%;height:100%;border-radius:22px;background:var(--tile);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:700 var(--n)/.95 var(--d);letter-spacing:-.03em;transition:transform .15s ease-out}.t:active{transform:scale(.97)}
+.t small{font:600 17px/1.1 Inter,sans-serif;letter-spacing:0;text-align:center}.t.late{background:#F2B64D;color:#14161F}.t.rd{background:#C8F031;color:#14161F}.t.pend{background:var(--fg);color:var(--bg)}
+/* One line that always says what to do, or what just happened. It never changes size. */
+.say{height:76px;border-radius:22px;display:flex;align-items:center;gap:16px;padding:0 6px 0 22px;font-size:21px;font-weight:600;background:var(--card);position:relative;overflow:hidden}
+.say.on{background:var(--fg);color:var(--bg)}.say span{flex:1}.say b{font:700 34px var(--d)}
+.say button{height:64px;padding:0 34px;border-radius:18px;background:var(--bg);color:var(--fg);font-weight:700;font-size:21px}
+.bar{display:grid;grid-template-columns:1.5fr 1fr;gap:12px}.bar button{height:84px;border-radius:24px;font:700 27px var(--d)}.pri{background:var(--fg);color:var(--bg)}.sec{border:3px solid var(--line)!important}
+/* Our own big keys: the tablet's keyboard never covers the orders */
+.pad{position:absolute;inset:0;background:#0009;display:grid;place-items:center}.pad>div{width:min(800px,96%);background:var(--bg);border-radius:32px;padding:20px;display:grid;grid-template-columns:330px 1fr;gap:22px}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.keys button{height:96px;border-radius:20px;background:var(--tile);font:700 36px var(--d)}
+.act{display:flex;flex-direction:column;gap:10px}.act output{height:96px;border-radius:20px;border:3px solid var(--line);display:grid;place-items:center;font:700 58px var(--d)}.act p{font-size:20px;font-weight:600;min-height:29px}.act button{min-height:72px;border-radius:20px;font-weight:700;font-size:21px}.act .red{border:3px solid var(--red);color:var(--red)}.act .close{margin-top:auto}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@container (max-width:900px){.s{padding:10px;gap:8px}.lists{grid-template-columns:1fr;grid-template-rows:1fr auto}.rdy .grid{display:flex;overflow-x:auto}.rdy li{flex:0 0 112px;height:84px}.box h2{font-size:24px}.box>p{font-size:16px;margin:3px 0 5px}.top b{font-size:19px}.top button span{display:none}.t{border-radius:18px}.t small{font-size:15px}.say{font-size:17px;height:76px;padding-inline-start:14px;gap:8px;line-height:1.2}.say button{padding:0 20px;font-size:18px}.say b{font-size:26px}.bar button{height:72px;font-size:20px}.pad>div{grid-template-columns:1fr;gap:10px;padding:12px;max-height:98%;overflow:auto}.keys button{height:64px}.keys{gap:8px}.act output{height:64px;font-size:40px;}.act{gap:8px}.act button{min-height:64px}}
+@media(max-width:760px){.wrap{padding:16px 0}.wrap>h1,.wrap>p,.try{margin-inline:14px}.tab{aspect-ratio:auto;height:min(780px,92dvh);border-radius:0}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Staff tablet for busy moments</h1>
+<p>Made-up orders. Tap a number: that is the whole job.</p>
+<div class="try" id="try"></div>
+<div class="tab"><div class="s" id="s"></div><div id="p"></div></div>
+<p class="sr" aria-live="polite" id="live"></p>
+</div>
+<script>
+const W={en:{prep:"Preparing",prepH:"Food ready? Tap its number",rdy:"Ready",rdyH:"Given to customer? Tap",say:"Tap a number when its food is ready. The customer’s phone rings.",calling:n=>`<b>${n}</b> The phone rings in a moment`,given:n=>`<b>${n}</b> Given to the customer`,undo:"Undo",add:n=>`+ Add ${n}`,type:"Type a number",min:n=>n+" min",way:"Coming",no:"Call out loud",hist:"History",snd:"Sound on",mute:"Sound off",key:"Type the order number",isnew:"New order",ispre:m=>`Preparing, ${m} min`,isrdy:"Ready",mk:"Food is ready",giv:"Given to customer",cancel:"Cancel this order",not:"Not ready yet",close:"Close",del:"Delete",added:n=>`<b>${n}</b> Added`,gone:n=>`<b>${n}</b> Cancelled`,back:n=>`<b>${n}</b> Back to preparing`,quiet:"Quiet",busy:"Busy",rush:"Rush"},
+fr:{prep:"En préparation",prepH:"C’est prêt ? Touchez le numéro",rdy:"Prêtes",rdyH:"Remise au client ? Touchez",say:"Touchez un numéro quand son plat est prêt. Le téléphone du client sonne.",calling:n=>`<b>${n}</b> Le téléphone va sonner`,given:n=>`<b>${n}</b> Remise au client`,undo:"Annuler",add:n=>`+ Ajouter ${n}`,type:"Taper un numéro",min:n=>n+" min",way:"Arrive",no:"À appeler",hist:"Historique",snd:"Son activé",mute:"Son coupé",key:"Tapez le numéro de commande",isnew:"Nouvelle commande",ispre:m=>`En préparation, ${m} min`,isrdy:"Prête",mk:"C’est prêt",giv:"Remise au client",cancel:"Supprimer cette commande",not:"Pas encore prête",close:"Fermer",del:"Effacer",added:n=>`<b>${n}</b> Ajoutée`,gone:n=>`<b>${n}</b> Supprimée`,back:n=>`<b>${n}</b> De nouveau en préparation`,quiet:"Calme",busy:"Chargé",rush:"Coup de feu"},
+lt:{prep:"Gaminama",prepH:"Paruošta? Palieskite numerį",rdy:"Paruošta",rdyH:"Atiduota klientui? Palieskite",say:"Kai maistas paruoštas, palieskite numerį. Kliento telefonas suskambės.",calling:n=>`<b>${n}</b> Telefonas tuoj suskambės`,given:n=>`<b>${n}</b> Atiduota klientui`,undo:"Atšaukti",add:n=>`+ Pridėti ${n}`,type:"Įvesti numerį",min:n=>n+" min.",way:"Ateina",no:"Pašaukite",hist:"Istorija",snd:"Garsas įjungtas",mute:"Garsas išjungtas",key:"Įveskite užsakymo numerį",isnew:"Naujas užsakymas",ispre:m=>`Gaminama, ${m} min.`,isrdy:"Paruošta",mk:"Paruošta",giv:"Atiduota klientui",cancel:"Panaikinti užsakymą",not:"Dar neparuošta",close:"Uždaryti",del:"Ištrinti",added:n=>`<b>${n}</b> Pridėta`,gone:n=>`<b>${n}</b> Panaikinta`,back:n=>`<b>${n}</b> Vėl gaminama`,quiet:"Ramu",busy:"Daug darbo",rush:"Pikas"}};
+let lang=W[navigator.language.slice(0,2)]?navigator.language.slice(0,2):"en",load="busy",o=[],next=0,msg=null,timer,typed=null,muted=false,size=0;
+const $=q=>document.querySelector(q),fmt=n=>String(n).padStart(3,"0");
+function fill(){const [a,r]={quiet:[4,2],busy:[16,6],rush:[40,12]}[load];const c=r+a;o=Array.from({length:c},(_,i)=>({n:fmt(100+i),st:i<r?"r":"w",m:Math.max(1,Math.round(17-i*16/c)),f:i<r?(i%4==1?"way":i%4==3?"no":""):""}));next=100+c;msg=null;typed=null;size=0;draw()}
+// Three sizes only. A tile never changes place because another one left.
+function cols(k){const phone=$(".tab").clientWidth<=900;if(phone)return k<=9?[3,86,40]:k<=24?[4,76,32]:[5,66,27];return k<=9?[3,150,76]:k<=20?[5,106,54]:[7,66,36]}
+function tile(x,i){if(!x)return"<li aria-hidden=true></li>";const t=W[lang];const late=x.st=="w"&&x.m>=10&&o.filter(y=>y&&y.st=="w").slice(0,4).includes(x);
+const cl=x.st=="p"?"pend":x.st=="r"?"rd":late?"late":"";const sm=x.st=="p"?t.undo:x.st=="r"?(x.f?t[x.f]:""):t.min(x.m);return`<li><button class="t ${cl}" data-n="${x.n}">${x.n}${sm?`<small>${sm}</small>`:""}</button></li>`}
+function draw(){const t=W[lang],w=o.filter(x=>x.st=="w"||x.st=="p"||x.st=="g"),r=o.filter(x=>x.st=="r"||x.st=="h");size=Math.max(size,w.length);const[c,h,n]=cols(size);
+document.documentElement.lang=lang;const live=w.filter(x=>x.st!="g").length;
+$("#s").innerHTML=`<div class="top"><b>Kepykla</b><div><button data-a="none">${t.hist}</button><button data-a="mute">${muted?t.mute:t.snd}</button></div></div>
+<div class="lists"><section class="box"><h2>${t.prep} <span>${live}</span></h2><p>${t.prepH}</p><ul class="grid" style="grid-template-columns:repeat(${c},1fr);--h:${h}px;--n:${n}px">${w.map(x=>x.st=="g"?tile():tile(x)).join("")}</ul></section>
+<section class="box rdy"><h2>${t.rdy} <span>${r.filter(x=>x.st=="r").length}</span></h2><p>${t.rdyH}</p><ul class="grid" style="grid-template-columns:repeat(2,1fr);--h:${r.length>10?66:106}px;--n:${r.length>10?36:46}px">${r.map(x=>x.st=="h"?tile():tile(x)).join("")}</ul></section></div>
+<div class="say ${msg?"on":""}"><span>${msg?msg.t:t.say}</span>${msg&&msg.u?`<button data-a="undo">${t.undo}</button>`:""}</div>
+<div class="bar"><button class="pri" data-a="add">${t.add(fmt(next))}</button><button class="sec" data-a="type">${t.type}</button></div>`;
+pad();$("#try").innerHTML=["quiet","busy","rush"].map(k=>`<button data-l="${k}" aria-pressed="${k==load}">${t[k]}</button>`).join("")+["en","fr","lt"].map(k=>`<button data-g="${k}" aria-pressed="${k==lang}">${k.toUpperCase()}</button>`).join("")}
+function pad(){const t=W[lang];if(typed===null){$("#p").innerHTML="";return}const n=typed?fmt(+typed):"",x=o.find(y=>y.n==n&&"wpr".includes(y.st));
+const b=!n?"":!x?`<button class="pri" data-a="new">${t.add(n)}</button>`:x.st=="r"?`<button class="pri" data-a="tap">${t.giv}</button><button class="sec" data-a="not">${t.not}</button>`:`<button class="pri" data-a="tap">${x.st=="p"?t.undo:t.mk}</button><button class="red" data-a="cancel">${t.cancel}</button>`;
+$("#p").innerHTML=`<div class="pad" role="dialog" aria-modal="true" aria-label="${t.type}"><div><div class="keys">${[1,2,3,4,5,6,7,8,9].map(k=>`<button data-k="${k}">${k}</button>`).join("")}<span></span><button data-k="0">0</button><button data-k="x" aria-label="${t.del}">⌫</button></div><div class="act"><output>${typed}</output><p>${!n?t.key:!x?t.isnew:x.st=="r"?t.isrdy:t.ispre(x.m)}</p>${b}<button class="sec close" data-a="close">${t.close}</button></div></div></div>`}
+function say(t,u,ms){clearTimeout(timer);msg={t,u};$("#live").innerHTML=t;timer=setTimeout(()=>{msg=null;draw()},ms||4000);draw()}
+function tap(n){const t=W[lang],x=o.find(y=>y.n==n&&"wpr".includes(y.st));if(!x)return;
+if(x.st=="p"){x.st="w";clearTimeout(x.k);say(t.back(n));return}
+if(x.st=="w"){x.st="p";x.k=setTimeout(()=>{const i=o.indexOf(x);o.splice(i,1,{n:"",st:"g"});o.push({...x,st:"r",f:""});draw()},3000);say(t.calling(n),()=>{if(x.st=="p")tap(n)},3000);return}
+x.st="h";say(t.given(n),()=>{x.st="r";msg=null;draw()},6000)}
+function add(n){if(!o.some(y=>y.n==n&&"wpr".includes(y.st)))o.push({n,st:"w",m:0,f:""});next=Math.max(next,+n+1);say(W[lang].added(n))}
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset,t=W[lang];if(d.l){load=d.l;fill()}else if(d.g){lang=d.g;msg=null;draw()}else if(d.n)tap(d.n);
+else if(d.k){typed=d.k=="x"?typed.slice(0,-1):(typed+d.k).slice(0,3);pad()}
+else if(d.a=="undo")msg.u();else if(d.a=="add")add(fmt(next));else if(d.a=="type"){typed="";pad()}else if(d.a=="close"){typed=null;pad()}else if(d.a=="mute"){muted=!muted;draw()}
+else if(typed){const n=fmt(+typed),x=o.find(y=>y.n==n&&"wpr".includes(y.st));typed=null;if(d.a=="new")add(n);if(d.a=="tap")tap(n);if(d.a=="not"){x.st="w";x.f="";say(t.back(n))}if(d.a=="cancel"){clearTimeout(x.k);x.st="g";say(t.gone(n))}}});
+addEventListener("resize",draw);fill();
+</script>
+</body>
+</html>
