@@ -78,8 +78,9 @@ Design rules for staff screens:
 1. **One action per number** (decision 64). The whole tile is the button: READY while it is
    being prepared, Undo in the same place for 3 seconds, Collected once it is ready. The rare
    things are behind words, not pictures (decision 85): "Other number" opens big keys and says
-   what can be done with that number ("Not ready yet" for one announced too early), and "Cancel
-   an order" asks which one, then for a PIN.
+   what can be done with that number, and "Problem?" (decision 87) asks what happened, then
+   which number: the food isn't ready yet, the customer never came, or cancel an order (with a
+   PIN).
 2. **Targets of 64 px or more** on every tile and button, not the 44 px minimum.
 3. **No number moves under a finger.** An order that leaves keeps its place empty until nobody
    has touched the screen for 1.5 seconds; new ones go to the end. The four oldest orders
