@@ -644,7 +644,7 @@ function preparingScreen(ctx: RenderContext, o: OrderView, recalled: boolean) {
   // One message per screen: a recall says its own thing, without the alert card
   const alert = recalled ? { card: "", action: "" } : alertCard(ctx);
   const message = recalled
-    ? `<div class="card recalled">${`<span class="ic amber" aria-hidden="true">${ICONS.clockSmall}</span>`}<p><b>${escapeHtml(t("recalled.title"))}</b><span>${escapeHtml(t("recalled.body"))}</span></p></div>`
+    ? `<div class="card recalled">${`<span class="ic amber" aria-hidden="true">${ICONS.clockSmall}</span>`}<p><b>${escapeHtml(t("web.recalled.title"))}</b><span>${escapeHtml(t("web.recalled.body"))}</span></p></div>`
     : "";
   return `<div class="screen">
 ${top(ctx, language ? `<div class="ends">${language}${muteButton(ctx)}</div>` : muteButton(ctx))}

@@ -139,6 +139,15 @@ export const lateOrders = (waiting: readonly StaffOrder[], now: number): Readonl
       .map((o) => o.id),
   );
 
+/** From here on a ready number says how long it has been waiting for its customer. */
+const READY_SAID_MINUTES = 5;
+
+/** Whole minutes a READY order has waited for its customer; null while that is still normal. */
+export function readyMinutes(o: StaffOrder, now: number): number | null {
+  const minutes = o.readyAt === null ? 0 : minutesSince(o.readyAt, now);
+  return minutes >= READY_SAID_MINUTES ? minutes : null;
+}
+
 /** The number after the last one opened here; null before the first, or when all are taken. */
 export const numberToAdd = (
   format: NumberFormat,

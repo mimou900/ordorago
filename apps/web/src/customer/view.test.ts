@@ -253,10 +253,10 @@ describe("what each screen says", () => {
     expect(queueText(t, order({ queuePosition: ahead }))).toBe(text);
   });
 
-  it("recalled: the founder's message, and no queue position (one message per screen)", () => {
+  it("recalled: says sorry, and no queue position (one message per screen)", () => {
     const container = mount(renderScreen(of(order({ recalled: true, queuePosition: 4 })), ctx()));
     expect(container.textContent).toContain(
-      "Almost!Your order needs a little more time. We'll alert you again when it's ready.",
+      "Sorry, it isn't ready yetYour order needs a little more time. We'll alert you again when it's ready.",
     );
     expect(container.textContent).not.toContain("before yours");
     expect(container.querySelector('[data-action="change"]')).toBeNull();

@@ -40,7 +40,7 @@ removes one of those three.
 | Middle of the wait | "I'm bored" | Nothing to do | Optional waiting experience (section 5) |
 | Leaves the table or locks the phone | "Will I miss it?" | Buzzer range, or nothing | Alerts on, or pager mode with screen on and chime |
 | READY | "Finally!" | Number shouted into noise | Full lime screen, chime, vibration where possible |
-| READY recalled by staff | "Wait, is it ready or not?" | Walks up to the counter for nothing | The READY screen calmly gives way to Preparing: "Almost! Your order needs a little more time. We'll alert you again when it's ready." No sound. A short correction alert only on channels that already got the READY alert |
+| READY recalled by staff | "Wait, is it ready or not?" | Walks up to the counter for nothing | The READY screen calmly gives way to Preparing: "Sorry, it isn't ready yet. Your order needs a little more time. We'll alert you again when it's ready." No sound. A short correction alert only on channels that already got the READY alert |
 | Walking to the counter | "Do they know I'm coming?" | Staff calling again | "I'm coming" shows on the staff screen |
 | Collected | "Done." | Hand back a buzzer | One calm thank-you, page closes itself |
 | Next visit | "Oh, this again, easy." | — | Page remembers their language on this phone, no account |

@@ -327,6 +327,28 @@ describe("collected, its undo, recall and cancel", () => {
     expect(events.at(-1)).toMatchObject({ type: "ready_recalled", actorUserId: s.manager.userId });
   });
 
+  it("the customer never came: closed as not collected, with who did it, and no undo", async () => {
+    const order = await readyOrder();
+    const res = await action(order.id, "not-collected", s.manager.cookie);
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({ status: "EXPIRED", collectedAt: null });
+    expect(res.json()).not.toHaveProperty("publicToken");
+    const events = await ctx.db
+      .select()
+      .from(schema.orderEvents)
+      .where(eq(schema.orderEvents.orderId, order.id));
+    expect(events.at(-1)).toMatchObject({ type: "expired", actorUserId: s.manager.userId });
+    const undo = await action(order.id, "undo");
+    expect(undo.statusCode).toBe(409);
+  });
+
+  it("not collected is refused while the food isn't ready", async () => {
+    const order = await createOrder();
+    const res = await action(order.id, "not-collected");
+    expect(res.statusCode).toBe(409);
+    expect(res.json().code).toBe("not_ready");
+  });
+
   it("recall is refused after COLLECTED", async () => {
     const order = await readyOrder();
     await action(order.id, "collected");

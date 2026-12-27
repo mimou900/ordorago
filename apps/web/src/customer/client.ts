@@ -398,7 +398,7 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
         return;
       }
     } else if (after === "recalled" && before !== "loading") {
-      announce(`${t("recalled.title")} ${t("recalled.body")}`, "polite");
+      announce(`${t("web.recalled.title")}. ${t("web.recalled.body")}`, "polite");
       render();
       fadeIn();
       return;

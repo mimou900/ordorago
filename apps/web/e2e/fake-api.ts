@@ -323,7 +323,7 @@ const PRINTED_CODE_KEY = `Device ${"p".repeat(43)}`;
 interface StaffOrder {
   id: string;
   number: string;
-  status: "WAITING" | "READY" | "COLLECTED" | "CANCELLED";
+  status: "WAITING" | "READY" | "COLLECTED" | "CANCELLED" | "EXPIRED";
   createdAt: string;
   readyPendingUntil: string | null;
   readyAt: string | null;
@@ -500,7 +500,8 @@ async function staffRoute(req: IncomingMessage, res: ServerResponse, path: strin
     send(res, 200, { ticket: "abcdefghjkmn" });
     return true;
   }
-  const action = /^\/v1\/orders\/([0-9a-f]{16})\/(ready|undo|collected|recall|cancel)$/.exec(path);
+  const action =
+    /^\/v1\/orders\/([0-9a-f]{16})\/(ready|undo|collected|recall|not-collected|cancel)$/.exec(path);
   const o = action ? staffOrders.get(action[1] as string) : undefined;
   if (!action || !o || req.method !== "POST") {
     send(res, 404, { code: "not_found" });
@@ -531,6 +532,11 @@ async function staffRoute(req: IncomingMessage, res: ServerResponse, path: strin
       if (o.status !== "READY") return refuse(res);
       o.status = "WAITING";
       o.recalled = true;
+      break;
+    case "not-collected":
+      if (o.status !== "READY") return refuse(res);
+      o.status = "EXPIRED";
+      o.closedAt = now;
       break;
     case "cancel":
       o.status = "CANCELLED";

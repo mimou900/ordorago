@@ -292,7 +292,7 @@ describe("live updates", () => {
     chime.play.mockClear();
     lastStream().emit("order", view({ recalled: true, queuePosition: null }));
     await flush();
-    expect(text()).toContain("Almost!");
+    expect(text()).toContain("Sorry, it isn't ready yet");
     expect(announced("polite")).toContain("Your order needs a little more time.");
     expect(chime.play).not.toHaveBeenCalled();
   });

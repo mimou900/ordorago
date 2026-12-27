@@ -154,7 +154,7 @@ The message stays until READY commits again.
 
 | Key | English (source) | French (draft for the founder's review) |
 | --- | --- | --- |
-| Recalled message on Preparing | Almost! Your order needs a little more time. We'll alert you again when it's ready. | Presque ! Votre commande a besoin d'un peu plus de temps. Nous vous préviendrons à nouveau dès qu'elle sera prête. |
+| Recalled message on Preparing | Sorry, it isn't ready yet. Your order needs a little more time. We'll alert you again when it's ready. | Désolé, ce n'est pas encore prêt. Votre commande a besoin d'un peu plus de temps. Nous vous préviendrons à nouveau dès qu'elle sera prête. |
 | Correction notification | Small delay on order #{number}, we'll alert you again shortly. | Petit retard pour la commande n° {number}, nous vous préviendrons à nouveau très bientôt. |
 
 `{number}` is an ICU placeholder, never concatenated. Lithuanian goes to the native
@@ -407,6 +407,7 @@ integrations use API keys.
 | POST | `/v1/orders/{id}/collected` | Staff | Close the order |
 | POST | `/v1/orders/{id}/cancel` | Staff | Cancel with a reason code (out_of_stock, kitchen_closed, order_problem, other), translated on the customer page |
 | POST | `/v1/orders/{id}/undo` | Staff | Cancel a pending READY (3 s window) or reopen a COLLECTED order (2 min) |
+| POST | `/v1/orders/{id}/not-collected` | Staff (any member of the order's branch) | "The customer never came": closes a READY order as EXPIRED (decision 87). 409 `not_ready` or `order_closed` otherwise |
 | POST | `/v1/orders/{id}/recall` | Staff (any member of the order's branch) | "Not ready yet": READY back to WAITING, before COLLECTED. 409 `not_ready` or `order_closed` otherwise |
 | GET | `/v1/branches/{id}/stream` | Staff | SSE for queue and counter screen |
 | POST | `/v1/branches/{id}/order-qr` (also `/hide`, `/next`) | Staff | Shows a number's QR code on the order QR screen, hides it, or skips an automatic number |

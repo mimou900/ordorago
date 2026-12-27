@@ -53,6 +53,7 @@ import { CodeDialog } from "./CodeDialog";
 import { HistoryList } from "./History";
 import { Keypad } from "./Keypad";
 import { LeftTile, OrderTile, SavedTile } from "./OrderTile";
+import { ProblemSheet, type Problem } from "./ProblemSheet";
 import { Practice, PracticeIntro, practiceSeen, rememberPractice } from "./Practice";
 import { SayLine, type Say } from "./SayLine";
 import { StaffBar } from "./StaffBar";
@@ -63,7 +64,18 @@ import "./staff.css";
 /** What the last tap did, said in the line for a moment, with its Undo while there is one. */
 interface Notice {
   key: string;
-  what: "calling" | "callOut" | "given" | "added" | "back" | "reopened" | "gone" | "saved" | "sent";
+  what:
+    | "calling"
+    | "callOut"
+    | "given"
+    | "added"
+    | "back"
+    | "early"
+    | "never"
+    | "reopened"
+    | "gone"
+    | "saved"
+    | "sent";
   number: string;
   undo?: StaffOrder;
   ms: number;
@@ -134,6 +146,7 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
   const [showHistory, setShowHistory] = useState(false);
   /** The keypad, opened for any number or to cancel one. */
   const [pad, setPad] = useState<"any" | "cancel" | null>(null);
+  const [problems, setProblems] = useState(false);
   const [practice, setPractice] = useState<"intro" | "on" | null>(null);
   const [lastNumber, setLastNumber] = useState<string | null>(null);
   /** Orders this screen added: another till's customers are never skipped from here. */
@@ -481,8 +494,18 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
   const notReady = useCallback(
     async (order: StaffOrder) => {
       const result = await act("recall", order, `/v1/orders/${order.id}/recall`);
-      if (result && result !== "saved") tell("back", order.number);
+      // Only a phone can say sorry
+      if (result && result !== "saved") tell(withoutPhone(result) ? "back" : "early", order.number);
       keepFocus(order.id);
+    },
+    [act, keepFocus, tell],
+  );
+  const neverCame = useCallback(
+    async (order: StaffOrder) => {
+      const path = `/v1/orders/${order.id}/not-collected`;
+      const result = await act("notCollected", order, path);
+      if (result && result !== "saved") tell("never", order.number);
+      keepFocus(order.id, () => document.getElementById("main"));
     },
     [act, keepFocus, tell],
   );
@@ -829,7 +852,6 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
         ) : (
           <StaffTools
             muted={muted}
-            offline={offline}
             locales={locales}
             onHow={() => setPractice("intro")}
             onHistory={() => setShowHistory(true)}
@@ -837,7 +859,6 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
               setMuted(!muted);
               saveMuted(!muted);
             }}
-            onCancel={() => openPad("cancel")}
           />
         )}
       </TopBar>
@@ -888,14 +909,34 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
               next={next}
               adds={adds}
               busy={busy.has("bar")}
-              offline={offline}
               onAdd={(number) => void add(number, false)}
               onOther={() => openPad("any")}
-              onCancel={() => openPad("cancel")}
+              onProblem={() => {
+                setError(null);
+                setProblems(true);
+              }}
             />
           </>
         )}
       </main>
+      {problems ? (
+        <ProblemSheet
+          ready={readyOrders}
+          now={now}
+          offline={offline}
+          onSolve={(problem: Problem, order) => {
+            setProblems(false);
+            void (problem === "early" ? notReady(order) : neverCame(order));
+          }}
+          onCancel={() => {
+            setProblems(false);
+            openPad("cancel");
+            // What was pressed is gone with its window: go back to the button in the bar
+            padOpener.current = document.querySelector<HTMLElement>(".staff-problem");
+          }}
+          onClose={() => setProblems(false)}
+        />
+      ) : null}
       {pad ? (
         <Keypad
           digits={digits}
@@ -938,12 +979,8 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
             setCancelFor(null);
             requestAnimationFrame(() => {
               const opener = padOpener.current;
-              // Opened from the Menu, which is closed by now
-              const back =
-                opener?.isConnected && opener !== document.body
-                  ? opener
-                  : document.querySelector<HTMLElement>(".staff-menu");
-              back?.focus();
+              const back = opener?.isConnected && opener !== document.body ? opener : null;
+              (back ?? document.querySelector<HTMLElement>(".staff-problem"))?.focus();
             });
           }}
           onCancel={(pin, reason) => cancel(cancelFor, pin, reason)}

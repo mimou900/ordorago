@@ -320,6 +320,18 @@ export function expire(order: OrderState, now: Date, actor: Actor): TransitionRe
   );
 }
 
+/**
+ * "The customer never came": staff close a READY order themselves instead of leaving it on the
+ * screen until the auto-close time. The same end as auto-close, never COLLECTED, so the
+ * collection times stay true; the event's actor says that staff did it.
+ */
+export function notCollected(order: OrderState, now: Date, actor: Actor): TransitionResult {
+  if (actor.kind !== "staff") return fail("staff_only");
+  if (isClosed(order)) return fail("order_closed");
+  if (order.status !== "READY") return fail("not_ready");
+  return expire(order, now, actor);
+}
+
 // ---------------------------------------------------------------- views
 
 /** "On the way" column: READY with acknowledged_at set. */
@@ -331,7 +343,7 @@ export function customerView(order: OrderState) {
   return {
     status: order.status,
     acknowledged: order.acknowledgedAt !== null,
-    /** Shows "needs a little more time" on the Preparing screen. */
+    /** Shows "sorry, not ready yet" on the Preparing screen. */
     recalled: order.recalledAt !== null,
   };
 }

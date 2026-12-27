@@ -92,15 +92,17 @@ function pressPin(dialog: HTMLElement, pin: string) {
 
 /** Types a number on the screen's own keys, after `opener`. */
 function typeAfter(opener: string, value: string) {
-  fireEvent.click(screen.getByRole("button", { name: opener }));
+  fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${opener}`) }));
   const pad = within(screen.getByRole("dialog", { name: opener }));
   for (const d of value) fireEvent.click(pad.getByRole("button", { name: d }));
   return pad;
 }
 
-/** Cancel an order, its number, then "Cancel this order". */
+/** Problem?, Cancel an order, its number, then "Cancel this order". */
 function startCancel() {
-  screen.getByRole("button", { name: "Cancel an order" }).focus();
+  const problem = screen.getByRole("button", { name: "Problem?" });
+  problem.focus();
+  fireEvent.click(problem);
   const pad = typeAfter("Cancel an order", "43");
   expect(pad.queryByRole("button", { name: "Food is ready" })).toBeNull();
   fireEvent.click(pad.getByRole("button", { name: "Cancel this order" }));
@@ -177,7 +179,7 @@ describe("cancel with a staff PIN (S4)", () => {
     renderWithIntl(<StaffQueue locales={["en"]} />);
     await screen.findByRole("button", { name: /^Order 043/ });
     startCancel();
-    const opener = screen.getByRole("button", { name: "Cancel an order" });
+    const opener = screen.getByRole("button", { name: "Problem?" });
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
     await waitFor(() => expect(document.activeElement).toBe(opener));
@@ -202,10 +204,12 @@ describe("offline taps (S3)", () => {
       { kind: "ready", number: "043", path: "/v1/orders/id-043/ready" },
     ]);
     // Cancelling needs the connection
-    expect(screen.getByRole("button", { name: "Cancel an order" })).toHaveProperty(
+    fireEvent.click(screen.getByRole("button", { name: "Problem?" }));
+    expect(screen.getByRole("button", { name: /^Cancel an order/ })).toHaveProperty(
       "disabled",
       true,
     );
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
     fireEvent.click(saved);
     await screen.findByRole("button", { name: "Order 043, 1 min. Mark ready" });
     expect(window.localStorage.getItem("ordorago:staff-taps")).toBeNull();
@@ -269,8 +273,15 @@ describe("History", () => {
       status: "CANCELLED",
       closedAt: new Date(Date.now() - 600_000).toISOString(),
     });
+    const neverCame = order({
+      number: "027",
+      status: "EXPIRED",
+      readyAt: new Date(Date.now() - 1_800_000).toISOString(),
+      closedAt: new Date(Date.now() - 900_000).toISOString(),
+    });
     fakeApi([], {
-      [`GET /v1/branches/${BRANCH}/orders/closed`]: () => Response.json([collected, cancelled]),
+      [`GET /v1/branches/${BRANCH}/orders/closed`]: () =>
+        Response.json([collected, cancelled, neverCame]),
       "POST /v1/orders/id-031/undo": () =>
         Response.json({ ...collected, status: "READY", closedAt: null }),
     });
@@ -280,6 +291,7 @@ describe("History", () => {
     await screen.findByText("031");
     expect(screen.getByText(/^Given, /)).toBeTruthy();
     expect(screen.getByText(/^Cancelled, /)).toBeTruthy();
+    expect(screen.getByText(/^Never collected, /)).toBeTruthy();
     expect(screen.getAllByRole("button", { name: "Undo" })).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     await waitFor(() => expect(screen.queryByText(/^Given, /)).toBeNull());

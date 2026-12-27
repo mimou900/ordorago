@@ -388,6 +388,48 @@
   font-weight: 700;
   line-height: 1.2;
 }
+/* "Problem?": what happened, then which number */
+.staff-problems {
+  display: grid;
+  gap: 10px;
+}
+.staff-problems button {
+  display: grid;
+  gap: 4px;
+  min-block-size: 88px;
+  padding: 12px 20px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--color-raised);
+  color: var(--color-pearl);
+  font: 500 18px/1.35 var(--font-ui);
+  text-align: start;
+}
+.staff-problems b {
+  font: 700 23px/1.2 var(--font-display);
+}
+.staff-problems button:disabled {
+  opacity: 0.6;
+}
+.staff-pick {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 10px;
+}
+.staff-pick button {
+  display: grid;
+  gap: 4px;
+  place-content: center;
+  min-block-size: 96px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--color-raised);
+  color: var(--color-pearl);
+  font: 700 38px/1 var(--font-display);
+}
+.staff-pick small {
+  font: 600 16px/1.2 var(--font-ui);
+}
 .staff-sheet-wide {
   grid-template-columns: 330px minmax(0, 1fr);
   gap: 22px;
@@ -590,23 +632,18 @@
     padding: 0 16px;
     font-size: 17px;
   }
-  .staff-bar,
-  .staff-bar[data-alone] {
-    grid-template-columns: 1.5fr 1fr;
+  .staff-bar {
+    grid-template-columns: 1.4fr 1fr 1fr;
+    gap: 8px;
   }
   .staff-bar button {
     min-block-size: 72px;
-    font-size: 20px;
+    padding: 0 4px;
+    font-size: 18px;
+    overflow-wrap: anywhere;
   }
   .staff-bar .staff-add {
     font-size: 21px;
-  }
-  /* It is in the Menu here */
-  .staff-bar .staff-cancel {
-    display: none;
-  }
-  .staff-bar[data-alone] {
-    grid-template-columns: 1fr;
   }
   .staff-dots {
     display: none;

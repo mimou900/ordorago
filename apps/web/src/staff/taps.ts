@@ -3,7 +3,7 @@
 // connection is back. The 3-second READY window starts when the server receives the tap
 // (blueprint §6), so a saved tap shows "saved", never a countdown.
 
-export type TapKind = "ready" | "undo" | "collected" | "recall" | "create";
+export type TapKind = "ready" | "undo" | "collected" | "recall" | "notCollected" | "create";
 
 export interface SavedTap {
   id: string;
@@ -37,7 +37,7 @@ export function saveTaps(taps: readonly SavedTap[]) {
   }
 }
 
-const KINDS: readonly string[] = ["ready", "undo", "collected", "recall", "create"];
+const KINDS: readonly string[] = ["ready", "undo", "collected", "recall", "notCollected", "create"];
 const isTap = (t: unknown): t is SavedTap => {
   const tap = t as Partial<SavedTap> | null;
   return (

@@ -705,3 +705,16 @@ Decisions needed before or during the build. When one is answered, move it to
     An order that is ready can't be given back. Same limit per address as before. Only the web page
     asks for this (`direct` in the scan request); the iPhone app and the App Clip get the same
     answers as before, until a later version of the app.
+87. **"Problem?" on the staff screen** (2026-12-28, founder: "after 1 minute they figure out that
+    this order is not ready yet" and "sometimes he will never come back"). Changes decision 85:
+    the third button is "Problem?" instead of "Cancel an order". It asks what happened, in plain
+    words, then which number, and that is all: "The food isn't ready yet" (the recall of decision
+    28, until now only behind "Other number"), "The customer never came", or "Cancel an order"
+    (same steps and PIN as before). Why: under stress people know the problem, not our words for
+    it (recognition over recall), and a wrong READY must be as easy to take back at 2 minutes as
+    at 2 seconds. The customer's page and alert now say sorry. A customer who never came: staff
+    close the READY order (`not-collected`). It ends as EXPIRED, like auto-close, with the staff
+    member on the event, and never as COLLECTED, so collection times stay true. No undo: if the
+    customer does come later, staff simply give the food. A ready number shows its minutes from
+    the fifth on, so a forgotten one stands out. The iPhone app says "Almost!" until its next
+    version.

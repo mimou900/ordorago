@@ -213,3 +213,47 @@ for (const [name, width, height] of [
     expect(sent).toEqual([]);
   });
 }
+
+for (const [name, width, height] of [
+  ["tablet", 1180, 820],
+  ["upright tablet", 768, 1024],
+  ["phone", 360, 640],
+  ["phone on its side", 852, 393],
+] as const) {
+  test(`Problem? on a ${name}: too early goes back, nobody came closes`, async ({ page }, info) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/staff");
+    await expect(page.getByText("Live")).toBeVisible();
+    const numbers = [freshNumber(), freshNumber()] as const;
+    for (const number of numbers) {
+      await (await type(page, number)).getByRole("button", { name: "Food is ready" }).click();
+      await expect(order(page, number, ", ready")).toBeVisible({ timeout: 20_000 });
+    }
+    const steps = [
+      [/^The food isn’t ready yet/, "Which number isn’t ready?"],
+      [/^The customer never came/, "Who never came?"],
+    ] as const;
+    for (const [i, [what, which]] of steps.entries()) {
+      await page.getByRole("button", { name: "Problem?" }).click();
+      const first = page.getByRole("dialog", { name: "What happened?" });
+      await info.attach("what happened", {
+        body: await page.screenshot(),
+        contentType: "image/png",
+      });
+      await first.getByRole("button", { name: what }).click();
+      const pick = page
+        .getByRole("dialog", { name: which })
+        .getByRole("button", { name: `Order ${numbers[i]}, ready for` });
+      const box = await pick.boundingBox();
+      expect(Math.min(box?.width ?? 0, box?.height ?? 0)).toBeGreaterThanOrEqual(64);
+      await info.attach("which number", {
+        body: await page.screenshot(),
+        contentType: "image/png",
+      });
+      await pick.click();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+    }
+    await expect(order(page, numbers[0], ", taken back")).toBeVisible();
+    await expect(order(page, numbers[1])).toHaveCount(0);
+  });
+}
