@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ORDORAGO: big numbers, and a scan that opens the order</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=Outfit:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#F6F4EE,#14161F);--fg:light-dark(#14161F,#F6F4EE);--card:light-dark(#FFFFFF,#1E2130);--tile:light-dark(#E6E2D8,#2B2F40);--line:light-dark(#8A8679,#737889);--t2:light-dark(#5A5D6B,#A3A6B4);--board:light-dark(#DAD6CA,#090A0F);--d:Outfit,Inter,system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--board);color:var(--fg);font:500 17px/1.45 Inter,system-ui,sans-serif}h1,h2,h3,p,ul{margin:0;padding:0}ul{list-style:none}
+.wrap{max-width:1212px;margin:auto;padding:24px 16px 60px}h1,.wrap>h2{font:700 34px/1.1 var(--d);letter-spacing:-.02em}.wrap>h2{margin-top:52px}.wrap>p{margin-top:8px;color:var(--t2);max-width:68ch}
+label{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:18px 0;font-weight:600}select{font:inherit;color:inherit;min-height:52px;padding:0 14px;border-radius:16px;border:2px solid var(--line);background:var(--card)}
+/* Customer screen: always dark, lime is ready, amber is being prepared */
+.tv{aspect-ratio:16/9;container-type:size;background:#14161F;color:#F6F4EE;border-radius:22px;overflow:hidden}
+.scr{height:100%;display:grid;grid-template:minmax(0,1fr) 9.5cqw/minmax(0,1.6fr) minmax(0,1fr);gap:1.6cqw;padding:2cqw}.scr>section{display:grid;grid-template-rows:auto minmax(0,1fr);gap:1.2cqw;min-height:0}
+.scr h3{font:700 3.2cqw/1.1 var(--d)}.scr h3 small{font:600 1.8cqw Inter;margin-inline-start:.8cqw}.rd h3{color:#C8F031}.pp{background:#1E2130;border-radius:3cqw;padding:1.6cqw 1.8cqw;color:#F2B64D}
+.fit{display:grid;gap:1cqw;min-height:0;font-family:var(--d);font-weight:700;letter-spacing:-.03em;line-height:1}.fit li{display:grid;place-items:center;min-height:0}.rd li{background:#C8F031;color:#14161F;border-radius:1.8cqw}
+.ft{grid-column:1/-1;display:flex;align-items:center;gap:2cqw;font:700 3cqw/1.1 var(--d)}.ft svg{height:9.5cqw;background:#F6F4EE;border-radius:1.2cqw;padding:.8cqw}.ft span:last-child{margin-inline-start:auto;font-size:2.7cqw}
+.phones{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:26px 20px;margin-top:20px}.phones h3{font:700 22px/1.15 var(--d);min-height:51px;display:flex;align-items:end}.phones>div>p{color:var(--t2);font-size:16px;min-height:70px;margin:5px 0 12px}
+.ph{height:540px;border-radius:36px;background:var(--bg);border:9px solid #14161F;box-shadow:0 0 0 2px var(--line);padding:22px 16px 14px;display:flex;flex-direction:column;text-align:center}
+.ph b{font:700 100px/.95 var(--d);letter-spacing:-.04em;display:block;margin-top:6px}.ph .m{margin:auto 0;font-size:18px;font-weight:600}.ph .m strong{font:700 32px/1.1 var(--d);display:block;margin-bottom:4px}
+.go,.no,.n{min-height:58px;border-radius:99px;display:grid;place-items:center;font-weight:700}.go{background:var(--fg);color:var(--bg)}.no{text-decoration:underline;text-underline-offset:4px;font-weight:600}.n{background:var(--tile);font:700 42px var(--d);min-height:84px;border-radius:24px;margin-bottom:10px}.st{display:inline-block;background:#F2B64D;color:#14161F;border-radius:99px;padding:5px 16px;margin-top:12px;font-weight:700}
+@media(max-width:700px){.tv{aspect-ratio:4/3;border-radius:0;margin:0 -16px}.phones h3,.phones>div>p{min-height:0}}
+</style>
+</head>
+<body><div class="wrap">
+<h1>The screen customers look at</h1>
+<p>Numbers fill the space. They only get smaller when there are many. The newest is always first.</p>
+<label>Orders <select id="c"><option value="1,2">1 ready, 2 preparing</option><option value="3,5" selected>3 ready, 5 preparing</option><option value="6,10">6 ready, 10 preparing</option><option value="10,18">10 ready, 18 preparing</option><option value="19,40">19 ready, 40 preparing</option><option value="0,4">None ready, 4 preparing</option></select></label>
+<div class="tv"><div class="scr"><section class="rd"><h3>✓ Ready <small>Paruošta</small></h3><ul class="fit" id="r"></ul></section><section class="pp"><h3>Preparing <small>Ruošiama</small></h3><ul class="fit" id="w"></ul></section><div class="ft"><svg viewBox="0 0 25 25" fill="#14161F" id="qr"></svg><span>Scan to follow your order</span><span>Kepykla</span></div></div></div>
+<h2>When a customer scans</h2>
+<p>We ask only when we can’t know. The waiting picture on the order page stays; it isn’t drawn here.</p>
+<div class="phones">
+<div><h3>Normal: one order waits for its scan</h3><p>It opens at once. No question.</p><div class="ph"><span>Your order</span><b>34</b><div><span class="st">Preparing</span></div><div class="m">We’ll tell you when it’s ready</div><div class="go">Alert me</div><div class="no">Not my number</div></div></div>
+<div><h3>Several orders wait</h3><p>They tap theirs and it opens. No second question.</p><div class="ph"><div class="m" style="margin:14px 0 20px"><strong>Which one is yours?</strong>Look at your receipt</div><div class="n">36</div><div class="n">35</div><div class="n">34</div><div class="no" style="margin-top:auto">Type my number</div></div></div>
+<div><h3>One left, but maybe not theirs</h3><p>Staff skipped it, another phone has it open, or this phone said “Not my number” before. Only here we ask.</p><div class="ph"><span>Is this your order?</span><b>34</b><div class="m">Look at your receipt</div><div class="go">Yes, 34 is mine</div><div class="no">Not my number</div></div></div>
+<div><h3>Scanned before staff added it</h3><p>It opens by itself when staff add it. As today.</p><div class="ph"><div class="m"><strong>Almost there</strong>Your order opens here by itself</div><div class="no">Type my number</div></div></div>
+</div></div>
+<script>
+const $=i=>document.getElementById(i);
+// The biggest size at which every number fits
+function fit(el,list,cap){const W=el.clientWidth,H=el.clientHeight,g=W*.018,n=list.length;let b={f:0,c:1};for(let c=1;c<=n;c++){const r=Math.ceil(n/c),w=(W-(c-1)*g)/c,h=(H-(r-1)*g)/r,f=Math.min(h*.78,w/Math.max(3,...list.map(x=>x.length))*1.45,cap);if(f>b.f)b={f,c,r}}
+el.style.cssText=`grid-template-columns:repeat(${b.c},1fr);grid-template-rows:repeat(${b.r||1},1fr);gap:${g}px;font-size:${b.f}px`;el.innerHTML=list.map(x=>`<li>${x}</li>`).join("")}
+function draw(){const[r,w]=$("c").value.split(",").map(Number),R=Array.from({length:r},(_,i)=>String(99+r-i)),P=Array.from({length:w},(_,i)=>String(100+r+i)),W=document.querySelector(".tv").clientWidth,cut=(l,m)=>l.length>m?[...l.slice(0,m-1),"+"+(l.length-m+1)]:l;fit($("w"),cut(P,18),W*.085);
+if(r)fit($("r"),cut(R,19),W*.27);else{$("r").style.cssText="font-size:4cqw;letter-spacing:0";$("r").innerHTML='<li style="background:#1E2130;color:#F6F4EE;text-align:center;padding:3cqw">Numbers appear here when orders are ready</li>'}}
+let q="",v=7;for(let y=0;y<25;y++)for(let x=0;x<25;x++){v=(v*73+41)%1009;if(!(x<8&&y<8||x>16&&y<8||x<8&&y>16)&&v%2)q+=`<path d="M${x} ${y}h1v1h-1z"/>`}for(const[a,b]of[[0,0],[18,0],[0,18]])q+=`<path fill-rule="evenodd" d="M${a} ${b}h7v7h-7zM${a+1} ${b+1}v5h5v-5zM${a+2} ${b+2}h3v3h-3z"/>`;$("qr").innerHTML=q;
+$("c").onchange=draw;addEventListener("resize",draw);draw();document.fonts?.ready.then(draw);
+</script></body></html>
