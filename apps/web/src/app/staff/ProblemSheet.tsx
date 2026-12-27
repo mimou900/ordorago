@@ -64,14 +64,25 @@ export function ProblemSheet({
       <h2>{t("problem.title")}</h2>
       <div className="staff-problems">
         {(["early", "never"] as const).map((kind) => (
-          <button key={kind} type="button" disabled={noneReady} onClick={() => setProblem(kind)}>
+          <button
+            key={kind}
+            type="button"
+            disabled={noneReady || (offline && kind === "never")}
+            onClick={() => setProblem(kind)}
+          >
             <b>{t(`problem.${kind}`)}</b>
-            {t(noneReady ? "problem.none" : `problem.${kind}Hint`)}
+            {t(
+              noneReady
+                ? "problem.none"
+                : offline && kind === "never"
+                  ? "problem.needsInternet"
+                  : `problem.${kind}Hint`,
+            )}
           </button>
         ))}
         <button type="button" disabled={offline} onClick={onCancel}>
           <b>{t("bar.cancel")}</b>
-          {t(offline ? "keypad.needsInternet" : "problem.cancelHint")}
+          {t(offline ? "problem.needsInternet" : "problem.cancelHint")}
         </button>
       </div>
       <button type="button" className={outlineButton} onClick={onClose}>

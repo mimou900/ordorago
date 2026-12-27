@@ -406,11 +406,12 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
 
   /**
    * Sends one action. The stream brings the change to every device, this one included.
-   * Offline, a tap of `kind` is saved and sent later ("saved"); a refusal shows in words.
+   * Offline, a tap of `kind` is saved and sent later ("saved"), one without a kind is not; a
+   * refusal shows in words.
    */
   const act = useCallback(
     async (
-      kind: TapKind,
+      kind: TapKind | null,
       order: { id: string | null; number: string },
       path: string,
       body?: unknown,
@@ -429,6 +430,10 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
       } catch (e) {
         if (isNetworkError(e)) {
           setOffline(true);
+          if (kind === null) {
+            setError(t("errors.generic"));
+            return null;
+          }
           const tap: SavedTap = {
             id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
             kind,
@@ -502,9 +507,10 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
   );
   const neverCame = useCallback(
     async (order: StaffOrder) => {
-      const path = `/v1/orders/${order.id}/not-collected`;
-      const result = await act("notCollected", order, path);
-      if (result && result !== "saved") tell("never", order.number);
+      // Never saved for later: sent late, it could close an order that is ready again, and this
+      // has no undo
+      const result = await act(null, order, `/v1/orders/${order.id}/not-collected`);
+      if (result) tell("never", order.number);
       keepFocus(order.id, () => document.getElementById("main"));
     },
     [act, keepFocus, tell],

@@ -122,7 +122,6 @@ export function SavedTile({
     ready: t("actions.ready"),
     collected: t("actions.collected"),
     recall: t("actions.notReady"),
-    notCollected: t("problem.never"),
     undo: t("actions.undo"),
     create: t("keypad.isNew"),
   }[tap.kind];

@@ -667,7 +667,8 @@
         "never": "Qui n’est jamais venu ?"
       },
       "number": "Commande {number}, prête depuis {minutes} min",
-      "back": "Retour"
+      "back": "Retour",
+      "needsInternet": "Il faut internet pour cela."
     }
   },
   "counter": {

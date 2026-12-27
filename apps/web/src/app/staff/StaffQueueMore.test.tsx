@@ -215,6 +215,26 @@ describe("offline taps (S3)", () => {
     expect(window.localStorage.getItem("ordorago:staff-taps")).toBeNull();
   });
 
+  it("never came is not saved for later: sent late, it could close an order that is ready again", async () => {
+    const readyAt = new Date().toISOString();
+    fakeApi([order({ number: "043", status: "READY", readyAt })], {
+      "POST /v1/orders/id-043/not-collected": offlineFetch,
+    });
+    renderWithIntl(<StaffQueue locales={["en"]} />);
+    await screen.findByRole("button", { name: /^Order 043, ready/ });
+    const click = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
+    click("Problem?");
+    click(/^The customer never came/);
+    click("Order 043, ready for 0 min");
+    expect(await screen.findByText("Not sent. Tap again.")).toBeTruthy();
+    expect(window.localStorage.getItem("ordorago:staff-taps")).toBeNull();
+    // From here on the button itself says why
+    click("Problem?");
+    const never = screen.getByRole("button", { name: /^The customer never came/ });
+    expect(never).toHaveProperty("disabled", true);
+    expect(never.textContent).toContain("This needs the internet.");
+  });
+
   it("new orders without internet show as saved, each with its own number", async () => {
     fakeApi([order({ number: "043" })], {
       [`POST /v1/branches/${BRANCH}/orders`]: offlineFetch,

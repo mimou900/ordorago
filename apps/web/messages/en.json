@@ -667,7 +667,8 @@
         "never": "Who never came?"
       },
       "number": "Order {number}, ready for {minutes} min",
-      "back": "Back"
+      "back": "Back",
+      "needsInternet": "This needs the internet."
     }
   },
   "counter": {

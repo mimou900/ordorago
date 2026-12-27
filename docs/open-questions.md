@@ -714,7 +714,8 @@ Decisions needed before or during the build. When one is answered, move it to
     it (recognition over recall), and a wrong READY must be as easy to take back at 2 minutes as
     at 2 seconds. The customer's page and alert now say sorry. A customer who never came: staff
     close the READY order (`not-collected`). It ends as EXPIRED, like auto-close, with the staff
-    member on the event, and never as COLLECTED, so collection times stay true. No undo: if the
+    member on the event, and never as COLLECTED, so collection times stay true. It needs the internet: sent
+    late, it could close an order that is ready again. No undo: if the
     customer does come later, staff simply give the food. A ready number shows its minutes from
     the fifth on, so a forgotten one stands out. The iPhone app says "Almost!" until its next
     version.

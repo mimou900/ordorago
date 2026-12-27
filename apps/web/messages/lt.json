@@ -667,7 +667,8 @@
         "never": "Kas neatėjo?"
       },
       "number": "Užsakymas {number}, paruoštas prieš {minutes} min.",
-      "back": "Atgal"
+      "back": "Atgal",
+      "needsInternet": "Tam reikia interneto."
     }
   },
   "counter": {
