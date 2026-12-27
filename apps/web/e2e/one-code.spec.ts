@@ -65,9 +65,10 @@ test("too early: it says so, and the number can be typed", async ({ page }, info
 });
 
 test("staff: skip who doesn't scan, or turn the order's own code round", async ({ page }, info) => {
-  await page.addInitScript(() =>
-    window.localStorage.setItem("ordorago:device-key", "p".repeat(43)),
-  );
+  await page.addInitScript(() => {
+    window.localStorage.setItem("ordorago:device-key", "p".repeat(43));
+    window.localStorage.setItem("ordorago:staff-practice", "1");
+  });
   await page.setViewportSize({ width: 393, height: 659 });
   // Its own numbers: browsers share the fake server
   const base =
@@ -76,17 +77,25 @@ test("staff: skip who doesn't scan, or turn the order's own code round", async (
     info.retry * 5;
   const [first, second, third] = [base, base + 1, base + 2].map(String);
   await page.goto("/staff");
-  const find = page.getByRole("textbox");
-  await find.fill(first as string);
-  await page.getByRole("button", { name: `Add ${first}` }).click();
-  await expect(page.getByText("Not scanned yet")).toBeVisible();
-  await page.getByRole("button", { name: `Skip ${first}, add ${second}` }).click();
-  await expect(page.getByRole("button", { name: `Skip ${second}, add ${third}` })).toBeInViewport({
+  await page.getByRole("button", { name: "Other number" }).click();
+  for (const d of first as string)
+    await page.getByRole("dialog").getByRole("button", { name: d, exact: true }).click();
+  await page
+    .getByRole("button", { name: `+ New order ${first}` })
+    .last()
+    .click();
+  const line = (number: string | undefined) =>
+    page.getByRole("region", { name: `${number} The customer hasn’t scanned yet` });
+  await expect(line(first)).toBeVisible();
+  // The next order takes the place of the one nobody scanned
+  await page.getByRole("button", { name: `+ New order ${second}` }).click();
+  await expect(line(second)).toBeVisible();
+  await expect(page.getByRole("button", { name: `+ New order ${third}` })).toBeInViewport({
     ratio: 1,
   });
   await fits(page);
   await page.screenshot({ path: info.outputPath("staff.png") });
-  await page.getByRole("button", { name: "Show the code" }).click();
+  await page.getByRole("button", { name: "Show QR code" }).click();
   await expect(page.getByRole("dialog")).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole("img", { name: /QR code for order/ })).toBeVisible();
   await page.screenshot({ path: info.outputPath("code.png") });

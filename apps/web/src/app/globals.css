@@ -102,6 +102,10 @@
       transition: none !important;
       animation-duration: 0.01ms !important;
     }
+    /* The staff's time to undo is information: it stays, in three steps (staff.css) */
+    .staff-time::after {
+      animation-duration: var(--time) !important;
+    }
   }
 }
 
@@ -156,7 +160,8 @@
  * ready (docs/design/counter-and-team.html, decision 64).
  */
 @layer components {
-  .staff-lists [data-state="ready"] {
+  .staff-lists [data-state="ready"],
+  .staff-phone {
     background: var(--color-signal-lime);
   }
   .ready-mark {

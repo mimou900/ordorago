@@ -76,25 +76,32 @@ Their real conditions:
 Design rules for staff screens:
 
 1. **One action per number** (decision 64). The whole tile is the button: READY while it is
-   being prepared, Undo in the same place for 3 seconds, Collected once it is ready. The ✕
-   button at the bottom turns on cancelling: a waiting number then asks for a PIN, and a ready
-   one goes back to being prepared ("Not ready yet"), for the order announced too early.
+   being prepared, Undo in the same place for 3 seconds, Collected once it is ready. The rare
+   things are behind words, not pictures (decision 85): "Other number" opens big keys and says
+   what can be done with that number ("Not ready yet" for one announced too early), and "Cancel
+   an order" asks which one, then for a PIN.
 2. **Targets of 64 px or more** on every tile and button, not the 44 px minimum.
 3. **No number moves under a finger.** An order that leaves keeps its place empty until nobody
    has touched the screen for 1.5 seconds; new ones go to the end. The four oldest orders
-   waiting 10 minutes or more are amber.
-4. **Confirm by sound and colour,** never a pop-up that needs another tap.
+   waiting 10 minutes or more are amber. Numbers are as big as the space allows and change size
+   only in a few steps.
+4. **Confirm by sound and colour,** never a pop-up that needs another tap. One line, always in
+   the same place, says what just happened, what waits for staff, or what to do.
 5. **Undo instead of "Are you sure?"** READY waits 3 seconds, with Undo on the number itself,
-   before anyone is alerted; Collected can be undone for 2 minutes; "Not ready
-   yet" takes a READY order back to Waiting with a "taken back" arrow, with no dialog, because
+   before anyone is alerted, and a bar shows the time that is left; Collected can be undone in
+   the line for 10 seconds and in History for 2 minutes; "Not ready
+   yet" takes a READY order back to Waiting, with no dialog, because
    the next READY simply alerts again. Cancel is the only action with a confirmation
    dialog, because the customer is told at once.
 6. **Taps never get lost.** Offline taps queue on the device and sync when the connection
-   returns, with a visible "Offline, saving your taps" banner.
+   returns, with "No internet. Keep working (2)" in the header and "Saved" on
+   each number.
 7. **No per-person login during service.** A PIN switch only for actions that need a
    name, like cancellations.
 8. **Staff choose their own interface language** on a shared tablet, independent of the
    branch default.
+9. **Nobody reads a manual.** The first time on a device, four practice taps with made-up
+   numbers teach the screen; "How it works" starts them again (decision 85).
 
 **What makes staff love it:** customers stop crowding the counter and stop asking "Is
 mine ready?". A walking figure on a ready number tells them who to expect. An end-of-shift card

@@ -10,7 +10,13 @@ test("typing the owner's code opens the orders", async ({ page }) => {
   await expect(page.getByText(/That code doesn’t work/)).toBeVisible();
   await field.fill("724186");
   await expect(page).toHaveURL(/\/staff$/);
-  await expect(page.getByRole("heading", { name: /Being prepared/ })).toBeVisible();
+  // The first time on a device, how it works comes first
+  await expect(page.getByRole("dialog", { name: "How it works" })).toBeVisible();
+  await page.getByRole("button", { name: "Skip" }).click();
+  await expect(page.getByRole("heading", { name: /Preparing/ })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("heading", { name: /Preparing/ })).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
 test("scanning it needs no typing, only Next, and the code leaves the address", async ({

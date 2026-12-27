@@ -109,13 +109,12 @@ describe("counter screen", () => {
   const tiles = (selector: string) =>
     [...document.querySelectorAll(selector)].map((tile) => tile.textContent);
 
-  it("shows the newest READY number biggest and reads the ready list out", async () => {
+  it("shows the newest READY number first and reads the ready list out", async () => {
     const send = fakeApi();
     const { container } = renderWithIntl(<CounterScreen texts={texts} />);
     await vi.waitFor(() => expect(screen.getByText("Paruošta atsiimti")).toBeTruthy());
     await send(["034", "036"], ["037", "038"]);
     expect(tiles(".counter-number")).toEqual(["036", "034"]);
-    expect(tiles(".counter-newest")).toEqual(["036"]);
     expect(screen.getByText("Ready orders: 034, 036")).toBeTruthy();
     expect(screen.getByText("Ready for collection")).toBeTruthy();
     expect((await axe(container)).violations).toEqual([]);

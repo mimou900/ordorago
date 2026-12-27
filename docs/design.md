@@ -144,8 +144,10 @@ rule 8).
 
 - Cancelled, Reconnecting, Expired and Recalled customer states, queue position and the
   alert choice: mockups in `docs/design/customer-states.html` (approved 2026-11-04).
-- Staff screen and counter screen: mockups in `docs/design/counter-and-team.html` (approved
-  2026-12-24, decision 64). Offline, the cancel dialog and tablet setup are still those of
+- Staff screen: mockup in `docs/design/staff-rush.html`; the counter screen's numbers: the first
+  part of `docs/design/scan-and-big-numbers.html` (both approved 2026-12-27, decision 85). The
+  rest of the counter screen: `docs/design/counter-and-team.html` (approved 2026-12-24,
+  decision 64). The cancel dialog and tablet setup are still those of
   `docs/design/staff-and-counter.html` (approved 2026-11-04).
 - Owner settings: mockup with Task 18, before it is built (decided 2026-11-02).
 - The design board frames for Connect and Preparing still show the old versions; the

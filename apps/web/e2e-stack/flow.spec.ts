@@ -23,7 +23,10 @@ const padded = (n: string) => n.padStart(3, "0");
 
 async function device(browser: Browser, key: string, viewport: { width: number; height: number }) {
   const context = await browser.newContext({ viewport, isMobile: false, hasTouch: false });
-  await context.addInitScript((k) => localStorage.setItem("ordorago:device-key", k), key);
+  await context.addInitScript((k) => {
+    localStorage.setItem("ordorago:device-key", k);
+    localStorage.setItem("ordorago:staff-practice", "1");
+  }, key);
   return context.newPage();
 }
 
@@ -56,6 +59,14 @@ async function tablet(browser: Browser) {
   await page.goto("/staff");
   await expect(page.getByText("Live")).toBeVisible();
   return page;
+}
+
+/** Types a number on the tablet's own keys, after one of its buttons. */
+async function typeOn(staff: Page, number: string, opener = "Other number") {
+  await staff.getByRole("button", { name: opener, exact: true }).click();
+  const pad = staff.getByRole("dialog", { name: opener });
+  for (const d of number) await pad.getByRole("button", { name: d, exact: true }).click();
+  return pad;
 }
 
 const card = (staff: Page, number: string, state = "") =>
@@ -110,8 +121,7 @@ test("Not ready yet takes READY back; the customer is told, then READY comes aga
   await expect(phone.getByRole("heading", { name: "Your order is ready!" })).toBeVisible({
     timeout: 20_000,
   });
-  await staff.getByRole("button", { name: "Cancel or take back an order" }).click();
-  await staff.getByRole("button", { name: `Order ${padded(number)}. Not ready yet` }).click();
+  await (await typeOn(staff, number)).getByRole("button", { name: "Not ready yet" }).click();
   // Back to Being prepared, with the recall message
   await expect(phone.getByRole("heading", { name: "Being prepared" })).toBeVisible();
   await expect(
@@ -130,8 +140,8 @@ test("cancelling on the tablet needs a staff PIN; the customer sees the reason",
   const number = freshNumber();
   const phone = await customer(browser, number);
   const staff = await tablet(browser);
-  await staff.getByRole("button", { name: "Cancel or take back an order" }).click();
-  await staff.getByRole("button", { name: `Order ${padded(number)}. Cancel it` }).click();
+  const found = await typeOn(staff, number, "Cancel an order");
+  await found.getByRole("button", { name: "Cancel this order" }).click();
   const pin = staff.getByRole("dialog", { name: "Enter your PIN" });
   // A wrong PIN first
   for (const d of "0000") await pin.getByRole("button", { name: d, exact: true }).click();
@@ -158,13 +168,12 @@ test("cancelling on the tablet needs a staff PIN; the customer sees the reason",
   await expect(card(staff, number)).toHaveCount(0);
 });
 
-test("the number bar: a number nobody connected to, READY, then the customer joins it already ready", async ({
+test("any number: one nobody connected to, READY, then the customer joins it already ready", async ({
   browser,
 }) => {
   const number = freshNumber();
   const staff = await tablet(browser);
-  await staff.getByRole("textbox", { name: "Find or add a number" }).fill(number);
-  await staff.getByRole("button", { name: "READY", exact: true }).click();
+  await (await typeOn(staff, number)).getByRole("button", { name: "Food is ready" }).click();
   // No phone follows it, so the screen tells staff to call the number
   const noPhone = `${padded(number)} is ready. No phone: call the number.`;
   await expect(staff.getByRole("button", { name: noPhone })).toBeVisible({ timeout: 20_000 });
@@ -209,9 +218,8 @@ test("the order QR screen: staff type the number, one scan opens the order, then
   await till.goto("/staff/order-qr");
   await expect(till.getByRole("img", { name: /QR code/ })).toHaveCount(0);
 
-  await staff.getByRole("textbox", { name: "Find or add a number" }).fill(number);
-  await staff.getByRole("button", { name: "Show QR code" }).click();
-  const strip = staff.getByRole("region", { name: /On the customer's screen/ });
+  await (await typeOn(staff, number)).getByRole("button", { name: "Show QR code" }).click();
+  const strip = staff.getByRole("region", { name: /On the customer’s screen/ });
   await expect(strip.getByText(padded(number))).toBeVisible();
   const code = till.getByRole("img", { name: `QR code for order ${padded(number)}` });
   await expect(code).toBeVisible();
@@ -248,10 +256,10 @@ test("one printed code: staff add the order, the scan opens it, one yes, then RE
 }) => {
   const staff = await tablet(browser);
   // One tap adds the next number of the day
-  const add = staff.getByRole("button", { name: /^Add \d+$/ });
+  const add = staff.getByRole("button", { name: /^\+ New order \d+$/ });
   const number = /\d+/.exec((await add.textContent()) ?? "")?.[0] ?? "";
   await add.click();
-  const strip = staff.getByRole("region", { name: "Not scanned yet" });
+  const strip = staff.getByRole("region", { name: /The customer hasn’t scanned yet/ });
   await expect(strip.getByText(padded(number))).toBeVisible();
 
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });

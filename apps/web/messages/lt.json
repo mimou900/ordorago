@@ -419,12 +419,12 @@
     "live": "Tiesiogiai",
     "reconnecting": "Jungiamasi iš naujo",
     "lists": {
-      "preparing": "Ruošiama",
-      "preparingHint": "Palieskite numerį, kai paruošta",
+      "preparing": "Gaminama",
+      "preparingHint": "Paruošta? Palieskite numerį",
       "ready": "Paruošta",
-      "readyHint": "Palieskite, kai atsiimta",
-      "cancelHint": "Palieskite užsakymą, kurį atšaukiate",
-      "notReadyHint": "Palieskite numerį, kuris dar neparuoštas"
+      "readyHint": "Klientas pasiėmė? Palieskite numerį",
+      "none": "Užsakymų nėra",
+      "noneHint": "Kai klientas užsako, palieskite „+ Naujas užsakymas“."
     },
     "tile": {
       "minutes": "{minutes} min.",
@@ -433,15 +433,17 @@
       "pending": "Užsakymas {number} tuoj bus paruoštas. Atšaukti",
       "ready": "Užsakymas {number}, paruoštas. Pažymėti atsiimtu",
       "onTheWay": "Užsakymas {number}, paruoštas, klientas ateina. Pažymėti atsiimtu",
-      "notReady": "Užsakymas {number}. Dar neparuoštas",
-      "cancel": "Užsakymas {number}. Jį atšaukti",
       "saved": "Užsakymas {number}. {action}: išsaugota, bus išsiųsta prisijungus. Atšaukti",
-      "readyNoPhone": "{number} paruoštas. Telefono nėra: iškvieskite numerį. Paspauskite, kai atsiims"
+      "readyNoPhone": "{number} paruoštas. Telefono nėra: iškvieskite numerį. Paspauskite, kai atsiims",
+      "savedShort": "Išsaugota",
+      "coming": "Ateina",
+      "callOut": "Pašaukite"
     },
     "bar": {
-      "find": "Rasti ar pridėti numerį",
-      "add": "Pridėti {number}",
-      "cancelMode": "Atšaukti ar grąžinti užsakymą"
+      "newOrder": "+ Naujas užsakymas",
+      "newOrderNumber": "+ Naujas užsakymas {number}",
+      "other": "Kitas numeris",
+      "cancel": "Panaikinti užsakymą"
     },
     "actions": {
       "ready": "PARUOŠTA",
@@ -450,31 +452,28 @@
       "notReady": "Dar neparuošta"
     },
     "keypad": {
-      "empty": "Įveskite numerį",
+      "empty": "Įveskite užsakymo numerį",
       "delete": "Ištrinti paskutinį skaitmenį",
       "outOfRange": "Čia numeriai yra nuo {min} iki {max}.",
-      "outOfPrefix": "Čia numeriai atrodo taip: {example}."
-    },
-    "announce": {
-      "added": "{number} pridėtas.",
-      "readyPending": "{number}: PARUOŠTA po 3 sekundžių.",
-      "undone": "{number}: PARUOŠTA atšaukta.",
-      "collected": "{number} atsiimtas.",
-      "reopened": "{number} vėl atidarytas.",
-      "recalled": "{number} grąžintas į laukiančius."
-    },
-    "snack": {
-      "collected": "{number} atsiimtas"
+      "outOfPrefix": "Čia numeriai atrodo taip: {example}.",
+      "which": "Kurį užsakymą norite panaikinti?",
+      "isNew": "Naujas užsakymas",
+      "none": "Tokio užsakymo dabar nėra",
+      "preparing": "Gaminama, {minutes} min.",
+      "foodReady": "Paruošta",
+      "given": "Atiduota klientui",
+      "cancel": "Panaikinti užsakymą",
+      "needsInternet": "Norint panaikinti, reikia interneto."
     },
     "sound": {
-      "on": "Garsas įjungtas. Išjungti",
-      "off": "Garsas išjungtas. Įjungti"
+      "on": "Garsas: taip",
+      "off": "Garsas: ne"
     },
     "errors": {
-      "generic": "Nepavyko. Patikrinkite ryšį ir bandykite dar kartą.",
-      "alreadySent": "Per vėlu atšaukti: klientui jau pranešta, kad {number} paruoštas.",
-      "changed": "{number} pasikeitė kitame ekrane. Eilė atnaujinta.",
-      "paused": "ORDORAGO šiam restoranui sustabdytas. Naujų užsakymų pridėti negalima, pradėtus galite užbaigti."
+      "generic": "Neišsiųsta. Palieskite dar kartą.",
+      "alreadySent": "{number}: per vėlu, telefonas jau suskambo.",
+      "changed": "{number} pakeista kitame ekrane.",
+      "paused": "ORDORAGO pristabdė: naujų užsakymų nėra. Užbaikite esamus."
     },
     "loading": "Įkeliama eilė",
     "notSetUp": {
@@ -515,11 +514,11 @@
     },
     "cancel": {
       "pinTitle": "Įveskite PIN kodą",
-      "pinLede": "Atšaukimas įrašomas jūsų vardu.",
+      "pinLede": "Panaikinimas įrašomas jūsų vardu.",
       "pinDots": "Įvesta {count} iš 4 skaitmenų",
       "close": "Uždaryti",
-      "title": "Atšaukti užsakymą {number}?",
-      "lede": "Klientui pranešama iš karto. To atšaukti negalima.",
+      "title": "Panaikinti užsakymą {number}?",
+      "lede": "Klientui pranešama iš karto. Atkurti negalima.",
       "why": "Kodėl?",
       "reasons": {
         "out_of_stock": "Kažko neliko",
@@ -528,24 +527,20 @@
         "other": "Kita priežastis"
       },
       "keep": "Palikti užsakymą",
-      "confirm": "Atšaukti užsakymą",
+      "confirm": "Panaikinti",
       "pinWrong": "Neteisingas PIN kodas. {count, plural, one {Liko # bandymas} few {Liko # bandymai} other {Liko # bandymų}}.",
-      "pinLocked": "Per daug neteisingų PIN kodų. Bandykite po {minutes} min.",
-      "cancelled": "{number} atšauktas."
+      "pinLocked": "Per daug neteisingų PIN kodų. Bandykite po {minutes} min."
     },
     "offline": {
-      "pill": "Neprisijungta",
-      "banner": "Nėra ryšio. Dirbkite toliau: {count, plural, =0 {veiksmai išsaugomi} one {# veiksmas išsaugotas} few {# veiksmai išsaugoti} other {# veiksmų išsaugota}} ir bus išsiųsti, kai ryšys grįš.",
-      "savedAnnounce": "{number}: išsaugota, bus išsiųsta prisijungus.",
-      "dropped": "{number} pasikeitė, kol nebuvo ryšio. Šis veiksmas neišsiųstas."
+      "pill": "Nėra interneto. Dirbkite toliau{count, plural, =0 {} other { (#)}}",
+      "dropped": "{number} pasikeitė, kol nebuvo interneto. Jūsų palietimas nepanaudotas."
     },
     "phone": {
       "history": "Istorija",
-      "empty": "Šiuo metu užsakymų nėra.",
       "historyEmpty": "Šiandien dar nieko neuždaryta.",
-      "collectedAt": "Atsiimta · {time}",
-      "cancelledAt": "Atšaukta · {time}",
-      "expiredAt": "Uždaryta · {time}"
+      "collectedAt": "Atiduota, {time}",
+      "cancelledAt": "Panaikinta, {time}",
+      "expiredAt": "Užsidarė savaime, {time}"
     },
     "pins": {
       "title": "Mano komanda",
@@ -576,20 +571,70 @@
     },
     "orderQr": {
       "show": "Rodyti QR kodą",
-      "onScreen": "Kliento ekrane",
-      "notScanned": "Dar nenuskenuota",
-      "byItself": "Po nuskenavimo pasikeičia savaime",
       "hide": "Slėpti",
-      "next": "Kitas numeris",
-      "shown": "{number} rodomas kliento ekrane."
+      "next": "Toliau"
     },
     "scan": {
-      "waiting": "Dar nenuskaityta",
-      "show": "Rodyti kodą",
-      "skipAdd": "Praleisti {skipped}, pridėti {number}",
+      "show": "Rodyti QR kodą",
       "codeAlt": "Užsakymo {number} QR kodas",
       "turn": "Pasukite ekraną į klientą",
       "done": "Baigta"
+    },
+    "header": {
+      "how": "Kaip tai veikia",
+      "full": "Visas ekranas",
+      "exitFull": "Uždaryti visą ekraną",
+      "menu": "Meniu",
+      "language": "Kalba",
+      "back": "Atgal į užsakymus"
+    },
+    "line": {
+      "what": "Kai maistas paruoštas, palieskite numerį. Kliento telefonas suskambės.",
+      "calling": "<b>{number}</b> Kliento telefonas suskambės",
+      "callOut": "<b>{number}</b> Telefono nėra. Pašaukite numerį",
+      "given": "<b>{number}</b> Atiduota klientui",
+      "added": "<b>{number}</b> Pridėta",
+      "back": "<b>{number}</b> Vėl gaminama",
+      "reopened": "<b>{number}</b> Vėl paruošta",
+      "gone": "<b>{number}</b> Panaikinta. Klientui pranešta.",
+      "saved": "<b>{number}</b> Išsaugota. Išsiųsime, kai grįš internetas.",
+      "sent": "Internetas grįžo. Viskas išsiųsta.",
+      "notScanned": "<b>{number}</b> Klientas dar nenuskaitė kodo",
+      "onScreen": "<b>{number}</b> Rodoma kliento ekrane",
+      "ok": "Gerai"
+    },
+    "practice": {
+      "title": "Kaip tai veikia",
+      "lede": "Išbandykite 4 palietimais. Tai pratimas: telefonai neskambės.",
+      "start": "Pradėti pratimą",
+      "skip": "Praleisti",
+      "name": "Pratimas",
+      "stop": "Baigti pratimą",
+      "waiting": "Laukia užsakymų: {count}",
+      "add": "Klientas užsako. Palieskite „+ Naujas užsakymas {number}“.",
+      "ready": "Užsakymas {number} paruoštas. Palieskite {number}.",
+      "wait": "<b>{number}</b> Kai juosta baigsis, telefonas suskambės.",
+      "phone": "<b>{number}</b> Kliento telefonas skamba.",
+      "next": "Toliau",
+      "wrong": "Ne tas numeris? Palieskite „Atšaukti“, kol juosta nesibaigė.",
+      "give": "Klientas atėjo. Atiduokite maistą ir palieskite {number}.",
+      "done": "Tai viskas",
+      "work": "Pradėti darbą",
+      "again": "Kartoti pratimą",
+      "tips": {
+        "offline": {
+          "title": "Nėra interneto?",
+          "text": "Dirbkite toliau. Palietimai išsaugomi ir išsiunčiami vėliau."
+        },
+        "callOut": {
+          "title": "„Pašaukite“?",
+          "text": "Klientas neturi telefono. Pašaukite numerį."
+        },
+        "orange": {
+          "title": "Oranžinis numeris?",
+          "text": "Šis klientas laukia ilgiausiai."
+        }
+      }
     }
   },
   "counter": {

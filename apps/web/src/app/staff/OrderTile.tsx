@@ -1,46 +1,38 @@
 "use client";
 
-// One order on the staff screen (docs/design/counter-and-team.html, decision 64). The whole
-// tile is the button: READY while it waits, Undo in the same place during the server's 3
-// seconds, Collected once it is ready. In cancel mode a waiting tile asks for a PIN and a ready
-// one goes back to being prepared.
+// One order on the staff screen (docs/design/staff-rush.html, decision 85). The whole tile is the
+// button and always does the same thing: READY while it waits, Undo in the same place during the
+// server's 3 seconds, Collected once it is ready.
+import { READY_UNDO_WINDOW_MS } from "@ordorago/shared/orders";
 import { useTranslations } from "next-intl";
 import { minutesSince, withoutPhone, type StaffOrder } from "@/staff/queue";
 import type { SavedTap } from "@/staff/taps";
-import { Phone, Walker } from "./parts";
+import { TimeLeft } from "./SayLine";
 
 export function OrderTile({
   order,
   now,
   busy,
-  offline,
-  cancelMode,
   late,
-  found,
   saved,
+  aim,
   onReady,
   onUndo,
   onCollected,
-  onNotReady,
-  onCancel,
   onDropSaved,
 }: {
   order: StaffOrder;
   now: number;
   busy: boolean;
-  offline: boolean;
-  cancelMode: boolean;
   late: boolean;
-  /** The number typed in the bar below. */
-  found: boolean;
   /** A tap saved while offline: the tile says so and can still take it back. */
-  saved: SavedTap | null;
+  saved?: SavedTap | null;
+  /** Practice only: the number to press now, or one to leave alone. */
+  aim?: boolean;
   onReady(order: StaffOrder): void;
   onUndo(order: StaffOrder): void;
   onCollected(order: StaffOrder): void;
-  onNotReady(order: StaffOrder): void;
-  onCancel(order: StaffOrder, opener: HTMLElement): void;
-  onDropSaved(tap: SavedTap): void;
+  onDropSaved?(tap: SavedTap): void;
 }) {
   const t = useTranslations("staff");
   const { number } = order;
@@ -49,30 +41,11 @@ export function OrderTile({
   const base = {
     type: "button",
     "data-order-id": order.id,
-    "data-found": found || undefined,
+    "data-aim": aim,
+    disabled: busy || aim === false,
   } as const;
 
-  if (saved) {
-    const action =
-      saved.kind === "ready"
-        ? t("actions.ready")
-        : saved.kind === "collected"
-          ? t("actions.collected")
-          : saved.kind === "recall"
-            ? t("actions.notReady")
-            : t("actions.undo");
-    return (
-      <button
-        {...base}
-        data-state="saved"
-        aria-label={t("tile.saved", { number, action })}
-        onClick={() => onDropSaved(saved)}
-      >
-        {number}
-        <small>{t("actions.undo")}</small>
-      </button>
-    );
-  }
+  if (saved) return <SavedTile tap={saved} number={number} id={order.id} onDrop={onDropSaved} />;
 
   if (waiting && order.readyPendingUntil !== null) {
     return (
@@ -80,11 +53,11 @@ export function OrderTile({
         {...base}
         data-state="pending"
         aria-label={t("tile.pending", { number })}
-        disabled={busy}
         onClick={() => onUndo(order)}
       >
         {number}
         <small>{t("actions.undo")}</small>
+        <TimeLeft ms={READY_UNDO_WINDOW_MS} loop={aim === true} />
       </button>
     );
   }
@@ -93,77 +66,82 @@ export function OrderTile({
     return (
       <button
         {...base}
-        data-state={cancelMode ? "cancel" : late ? "late" : "waiting"}
+        data-state={late ? "late" : "waiting"}
         aria-label={
-          cancelMode
-            ? t("tile.cancel", { number })
-            : order.recalled
-              ? t("tile.recalled", { number, minutes })
-              : t("tile.waiting", { number, minutes })
+          order.recalled
+            ? t("tile.recalled", { number, minutes })
+            : t("tile.waiting", { number, minutes })
         }
-        disabled={busy || (cancelMode && offline)}
-        onClick={(event) => (cancelMode ? onCancel(order, event.currentTarget) : onReady(order))}
+        onClick={() => onReady(order)}
       >
         {number}
-        <small>
-          {order.recalled ? <TakenBack /> : null}
-          {t("tile.minutes", { minutes })}
-          {order.scan === "confirmed" ? <Phone /> : null}
-        </small>
+        <small>{t("tile.minutes", { minutes })}</small>
       </button>
     );
   }
 
+  const alone = !order.onTheWay && withoutPhone(order);
   return (
     <button
       {...base}
       data-state="ready"
       aria-label={
-        cancelMode
-          ? t("tile.notReady", { number })
-          : order.onTheWay
-            ? t("tile.onTheWay", { number })
-            : withoutPhone(order)
-              ? t("tile.readyNoPhone", { number })
-              : t("tile.ready", { number })
+        order.onTheWay
+          ? t("tile.onTheWay", { number })
+          : alone
+            ? t("tile.readyNoPhone", { number })
+            : t("tile.ready", { number })
       }
-      disabled={busy}
-      onClick={() => (cancelMode ? onNotReady(order) : onCollected(order))}
+      onClick={() => onCollected(order)}
     >
       {number}
-      {cancelMode ? (
-        <small>
-          <TakenBack />
-        </small>
-      ) : order.onTheWay ? (
-        <small>
-          <Walker />
-        </small>
-      ) : withoutPhone(order) ? (
-        <small>
-          <Phone off />
-        </small>
-      ) : null}
+      {order.onTheWay ? <small>{t("tile.coming")}</small> : null}
+      {alone ? <small>{t("tile.callOut")}</small> : null}
     </button>
   );
 }
 
-function TakenBack() {
+/** A tap that waits for the internet; pressing it takes the tap back. */
+export function SavedTile({
+  tap,
+  number,
+  id,
+  onDrop,
+}: {
+  tap: SavedTap;
+  number: string;
+  id?: string;
+  onDrop?: ((tap: SavedTap) => void) | undefined;
+}) {
+  const t = useTranslations("staff");
+  const action = {
+    ready: t("actions.ready"),
+    collected: t("actions.collected"),
+    recall: t("actions.notReady"),
+    undo: t("actions.undo"),
+    create: t("keypad.isNew"),
+  }[tap.kind];
   return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.6"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      className="rtl:-scale-x-100"
+    <button
+      type="button"
+      data-order-id={id}
+      data-state="saved"
+      aria-label={t("tile.saved", { number, action })}
+      onClick={() => onDrop?.(tap)}
     >
-      <path d="M9 14 4 9l5-5" />
-      <path d="M4 9h11a5 5 0 0 1 0 10h-3" />
-    </svg>
+      {number}
+      <small>{t("tile.savedShort")}</small>
+    </button>
+  );
+}
+
+/** The place of an order that is gone: its number fades once, then the place stays empty a moment. */
+export function LeftTile({ number, state }: { number: string; state: "pending" | "ready" }) {
+  return (
+    <li aria-hidden="true">
+      <span className="staff-gone" data-state={state}>
+        {number}
+      </span>
+    </li>
   );
 }

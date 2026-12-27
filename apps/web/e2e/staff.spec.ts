@@ -1,4 +1,4 @@
-// The staff screen (docs/design/counter-and-team.html) in Chromium, WebKit and Firefox, against
+// The staff screen (docs/design/staff-rush.html) in Chromium, WebKit and Firefox, against
 // the fake API.
 //   The timing run: a person needs about 1.5 s to type "34" and press READY, so the screen
 //   has 1.5 s to show Undo on the number for the whole thing to fit in 3 s. Asserted in
@@ -16,6 +16,7 @@ test.beforeEach(async ({ page }) => {
     // Once per tab: a reload must find the saved taps where the tablet left them
     if (!sessionStorage.getItem("e2e-set-up")) {
       localStorage.setItem("ordorago:device-key", key);
+      localStorage.setItem("ordorago:staff-practice", "1");
       sessionStorage.setItem("e2e-set-up", "1");
     }
   }, KEY);
@@ -29,15 +30,23 @@ const ORDERS = "http://127.0.0.1:4199/v1/branches/e2e00000-0000-4000-8000-000000
 const order = (page: Page, number: string, state = "") =>
   page.getByRole("button", { name: new RegExp(`^Order ${number}${state}`) });
 
+/** Any number, on the screen's own keys. */
+async function type(page: Page, number: string) {
+  await page.getByRole("button", { name: "Other number" }).click();
+  const pad = page.getByRole("dialog", { name: "Other number" });
+  for (const d of number) await pad.getByRole("button", { name: d, exact: true }).click();
+  return pad;
+}
+
 test("timing: 34 then READY shows the number with Undo at once", async ({ page, browserName }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/staff");
   await expect(page.getByText("Live")).toBeVisible();
   const number = freshNumber();
-  await page.getByRole("textbox", { name: "Find or add a number" }).fill(number);
+  const pad = await type(page, number);
   const started = Date.now();
-  await page.getByRole("button", { name: "READY", exact: true }).click();
+  await pad.getByRole("button", { name: "Food is ready" }).click();
   // Undo on the number, or the window already over on a slow machine: READY was taken either way
   await expect(order(page, number, ", (about to be ready|ready)")).toBeVisible();
   const elapsed = Date.now() - started;
@@ -54,7 +63,9 @@ test("timing: 34 then READY shows the number with Undo at once", async ({ page, 
   expect(errors).toEqual([]);
 });
 
-test("the Undo bar after Collected stays one line and covers no other order", async ({ page }) => {
+test("the Undo after an order is given stays one line and covers no other order", async ({
+  page,
+}) => {
   await page.goto("/staff");
   await expect(page.getByText("Live")).toBeVisible();
   const first = freshNumber();
@@ -66,9 +77,13 @@ test("the Undo bar after Collected stays one line and covers no other order", as
   await page.request.post(ORDERS, { headers, data: { number: second } });
   await expect(order(page, first, ", ready")).toBeVisible({ timeout: 8_000 });
   await order(page, first, ", ready").click();
-  const bar = page.getByRole("status").filter({ hasText: `${first} collected` });
-  await expect(bar).toBeVisible();
-  expect((await bar.boundingBox())?.height).toBeLessThan(100);
+  const line = page.locator(".staff-say");
+  const before = await line.boundingBox();
+  await expect(line.getByText("Given to the customer")).toBeVisible();
+  await expect(line.getByRole("button", { name: "Undo" })).toBeVisible();
+  // The line never moves the orders
+  expect(await line.boundingBox()).toEqual(before);
+  expect(before?.height).toBeLessThan(100);
   // Playwright refuses the click if anything lies on top of the number
   await order(page, second).click({ timeout: 3_000 });
   await expect(order(page, second, ", (about to be ready|ready)")).toBeVisible();
@@ -89,7 +104,7 @@ test("offline: a tap is saved on the tablet and sent when the connection is back
   await expect(order(page, number)).toBeVisible();
   await context.setOffline(true);
   await order(page, number).click();
-  await expect(page.getByText(/Offline\. Keep working: 1 tap is saved/)).toBeVisible();
+  await expect(page.getByText("No internet. Keep working (1)")).toBeVisible();
   await expect(order(page, number, "\\. READY saved")).toBeVisible();
   // Back online (the unit tests cover a reload keeping saved taps)
   await context.setOffline(false);
@@ -97,7 +112,7 @@ test("offline: a tap is saved on the tablet and sent when the connection is back
   await expect(order(page, number, ", (about to be ready|ready)")).toBeVisible({
     timeout: 20_000,
   });
-  await expect(page.getByText(/Offline\. Keep working/)).toBeHidden();
+  await expect(page.getByText(/No internet\. Keep working/)).toBeHidden();
 });
 
 /** An order as the stream sends it, `minutes` old. */
@@ -141,7 +156,7 @@ for (const [name, width, height] of [
       if (root.scrollWidth > window.innerWidth) found.push("scrolls sideways");
       if (root.scrollHeight > window.innerHeight + 1) found.push("the page itself scrolls");
       for (const el of document.querySelectorAll<HTMLElement>(
-        ".staff-lists li button, .staff-bar button, .staff-bar input, header button",
+        ".staff-lists li button, .staff-bar button, .staff-say button, header button, header select",
       )) {
         // The closed language menu's own choices don't count
         if (!el.checkVisibility()) continue;
@@ -151,15 +166,50 @@ for (const [name, width, height] of [
         if (el.scrollWidth > el.clientWidth + 1) found.push(`cut off: ${what}`);
       }
       const bar = document.querySelector(".staff-bar")?.getBoundingClientRect();
-      if (!bar || bar.bottom > window.innerHeight) found.push("the number bar is off screen");
+      if (!bar || bar.bottom > window.innerHeight) found.push("the buttons are off screen");
       return found;
     });
     expect(problems).toEqual([]);
     // Lime is ready, amber is late
     await expect(order(page, "101")).toHaveCSS("background-color", "rgb(200, 240, 49)");
     await expect(order(page, "118")).toHaveCSS("background-color", "rgb(242, 182, 77)");
-    // Typing finds a number far down the list and brings it into view
-    await page.getByRole("textbox", { name: "Find or add a number" }).fill("177");
-    await expect(order(page, "177")).toBeInViewport({ ratio: 1 });
+    // A number far down the list is found by typing it
+    const pad = await type(page, "177");
+    await expect(pad.getByText(/^Preparing, \d+ min$/)).toBeVisible();
+    const go = pad.getByRole("button", { name: "Food is ready" });
+    await expect(go).toBeInViewport({ ratio: 1 });
+    expect((await go.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(64);
+  });
+}
+
+for (const [name, width, height] of [
+  ["tablet", 1180, 820],
+  ["phone", 393, 660],
+  ["phone on its side", 852, 393],
+] as const) {
+  test(`the practice on a ${name}: four taps, nothing is sent`, async ({ page }, info) => {
+    await page.setViewportSize({ width, height });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const sent: string[] = [];
+    page.on("request", (r) => {
+      if (r.method() === "POST" && /\/v1\//.test(r.url())) sent.push(r.url());
+    });
+    await page.goto("/staff");
+    await expect(page.getByText("Live")).toBeVisible();
+    const how = page.getByRole("button", { name: "How it works" });
+    if (!(await how.isVisible())) await page.getByRole("button", { name: "Menu" }).click();
+    await how.click();
+    await page.getByRole("button", { name: "Start practice" }).click();
+    await page.getByRole("button", { name: "+ New order 043" }).click();
+    await order(page, "041").click();
+    // The time to undo stays visible with reduced motion
+    await expect(page.locator(".staff-time").first()).toBeVisible();
+    await page.getByRole("button", { name: "Next" }).click();
+    await page.locator(".staff-say").getByRole("button", { name: "Undo" }).click();
+    await info.attach("practice", { body: await page.screenshot(), contentType: "image/png" });
+    await order(page, "041", ", ready").click();
+    await page.getByRole("button", { name: "Start working" }).click();
+    await expect(page.getByRole("button", { name: "Other number" })).toBeVisible();
+    expect(sent).toEqual([]);
   });
 }

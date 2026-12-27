@@ -67,6 +67,8 @@ function fakeApi(queue: StaffOrder[], actions: Record<string, (body: unknown) =>
 
 beforeEach(() => {
   window.localStorage.clear();
+  // The practice has its own test
+  window.localStorage.setItem("ordorago:staff-practice", "1");
   window.matchMedia ??= (() => ({ matches: false })) as unknown as typeof window.matchMedia;
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -92,8 +94,14 @@ describe("staff queue", () => {
   });
 
   const region = (name: RegExp) => screen.getByRole("region", { name });
-  const input = () => screen.getByRole("textbox", { name: "Find or add a number" });
-  const type = (value: string) => fireEvent.change(input(), { target: { value } });
+  const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
+  /** Any number, on the screen's own keys. */
+  const type = (value: string) => {
+    press("Other number");
+    const pad = screen.getByRole("dialog", { name: "Other number" });
+    for (const d of value) fireEvent.click(within(pad).getByRole("button", { name: d }));
+    return within(pad);
+  };
   const pendingFrom = (o: StaffOrder) => ({
     ...o,
     readyPendingUntil: new Date(Date.now() + 3_000).toISOString(),
@@ -110,7 +118,7 @@ describe("staff queue", () => {
     ]);
     const { container } = renderWithIntl(<StaffQueue locales={["en"]} />);
     await screen.findByRole("button", { name: "Order 043, 4 min. Mark ready" });
-    const preparing = within(region(/^Being prepared 2/));
+    const preparing = within(region(/^Preparing 2/));
     expect(
       preparing.getByRole("button", { name: "Order 038, taken back, 4 min. Mark ready" }),
     ).toBeTruthy();
@@ -204,7 +212,7 @@ describe("staff queue", () => {
       "/v1/orders/id-043/ready",
       "/v1/orders/id-043/undo",
     ]);
-    expect(screen.getByText("043: READY undone.")).toBeTruthy();
+    expect(screen.getByText("043 Back to preparing")).toBeTruthy();
   });
 
   it("the oldest late orders stand out, at most four", async () => {
@@ -238,7 +246,24 @@ describe("staff queue", () => {
     await waitFor(() => expect(places()).toBe(1), { timeout: 4_000 });
   });
 
-  it("typing 34: Add opens it, READY opens it with the 3-second window", async () => {
+  it("the line says what a tap did, and its Undo works like the number's", async () => {
+    window.localStorage.setItem("ordorago:device-key", KEY);
+    const waiting = order({ number: "043" });
+    const calls = fakeApi([waiting], {
+      "POST /v1/orders/id-043/ready": () => pendingFrom(waiting),
+      "POST /v1/orders/id-043/undo": () => waiting,
+    });
+    renderWithIntl(<StaffQueue locales={["en"]} />);
+    // Nothing happened yet: the line says what to do
+    expect(await screen.findByText(/^Tap a number when its food is ready/)).toBeTruthy();
+    fireEvent.click(await screen.findByRole("button", { name: /^Order 043/ }));
+    await screen.findByText("043 The customer’s phone will ring");
+    press("Undo");
+    await screen.findByRole("button", { name: "Order 043, 4 min. Mark ready" });
+    expect(calls.filter((c) => c.method === "POST")).toHaveLength(2);
+  });
+
+  it("Other number: 34 is a new order; 77 can be ready at once, with its 3 seconds", async () => {
     window.localStorage.setItem("ordorago:device-key", KEY);
     const calls = fakeApi([], {
       [`POST /v1/branches/${BRANCH}/orders`]: (body) => {
@@ -247,16 +272,17 @@ describe("staff queue", () => {
         return sent.ready ? pendingFrom(made) : made;
       },
     });
-    renderWithIntl(<StaffQueue locales={["en"]} />);
+    const { container } = renderWithIntl(<StaffQueue locales={["en"]} />);
     await screen.findByText("Live");
-    type("34");
-    // Enter presses the first button
-    fireEvent.submit(input());
+    expect(screen.getByText("No orders")).toBeTruthy();
+    let pad = type("34");
+    expect(pad.getByText("New order")).toBeTruthy();
+    expect((await axe(container)).violations).toEqual([]);
+    fireEvent.click(pad.getByRole("button", { name: "+ New order 034" }));
     await screen.findByRole("button", { name: /^Order 034, \d min/ });
-    expect((input() as HTMLInputElement).value).toBe("");
-    type("77");
-    expect(screen.getByRole("button", { name: "Add 077" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "READY" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    pad = type("77");
+    fireEvent.click(pad.getByRole("button", { name: "Food is ready" }));
     await screen.findByRole("button", { name: /^Order 077, about to be ready/ });
     expect(calls.filter((c) => c.method === "POST").map((c) => c.body)).toEqual([
       { number: "034" },
@@ -264,30 +290,58 @@ describe("staff queue", () => {
     ]);
   });
 
-  it("with nothing typed, Add opens the next number", async () => {
+  it("a computer's keyboard types too, and Enter presses the first button", async () => {
+    window.localStorage.setItem("ordorago:device-key", KEY);
+    const calls = fakeApi([], {
+      [`POST /v1/branches/${BRANCH}/orders`]: () => order({ number: "034" }),
+    });
+    renderWithIntl(<StaffQueue locales={["en"]} />);
+    await screen.findByText("Live");
+    press("Other number");
+    for (const key of ["3", "9", "Backspace", "4", "Enter"])
+      fireEvent.keyDown(screen.getByRole("dialog"), { key });
+    await screen.findByRole("button", { name: /^Order 034/ });
+    expect(calls.find((c) => c.method === "POST")?.body).toEqual({ number: "034" });
+  });
+
+  it("+ New order opens the next number, and a nervous double tap opens only one", async () => {
     window.localStorage.setItem("ordorago:device-key", KEY);
     const calls = fakeApi([order({ number: "043" })], {
       [`POST /v1/branches/${BRANCH}/orders`]: () => order({ number: "044" }),
     });
     renderWithIntl(<StaffQueue locales={["en"]} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Add 044" }));
+    fireEvent.click(await screen.findByRole("button", { name: "+ New order 044" }));
     await screen.findByRole("button", { name: /^Order 044/ });
-    expect(calls.find((c) => c.method === "POST")?.body).toEqual({ number: "044" });
-    expect(screen.getByText("044 added.")).toBeTruthy();
+    press("+ New order 045");
+    expect(calls.filter((c) => c.method === "POST").map((c) => c.body)).toEqual([
+      { number: "044" },
+    ]);
+    expect(screen.getByText("044 Added")).toBeTruthy();
   });
 
-  it("typing finds an open order and offers its next step", async () => {
+  it("before the first order there is no next number: + New order asks for it", async () => {
+    window.localStorage.setItem("ordorago:device-key", KEY);
+    fakeApi([]);
+    renderWithIntl(<StaffQueue locales={["en"]} />);
+    await screen.findByText("Live");
+    press("+ New order");
+    expect(screen.getByRole("dialog", { name: "Other number" })).toBeTruthy();
+    expect(screen.getByText("Type the order number")).toBeTruthy();
+  });
+
+  it("typing finds an open order and offers what can be done with it", async () => {
     window.localStorage.setItem("ordorago:device-key", KEY);
     const waiting = order({ number: "043" });
     fakeApi([waiting], { "POST /v1/orders/id-043/ready": () => pendingFrom(waiting) });
     renderWithIntl(<StaffQueue locales={["en"]} />);
-    const tile = await screen.findByRole("button", { name: /^Order 043/ });
-    type("43");
-    expect(tile.hasAttribute("data-found")).toBe(true);
-    expect(screen.queryByRole("button", { name: /^Add/ })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "READY" }));
+    await screen.findByRole("button", { name: /^Order 043/ });
+    const pad = type("43");
+    expect(pad.getByText("Preparing, 4 min")).toBeTruthy();
+    expect(pad.getByRole("button", { name: "Cancel this order" })).toBeTruthy();
+    expect(pad.queryByRole("button", { name: /New order/ })).toBeNull();
+    fireEvent.click(pad.getByRole("button", { name: "Food is ready" }));
     await screen.findByRole("button", { name: /^Order 043, about to be ready/ });
-    expect((input() as HTMLInputElement).value).toBe("");
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("a number outside the format is refused with words, and nothing is sent", async () => {
@@ -295,16 +349,13 @@ describe("staff queue", () => {
     const calls = fakeApi([]);
     renderWithIntl(<StaffQueue locales={["en"]} />);
     await screen.findByText("Live");
-    type("0");
-    expect(screen.getByRole("alert").textContent).toBe("Numbers here go from 1 to 999.");
-    expect(
-      (screen.getByRole("button", { name: "Type the number" }) as HTMLButtonElement).disabled,
-    ).toBe(true);
-    fireEvent.submit(input());
+    const pad = type("0");
+    expect(pad.getByRole("alert").textContent).toBe("Numbers here go from 1 to 999.");
+    expect(pad.queryByRole("button", { name: /New order|Food is ready/ })).toBeNull();
     expect(calls.some((c) => c.method === "POST")).toBe(false);
   });
 
-  it("a ready order typed offers Collected, with its undo bar", async () => {
+  it("Given to customer: the order leaves, and the line can bring it back", async () => {
     window.localStorage.setItem("ordorago:device-key", KEY);
     const ready = order({ number: "036", status: "READY", readyAt: now() });
     fakeApi([ready], {
@@ -313,13 +364,12 @@ describe("staff queue", () => {
     });
     renderWithIntl(<StaffQueue locales={["en"]} />);
     await screen.findByRole("button", { name: /^Order 036, ready/ });
-    type("36");
-    fireEvent.click(screen.getByRole("button", { name: "Collected" }));
-    await screen.findByText("036 collected");
+    fireEvent.click(type("36").getByRole("button", { name: "Given to customer" }));
+    await screen.findByText("036 Given to the customer");
     await waitFor(() =>
       expect(screen.queryByRole("button", { name: /^Order 036, ready/ })).toBeNull(),
     );
-    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    press("Undo");
     await screen.findByRole("button", { name: /^Order 036, ready/ });
   });
 
@@ -331,12 +381,68 @@ describe("staff queue", () => {
     });
     renderWithIntl(<StaffQueue locales={["en"]} />);
     await screen.findByRole("button", { name: /^Order 036, ready/ });
-    const mode = screen.getByRole("button", { name: "Cancel or take back an order" });
-    fireEvent.click(mode);
-    fireEvent.click(screen.getByRole("button", { name: "Order 036. Not ready yet" }));
+    fireEvent.click(type("36").getByRole("button", { name: "Not ready yet" }));
     await screen.findByRole("button", { name: /^Order 036, taken back/ });
-    expect(mode.getAttribute("aria-pressed")).toBe("false");
     expect(calls.filter((c) => c.method === "POST")).toHaveLength(1);
+  });
+
+  it("a customer without a phone is said in words, not with a picture", async () => {
+    window.localStorage.setItem("ordorago:device-key", KEY);
+    fakeApi([
+      order({ number: "036", status: "READY", readyAt: now(), scan: "waiting" }),
+      order({ number: "037", status: "READY", readyAt: now(), scan: "confirmed", onTheWay: true }),
+    ]);
+    renderWithIntl(<StaffQueue locales={["en"]} />);
+    expect(await screen.findByText("Call out loud")).toBeTruthy();
+    expect(screen.getByText("Coming")).toBeTruthy();
+  });
+
+  it("the header says everything in words; the language is a select", async () => {
+    window.localStorage.setItem("ordorago:device-key", KEY);
+    fakeApi([]);
+    renderWithIntl(<StaffQueue locales={["lt", "fr", "en"]} />);
+    await screen.findByText("Live");
+    press("Sound: on");
+    press("Sound: off");
+    const select = screen.getByRole("combobox", { name: "Language" });
+    expect(
+      within(select)
+        .getAllByRole("option")
+        .map((o) => o.textContent),
+    ).toEqual(["Lietuvių", "Français", "English"]);
+    screen.getByRole("button", { name: "Menu" }).focus();
+    press("Menu");
+    const menu = within(screen.getByRole("dialog", { name: "Menu" }));
+    for (const name of ["How it works", "History", "Sound: on", "Cancel an order"])
+      expect(menu.getByRole("button", { name })).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement?.textContent).toBe("Menu");
+  });
+
+  it("the first time, the practice teaches the four taps and sends nothing", async () => {
+    window.localStorage.removeItem("ordorago:staff-practice");
+    window.localStorage.setItem("ordorago:device-key", KEY);
+    const calls = fakeApi([order({ number: "501" })]);
+    const { container } = renderWithIntl(<StaffQueue locales={["en"]} />);
+    await screen.findByRole("dialog", { name: "How it works" });
+    press("Start practice");
+    // The real orders are not forgotten
+    expect(await screen.findByText("1 order waiting")).toBeTruthy();
+    expect((await axe(container)).violations).toEqual([]);
+    // Only the right number can be pressed
+    expect(screen.getByRole("button", { name: /^Order 041/ })).toHaveProperty("disabled", true);
+    press("+ New order 043");
+    expect(screen.getByRole("button", { name: /^Order 042/ })).toHaveProperty("disabled", true);
+    press(/^Order 041/);
+    fireEvent.click(await screen.findByRole("button", { name: "Next" }, { timeout: 4_000 }));
+    press("Undo");
+    press(/^Order 041, ready/);
+    await screen.findByRole("dialog", { name: "That’s all" });
+    press("Start working");
+    await screen.findByRole("button", { name: /^Order 501/ });
+    expect(calls.some((c) => c.method === "POST")).toBe(false);
+    expect(window.localStorage.getItem("ordorago:staff-practice")).toBe("1");
   });
 
   it("an action the server refuses says so in words", async () => {
@@ -344,6 +450,8 @@ describe("staff queue", () => {
     fakeApi([order({ number: "036", status: "READY", readyAt: now() })]);
     renderWithIntl(<StaffQueue locales={["en"]} />);
     fireEvent.click(await screen.findByRole("button", { name: /^Order 036, ready/ }));
-    expect((await screen.findByRole("alert")).textContent).toMatch(/didn't go through/);
+    expect((await screen.findByRole("alert")).textContent).toMatch(/Not sent\. Tap again/);
+    press("OK");
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });

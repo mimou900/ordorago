@@ -1,16 +1,17 @@
 "use client";
 
 // The staff screen on a shared tablet, a computer or a staff phone
-// (docs/design/counter-and-team.html, decision 64). The device acts with its own key; the queue
+// (docs/design/staff-rush.html, decisions 64 and 85). The device acts with its own key; the queue
 // follows the branch's live stream, read through fetch so the key can travel in a header.
-// One tap on a number is the whole job, and numbers never move under a finger.
+// One tap on a number is the whole job, numbers never move under a finger, and one line always
+// says what just happened or what to do.
 // Every action waits for the server: no fake progress (CLAUDE.md rule 10), and the 3-second
 // READY window is the server's own. Offline taps are saved on the device and sent in order
 // when the connection is back (docs/ux.md §3 rule 6).
 import type { Locale } from "@ordorago/shared/locales";
-import type { CancelReason } from "@ordorago/shared/orders";
-import { useLocale, useTranslations } from "next-intl";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { READY_UNDO_WINDOW_MS, type CancelReason } from "@ordorago/shared/orders";
+import { useTranslations } from "next-intl";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import { NightPage } from "@/components/Night";
 import { Wordmark } from "@/components/Wordmark";
@@ -26,7 +27,6 @@ import {
 import {
   applyOrder,
   columns,
-  COLLECTED_UNDO_MS,
   isOpen,
   keepPlaces,
   keypadAction,
@@ -50,10 +50,27 @@ import {
 } from "@/staff/taps";
 import { CancelDialog } from "./CancelDialog";
 import { CodeDialog } from "./CodeDialog";
-import { NumberBar } from "./NumberBar";
-import { OrderTile } from "./OrderTile";
-import { outlineButton, QrIcon, staffButton, Tick } from "./parts";
+import { HistoryList } from "./History";
+import { Keypad } from "./Keypad";
+import { LeftTile, OrderTile, SavedTile } from "./OrderTile";
+import { Practice, PracticeIntro, practiceSeen, rememberPractice } from "./Practice";
+import { SayLine, type Say } from "./SayLine";
+import { StaffBar } from "./StaffBar";
+import { Connection, StaffTools, TopBar } from "./StaffHeader";
+import { StaffLists } from "./StaffLists";
 import "./staff.css";
+
+/** What the last tap did, said in the line for a moment, with its Undo while there is one. */
+interface Notice {
+  key: string;
+  what: "calling" | "callOut" | "given" | "added" | "back" | "reopened" | "gone" | "saved" | "sent";
+  number: string;
+  undo?: StaffOrder;
+  ms: number;
+}
+const NOTICE_MS = 5_000;
+/** Given can be undone for 2 minutes in History; the line needs its place back sooner. */
+const GIVEN_MS = 10_000;
 
 type Phase = "loading" | "notSetUp" | "signedOut" | "queue";
 
@@ -98,7 +115,6 @@ const isPaused = (e: unknown) => e instanceof ApiError && e.code === "restaurant
 export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
   const t = useTranslations("staff");
   const tc = useTranslations("common");
-  const locale = useLocale();
   const [phase, setPhase] = useState<Phase>("loading");
   const [key, setKey] = useState<string | null>(null);
   const [info, setInfo] = useState<DeviceInfo | null>(null);
@@ -110,21 +126,22 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
   const [now, setNow] = useState(() => Date.now());
   const [digits, setDigits] = useState("");
   const [busy, setBusy] = useState<ReadonlySet<string>>(new Set());
-  const [snack, setSnack] = useState<{ order: StaffOrder; until: number } | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
   const [announce, setAnnounce] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [muted, setMuted] = useState(false);
-  const [cancelFor, setCancelFor] = useState<{ order: StaffOrder; opener: HTMLElement } | null>(
-    null,
-  );
+  const [cancelFor, setCancelFor] = useState<StaffOrder | null>(null);
   const [showHistory, setShowHistory] = useState(false);
-  const [cancelMode, setCancelMode] = useState(false);
+  /** The keypad, opened for any number or to cancel one. */
+  const [pad, setPad] = useState<"any" | "cancel" | null>(null);
+  const [practice, setPractice] = useState<"intro" | "on" | null>(null);
   const [lastNumber, setLastNumber] = useState<string | null>(null);
   /** Orders this screen added: another till's customers are never skipped from here. */
   const [added, setAdded] = useState<ReadonlySet<string>>(new Set());
   const [code, setCode] = useState<{ order: StaffOrder; ticket: string } | null>(null);
   const [history, setHistory] = useState<StaffOrder[] | null>(null);
-  const snackUndo = useRef<HTMLButtonElement>(null);
+  const lineButton = useRef<HTMLButtonElement>(null);
+  const padOpener = useRef<HTMLElement | null>(null);
   const lastTouch = useRef(0);
 
   const setTaps = useCallback((update: (taps: SavedTap[]) => SavedTap[]) => {
@@ -134,6 +151,26 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
       return next;
     });
   }, []);
+
+  /** Says what a tap did: in the line, and once to a screen reader (rule 6). */
+  const tell = useCallback(
+    (what: Notice["what"], number: string, undo?: StaffOrder, ms = NOTICE_MS) => {
+      setNotice({
+        key: `${what}-${number}-${Date.now()}`,
+        what,
+        number,
+        ms,
+        ...(undo ? { undo } : {}),
+      });
+      setAnnounce(t.markup(`line.${what}`, { number, b: (chunks) => chunks }));
+    },
+    [t],
+  );
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(null), notice.ms);
+    return () => clearTimeout(timer);
+  }, [notice]);
 
   const signOut = useCallback(() => {
     forgetKey();
@@ -163,6 +200,7 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
             return window.location.replace(screenPath(result.device.mode));
           setInfo(result);
           setPhase("queue");
+          if (!practiceSeen()) setPractice("intro");
         },
         (e: unknown) => {
           if (stopped) return;
@@ -291,6 +329,7 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
   useEffect(() => {
     if (!key || !live || offline || taps.length === 0 || sending.current) return;
     sending.current = true;
+    let dropped = false;
     void sendTaps(
       taps,
       async (tap) => {
@@ -304,17 +343,19 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
       },
       (tap, e) => {
         if (e instanceof ApiError && e.status === 401) signOut();
+        dropped = true;
         setError(t("offline.dropped", { number: tap.number }));
         setTaps((current) => current.filter((x) => x.id !== tap.id));
       },
     )
       .then((left) => {
         if (left.length > 0) setOffline(true);
+        else if (!dropped) tell("sent", "");
       })
       .finally(() => {
         sending.current = false;
       });
-  }, [key, live, offline, taps, setTaps, signOut, t]);
+  }, [key, live, offline, taps, setTaps, signOut, t, tell]);
 
   // A clock for the real minutes on the tiles
   useEffect(() => {
@@ -336,13 +377,6 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
     window.addEventListener("pointerdown", touched);
     return () => window.removeEventListener("pointerdown", touched);
   }, []);
-
-  // The Collected undo bar leaves after its 2 minutes
-  useEffect(() => {
-    if (!snack) return;
-    const timer = setTimeout(() => setSnack(null), Math.max(0, snack.until - Date.now()));
-    return () => clearTimeout(timer);
-  }, [snack]);
 
   /**
    * After a tap, the card may have moved to another column or left the queue. If focus was
@@ -392,7 +426,7 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
             at: Date.now(),
           };
           setTaps((current) => [...current, tap]);
-          setAnnounce(t("offline.savedAnnounce", { number: order.number }));
+          tell("saved", order.number);
           return "saved";
         }
         if (e instanceof ApiError && e.status === 401) signOut();
@@ -410,7 +444,7 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
         });
       }
     },
-    [key, setTaps, signOut, t],
+    [key, setTaps, signOut, t, tell],
   );
 
   const ready = useCallback(
@@ -418,55 +452,55 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
       if (!muted) confirmClick();
       const result = await act("ready", order, `/v1/orders/${order.id}/ready`);
       if (result && result !== "saved")
-        setAnnounce(t("announce.readyPending", { number: order.number }));
+        tell(
+          withoutPhone(result) ? "callOut" : "calling",
+          order.number,
+          result,
+          READY_UNDO_WINDOW_MS,
+        );
       keepFocus(order.id);
     },
-    [act, keepFocus, muted, t],
+    [act, keepFocus, muted, tell],
   );
   const undo = useCallback(
     async (order: StaffOrder) => {
       const result = await act("undo", order, `/v1/orders/${order.id}/undo`);
-      if (result && result !== "saved") setAnnounce(t("announce.undone", { number: order.number }));
+      if (result && result !== "saved") tell("back", order.number);
       keepFocus(order.id);
     },
-    [act, keepFocus, t],
+    [act, keepFocus, tell],
   );
   const collected = useCallback(
     async (order: StaffOrder) => {
       const result = await act("collected", order, `/v1/orders/${order.id}/collected`);
-      if (result && result !== "saved") {
-        setSnack({ order: result, until: Date.now() + COLLECTED_UNDO_MS });
-        setAnnounce(t("announce.collected", { number: order.number }));
-      }
-      keepFocus(order.id, () => snackUndo.current);
+      if (result && result !== "saved") tell("given", order.number, result, GIVEN_MS);
+      keepFocus(order.id, () => lineButton.current);
     },
-    [act, keepFocus, t],
+    [act, keepFocus, tell],
   );
   const notReady = useCallback(
     async (order: StaffOrder) => {
       const result = await act("recall", order, `/v1/orders/${order.id}/recall`);
-      if (result && result !== "saved")
-        setAnnounce(t("announce.recalled", { number: order.number }));
-      if (result) setCancelMode(false);
+      if (result && result !== "saved") tell("back", order.number);
       keepFocus(order.id);
     },
-    [act, keepFocus, t],
+    [act, keepFocus, tell],
   );
   const undoCollected = useCallback(
     async (order: StaffOrder) => {
       const result = await act("undo", order, `/v1/orders/${order.id}/undo`);
       if (result) {
-        setSnack(null);
-        if (result !== "saved") setAnnounce(t("announce.reopened", { number: order.number }));
+        if (result !== "saved") tell("reopened", order.number);
         setHistory((h) => h?.filter((o) => o.id !== order.id) ?? null);
         keepFocus(order.id);
       }
     },
-    [act, keepFocus, t],
+    [act, keepFocus, tell],
   );
   const dropSaved = useCallback(
     (tap: SavedTap) => {
       setTaps((current) => current.filter((x) => x.id !== tap.id));
+      setNotice(null);
       if (tap.orderId) keepFocus(tap.orderId);
     },
     [keepFocus, setTaps],
@@ -483,8 +517,7 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
         });
         setOrders((previous) => applyOrder(previous, result));
         setCancelFor(null);
-        setCancelMode(false);
-        setAnnounce(t("cancel.cancelled", { number: order.number }));
+        tell("gone", order.number);
         keepFocus(order.id, () => document.getElementById("main"));
       } catch (e) {
         if (e instanceof ApiError && (e.code === "pin_wrong" || e.code === "pin_locked")) throw e;
@@ -494,7 +527,7 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
         throw e;
       }
     },
-    [keepFocus, key, signOut, t],
+    [keepFocus, key, signOut, t, tell],
   );
 
   const format = info?.branch.settings.numberFormat;
@@ -516,7 +549,7 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
           method: "POST",
         });
         setCode({ order, ticket });
-        setDigits("");
+        setPad(null);
       } catch (e) {
         if (e instanceof ApiError && e.status === 401) signOut();
         else if (isNetworkError(e)) setOffline(true);
@@ -532,6 +565,13 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
     if (codeDone) setCode(null);
   }, [codeDone]);
 
+  const openPad = (kind: "any" | "cancel") => {
+    padOpener.current = document.activeElement as HTMLElement | null;
+    setDigits("");
+    setError(null);
+    setPad(kind);
+  };
+
   /** Opens a number: being prepared, or READY at once for one nobody had opened. */
   const add = useCallback(
     async (number: string, ready: boolean) => {
@@ -545,17 +585,18 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
       };
       const path = `/v1/branches/${branchId}/orders`;
       const created = await act("create", { id: null, number }, path, body);
-      if (created) setDigits("");
-      if (created && created !== "saved") setAdded((ids) => new Set(ids).add(created.id));
-      if (created && created !== "saved")
-        setAnnounce(t(ready ? "announce.readyPending" : "announce.added", { number }));
+      if (created) setPad(null);
+      if (!created || created === "saved") return;
+      setAdded((ids) => new Set(ids).add(created.id));
+      if (ready) tell("callOut", number, created, READY_UNDO_WINDOW_MS);
+      else tell("added", number, undefined, 1_500);
     },
-    [act, branchId, muted, skipIds, t],
+    [act, branchId, muted, skipIds, tell],
   );
-  /** The bar's action on the order that was typed; the bar is then free for the next one. */
+  /** The keypad's action on the order that was typed. */
   const onTyped = (act: (order: StaffOrder) => Promise<void>) => {
     if (!("order" in action) || !action.order) return;
-    setDigits("");
+    setPad(null);
     void act(action.order);
   };
 
@@ -603,8 +644,11 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
             if (typedNumber === null) return;
             void changeOrderQr("", typedNumber).then((shown) => {
               if (!shown) return;
-              setDigits("");
-              setAnnounce(t("orderQr.shown", { number: typedNumber }));
+              setPad(null);
+              setNotice(null);
+              setAnnounce(
+                t.markup("line.onScreen", { number: typedNumber, b: (chunks) => chunks }),
+              );
             });
           },
         }
@@ -625,7 +669,7 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
     return () => {
       stopped = true;
     };
-  }, [key, branchId, showHistory, snack, t]);
+  }, [key, branchId, showHistory, t]);
 
   const { waiting, ready: readyOnly, onTheWay } = columns(orders);
   const readyOrders = [...readyOnly, ...onTheWay].sort((a, b) =>
@@ -639,14 +683,11 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
     readyOrders.map((o) => o.id),
     lastTouch,
   );
-  const foundId = "order" in action ? (action.order?.id ?? null) : null;
-  // The number typed may be below the fold in a rush
+  /** What each number last looked like, for the moment it leaves its list. */
+  const lastSeen = useRef(new Map<string, string>());
   useEffect(() => {
-    if (foundId)
-      document
-        .querySelector(`[data-order-id="${foundId}"]`)
-        ?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
-  }, [foundId]);
+    for (const o of orders) lastSeen.current.set(o.id, o.number);
+  }, [orders]);
 
   if (phase === "loading") {
     return (
@@ -678,299 +719,248 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
     );
   }
 
+  if (practice === "on") {
+    return <Practice waiting={waiting.length} onStop={() => setPractice(null)} />;
+  }
+
   const late = lateOrders(waiting, now);
-  /** A list's tiles in their kept places; an order that left leaves its place empty. */
-  const tiles = (list: readonly StaffOrder[], places: readonly string[]) =>
+  /** A list's tiles in their kept places; an order that left fades and leaves its place empty. */
+  const tiles = (
+    list: readonly StaffOrder[],
+    places: readonly string[],
+    was: "pending" | "ready",
+  ) =>
     places.map((id) => {
       const order = list.find((o) => o.id === id);
-      if (!order) return <li key={id} aria-hidden="true" />;
+      if (!order) return <LeftTile key={id} number={lastSeen.current.get(id) ?? ""} state={was} />;
       return (
         <li key={id}>
           <OrderTile
             order={order}
             now={now}
             busy={busy.has(id)}
-            offline={offline}
-            cancelMode={cancelMode}
             late={late.has(id)}
-            found={id === foundId}
             saved={savedFor(taps, id)}
             onReady={(o) => void ready(o)}
             onUndo={(o) => void undo(o)}
             onCollected={(o) => void collected(o)}
-            onNotReady={(o) => void notReady(o)}
-            onCancel={(o, opener) => setCancelFor({ order: o, opener })}
             onDropSaved={dropSaved}
           />
         </li>
       );
     });
+  // New orders that wait for the internet have no place in the queue yet
+  const savedNew = taps.filter((tap) => tap.kind === "create");
+  const nothing = waitingPlaces.length + readyPlaces.length + savedNew.length === 0;
+  const adds = orderQr?.mode !== "auto";
+  const next =
+    format && adds ? numberToAdd(format, savedNew.at(-1)?.number ?? lastNumber, orders) : null;
 
-  const header = (
-    <header className="flex min-h-16 flex-none items-center justify-between gap-x-3 border-b border-solid border-divider ps-4 pe-1 sm:pe-3">
-      <div className="flex min-w-0 items-center gap-3 max-sm:flex-col max-sm:items-start max-sm:gap-0.5">
-        <div className="min-w-0 max-sm:w-full">
-          <p className="m-0 truncate font-display text-[19px] leading-[1.1] font-bold">
-            {info?.branch.name}
-          </p>
-          <p className="m-0 truncate text-[13px] text-text-tertiary max-sm:hidden">
-            {info?.device.name}
-          </p>
-        </div>
-        <ConnectionPill live={live} offline={offline} />
-      </div>
-      <div className="flex flex-none items-center">
-        <button
-          type="button"
-          className={`grid size-16 cursor-pointer place-items-center rounded-pill border-0 text-pearl hover:bg-surface ${
-            showHistory ? "bg-selected" : "bg-transparent"
-          }`}
-          aria-label={t("phone.history")}
-          aria-pressed={showHistory}
-          onClick={() => setShowHistory(!showHistory)}
-        >
-          <svg
-            width="24"
-            height="24"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <circle cx="12" cy="12" r="9" />
-            <path d="M12 7v5l3 2" />
-          </svg>
-        </button>
-        <button
-          type="button"
-          className="grid size-16 cursor-pointer place-items-center rounded-pill border-0 bg-transparent text-pearl hover:bg-surface"
-          aria-label={muted ? t("sound.off") : t("sound.on")}
-          onClick={() => {
-            setMuted(!muted);
-            saveMuted(!muted);
-          }}
-        >
-          <svg
-            width="24"
-            height="24"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            aria-hidden="true"
-            className="rtl:-scale-x-100"
-          >
-            <path d="M4 9v6h4l5 4V5L8 9H4z" />
-            {muted ? <path d="m16 9 5 6M21 9l-5 6" /> : <path d="M16.5 8.5a5 5 0 0 1 0 7" />}
-          </svg>
-        </button>
-        <LanguagePicker locales={locales} tall />
-      </div>
-    </header>
-  );
-
-  const banners = (
-    <>
-      {offline ? (
-        <p
-          role="status"
-          className="m-0 flex items-center gap-3 bg-amber px-6 py-3.5 text-base font-semibold text-ink-fixed"
-        >
-          <svg
-            width="22"
-            height="22"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            aria-hidden="true"
-            className="flex-none"
-          >
-            <path d="M12 9v4M12 17h.01" />
-            <path d="M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
-          </svg>
-          {t("offline.banner", { count: taps.length })}
-        </p>
-      ) : null}
-      {error ? (
-        <p
-          role="alert"
-          className="m-0 flex items-center gap-3 bg-coral px-6 py-3.5 text-base font-semibold text-ink-fixed"
-        >
-          {error}
-        </p>
-      ) : null}
-    </>
-  );
-
-  const qrStrip =
-    orderQr?.screen && orderQr.number !== null ? (
-      <section
-        aria-labelledby="order-qr-label"
-        className="flex items-center gap-4 rounded-card border-2 border-solid border-pearl bg-selected py-2 ps-5 pe-2 max-sm:flex-wrap"
-      >
-        <span className="font-display text-[48px] leading-none font-bold">{orderQr.number}</span>
-        <p
-          id="order-qr-label"
-          className="m-0 min-w-0 flex-1 text-[17px] leading-[1.3] font-semibold"
-        >
-          {t("orderQr.onScreen")}
-          <span className="block text-[15px] font-normal text-text-secondary">
-            {orderQr.mode === "staff" ? t("orderQr.notScanned") : t("orderQr.byItself")}
-          </span>
-        </p>
-        <button
-          type="button"
-          className={`${outlineButton} max-sm:w-full`}
-          disabled={offline || busy.has("order-qr")}
-          onClick={() =>
-            void (orderQr.mode === "staff"
-              ? changeOrderQr("/hide")
-              : changeOrderQr("/next", orderQr.number ?? undefined))
+  const b = (chunks: ReactNode) => <b>{chunks}</b>;
+  const aboutOrder = (what: "notScanned" | "onScreen", number: string) => ({
+    tone: "waits" as const,
+    key: `${what}-${number}`,
+    label: t.markup(`line.${what}`, { number, b: (chunks) => chunks }),
+    text: t.rich(`line.${what}`, { number, b }),
+  });
+  // The line: an answer to the last tap first, then what waits for staff, then what to do
+  let say: Say;
+  if (error && !pad) {
+    say = {
+      key: "error",
+      tone: "error",
+      text: error,
+      action: { label: t("line.ok"), run: () => setError(null) },
+    };
+  } else if (notice) {
+    const order = notice.undo;
+    say = {
+      key: notice.key,
+      tone: "done",
+      text: t.rich(`line.${notice.what}`, { number: notice.number, b }),
+      ...(order
+        ? {
+            action: {
+              label: t("actions.undo"),
+              disabled: busy.has(order.id),
+              ms: notice.ms,
+              run: () => void (notice.what === "given" ? undoCollected(order) : undo(order)),
+            },
           }
-        >
-          {orderQr.mode === "staff" ? t("orderQr.hide") : t("orderQr.next")}
-        </button>
-      </section>
-    ) : null;
+        : {}),
+    };
+  } else if (orderQr?.screen && orderQr.number !== null) {
+    const { mode, number } = orderQr;
+    say = {
+      ...aboutOrder("onScreen", number),
+      action: {
+        label: t(mode === "staff" ? "orderQr.hide" : "orderQr.next"),
+        disabled: offline || busy.has("order-qr"),
+        run: () =>
+          void (mode === "staff" ? changeOrderQr("/hide") : changeOrderQr("/next", number)),
+      },
+    };
+  } else if (pointedAt) {
+    say = {
+      ...aboutOrder("notScanned", pointedAt.number),
+      action: {
+        label: t("scan.show"),
+        disabled: offline,
+        run: () => void showCode(pointedAt),
+      },
+    };
+  } else say = { key: "what", text: t("line.what") };
 
-  const scanStrip =
-    pointedAt && !cancelMode ? (
-      <section
-        aria-labelledby="scan-label"
-        className="staff-scan flex items-center gap-4 rounded-card bg-amber py-2 ps-5 pe-2 text-ink-fixed"
-      >
-        <span className="font-display text-[44px] leading-none font-bold">{pointedAt.number}</span>
-        <p id="scan-label" className="m-0 min-w-0 flex-1 text-[17px] leading-[1.25] font-semibold">
-          {t("scan.waiting")}
-        </p>
-        <button
-          type="button"
-          className={`${staffButton} bg-ink-fixed text-paper`}
-          disabled={offline}
-          onClick={() => void showCode(pointedAt)}
-        >
-          <QrIcon />
-          <span>{t("scan.show")}</span>
-        </button>
-      </section>
-    ) : null;
-
-  const snackBar = snack ? (
-    <div
-      role="status"
-      className="flex items-center justify-between gap-4 rounded-pill bg-pearl py-1 ps-[22px] pe-1 text-[17px] font-semibold text-ink"
-    >
-      <span>{t("snack.collected", { number: snack.order.number })}</span>
-      <button
-        ref={snackUndo}
-        type="button"
-        className={`${staffButton} bg-ink text-pearl`}
-        disabled={busy.has(snack.order.id)}
-        onClick={() => void undoCollected(snack.order)}
-      >
-        {t("actions.undo")}
-      </button>
-    </div>
-  ) : null;
-
-  const dialog = cancelFor ? (
-    <CancelDialog
-      order={cancelFor.order}
-      onClose={() => {
-        const opener = cancelFor.opener;
-        setCancelFor(null);
-        requestAnimationFrame(() => opener.isConnected && opener.focus());
-      }}
-      onCancel={(pin, reason) => cancel(cancelFor.order, pin, reason)}
-    />
-  ) : null;
-
-  const announcer = (
-    // Every action's result, read out once (rule 6)
-    <p className="sr-only" aria-live="polite">
-      {announce}
-    </p>
-  );
+  const cancelIt = (order: StaffOrder) => {
+    setPad(null);
+    setCancelFor(order);
+  };
 
   return (
     <div className="staff-screen">
-      {header}
-      {banners}
+      <TopBar
+        name={info?.branch.name}
+        status={<Connection live={live} offline={offline} savedTaps={taps.length} />}
+      >
+        {showHistory ? (
+          <button type="button" className="staff-back" onClick={() => setShowHistory(false)}>
+            {t("header.back")}
+          </button>
+        ) : (
+          <StaffTools
+            muted={muted}
+            offline={offline}
+            locales={locales}
+            onHow={() => setPractice("intro")}
+            onHistory={() => setShowHistory(true)}
+            onSound={() => {
+              setMuted(!muted);
+              saveMuted(!muted);
+            }}
+            onCancel={() => openPad("cancel")}
+          />
+        )}
+      </TopBar>
       <main id="main" tabIndex={-1} className="staff-main">
         {showHistory ? (
           <div className="staff-history">
-            <h1 className="m-0 mb-3 font-display text-[21px] font-bold">{t("phone.history")}</h1>
+            <h1>{t("phone.history")}</h1>
             <HistoryList
               orders={history}
               now={now}
-              locale={locale}
               busy={busy}
               onUndo={(o) => void undoCollected(o)}
             />
+            {error ? <SayLine say={say} /> : null}
           </div>
         ) : (
           <>
-            {qrStrip}
-            {scanStrip}
-            <div className="staff-lists">
-              <section aria-labelledby="col-waiting">
-                <h2 id="col-waiting">
-                  {t("lists.preparing")} <span>{waiting.length}</span>
-                </h2>
-                <p>{cancelMode ? t("lists.cancelHint") : t("lists.preparingHint")}</p>
-                {waiting.length + readyOrders.length === 0 ? <p>{t("phone.empty")}</p> : null}
-                <ul data-dense={waitingPlaces.length > 24 || undefined}>
-                  {tiles(waiting, waitingPlaces)}
-                </ul>
-              </section>
-              <section aria-labelledby="col-ready">
-                <h2 id="col-ready">
-                  {t("lists.ready")} <span>{readyOrders.length}</span>
-                </h2>
-                <p>{cancelMode ? t("lists.notReadyHint") : t("lists.readyHint")}</p>
-                <ul>{tiles(readyOrders, readyPlaces)}</ul>
-              </section>
-            </div>
+            <StaffLists
+              characters={Math.max(3, ...orders.map((o) => o.number.length))}
+              waiting={{
+                count: waiting.length + savedNew.length,
+                places: waitingPlaces.length + savedNew.length,
+                tiles: [
+                  ...tiles(waiting, waitingPlaces, "pending"),
+                  ...savedNew.map((tap) => (
+                    <li key={tap.id}>
+                      <SavedTile tap={tap} number={tap.number} onDrop={dropSaved} />
+                    </li>
+                  )),
+                ],
+              }}
+              ready={{
+                count: readyOrders.length,
+                places: readyPlaces.length,
+                tiles: tiles(readyOrders, readyPlaces, "ready"),
+              }}
+              empty={
+                nothing ? (
+                  <div className="staff-none">
+                    <b>{t("lists.none")}</b>
+                    {adds ? t("lists.noneHint") : null}
+                  </div>
+                ) : undefined
+              }
+            />
+            <SayLine say={say} actionRef={lineButton} />
+            <StaffBar
+              next={next}
+              adds={adds}
+              busy={busy.has("bar")}
+              offline={offline}
+              onAdd={(number) => void add(number, false)}
+              onOther={() => openPad("any")}
+              onCancel={() => openPad("cancel")}
+            />
           </>
         )}
-        {snackBar}
-        {showHistory ? null : (
-          <NumberBar
-            digits={digits}
-            format={format ?? { kind: "range", min: 1, max: 999 }}
-            action={action}
-            next={
-              format && orderQr?.mode !== "auto" ? numberToAdd(format, lastNumber, orders) : null
-            }
-            skips={skipping.map((o) => o.number).join(", ") || null}
-            busy={busy.has("bar")}
-            offline={offline}
-            cancelMode={cancelMode}
-            qr={showQr}
-            onShowCode={
-              action.kind === "ready" && action.order && withoutPhone(action.order)
-                ? () => void showCode(action.order as StaffOrder)
-                : undefined
-            }
-            onDigits={setDigits}
-            onAdd={(number) => void add(number, false)}
-            onReady={() => {
-              if (action.kind === "ready" && !action.order) void add(action.number, true);
-              else onTyped(ready);
-            }}
-            onUndo={() => onTyped(undo)}
-            onCollected={() => onTyped(collected)}
-            onCancelMode={setCancelMode}
-          />
-        )}
       </main>
-      {dialog}
+      {pad ? (
+        <Keypad
+          digits={digits}
+          format={format ?? { kind: "range", min: 1, max: 999 }}
+          action={action}
+          cancelling={pad === "cancel"}
+          now={now}
+          busy={busy.has("bar")}
+          offline={offline}
+          error={error}
+          qr={showQr}
+          onShowCode={
+            action.kind === "ready" && action.order && withoutPhone(action.order)
+              ? () => void showCode(action.order as StaffOrder)
+              : undefined
+          }
+          onDigits={(typed) => {
+            setError(null);
+            setDigits(typed);
+          }}
+          onAdd={(number) => void add(number, false)}
+          onReady={() => {
+            if (action.kind === "ready" && !action.order) void add(action.number, true);
+            else onTyped(ready);
+          }}
+          onUndo={() => onTyped(undo)}
+          onCollected={() => onTyped(collected)}
+          onNotReady={() => onTyped(notReady)}
+          onCancel={cancelIt}
+          onClose={() => {
+            setPad(null);
+            setError(null);
+          }}
+        />
+      ) : null}
+      {cancelFor ? (
+        <CancelDialog
+          order={cancelFor}
+          onClose={() => {
+            setCancelFor(null);
+            requestAnimationFrame(() => {
+              const opener = padOpener.current;
+              // Opened from the Menu, which is closed by now
+              const back =
+                opener?.isConnected && opener !== document.body
+                  ? opener
+                  : document.querySelector<HTMLElement>(".staff-menu");
+              back?.focus();
+            });
+          }}
+          onCancel={(pin, reason) => cancel(cancelFor, pin, reason)}
+        />
+      ) : null}
+      {practice === "intro" ? (
+        <PracticeIntro
+          onStart={() => {
+            rememberPractice();
+            setPractice("on");
+          }}
+          onSkip={() => {
+            rememberPractice();
+            setPractice(null);
+          }}
+        />
+      ) : null}
       {code ? (
         <CodeDialog
           number={code.order.number}
@@ -978,116 +968,10 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
           onClose={() => setCode(null)}
         />
       ) : null}
-      {announcer}
-    </div>
-  );
-}
-
-function ConnectionPill({ live, offline }: { live: boolean; offline: boolean }) {
-  const t = useTranslations("staff");
-  if (offline) {
-    return (
-      <span
-        role="status"
-        className="inline-flex items-center gap-2 rounded-pill bg-surface px-3 py-1.5 text-sm font-semibold whitespace-nowrap max-sm:bg-transparent max-sm:p-0 text-coral-text"
-      >
-        <svg
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.2"
-          strokeLinecap="round"
-          aria-hidden="true"
-        >
-          <path d="M2 8.5a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0M12 19h.01M3 3l18 18" />
-        </svg>
-        {t("offline.pill")}
-      </span>
-    );
-  }
-  return (
-    <span
-      role="status"
-      className={`inline-flex items-center gap-2 rounded-pill bg-surface px-3 py-1.5 text-sm font-semibold whitespace-nowrap max-sm:bg-transparent max-sm:p-0 ${
-        live ? "text-pearl" : "text-amber-text"
-      }`}
-    >
-      <i
-        aria-hidden="true"
-        className={`block size-2.5 rounded-full ${live ? "bg-pearl" : "amber-dot bg-amber"}`}
-      />
-      {live ? t("live") : t("reconnecting")}
-    </span>
-  );
-}
-
-function HistoryList({
-  orders,
-  now,
-  locale,
-  busy,
-  onUndo,
-}: {
-  orders: StaffOrder[] | null;
-  now: number;
-  locale: string;
-  busy: ReadonlySet<string>;
-  onUndo(order: StaffOrder): void;
-}) {
-  const t = useTranslations("staff");
-  if (orders === null) {
-    return (
-      <p role="status" className="m-0 text-[15px] text-text-secondary">
-        {t("loading")}
+      <p className="sr-only" aria-live="polite">
+        {announce}
       </p>
-    );
-  }
-  if (orders.length === 0) {
-    return <p className="m-0 text-[15px] text-text-secondary">{t("phone.historyEmpty")}</p>;
-  }
-  const time = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" });
-  return (
-    <ul className="m-0 flex list-none flex-col gap-2 p-0">
-      {orders.map((o) => {
-        const at = time.format(new Date(o.closedAt ?? o.collectedAt ?? o.createdAt));
-        const line =
-          o.status === "COLLECTED"
-            ? t("phone.collectedAt", { time: at })
-            : o.status === "CANCELLED"
-              ? t("phone.cancelledAt", { time: at })
-              : t("phone.expiredAt", { time: at });
-        const undoable =
-          o.status === "COLLECTED" &&
-          o.collectedAt !== null &&
-          now - Date.parse(o.collectedAt) < COLLECTED_UNDO_MS;
-        return (
-          <li
-            key={o.id}
-            className="flex items-center justify-between gap-3 rounded-card bg-surface py-2.5 ps-[18px] pe-2.5"
-          >
-            <div>
-              <span className="font-display text-[32px] leading-none font-bold">{o.number}</span>
-              <span className="mt-1 flex items-center gap-1.5 text-sm text-text-secondary">
-                {o.status === "COLLECTED" ? <Tick /> : null}
-                {line}
-              </span>
-            </div>
-            {undoable ? (
-              <button
-                type="button"
-                className={`${staffButton} border-2 border-solid border-control-border bg-transparent text-pearl`}
-                disabled={busy.has(o.id)}
-                onClick={() => onUndo(o)}
-              >
-                {t("actions.undo")}
-              </button>
-            ) : null}
-          </li>
-        );
-      })}
-    </ul>
+    </div>
   );
 }
 
