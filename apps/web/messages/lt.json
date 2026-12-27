@@ -404,6 +404,7 @@
     "ready": "Paruošta",
     "waiting": "Ruošiama",
     "cancelled": "Atšauktas",
+    "ask": "Ar tai jūsų užsakymas?",
     "add": "Pridėti kitą užsakymą",
     "back": "Atgal",
     "backToOrders": "Grįžti į užsakymus",

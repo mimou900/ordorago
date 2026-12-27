@@ -104,8 +104,14 @@ const scanBody = z.discriminatedUnion("action", [
   z.strictObject({ action: z.literal("pick"), number: z.string().max(64) }),
   z.strictObject({ action: z.literal("type"), number: z.string().max(64) }),
 ]);
-/** Where the phone is, only when the restaurant asks for it. Compared once, never kept. */
-const startBody = z.strictObject({ here: hereSchema.optional() }).nullish();
+/**
+ * `here`: where the phone is, only when the restaurant asks for it; compared once, never kept.
+ * `direct`: the web page opens an order that can only be theirs without asking (decision 86).
+ * The iPhone app and the App Clip don't send it, and get the same answers as before.
+ */
+const startBody = z
+  .strictObject({ here: hereSchema.optional(), direct: z.literal(true).optional() })
+  .nullish();
 
 /**
  * Orders one address may say yes to by scanning. A yes takes the order from the next scan, so
@@ -333,9 +339,10 @@ export function publicRoutes(
           // A forwarded link is worth nothing once the order is over; a moment for the undo
           const over =
             order?.closedAt && now.getTime() - order.closedAt.getTime() > TICKET_AFTER_MS;
-          if (!order || over) throw ticketExpired();
-          if (order.status === "WAITING") await confirmOrder(db, live, order);
-          return reply.send({ token: order.publicToken, order: await viewOf(order.id) });
+          const givenBack = record.sharedToken && record.sharedToken !== order?.publicToken;
+          if (!order || over || givenBack) throw ticketExpired();
+          const shared = order.status === "WAITING" ? await confirmOrder(db, live, order) : order;
+          return reply.send({ token: shared.publicToken, order: await viewOf(order.id) });
         }
         scan = { ticket, record };
       }
@@ -434,7 +441,13 @@ export function publicRoutes(
     if (!result) throw scanExpired();
     if ("view" in result) return result.view;
     const { order } = result;
-    return { state: "following", token: order.publicToken, order: await viewOf(order.id) };
+    return {
+      state: "following",
+      token: order.publicToken,
+      order: await viewOf(order.id),
+      // Opened without a question: the page keeps a way to say "Not my number"
+      ...(result.auto ? { direct: true } : {}),
+    };
   }
 
   /** The one printed code (decision 63): opens the order that waits for its scan. */
@@ -452,7 +465,10 @@ export function publicRoutes(
         if (!here) throw new ApiError(403, "place_needed", "Only inside the restaurant.");
         if (!isInside(place, here)) throw new ApiError(403, "too_far", "Not in the restaurant.");
       }
-      const { scan, result } = await scans.start(branch, reserveScanned(request.ip), !!place);
+      const { scan, result } = await scans.start(branch, reserveScanned(request.ip), {
+        inside: !!place,
+        direct: request.body?.direct === true,
+      });
       return { scan, ...(await scanAnswer(result)) };
     },
   );
@@ -530,7 +546,7 @@ export function publicRoutes(
         .from(schema.branches)
         .where(eq(schema.branches.id, order.branchId));
       if (!branch) throw notFoundOrder();
-      return { ticket: await orderQr.ticketFor(branch, order) };
+      return { ticket: await orderQr.ticketFor(branch, order, order.publicToken) };
     },
   );
 
@@ -614,7 +630,15 @@ export function publicRoutes(
         // One at a time per phone (endpoint), then per order, so parallel requests count right
         // (security review: the limits are checked and written under the same locks)
         await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${hash}))`);
-        await tx.execute(sql`select id from orders where id = ${order.id} for update`);
+        // Still by its token: "Not my number" may have given the order back meanwhile
+        const [held] = await tx
+          .select({ id: schema.orders.id })
+          .from(schema.orders)
+          .where(
+            and(eq(schema.orders.id, order.id), eq(schema.orders.publicToken, order.publicToken)),
+          )
+          .for("update");
+        if (!held) throw notFoundOrder();
         // A real phone follows one order at a time: an endpoint already on other open orders
         // is refused, so subscriptions made once can't be reused against every order
         const elsewhere = await tx
@@ -808,6 +832,11 @@ export function publicRoutes(
       let endTimer: NodeJS.Timeout | undefined;
       const show = (result: CustomerViewResult | undefined) => {
         if (!result || stream.closed) return;
+        // "Not my number" gave the order back: this phone follows it no longer
+        if (result.token !== order.publicToken) {
+          stream.close();
+          return;
+        }
         const json = JSON.stringify(result.view);
         // At least once from the outbox, and queue changes reach everyone: send only news
         if (json !== last) {

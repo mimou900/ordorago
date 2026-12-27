@@ -337,6 +337,8 @@ export interface RenderContext {
   soundAsleep?: boolean;
   /** The star rating on the collected screen: being sent, sent, or refused. */
   rating?: RatingState;
+  /** It opened without a question (decision 86): a quiet way to say it is not theirs. */
+  mayBeWrong?: boolean;
   /** The other orders this phone follows here (all of them on the "orders" screen). */
   others?: readonly OtherOrder[];
 }
@@ -359,10 +361,10 @@ function muteButton(ctx: RenderContext) {
 
 const LANGUAGES_IN_A_ROW = 4;
 
-function languagePicker(ctx: RenderContext) {
+function languagePicker(ctx: RenderContext, small = false) {
   if (ctx.languages.length < 2) return "";
   // More than fit side by side on a phone: a menu, which opens without a script
-  if (ctx.languages.length > LANGUAGES_IN_A_ROW) {
+  if (small || ctx.languages.length > LANGUAGES_IN_A_ROW) {
     const now = ctx.languages.find((l) => l.current)?.locale ?? "";
     const rows = ctx.languages
       .map(
@@ -454,18 +456,18 @@ function soundBanner(ctx: RenderContext) {
   return `<div class="banner" role="status">${ICONS.soundOff}<div>${escapeHtml(ctx.t("sound.asleep"))}</div></div>`;
 }
 
-const numberBlock = (t: Translate, number: string, changeLink: boolean, cls = "big") =>
+const numberBlock = (
+  t: Translate,
+  number: string,
+  link: "change" | "not-mine" | null,
+  cls = "big",
+) =>
   `<div class="numblock"><small>${escapeHtml(t("order.yourOrder"))}</small><div class="${cls}">${escapeHtml(t("order.number", { number }))}</div>${
-    changeLink
-      ? `<button class="link" type="button" data-action="change">${escapeHtml(t("order.changeNumber"))}</button>`
-      : ""
+    link ? textLink(link, t(link === "change" ? "order.changeNumber" : "scan.notMine")) : ""
   }</div>`;
 
-/** "Being prepared" in amber; the screen's heading unless the number is. */
-const statusLine = (t: Translate, isHeading: boolean) =>
-  isHeading
-    ? heading(t("preparing.status"), "status")
-    : `<p class="status">${escapeHtml(t("preparing.status"))}</p>`;
+/** "Being prepared" in amber: the screen's heading. */
+const statusLine = (t: Translate) => heading(t("preparing.status"), "status");
 
 const heading = (text: string, cls = "") =>
   `<h1 class="${cls}" tabindex="-1" data-focus>${escapeHtml(text)}</h1>`;
@@ -562,15 +564,14 @@ const moreActions = (ctx: RenderContext) => {
   return `<div class="duo">${share}${tile("add", ICONS.plus, ctx.t("web.add"))}</div>`;
 };
 
-/** The order that waited for this scan: one tap says it is theirs and lets the phone ring. */
+/** Not sure it is theirs: one tap says so and lets the phone ring. Else it opens at once. */
 function confirmScreen(ctx: RenderContext, s: Extract<Screen, { kind: "confirm" }>) {
   const { t } = ctx;
   return `<div class="screen">
 ${topWithLanguages(ctx)}
 <div class="body center">
-<div class="numblock"><h1 class="mine" tabindex="-1" data-focus><small>${escapeHtml(t("order.yourOrder"))}</small> <span class="big">${escapeHtml(t("order.number", { number: s.number }))}</span></h1></div>
-${waitingArt(waitingScene(ctx.branch.code, s.number))}
-${statusLine(t, false)}
+<div class="numblock"><h1 class="mine" tabindex="-1" data-focus><small>${escapeHtml(t("web.ask"))}</small> <span class="big">${escapeHtml(t("order.number", { number: s.number }))}</span></h1></div>
+<p class="lede">${escapeHtml(t("scan.whichHint"))}</p>
 </div>
 <div class="foot"><button class="primary" type="button" data-action="mine"${s.sending ? " disabled" : ""}>${escapeHtml(t("scan.mine", { number: s.number }))}</button>${textLink("not-mine", t("scan.notMine"))}</div>
 </div>`;
@@ -638,19 +639,21 @@ function preparingScreen(ctx: RenderContext, o: OrderView, recalled: boolean) {
   const { t } = ctx;
   const dim = ctx.reconnectingSince !== null;
   const queue = recalled ? "" : queueText(t, o);
+  // It is their first screen when it opened by itself: the language is chosen here
+  const language = ctx.mayBeWrong && !ctx.others?.length ? languagePicker(ctx, true) : "";
   // One message per screen: a recall says its own thing, without the alert card
   const alert = recalled ? { card: "", action: "" } : alertCard(ctx);
   const message = recalled
     ? `<div class="card recalled">${`<span class="ic amber" aria-hidden="true">${ICONS.clockSmall}</span>`}<p><b>${escapeHtml(t("recalled.title"))}</b><span>${escapeHtml(t("recalled.body"))}</span></p></div>`
     : "";
   return `<div class="screen">
-${top(ctx, muteButton(ctx))}
+${top(ctx, language ? `<div class="ends">${language}${muteButton(ctx)}</div>` : muteButton(ctx))}
 ${reconnectBanner(ctx)}${soundBanner(ctx)}
 <div class="body spread">
-${numberBlock(t, o.number, !recalled)}
+${numberBlock(t, o.number, recalled ? null : ctx.mayBeWrong ? "not-mine" : "change")}
 ${waitingArt(waitingScene(ctx.branch.code, o.number))}
 <div class="${dim ? "dim" : ""}">
-${statusLine(t, true)}
+${statusLine(t)}
 ${queue ? `<p class="queue">${escapeHtml(queue)}</p>` : ""}
 </div>
 ${message}

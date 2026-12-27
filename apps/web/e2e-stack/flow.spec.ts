@@ -265,12 +265,14 @@ test("one printed code: staff add the order, the scan opens it, one yes, then RE
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const phone = await context.newPage();
   await phone.goto(`/r/${SEED.counterCode}`);
+  const opened = phone.getByRole("heading", { name: "Being prepared" });
   const mine = phone.getByRole("button", { name: `Yes, ${padded(number)} is mine. Alert me` });
-  await expect(mine).toBeVisible();
-  // The cashier sees that somebody scanned it, before they confirm
+  // It opens at once. A phone of a test before may still wait at this counter: then it asks
+  await expect(opened.or(mine)).toBeVisible();
+  // The cashier sees that somebody scanned it
   await expect(strip).toHaveCount(0);
-  await mine.click();
-  await expect(phone.getByRole("heading", { name: "Being prepared" })).toBeVisible();
+  if (await mine.isVisible()) await mine.click();
+  await expect(opened).toBeVisible();
 
   // A friend follows with the ticket on the first phone, never its private token
   await phone.getByRole("button", { name: "Share with a friend" }).click();

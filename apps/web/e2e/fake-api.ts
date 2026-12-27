@@ -17,14 +17,18 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 const PORT = Number(process.env.FAKE_API_PORT ?? 4199);
 export const BRANCH_CODE = "e2etest1";
 /** Counters whose printed code finds the order itself (decision 63), by what a scan finds. */
-const SCAN_COUNTERS: Record<string, object> = {
+const SCAN_COUNTERS: Record<string, { state: string; number?: string; numbers?: string[] }> = {
   scanqr22: { state: "order", number: "034" },
+  /** Not sure it is theirs: skipped, or open on another phone (decision 86). */
+  scanqr66: { state: "order", number: "034" },
   scanqr33: { state: "pick", numbers: ["035", "034", "033"] },
   scanqr44: { state: "early" },
   // Only inside the restaurant (decision 72): at 54.69, 25.28
   scanqr55: { state: "order", number: "034" },
 };
-const SCAN = "23456789abcd";
+/** Each scan: its counter, and whether that phone said "Not my number". */
+const scans = new Map<string, { code: string; refused: boolean }>();
+let lastScanNumber = 0;
 /** What the order QR screen's code carries. */
 const ORDER_QR_TICKET = "e2eticket234";
 
@@ -60,6 +64,20 @@ function push(o: Order) {
   for (const res of o.streams) res.write(`event: order\ndata: ${JSON.stringify(view(o))}\n\n`);
 }
 
+/** A new order for the phone that scanned the printed code. */
+function scannedOrder(number: string) {
+  const token = randomBytes(16).toString("base64url").slice(0, 22);
+  const order: Order = {
+    number,
+    status: "WAITING",
+    acknowledged: false,
+    held: false,
+    streams: new Set(),
+  };
+  orders.set(token, order);
+  return { state: "following", token, order: view(order) };
+}
+
 async function body(req: IncomingMessage): Promise<Record<string, unknown>> {
   let raw = "";
   for await (const chunk of req) raw += chunk;
@@ -92,14 +110,19 @@ const server = createServer(async (req, res) => {
   const code = /^\/v1\/public\/branches\/([a-z0-9]{8})(\/scan|\/connect)?$/.exec(path);
   const scanCounter = SCAN_COUNTERS[code?.[1] ?? ""];
   if (req.method === "POST" && scanCounter && code?.[2] === "/scan") {
+    const { here } = (await body(req)) as { here?: { lat: number } };
     if (code[1] === "scanqr55") {
-      const { here } = ((await body(req)) ?? {}) as { here?: { lat: number } };
       if (!here || Math.abs(here.lat - 54.69) > 0.002) {
         send(res, 403, { code: here ? "too_far" : "place_needed", message: "" });
         return;
       }
     }
-    send(res, 200, { scan: SCAN, ...scanCounter });
+    // As the web page asks: nothing is opened before it knows its scan (decision 86)
+    lastScanNumber += 1;
+    const id = String(lastScanNumber).replace(/[01]/g, (d) => (d === "0" ? "a" : "b"));
+    const scan = id.padStart(12, "z");
+    scans.set(scan, { code: code[1] as string, refused: false });
+    send(res, 200, { scan, state: "early" });
     return;
   }
   // An invitation to manage a location, for the signed-in owner of the owner pages
@@ -115,24 +138,19 @@ const server = createServer(async (req, res) => {
     );
     return;
   }
-  if (path === `/v1/public/scans/${SCAN}`) {
-    // Asking changes nothing; "no" offers the others, a pick or a yes follows its order
+  const phone = scans.get(/^\/v1\/public\/scans\/(\w+)$/.exec(path)?.[1] ?? "");
+  if (phone) {
+    // Asking opens the only order there is; "no" offers the others, a pick or a yes follows its order
     const said = req.method === "POST" ? await body(req) : null;
-    if (said?.action === "yes") {
-      const token = randomBytes(16).toString("base64url").slice(0, 22);
-      const order: Order = {
-        number: "034",
-        status: "WAITING",
-        acknowledged: false,
-        held: false,
-        streams: new Set(),
-      };
-      orders.set(token, order);
-      send(res, 200, { state: "following", token, order: view(order) });
-    } else if (said?.action === "pick")
-      send(res, 200, { state: "order", number: String(said.number) });
-    else if (said) send(res, 200, SCAN_COUNTERS.scanqr33);
-    else send(res, 503);
+    if (said?.action === "yes") send(res, 200, scannedOrder("034"));
+    else if (said?.action === "pick")
+      send(res, 200, { ...scannedOrder(String(said.number)), direct: true });
+    else if (said || phone.refused) {
+      phone.refused = true;
+      send(res, 200, SCAN_COUNTERS.scanqr33);
+    } else if (["scanqr22", "scanqr55"].includes(phone.code))
+      send(res, 200, { ...scannedOrder("034"), direct: true });
+    else send(res, 200, SCAN_COUNTERS[phone.code]);
     return;
   }
   if (req.method === "GET" && code && !code[2] && (scanCounter || code[1] === BRANCH_CODE)) {

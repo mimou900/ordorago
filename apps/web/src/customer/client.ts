@@ -264,6 +264,11 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
   let earlyAnswers = 0;
   /** The last scan of this page: a number typed later goes through it (decision 72). */
   let lastScan: string | null = null;
+  /** The order that opened without a question, and its scan: "Not my number" gives it back. */
+  let opened: { scan: string; token: string } | null = token ? savedScan(token) : null;
+  let givingBack = false;
+  /** This page subscribed the phone to this order already. */
+  let renewed: string | null = null;
   /** Typed, and not added by the counter yet. */
   let wanted: string | null = null;
   // The private star rating on the collected screen (no Google review link set)
@@ -331,6 +336,7 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
       reconnectingSince: reconnecting && lastUpdate !== null ? timeLabel(lastUpdate) : null,
       alerts: alertState(),
       soundAsleep: soundAsleep(),
+      mayBeWrong: opened !== null && opened.token === token,
       rating,
       others: shownOthers().map((o) => o.order),
     });
@@ -689,7 +695,14 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
   function saveCurrent(current: string, at: number) {
     const there = readSavedToken(env, branch.code);
     if (there && there !== current) save(there, savedAt());
-    safeSet(storageKey(branch.code), JSON.stringify({ token: current, at }));
+    safeSet(
+      storageKey(branch.code),
+      JSON.stringify({
+        token: current,
+        at,
+        ...(opened?.token === current ? { scan: opened.scan } : {}),
+      }),
+    );
   }
 
   // ------------------------------------------------------------ several orders at once
@@ -1057,9 +1070,10 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
   }
 
   /** From now on this phone follows this order. */
-  function follow(answer: { token: string; order: OrderView }) {
+  function follow(answer: { token: string; order: OrderView; direct?: boolean }) {
     // The same check as a saved token: it goes into request paths
     if (typeof answer.token !== "string" || !TOKEN.test(answer.token)) throw new Error("token");
+    opened = answer.direct && scan ? { scan, token: answer.token } : null;
     stopScan();
     const again = others.find(
       (o) => o.token === answer.token || o.order?.number === answer.order.number,
@@ -1094,7 +1108,7 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
     | { state: "order"; number: string }
     | { state: "pick"; numbers: string[] }
     | { state: "early" | "type" }
-    | { state: "following"; token: string; order: OrderView };
+    | { state: "following"; token: string; order: OrderView; direct?: boolean };
 
   const connectForm = (error: ConnectError | null = null) =>
     show({ kind: "connect", number: "", error, sending: false });
@@ -1113,6 +1127,11 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
   function showScan(answer: ScanAnswer) {
     if (answer.state === "following") {
       follow(answer);
+      // It opened by itself, and this phone allowed alerts before: nothing left to tap
+      if (answer.direct && permissionNow() === "granted") {
+        renewed = token;
+        void enableAlerts(Promise.resolve("granted"));
+      }
       return;
     }
     if (typing()) return;
@@ -1189,7 +1208,8 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
       if (generation !== scanGeneration) return;
       answer = await scanRequest(
         `/v1/public/branches/${encodeURIComponent(branch.code)}/scan`,
-        here ? { here } : undefined,
+        // Without a question where there is no doubt (decision 86)
+        { direct: true, ...(here ? { here } : {}) },
       ).catch(() => 0);
       // 404: a server without the printed code; 429: this network asks too often
       if (typeof answer !== "number" || [403, 404, 429].includes(answer)) break;
@@ -1216,8 +1236,8 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
       await typeIntoScan(wanted);
       return;
     }
-    showScan(answer);
-    checkScanSoon(SCAN_CHECK_MS);
+    // The scan is known now: an answer lost from here on is simply asked for again
+    if (!(await askScan()) && screen.kind === "loading") connectForm("generic");
   }
 
   /**
@@ -1289,6 +1309,40 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
     }
     checkScanSoon(CHECK_AFTER_FAILURE_MS);
     return false;
+  }
+
+  /** "Not my number" about the order that opened by itself: the next one can have it again. */
+  async function giveBack() {
+    if (!opened || opened.token !== token || !latest || givingBack) return;
+    const { scan: from, token: wrong } = opened;
+    givingBack = true;
+    const answer = await scanRequest(`/v1/public/scans/${from}`, {
+      action: "no",
+      number: latest.number,
+    }).catch(() => 0);
+    givingBack = false;
+    // They went on to another order meanwhile
+    if (token !== wrong) return;
+    if (typeof answer === "object" && answer.state === "following") {
+      // It is ready at this moment: it stays theirs, and rings
+      opened = null;
+      follow(answer);
+      return;
+    }
+    if (typeof answer !== "object" && answer !== 410) {
+      announce(t("connect.errors.generic"), "assertive");
+      return;
+    }
+    opened = null;
+    forget();
+    if (typeof answer !== "object") {
+      // Scanned too long ago to give it back: they type theirs
+      connectForm();
+      return;
+    }
+    scan = lastScan = from;
+    showScan(answer);
+    checkScanSoon(SCAN_CHECK_MS);
   }
 
   /** "Yes, 34 is mine. Alert me": the tap also lets the phone ring. */
@@ -1554,7 +1608,15 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
       token?: unknown;
       over?: unknown;
       at?: unknown;
+      scan?: unknown;
     };
+  }
+  /** Kept with the order: "Not my number" is still there after a reload or a new language. */
+  function savedScan(of: string) {
+    const { token: kept, scan } = savedEntry();
+    return kept === of && typeof scan === "string" && SCAN_ID.test(scan)
+      ? { scan, token: of }
+      : null;
   }
   function savedOver(): number | null {
     const { over } = savedEntry();
@@ -1664,7 +1726,7 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
       case "not-mine":
         if (screen.kind === "confirm") {
           void askScan({ action: "no", number: screen.number });
-        }
+        } else void giveBack();
         break;
       case "pick":
         void askScan({ action: "pick", number: target.getAttribute("data-number") ?? "" });
@@ -1750,7 +1812,8 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
       if (others.some((o) => !o.order)) await checkOthers();
       watchOthers();
       // Allowed before: renew the subscription quietly (the browser may have rotated it)
-      if (permissionNow() === "granted") await enableAlerts(Promise.resolve("granted"));
+      if (permissionNow() === "granted" && renewed !== token)
+        await enableAlerts(Promise.resolve("granted"));
     })();
   } else {
     show({ kind: "connect", number: "", error: null, sending: false });

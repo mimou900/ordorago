@@ -404,6 +404,7 @@
     "ready": "Prêtes",
     "waiting": "En préparation",
     "cancelled": "Annulée",
+    "ask": "C’est votre commande ?",
     "add": "Ajouter une commande",
     "back": "Retour",
     "backToOrders": "Retour à vos commandes",

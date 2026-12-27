@@ -1,6 +1,11 @@
 export { connect, type ConnectOptions, type Database, type LiveBus } from "./client.ts";
 export { runMigrations } from "./migrate.ts";
-export { applyOrderTransition, insertOrder, type ApplyResult } from "./orders.ts";
+export {
+  applyOrderTransition,
+  generatePublicToken,
+  insertOrder,
+  type ApplyResult,
+} from "./orders.ts";
 export { SHORT_CODE_ALPHABET, ensureCounterCode, findBranchByCode, newShortCode } from "./qr.ts";
 export {
   ENDPOINT_RETENTION_HOURS,

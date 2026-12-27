@@ -86,6 +86,7 @@ h1:focus-visible{outline:3px solid currentColor;outline-offset:3px}
 .has-back .logo{display:none}
 .has-back .rest+*{margin-inline-start:auto}
 .flip:dir(rtl){transform:scaleX(-1)}
+.ends{display:flex;align-items:center;gap:8px;flex:none}
 .rest{display:flex;align-items:center;gap:12px;min-width:0}
 .rest b{font:700 18px/1.2 var(--display);overflow-wrap:anywhere}
 .logo{flex:none;width:44px;height:44px;border-radius:50%;background:var(--raised);display:grid;place-items:center;font:700 17px var(--display);object-fit:cover}

@@ -35,7 +35,7 @@ const toState = (row: OrderRow): OrderState => ({
 });
 
 /** The customer's only credential for an order: 128 random bits, base64url (22 chars). */
-const generatePublicToken = () => randomBytes(16).toString("base64url");
+export const generatePublicToken = () => randomBytes(16).toString("base64url");
 
 /** Builds the order_events row; throws (rolling back the transaction) on a payload outside the allowlist. */
 function eventRow(orderId: string, event: OrderEvent) {

@@ -14,21 +14,37 @@ const fits = async (page: Page) =>
     true,
   );
 
-test("the scan opens the order; one tap confirms it, and a friend can follow", async ({
-  page,
-}, info) => {
-  await page.goto("/r/scanqr22");
-  await expect(page.getByRole("heading", { name: /#034/ })).toBeVisible();
+/** Every phone size, then back to an ordinary one. */
+async function fitsEverywhere(page: Page) {
   for (const size of PHONES) {
     await page.setViewportSize(size);
     await fits(page);
   }
   await page.setViewportSize({ width: 393, height: 659 });
-  const yes = page.getByRole("button", { name: "Yes, 034 is mine. Alert me" });
-  await expect(yes).toBeInViewport({ ratio: 1 });
-  await page.screenshot({ path: info.outputPath("mine.png") });
-  await yes.click();
-  await expect(page.getByRole("heading", { name: "Being prepared" })).toBeVisible();
+}
+const prepared = (page: Page) => page.getByRole("heading", { name: "Being prepared" });
+
+test("the scan opens the order without a question, and a friend can follow", async ({
+  page,
+}, info) => {
+  await page.goto("/r/scanqr22");
+  await expect(prepared(page)).toBeVisible();
+  await expect(page.getByText("#034")).toBeVisible();
+  await fitsEverywhere(page);
+  await expect(page.getByRole("button", { name: "Not my number" })).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: info.outputPath("opened.png") });
+  // No question before it: the language is chosen here, and the order stays
+  await page.locator("details.langs summary").click();
+  const reloaded = page.waitForEvent("load");
+  await page.getByRole("link", { name: "Français" }).click();
+  await reloaded;
+  await expect(page.getByText("034").first()).toBeVisible();
+  await expect(page.locator('[data-action="not-mine"]')).toBeVisible();
+  // WebKit keeps the language's Secure cookie only over https, which this test server isn't
+  if (!info.project.name.startsWith("webkit"))
+    await expect(page.getByRole("heading", { name: "En préparation" })).toBeVisible();
+  await page.goto("/r/scanqr22?lang=en");
+  await expect(prepared(page)).toBeVisible();
   await page.getByRole("button", { name: "Share with a friend" }).click();
   const code = page.getByRole("img", { name: "QR code to follow order 034" });
   await expect(code).toBeInViewport({ ratio: 1 });
@@ -38,22 +54,33 @@ test("the scan opens the order; one tap confirms it, and a friend can follow", a
   await expect(page.getByRole("button", { name: "Send a link" })).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: info.outputPath("share.png") });
   await page.getByRole("button", { name: "Back to 034" }).click();
-  await expect(page.getByRole("heading", { name: "Being prepared" })).toBeVisible();
+  await expect(prepared(page)).toBeVisible();
 });
 
-test("not my number offers the newest three, and typing always works", async ({ page }, info) => {
+test("not sure it is theirs: one question, one tap", async ({ page }, info) => {
+  await page.goto("/r/scanqr66");
+  await expect(page.getByRole("heading", { name: /Is this your order\? #034/ })).toBeVisible();
+  await fitsEverywhere(page);
+  const yes = page.getByRole("button", { name: "Yes, 034 is mine. Alert me" });
+  await expect(yes).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: info.outputPath("ask.png") });
+  await yes.click();
+  await expect(prepared(page)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Not my number" })).toHaveCount(0);
+});
+
+test("not my number offers the newest three, and the tap on theirs is the last one", async ({
+  page,
+}, info) => {
   await page.goto("/r/scanqr22");
   await page.getByRole("button", { name: "Not my number" }).click();
   await expect(page.getByRole("heading", { name: "Which one is yours?" })).toBeVisible();
-  for (const size of PHONES) {
-    await page.setViewportSize(size);
-    await fits(page);
-  }
-  await page.setViewportSize({ width: 393, height: 659 });
+  await fitsEverywhere(page);
   await expect(page.getByRole("button", { name: "Type my number" })).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: info.outputPath("pick.png") });
   await page.getByRole("button", { name: "033", exact: true }).click();
-  await expect(page.getByRole("heading", { name: /#033/ })).toBeVisible();
+  await expect(prepared(page)).toBeVisible();
+  await expect(page.getByText("#033")).toBeVisible();
 });
 
 test("too early: it says so, and the number can be typed", async ({ page }, info) => {
@@ -126,5 +153,6 @@ test("only inside: at home it opens nothing, at the counter it does (decision 72
   await page.screenshot({ path: info.outputPath("far.png") });
   await context.setGeolocation({ latitude: 54.69, longitude: 25.28, accuracy: 20 });
   await page.getByRole("button", { name: "Try again" }).click();
-  await expect(page.getByRole("heading", { name: /#034/ })).toBeVisible();
+  await expect(prepared(page)).toBeVisible();
+  await expect(page.getByText("#034")).toBeVisible();
 });

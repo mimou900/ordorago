@@ -694,3 +694,14 @@ Decisions needed before or during the build. When one is answered, move it to
     are shown as "Saved" too. On the counter screen every ready number has the same size, as big
     as fits: the newest comes first but is no longer bigger, because the customer looks for their
     own number, not for the newest.
+86. **A scan opens the order without a question** (2026-12-27, founder: "in normal case ... it
+    shows directly"; second part of `docs/design/scan-and-big-numbers.html`). Changes decision
+    63. One order waits for its scan: it opens at once. Several: the customer taps their number,
+    and that is the only tap. The question ("Is this your order?") is left for the cases where it
+    may be somebody else's: staff skipped it, another phone has it open, this phone said "Not my
+    number" before, or a second phone scanned in the last 2 minutes and still has no order.
+    "Not my number" stays under the number: the order then waits for its scan again under a new
+    token, so the wrong phone can't follow it, unless somebody else typed its number meanwhile.
+    An order that is ready can't be given back. Same limit per address as before. Only the web page
+    asks for this (`direct` in the scan request); the iPhone app and the App Clip get the same
+    answers as before, until a later version of the app.
