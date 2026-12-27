@@ -546,3 +546,211 @@ describe("a photo of the code, at home (decision 72)", () => {
     expect((await c.start()).statusCode).toBe(200);
   });
 });
+
+describe("the web page opens it without a question (decision 86)", () => {
+  /** A phone's browser: it asks for the direct way. */
+  async function browser(c: Awaited<ReturnType<typeof counter>>) {
+    const { scan } = (await c.start({ direct: true })).json();
+    // Nothing is opened before the phone knows its scan
+    const first = { scan, ...(await c.look(scan)) };
+    return {
+      first,
+      look: () => c.look(first.scan),
+      say: async (action: string, number: string) =>
+        (await c.say(first.scan, { action, number })).json(),
+    };
+  }
+  const following = (number: string) => ({
+    state: "following",
+    direct: true,
+    order: { number, status: "WAITING" },
+  });
+
+  it("one order waits for its scan: it is theirs at once, and nobody else's", async () => {
+    const c = await counter();
+    await c.add("34");
+    const phone = await browser(c);
+    expect(phone.first).toMatchObject(following("034"));
+    expect(await c.seen()).toEqual({ "034": "confirmed" });
+    // A lost answer gives the same order again
+    expect(await phone.look()).toMatchObject({ ...following("034"), token: phone.first.token });
+    expect((await browser(c)).first).toMatchObject({ state: "early" });
+  });
+
+  it("the iPhone app and the App Clip don't ask for it: the question, as before", async () => {
+    const c = await counter();
+    await c.add("34");
+    const first = (await c.start()).json();
+    expect(first).toEqual({ scan: first.scan, state: "order", number: "034" });
+    expect(await c.seen()).toEqual({ "034": "scanned" });
+    const mine = (await c.say(first.scan, { action: "yes", number: "034" })).json();
+    expect(Object.keys(mine).sort()).toEqual(["order", "state", "token"]);
+    await c.add("35");
+    await c.add("36");
+    const second = (await c.start({})).json();
+    expect(second).toMatchObject({ state: "pick", numbers: ["036", "035"] });
+    expect((await c.say(second.scan, { action: "pick", number: "35" })).json()).toEqual({
+      state: "order",
+      number: "035",
+    });
+  });
+
+  it("several: the tap on their number is the only one", async () => {
+    const c = await counter();
+    await c.add("34");
+    await c.add("35");
+    const phone = await browser(c);
+    expect(phone.first).toMatchObject({ state: "pick", numbers: ["035", "034"] });
+    expect(await phone.say("pick", "034")).toMatchObject(following("034"));
+    // One scan never opens a second order
+    expect(await phone.say("pick", "035")).toMatchObject(following("034"));
+    expect(await c.seen()).toEqual({ "034": "confirmed", "035": "waiting" });
+  });
+
+  it("added after the scan: it opens by itself", async () => {
+    const c = await counter();
+    const phone = await browser(c);
+    expect(phone.first).toMatchObject({ state: "early" });
+    await c.add("34");
+    expect(await phone.look()).toMatchObject(following("034"));
+  });
+
+  it("not sure: skipped, open on another phone, or two phones waiting", async () => {
+    const skipped = await counter();
+    const id = await skipped.add("34");
+    await set(id, { skippedAt: new Date() });
+    expect((await browser(skipped)).first).toMatchObject({ state: "order", number: "034" });
+
+    const open = await counter();
+    await open.add("34");
+    await open.scan();
+    expect((await browser(open)).first).toMatchObject({ state: "order", number: "034" });
+
+    const two = await counter();
+    const [a, b] = [await browser(two), await browser(two)];
+    await two.add("34");
+    expect(await a.look()).toEqual({ state: "order", number: "034" });
+    expect(await b.look()).toEqual({ state: "order", number: "034" });
+    expect(await b.say("yes", "034")).toMatchObject({ state: "following" });
+    expect(await a.look()).toMatchObject({ state: "early" });
+  });
+
+  it("not my number: the order waits again under a new token, and its customer gets it", async () => {
+    const c = await counter();
+    const id = await c.add("34");
+    const wrong = await browser(c);
+    // Another number changes nothing
+    expect(await wrong.say("no", "035")).toMatchObject(following("034"));
+    expect(await wrong.say("no", "034")).toEqual({ state: "type" });
+    expect(await c.seen()).toEqual({ "034": "waiting" });
+    const [row] = await ctx.db.select().from(schema.orders).where(eq(schema.orders.id, id));
+    expect(row).toMatchObject({ confirmedAt: null, scannedAt: null });
+    expect((await call("GET", `/v1/public/orders/${wrong.first.token}`)).statusCode).toBe(404);
+    const right = await browser(c);
+    expect(right.first).toMatchObject(following("034"));
+    expect(right.first.token).not.toBe(wrong.first.token);
+    // Told no once: from now on this phone is asked
+    await c.add("35");
+    expect(await wrong.look()).toEqual({ state: "pick", numbers: ["035"] });
+  });
+
+  it("not my number never takes the order from somebody who typed it", async () => {
+    const c = await counter();
+    await c.add("34");
+    const wrong = await browser(c);
+    const typed = (await c.connect({ number: "34" })).json();
+    expect(await wrong.say("no", "034")).toEqual({ state: "type" });
+    expect(await c.seen()).toEqual({ "034": "confirmed" });
+    expect((await call("GET", `/v1/public/orders/${typed.token}`)).statusCode).toBe(200);
+  });
+
+  it("not my number once it is ready: it stays, the phone already rings", async () => {
+    const c = await counter();
+    const id = await c.add("34");
+    const phone = await browser(c);
+    await set(id, { status: "READY", readyAt: new Date() });
+    expect(await phone.say("no", "034")).toMatchObject({
+      state: "following",
+      token: phone.first.token,
+      order: { status: "READY" },
+    });
+  });
+
+  it("the scan's answer got lost: nothing is opened, the next try finds the order", async () => {
+    const c = await counter();
+    await c.add("34");
+    expect((await c.start({ direct: true })).json()).toMatchObject({ state: "early" });
+    expect(await c.seen()).toEqual({ "034": "waiting" });
+    // The lost scan may be another customer's: this one is asked
+    expect((await browser(c)).first).toMatchObject({ state: "order", number: "034" });
+  });
+
+  it("one scan never gets two orders, however many numbers it taps at once", async () => {
+    const c = await counter();
+    for (const n of ["34", "35", "36"]) await c.add(n);
+    const phone = await browser(c);
+    await Promise.all(["034", "035", "036"].map((n) => phone.say("pick", n)));
+    const seen = Object.values(await c.seen());
+    expect(seen.filter((s) => s === "confirmed")).toHaveLength(1);
+    expect(await phone.look()).toMatchObject({ state: "following" });
+  });
+
+  it("not my number: a code shared before it opens nothing any more", async () => {
+    const c = await counter();
+    await c.add("34");
+    const wrong = await browser(c);
+    const { ticket } = (await call("POST", `/v1/public/orders/${wrong.first.token}/share`)).json();
+    await wrong.say("no", "034");
+    expect((await c.connect({ ticket })).statusCode).toBe(410);
+    expect(await c.seen()).toEqual({ "034": "waiting" });
+  });
+
+  it("not my number after it was ready once: a friend may follow it, so it stays", async () => {
+    const c = await counter();
+    const id = await c.add("34");
+    const phone = await browser(c);
+    await set(id, { readyCycle: 1 });
+    await phone.say("no", "034");
+    expect(await c.seen()).toEqual({ "034": "confirmed" });
+  });
+
+  it("many phones at the very same moment: one gets it", async () => {
+    const c = await counter();
+    await c.add("34");
+    const answers = await Promise.all(Array.from({ length: 6 }, () => browser(c)));
+    const got = answers.filter((a) => a.first.state === "following");
+    expect(got.length).toBeLessThanOrEqual(1);
+    const [row] = (await c.orders()).filter((o) => o.number === "034");
+    expect(row?.scan).toBe(got.length ? "confirmed" : "scanned");
+  });
+
+  it("one address can't take every order by scanning", async () => {
+    const c = await counter();
+    const ip = freshIp();
+    const states: string[] = [];
+    for (let n = 1; n <= SCANNED_PER_ADDRESS + 1; n += 1) {
+      await c.add(String(n));
+      const { scan } = (await c.start({ direct: true })).json();
+      const res = await ctx.app.inject({
+        method: "GET",
+        url: `/v1/public/scans/${scan}`,
+        remoteAddress: ip,
+      });
+      states.push(res.json().state);
+    }
+    expect(states.slice(0, -1).every((s) => s === "following")).toBe(true);
+    expect(states.at(-1)).toBe("type");
+    expect((await c.seen())["011"]).toBe("waiting");
+  });
+
+  it("scanned before the owner asked for the place: never opened without it", async () => {
+    const c = await counter();
+    const phone = await browser(c);
+    const place = { lat: 54.68916, lng: 25.2798 };
+    await c.set({ place });
+    await c.add("34");
+    expect(await phone.look()).toEqual({ state: "order", number: "034" });
+    const { scan } = (await c.start({ direct: true, here: { ...place, accuracy: 30 } })).json();
+    expect(await c.look(scan)).toMatchObject({ state: "order", number: "034" });
+  });
+});

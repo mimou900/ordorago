@@ -1443,7 +1443,8 @@ describe("the one printed code (decision 63)", () => {
   afterEach(() => page.stop());
 
   it("opens the order; one tap confirms it and turns the alert on", async () => {
-    answer(START, ok({ scan: SCAN, state: "order", number: "034" }));
+    answer(START, ok({ scan: SCAN, state: "early" }));
+    answer(LOOK, ok({ state: "order", number: "034" }));
     answer(SAY, ok(following));
     await open();
     expect(heading()).toContain("#034");
@@ -1458,6 +1459,7 @@ describe("the one printed code (decision 63)", () => {
 
   it("too early: the order opens by itself when it is added", async () => {
     answer(START, ok({ scan: SCAN, state: "early" }));
+    answer(LOOK, ok({ state: "early" }));
     answer(LOOK, ok({ state: "early" }), ok({ state: "order", number: "034" }));
     await open();
     expect(heading()).toBe("Almost there");
@@ -1467,6 +1469,7 @@ describe("the one printed code (decision 63)", () => {
 
   it("still nothing after a while: typing the number becomes the button", async () => {
     answer(START, ok({ scan: SCAN, state: "early" }));
+    answer(LOOK, ok({ state: "early" }));
     for (let i = 0; i < 9; i += 1) answer(LOOK, ok({ state: "early" }));
     await open();
     expect(root.querySelector(".foot .primary")).toBeNull();
@@ -1475,7 +1478,8 @@ describe("the one printed code (decision 63)", () => {
   });
 
   it("not my number: choose from the newest", async () => {
-    answer(START, ok({ scan: SCAN, state: "order", number: "035" }));
+    answer(START, ok({ scan: SCAN, state: "early" }));
+    answer(LOOK, ok({ state: "order", number: "035" }));
     answer(SAY, ok({ state: "pick", numbers: ["034"] }), ok({ state: "order", number: "034" }));
     await open();
     await tap("not-mine");
@@ -1484,8 +1488,128 @@ describe("the one printed code (decision 63)", () => {
     expect(heading()).toContain("#034");
   });
 
+  describe("without a question (decision 86)", () => {
+    const direct = { ...following, direct: true };
+    const sent = () => JSON.parse(String(fakeFetch.mock.calls.at(-1)?.[1]?.body)) as unknown;
+
+    it("asks for it, opens the order at once, and one tap turns the alert on", async () => {
+      answer(START, ok({ scan: SCAN, state: "early" }));
+      answer(LOOK, ok({ ...direct }));
+      await open();
+      expect(fakeFetch.mock.calls[0]?.[1]?.body).toBe('{"direct":true}');
+      expect(page.screen.kind).toBe("order");
+      expect(lastStream().url).toContain(TOKEN);
+      expect(root.querySelector('[data-action="not-mine"]')?.textContent).toBe("Not my number");
+      await tap("pager");
+      expect(root.querySelector('[data-alert="pagerOn"]')).toBeTruthy();
+    });
+
+    it("an answer got lost: it is asked for again, with the same scan", async () => {
+      answer(START, ok({ scan: SCAN, state: "early" }));
+      answer(LOOK, { status: 503 }, ok(direct));
+      await open();
+      // They can type meanwhile
+      expect(page.screen.kind).toBe("connect");
+      await vi.advanceTimersByTimeAsync(15_000);
+      expect(page.screen.kind).toBe("order");
+      expect(calls.filter((c) => c === START)).toHaveLength(1);
+    });
+
+    it("alerts allowed before: they are on without a tap", async () => {
+      answer(START, ok({ scan: SCAN, state: "early" }));
+      answer(LOOK, ok({ state: "early" }), ok(direct));
+      const subscribe = vi.fn(async () => null);
+      const push = {
+        permission: () => "granted" as const,
+        ask: vi.fn(async () => "granted" as const),
+        subscribe,
+        forget: vi.fn(),
+      } as unknown as PushBridge;
+      page = startCustomerPage(root, { ...scanning, pushKey: "k" }, { ...env(), push });
+      await flush();
+      await vi.advanceTimersByTimeAsync(3_100);
+      expect(page.screen.kind).toBe("order");
+      expect(subscribe).toHaveBeenCalledTimes(1);
+    });
+
+    it("the tap on their number is the only one", async () => {
+      answer(START, ok({ scan: SCAN, state: "early" }));
+      answer(LOOK, ok({ state: "pick", numbers: ["035", "034"] }));
+      answer(SAY, ok(direct));
+      await open();
+      await tap("pick");
+      expect(page.screen.kind).toBe("order");
+    });
+
+    it("not my number: that order is forgotten, and they choose", async () => {
+      answer(START, ok({ scan: SCAN, state: "early" }));
+      answer(LOOK, ok({ ...direct }));
+      answer(SAY, ok({ state: "pick", numbers: ["035"] }));
+      await open();
+      const stream = lastStream();
+      await tap("not-mine");
+      expect(sent()).toEqual({ action: "no", number: "034" });
+      expect(page.screen).toMatchObject({ kind: "pick", numbers: ["035"] });
+      expect(stream.closed).toBe(true);
+      expect(store.size).toBe(0);
+    });
+
+    it("not my number is still there after a reload, or another language", async () => {
+      answer(START, ok({ scan: SCAN, state: "early" }));
+      answer(LOOK, ok({ ...direct }));
+      await open();
+      page.stop();
+      // A reload is a new document: the old page's listeners are gone with it
+      root.replaceWith((root = root.cloneNode() as HTMLElement));
+      answer(`GET /v1/public/orders/${TOKEN}`, ok(view()));
+      answer(SAY, ok({ state: "type" }));
+      await open();
+      await tap("not-mine");
+      expect(page.screen.kind).toBe("connect");
+    });
+
+    it("not my number, without internet: the order stays, and they are told", async () => {
+      answer(START, ok({ scan: SCAN, state: "early" }));
+      answer(LOOK, ok({ ...direct }));
+      answer(SAY, { status: 503 });
+      await open();
+      await tap("not-mine");
+      expect(page.screen.kind).toBe("order");
+      expect(document.getElementById("announce-assertive")?.textContent).not.toBe("");
+    });
+
+    it("scanned too long ago: they type their number", async () => {
+      answer(START, ok({ scan: SCAN, state: "early" }));
+      answer(LOOK, ok({ ...direct }));
+      answer(SAY, { status: 410 });
+      await open();
+      await tap("not-mine");
+      expect(page.screen.kind).toBe("connect");
+    });
+
+    it("ready at that moment: it stays and rings; an order they confirmed has no such link", async () => {
+      answer(START, ok({ scan: SCAN, state: "early" }));
+      answer(LOOK, ok({ ...direct }));
+      answer(SAY, ok({ ...direct, order: view({ status: "READY" }) }));
+      await open();
+      await tap("not-mine");
+      expect(text()).toContain("Your order is ready!");
+      page.stop();
+      store.clear();
+      answer(START, ok({ scan: SCAN, state: "early" }));
+      answer(LOOK, ok({ state: "order", number: "034" }));
+      answer(SAY, ok(following));
+      await open();
+      expect(text()).toContain("Is this your order?");
+      await tap("mine");
+      expect(page.screen.kind).toBe("order");
+      expect(root.querySelector('[data-action="not-mine"]')).toBeNull();
+    });
+  });
+
   it("never takes the form away while a number is typed", async () => {
-    answer(START, ok({ scan: SCAN, state: "type" }));
+    answer(START, ok({ scan: SCAN, state: "early" }));
+    answer(LOOK, ok({ state: "type" }));
     answer(LOOK, ok({ state: "order", number: "035" }));
     await open();
     (root.querySelector("#number") as HTMLInputElement).value = "3";
@@ -1518,12 +1642,14 @@ describe("the one printed code (decision 63)", () => {
     page.stop();
     answer(`GET /v1/public/orders/${TOKEN}`, ok(view({ status: "COLLECTED" })));
     answer(START, ok({ scan: SCAN, state: "early" }));
+    answer(LOOK, ok({ state: "early" }));
     await open({ fresh: true });
     expect(page.screen.kind).toBe("early");
   });
 
   it("shares a ticket, never the private token, and still rings behind it", async () => {
-    answer(START, ok({ scan: SCAN, state: "order", number: "034" }));
+    answer(START, ok({ scan: SCAN, state: "early" }));
+    answer(LOOK, ok({ state: "order", number: "034" }));
     answer(SAY, ok(following));
     answer(`POST /v1/public/orders/${TOKEN}/share`, ok({ ticket: "abcdefghjkmn" }));
     const shareLink = vi.fn(async () => true);
@@ -1594,7 +1720,8 @@ describe("a photo of the code, at home (decision 72)", () => {
 
   it("says why before the phone asks, then opens the order", async () => {
     const place = phone();
-    answer(START, ok({ scan: SCAN, state: "order", number: "034" }));
+    answer(START, ok({ scan: SCAN, state: "early" }));
+    answer(LOOK, ok({ state: "order", number: "034" }));
     await open(true, { place });
     expect(heading()).toBe("Are you in the restaurant?");
     expect(place.here).not.toHaveBeenCalled();
@@ -1604,18 +1731,16 @@ describe("a photo of the code, at home (decision 72)", () => {
   });
 
   it("allowed before: no question at all", async () => {
-    answer(START, ok({ scan: SCAN, state: "order", number: "034" }));
+    answer(START, ok({ scan: SCAN, state: "early" }));
+    answer(LOOK, ok({ state: "order", number: "034" }));
     await open(true, { place: phone(true) });
     expect(heading()).toContain("#034");
   });
 
   it("too far, or a phone that says no: what to do, and another try", async () => {
     const place = phone();
-    answer(
-      START,
-      { status: 403, body: { code: "too_far" } },
-      ok({ scan: SCAN, state: "order", number: "034" }),
-    );
+    answer(START, { status: 403, body: { code: "too_far" } }, ok({ scan: SCAN, state: "early" }));
+    answer(LOOK, ok({ state: "order", number: "034" }));
     await open(true, { place });
     await tap("here");
     expect(place.here).toHaveBeenLastCalledWith(false);
@@ -1643,6 +1768,7 @@ describe("a photo of the code, at home (decision 72)", () => {
 
   it("a number not added yet waits, and opens by itself", async () => {
     answer(START, ok({ scan: SCAN, state: "early" }));
+    answer(LOOK, ok({ state: "early" }));
     answer("POST /v1/public/branches/demqr234/connect", {
       status: 409,
       body: { code: "not_added" },
@@ -1664,6 +1790,7 @@ describe("a photo of the code, at home (decision 72)", () => {
     ["a number that needed the scan", 409, "not_added"],
   ])("%s at a paused restaurant: says so once, and asks no more", async (_what, status, code) => {
     answer(START, ok({ scan: SCAN, state: "early" }));
+    answer(LOOK, ok({ state: "early" }));
     answer("POST /v1/public/branches/demqr234/connect", { status, body: { code } });
     answer(SAY, { status: 403, body: { code: "restaurant_paused" } });
     await open(false);
@@ -1675,7 +1802,9 @@ describe("a photo of the code, at home (decision 72)", () => {
 
   it("typed long after the scan: a new one is asked for, and the number is kept", async () => {
     const place = phone();
-    answer(START, ok({ scan: SCAN, state: "type" }), ok({ scan: SCAN, state: "early" }));
+    const started = ok({ scan: SCAN, state: "early" });
+    answer(START, started, started);
+    answer(LOOK, ok({ state: "type" }));
     answer("POST /v1/public/branches/demqr234/connect", {
       status: 403,
       body: { code: "place_needed" },
@@ -1690,7 +1819,8 @@ describe("a photo of the code, at home (decision 72)", () => {
   });
 
   it("a number that can't exist goes back to the form", async () => {
-    answer(START, ok({ scan: SCAN, state: "type" }));
+    answer(START, ok({ scan: SCAN, state: "early" }));
+    answer(LOOK, ok({ state: "type" }));
     answer("POST /v1/public/branches/demqr234/connect", { status: 409, body: {} });
     answer(SAY, { status: 400, body: {} });
     await open(false);

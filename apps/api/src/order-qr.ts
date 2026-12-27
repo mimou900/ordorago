@@ -41,6 +41,8 @@ export interface Ticket {
   mode: OrderQrMode;
   /** The order the first scan opened: later scans of the same code join it, never a new one. */
   orderId: string | null;
+  /** A customer's share: worth nothing once they gave the order back (its token is new then). */
+  sharedToken?: string;
 }
 
 interface Offer {
@@ -261,7 +263,11 @@ export function createOrderQr(deps: { db: Database; live: Live; store: ShortLive
      * A code for one order that exists: staff turn it to the customer when it is very busy, a
      * customer shows or sends it to a friend (decision 63). It never carries the order's token.
      */
-    async ticketFor(branch: Branch, order: { id: string; number: string; serviceDate: string }) {
+    async ticketFor(
+      branch: Branch,
+      order: { id: string; number: string; serviceDate: string },
+      sharedToken?: string,
+    ) {
       const ticket = newTicket();
       const record: Ticket = {
         branchId: branch.id,
@@ -269,6 +275,7 @@ export function createOrderQr(deps: { db: Database; live: Live; store: ShortLive
         serviceDate: order.serviceDate,
         mode: "staff",
         orderId: order.id,
+        ...(sharedToken ? { sharedToken } : {}),
       };
       await store.swap(ticketKey(ticket), null, record, TICKET_SECONDS);
       return ticket;

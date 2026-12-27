@@ -404,6 +404,7 @@
     "ready": "Ready",
     "waiting": "Being prepared",
     "cancelled": "Cancelled",
+    "ask": "Is this your order?",
     "add": "Add another order",
     "back": "Back",
     "backToOrders": "Back to your orders",

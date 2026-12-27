@@ -23,6 +23,8 @@ export interface CustomerOrderView {
 
 export interface CustomerViewResult {
   view: CustomerOrderView;
+  /** The order's token now, to check who may still follow it. Never part of the view. */
+  token: string;
   /**
    * When nothing about this order can change for the customer any more: when it was
    * cancelled or expired, or when the 2-minute undo after COLLECTED runs out. Null while open.
@@ -129,6 +131,7 @@ export async function loadCustomerViews(
           pickupText: branch.pickupText,
         },
       },
+      token: order.publicToken,
       endsAt: endsAtOf(order),
     });
   }

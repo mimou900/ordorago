@@ -9,6 +9,9 @@ export interface Stored<T> {
   version: number;
 }
 
+/** The database, or a transaction that writes something else with it. */
+export type Writer = Pick<Database, "select" | "insert" | "update" | "delete">;
+
 export type ShortLived = ReturnType<typeof createShortLived>;
 
 export function createShortLived(deps: { db: Database; prefix: string }) {
@@ -36,6 +39,7 @@ export function createShortLived(deps: { db: Database; prefix: string }) {
       seen: Stored<unknown> | null,
       value: object,
       seconds: number,
+      on: Writer = db,
     ): Promise<boolean> {
       const next = {
         value,
@@ -43,12 +47,12 @@ export function createShortLived(deps: { db: Database; prefix: string }) {
         expiresAt: inSeconds(seconds),
       };
       const rows = seen
-        ? await db
+        ? await on
             .update(s)
             .set(next)
             .where(sql`${alive(key)} and ${s.version} = ${seen.version}`)
             .returning({ key: s.key })
-        : await db
+        : await on
             .insert(s)
             .values({ key: full(key), value, expiresAt: inSeconds(seconds) })
             // An expired row is still there until the clean-up: write over it
@@ -72,6 +76,25 @@ export function createShortLived(deps: { db: Database; prefix: string }) {
     /** A subquery: the live values under `start` whose `field` is `value`. */
     having: (start: string, field: string, value: string) =>
       sql`select 1 from ${s} where starts_with(${s.key}, ${full(start)}) and ${s.expiresAt} > now() and ${s.value}->>${field} = ${value}`,
+
+    /**
+     * The values under `start` that hold all of `holds`, except the one of `besides`. Only those
+     * that live for `secondsLeft` more: few, and found with the index on `expires_at`.
+     */
+    async others<T>(
+      start: string,
+      besides: string,
+      holds: object,
+      secondsLeft: number,
+    ): Promise<T[]> {
+      const rows = await db
+        .select({ value: s.value })
+        .from(s)
+        .where(
+          sql`starts_with(${s.key}, ${full(start)}) and ${s.expiresAt} > ${inSeconds(secondsLeft)} and ${s.key} <> ${full(besides)} and ${s.value} @> ${JSON.stringify(holds)}::jsonb`,
+        );
+      return rows.map((row) => row.value as T);
+    },
 
     /** Reads and removes in one go: of two that ask at the same moment, only one gets it. */
     async take<T>(key: string): Promise<T | null> {
