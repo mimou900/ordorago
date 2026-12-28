@@ -92,6 +92,12 @@ Optional: `ADDRESS_SEARCH_URL` (address suggestions at sign-up, decision 77; emp
   live updates stop when they run out, so look before a new restaurant starts.
 - The free plan makes no backups and puts a project to sleep after a week without use.
 
+**The alarm** (`.github/workflows/alarm.yml`): four times an hour GitHub asks the website, the
+server and, through it, the database. After three failed tries the run fails and GitHub emails
+whoever last changed its schedule. GitHub can start it late, and switches it off after 60 days
+without a change in the repository. It does not see whether alerts reach phones: the admin panel
+shows the state of the worker. To try it: Actions, Alarm, "Run workflow".
+
 ## Checking restaurants
 
 New restaurants wait for a check (decision 49): `/admin` on the web app approves, asks for a fix,

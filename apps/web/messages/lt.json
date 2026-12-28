@@ -1346,7 +1346,7 @@
         },
         "noAlert": {
           "q": "Mano telefonas nesuskambo. Ką daryti?",
-          "a": "Leiskite pranešimus, kai puslapis paprašys, ir patikrinkite, ar išjungtas „Focus“ arba „Netrukdyti“ režimas. Jei nenorite leisti pranešimų, laikykite užsakymo puslapį atidarytą ekrane: puslapis pats suskambės, kai užsakymas bus paruoštas. Jei abejojate, paklauskite darbuotojų."
+          "a": "Leiskite pranešimus, jei puslapis tai pasiūlo, ir patikrinkite, ar išjungtas „Focus“ arba „Netrukdyti“ režimas. Jei telefonas jų nesiūlo arba nenorite jų leisti, laikykite užsakymo puslapį atidarytą ekrane: puslapis pats suskambės, kai užsakymas bus paruoštas. Jei abejojate, paklauskite darbuotojų."
         },
         "stop": {
           "q": "Kaip sustabdyti pranešimą?",
@@ -1354,11 +1354,19 @@
         },
         "data": {
           "q": "Ką apie mane saugote ir kiek laiko?",
-          "a": "Tik jūsų įvestą užsakymo numerį, užsakymo būseną ir laikus bei kalbą. Jei įjungėte pranešimus, adresas, kurį jiems pateikia jūsų telefonas, užšifruojamas ir ištrinamas praėjus 24 valandoms po užsakymo uždarymo. Daugiau – privatumo politikoje."
+          "a": "Tik jūsų įvestą užsakymo numerį, užsakymo būseną ir laikus, kalbą ir, jei įvertinate, žvaigždučių įvertinimą. Jei įjungėte pranešimus, adresas, kurį jiems pateikia jūsų telefonas, užšifruojamas ir ištrinamas praėjus 24 valandoms po užsakymo uždarymo. Daugiau – privatumo politikoje."
         },
         "restaurant": {
           "q": "Turiu restoraną. Kaip pradėti?",
-          "a": "Parašykite mums restorano pavadinimą ir miestą. Bandomuoju laikotarpiu ORDORAGO įdiegiame kartu su jumis: kodas prie prekystalio ir planšetė darbuotojams."
+          "a": "Mūsų svetainėje bakstelėkite „Pradėti nemokamai“. Užsiregistruokite el. paštu ir nurodykite restorano pavadinimą, adresą ir telefoną. Patikriname, ar restoranas tikras, paprastai per vieną darbo dieną, ir parašome jums, kai jūsų paskyra atidaroma. Joje atsisiunčiate QR kodą, prijungiate ekraną darbuotojams ir išbandote vieną užsakymą."
+        },
+        "price": {
+          "q": "Kiek tai kainuoja mano restoranui?",
+          "a": "Pirmos 30 dienų nemokamos, kortelės nereikia. Vėliau pasirenkate planą arba liekate prie nemokamo, iki {orders, number} užsakymų per mėnesį. Niekada nenuskaičiuojame pinigų be jūsų sutikimo."
+        },
+        "cancel": {
+          "q": "Kaip atsisakyti plano arba susigrąžinti pinigus?",
+          "a": "Plano atsisakykite savo paskyroje, ten, kur jis rodomas. Tuo, už ką sumokėjote, naudojatės iki apmokėto laiko pabaigos. Norėdami susigrąžinti pinigus per 30 dienų nuo mokėjimo, parašykite mums aukščiau nurodytu adresu."
         }
       }
     },
@@ -1382,7 +1390,7 @@
         "staff": {
           "title": "Jei dirbate restorane, kuris naudoja ORDORAGO",
           "p1": "Savininkai ir vadovai prisijungia el. pašto adresu. Siunčiame prisijungimo kodą ir niekada neprašome slaptažodžio.",
-          "p2": "Saugome el. pašto adresą, įvestus įmonės ir vietų pavadinimus, komandos vaidmenis ir prisijungimo sesijas, įskaitant naršyklės IP adresą ir tipą, kad paskyros būtų saugios. Užsakymams nustatytos planšetės saugo įrenginio raktą.",
+          "p2": "Saugome el. pašto adresą, įvestus įmonės ir jos vietų pavadinimus, adresą, telefoną, svetainę ir įmonės kodą, komandos vaidmenis ir prisijungimo sesijas, įskaitant naršyklės IP adresą ir tipą, kad paskyros būtų saugios. Užsakymams nustatytos planšetės saugo įrenginio raktą.",
           "p3": "Šiuos duomenis saugome, kol paskyra atidaryta. Bet kada galite paprašyti uždaryti paskyrą ir ištrinti šiuos duomenis."
         },
         "purposes": {
@@ -1396,7 +1404,7 @@
           "title": "Kas tvarko duomenis mūsų vardu",
           "p1": "„Vercel“ talpina šią svetainę ir užsakymų puslapius serveriuose Frankfurte, Vokietijoje.",
           "p2": "„Supabase“ Frankfurte, Vokietijoje, „Amazon Web Services“ debesyje veikia mūsų serveriai, foninės užduotys ir duomenų bazė.",
-          "p3": "„Stripe“ priima restoranų prenumeratos mokėjimus. Restorano klientai per mus niekada nemoka.",
+          "p3": "„Stripe“ priima restoranų prenumeratos mokėjimus ir saugo kortelę. Mes matome tik jos rūšį, paskutinius keturis skaitmenis ir mokėjimus. Restorano klientai per mus niekada nemoka.",
           "p4": "„Resend“ siunčia prisijungimo laiškus iš savo ES regiono.",
           "addresses": "Kai restorano savininkas registruodamasis rašo ar taiso adresą, „Photon“, kurį Vokietijoje valdo „komoot GmbH“, siūlo adresus iš „OpenStreetMap“. Jis gauna įvestus žodžius, pasirinktą šalį, naršyklės IP adresą ir apytikslę ryšio vietovę (apie 10 km), kad pirmiausia rodytų artimas gatves. Šios vietovės nesaugome. Klientai juo niekada nesinaudoja.",
           "p5": "„Apple“, „Google“, „Mozilla“ ir „Microsoft“, priklausomai nuo jūsų įrenginio, pristato pranešimus į telefonus ir naršykles. Pranešimų adresą jie gali tvarkyti už ES ribų.",

@@ -1,11 +1,20 @@
 // Help: the contact address first (Apple checks that the support URL leads to "actual
 // contact information"), then the questions customers and restaurants actually ask.
+import { FREE_PER_MONTH } from "@ordorago/shared/plan";
 import { useTranslations } from "next-intl";
 import { OPERATOR } from "./operator";
 import { QuestionList } from "./Questions";
 import { PageHeading, SiteFrame, linkClass } from "./SiteFrame";
 
-export const SUPPORT_FAQ = ["noApp", "noAlert", "stop", "data", "restaurant"] as const;
+export const SUPPORT_FAQ = [
+  "noApp",
+  "noAlert",
+  "stop",
+  "data",
+  "restaurant",
+  "price",
+  "cancel",
+] as const;
 
 export function SupportPage() {
   const t = useTranslations("site.support");
@@ -25,7 +34,11 @@ export function SupportPage() {
         {t("faqTitle")}
       </h2>
       <QuestionList
-        items={SUPPORT_FAQ.map((id) => ({ id, q: t(`faq.${id}.q`), a: t(`faq.${id}.a`) }))}
+        items={SUPPORT_FAQ.map((id) => ({
+          id,
+          q: t(`faq.${id}.q`),
+          a: t(`faq.${id}.a`, { orders: FREE_PER_MONTH }),
+        }))}
       />
     </SiteFrame>
   );

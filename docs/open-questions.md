@@ -752,3 +752,9 @@ Decisions needed before or during the build. When one is answered, move it to
     A new page, "Buzzers or phones?", answers what owners search for before they know us, and says when buzzers are the
     better choice. Search engines and AI assistants get schema.org data and `llms.txt`, both made
     from the page's own texts and the real prices, with no rating or review.
+90. **An alarm, and a true help page** (2026-12-29, founder: "continue work", after the list of what
+    is left before launch). The alarm is a scheduled GitHub workflow: no new service, no cost, no
+    key. Help now says how a restaurant really starts (sign up, we check, the dashboard opens), what
+    it costs after the free days, and how to cancel or get money back. The privacy policy names what
+    was missing: the restaurant's address, phone, website and company number, and what we see of
+    its card. The terms are unchanged: a lawyer reads the new ones first.

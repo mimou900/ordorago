@@ -98,6 +98,14 @@ describe("public website", () => {
     expect(within(compare).getAllByRole("term")).toHaveLength(8);
   });
 
+  it("help tells a restaurant how to start, what it costs, and how to stop", () => {
+    renderWithIntl(<SupportPage />);
+    const answer = (q: string) => screen.getByRole("region", { name: q }).textContent;
+    expect(answer("I run a restaurant. How do I start?")).toMatch(/Start free.*check.*QR code/);
+    expect(answer("What does it cost my restaurant?")).toMatch(/30 days.*300 orders a month/);
+    expect(answer("How do I cancel, or get my money back?")).toMatch(/dashboard.*30 days/);
+  });
+
   it("shows how it works, then the problem it solves, and the buzzers near the end", () => {
     const { container } = renderWithIntl(<HomePage />);
     const ids = [...container.querySelectorAll("main > section")].map((s) => s.id);
@@ -184,7 +192,7 @@ describe("public website", () => {
     expect(text).toContain("deleted 24 hours after the order closes");
     expect(text).toContain("vdai.lrv.lt");
     expect(text).toContain("cnil.fr");
-    expect(text).toMatch(/Last updated: December 26, 2026|Last updated: 26 December 2026/);
+    expect(text).toMatch(/Last updated: December 29, 2026|Last updated: 26 December 2026/);
   });
 
   it("the legal notice shows the operator, and the address or how to get it", () => {
