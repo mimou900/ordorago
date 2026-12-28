@@ -16,7 +16,7 @@ import type { Counters } from "../counter.ts";
 import { stillThere } from "../delete-restaurant.ts";
 import { ApiError } from "../errors.ts";
 import type { Live } from "../live/index.ts";
-import { requireApprovedBranch } from "../review.ts";
+import { requireApprovedBranch, restaurantPending } from "../review.ts";
 import { callerOf, hashDeviceKey, newDeviceKey } from "../session.ts";
 import type { ShortLived } from "../short-lived.ts";
 import { manageableBranch } from "./devices.ts";
@@ -171,7 +171,8 @@ export function tabletCodeRoutes(
           .from(schema.branches)
           .where(eq(schema.branches.id, waiting.branchId));
         if (!branch) throw new ApiError(404, "code_unknown", "That code doesn't work.");
-        await stillThere(tx, branch.orgId);
+        const org = await stillThere(tx, branch.orgId);
+        if (org.reviewStatus !== "approved") throw restaurantPending();
         await tx.insert(schema.devices).values({
           branchId: waiting.branchId,
           name: waiting.name,

@@ -6,6 +6,7 @@ import { z } from "zod";
 import { canEditOrganization } from "../authz.ts";
 import { ApiError, forbidden, notFound } from "../errors.ts";
 import { checkedLogo, createLogos } from "../logo.ts";
+import { requireApprovedOrganization } from "../review.ts";
 import { callerOf } from "../session.ts";
 
 /** The picture as base64 text: a third longer than its bytes. */
@@ -21,18 +22,19 @@ export function logoRoutes(
   const logos = createLogos(deps);
   const r = app.withTypeProvider<ZodTypeProvider>();
 
-  /** Owners only; outsiders learn nothing (404). */
-  function ownedBy(request: FastifyRequest, orgId: string) {
+  /** Owners only; outsiders learn nothing (404). Closed until we have checked them (decision 88). */
+  async function ownedBy(request: FastifyRequest, orgId: string) {
     const { memberships } = callerOf(request);
     if (!memberships.some((m) => m.orgId === orgId)) throw notFound("Organization not found.");
     if (!canEditOrganization(memberships, orgId)) throw forbidden();
+    await requireApprovedOrganization(deps.db, orgId);
   }
 
   r.get(
     "/v1/organizations/:orgId/logo",
     { onRequest: signedIn, schema: { params: orgParams } },
     async (request) => {
-      ownedBy(request, request.params.orgId);
+      await ownedBy(request, request.params.orgId);
       return logos.of(request.params.orgId);
     },
   );
@@ -51,7 +53,7 @@ export function logoRoutes(
     },
     async (request) => {
       const { orgId } = request.params;
-      ownedBy(request, orgId);
+      await ownedBy(request, orgId);
       const { png } = request.body;
       if (png === null) {
         await logos.remove(orgId);

@@ -65,7 +65,14 @@ const codesOf = async (branchId: string) =>
   );
 
 const decide = (orgId: string, decision: "approved" | "rejected") =>
-  decideReview({ db: ctx.db, mailer: ctx.mailer, webUrl: WEB_URL, orgId, decision });
+  decideReview({
+    seenAt: undefined,
+    db: ctx.db,
+    mailer: ctx.mailer,
+    webUrl: WEB_URL,
+    orgId,
+    decision,
+  });
 
 const setUpTablet = (cookie: string, branchId: string) =>
   call("POST", "/v1/devices", {
@@ -149,12 +156,14 @@ describe("while pending", () => {
       ["POST", `${at}/invitations`, { email: "ona@example.com" }],
       ["GET", `${at}/team`],
       ["GET", `${at}/staff-pins`],
-      ["POST", `${at}/staff-pins`, { displayName: "Ona" }],
+      ["POST", `${at}/staff-pins`, { displayName: "Ona", pin: "4821" }],
       ["POST", "/v1/devices", { branchId: branch.id, name: "Counter", mode: "queue" }],
       ["GET", `${at}/devices`],
       ["POST", `${at}/tablet-codes`, { name: "Counter", mode: "queue" }],
       ["GET", `${at}/orders`],
       ["POST", `${at}/orders`, { number: "7" }],
+      ["GET", `/v1/organizations/${org.id}/logo`],
+      ["POST", `/v1/organizations/${org.id}/logo`, { png: null }],
     ] as const;
     const expectClosed = async (when: string) => {
       for (const [method, url, payload] of closed) {
@@ -166,6 +175,12 @@ describe("while pending", () => {
     await expectClosed("waiting");
     await decide(org.id, "rejected");
     await expectClosed("refused");
+    // Nor is there anything to pay for
+    const pay = await call("POST", `/v1/organizations/${org.id}/billing`, {
+      cookie: owner.cookie,
+      payload: { plan: "pro", term: "month", freeDays: true },
+    });
+    expect(pay.statusCode, pay.body).toBe(403);
   });
 
   it("makes the restaurant and its location together, or neither", async () => {

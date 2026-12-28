@@ -57,7 +57,15 @@ async function signUp(details: object = {}) {
   };
 }
 const decide = (orgId: string, decision: "approved" | "rejected" = "approved", newOwner = false) =>
-  decideReview({ db: ctx.db, mailer: ctx.mailer, webUrl: WEB_URL, orgId, decision, newOwner });
+  decideReview({
+    seenAt: undefined,
+    db: ctx.db,
+    mailer: ctx.mailer,
+    webUrl: WEB_URL,
+    orgId,
+    decision,
+    newOwner,
+  });
 
 describe("the free days", () => {
   it("start when we approve, once", async () => {

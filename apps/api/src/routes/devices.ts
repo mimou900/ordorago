@@ -21,7 +21,11 @@ import { canEditBranch, canSeeBranch, type Membership } from "../authz.ts";
 import { stillThere } from "../delete-restaurant.ts";
 import { ApiError, forbidden, notFound } from "../errors.ts";
 import { logoUrlOfBranch } from "../logo.ts";
-import { requireApprovedBranch, requireApprovedOrganization } from "../review.ts";
+import {
+  requireApprovedBranch,
+  requireApprovedOrganization,
+  restaurantPending,
+} from "../review.ts";
 import { callerOf, hashDeviceKey, newDeviceKey } from "../session.ts";
 import type { LiveSignal } from "../live/hub.ts";
 import type { Live } from "../live/index.ts";
@@ -96,7 +100,9 @@ export function deviceRoutes(
       const branch = await manageable(caller.memberships, request.body.branchId);
       const key = newDeviceKey();
       const row = await db.transaction(async (tx) => {
-        await stillThere(tx, branch.orgId);
+        // Asked again under the lock: a refusal meanwhile has revoked the tablets there were
+        const org = await stillThere(tx, branch.orgId);
+        if (org.reviewStatus !== "approved") throw restaurantPending();
         const [added] = (await tx
           .insert(schema.devices)
           .values({

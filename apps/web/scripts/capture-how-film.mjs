@@ -145,7 +145,7 @@ const api = createServer((req, res) => {
     })
     .catch(() => json(502, { code: "sample_owner_missing" }));
 });
-await new Promise((done) => api.listen(4000, done));
+await new Promise((done) => api.listen(4000, "127.0.0.1", done));
 const next = createRequire(import.meta.url).resolve("next/dist/bin/next");
 const start = (port, url) =>
   spawn(process.execPath, [next, "start", "--port", port, "--hostname", "127.0.0.1"], {

@@ -484,7 +484,7 @@ Decisions needed before or during the build. When one is answered, move it to
     number or address, when it signs up and again when we approve it (data-model change approved with
     the screens). A returning restaurant can open its old account, use Free or choose a plan; a new
     owner tells us, and gets new free days only when we checked it (`review approve <id>
-    --new-owner`). Restaurants that signed up
+    <sent> --new-owner`). Restaurants that signed up
     before the plans (`pilot`), approved or not, keep everything without a limit.
     What a plan allows is one module, `packages/shared/src/plan.ts`. Screens:
     `docs/design/counter-and-team.html`. Build order for decisions 61 to 64:
@@ -730,7 +730,8 @@ Decisions needed before or during the build. When one is answered, move it to
     wait is a reason to stop (progressive disclosure).
     Until ORDORAGO accepts the restaurant there is no dashboard, on the pages and in the API: the
     owner sees what happens next, a silent film of one order from start to finish (nothing to
-    try), and can correct what they sent. Correcting sends no email; the check uses the latest.
+    try), and can correct what they sent. Correcting sends no email; the check uses the latest, and
+    an approval of older details is refused, in the admin panel and on the command line.
     Once accepted, everything is open, with "Before your first customer" on top: download the QR
     code, connect the staff screen, try one order, in any order. Each line goes when it is really
     done, and with the third the list goes for good: the server sets `live_at` itself, so there is

@@ -92,7 +92,15 @@ export async function requireApprovedOrganization(db: Database, orgId: string) {
   if (org?.status !== "approved") throw restaurantPending();
 }
 
-/** The same, from one of its locations. */
+export async function isRefused(db: Database, orgId: string): Promise<boolean> {
+  const [org] = await db
+    .select({ status: schema.organizations.reviewStatus })
+    .from(schema.organizations)
+    .where(eq(schema.organizations.id, orgId));
+  return org?.status === "rejected";
+}
+
+/** Refuses anything that needs a checked restaurant at a location of an unchecked one. */
 export async function requireApprovedBranch(db: Database, branchId: string) {
   if ((await reviewStatusOfBranch(db, branchId)) !== "approved") throw restaurantPending();
 }
@@ -132,8 +140,12 @@ export async function decideReview(options: {
   newOwner?: boolean;
   /** Refuses one that was decided already, so two people can't both decide (409). */
   onlyPending?: boolean;
-  /** When the details we looked at were sent: corrected since, they must be looked at again. */
-  seenAt?: string | null;
+  /**
+   * When the details we looked at were sent: corrected since, they must be looked at again. An
+   * owner can correct them at any moment (decision 88), so every caller says what it looked at;
+   * undefined only where nobody looked, as for a refusal.
+   */
+  seenAt: string | null | undefined;
   /** An email that did not leave: the decision stands. Without this, the error is thrown. */
   emailFailed?: (error: unknown) => void;
   /** Starts the free days at Stripe, or ends everything there after a refusal (decision 71). */

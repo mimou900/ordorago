@@ -86,7 +86,14 @@ async function restaurant() {
 }
 
 const approve = (orgId: string) =>
-  decideReview({ db: ctx.db, mailer: ctx.mailer, webUrl: WEB_URL, orgId, decision: "approved" });
+  decideReview({
+    seenAt: undefined,
+    db: ctx.db,
+    mailer: ctx.mailer,
+    webUrl: WEB_URL,
+    orgId,
+    decision: "approved",
+  });
 
 describe("the setup guide", () => {
   it("opens once approved, with nothing done", async () => {

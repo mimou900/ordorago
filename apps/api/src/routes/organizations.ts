@@ -266,7 +266,15 @@ export function organizationRoutes(
     {
       onRequest: signedIn,
       schema: { params: z.object({ orgId: z.uuid() }), body: organizationFixSchema },
-      config: { rateLimit: { max: 10, timeWindow: "1 hour" } },
+      // Few enough that nobody can try addresses one by one to learn who had an account
+      config: {
+        rateLimit: {
+          max: 10,
+          timeWindow: "1 day",
+          hook: "preHandler",
+          keyGenerator: (request: FastifyRequest) => request.caller?.userId ?? request.ip,
+        },
+      },
     },
     async (request) => {
       const { memberships, userId } = callerOf(request);

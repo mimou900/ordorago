@@ -101,6 +101,7 @@ async function shop() {
     },
     decide: (decision: "approved" | "rejected" = "approved") =>
       decideReview({
+        seenAt: undefined,
         db: ctx.db,
         mailer: ctx.mailer,
         webUrl: WEB_URL,
@@ -377,6 +378,7 @@ describe("when something goes wrong", () => {
     await s.choose("pro", "month");
     await s.addCard();
     await decideReview({
+      seenAt: undefined,
       db: ctx.db,
       mailer: ctx.mailer,
       webUrl: WEB_URL,
