@@ -1346,7 +1346,7 @@
         },
         "noAlert": {
           "q": "My phone didn't ring. What can I do?",
-          "a": "Allow notifications when the page asks, and check that Focus or Do Not Disturb is off. If you would rather not allow notifications, keep the order page open on screen: the page itself rings when the order is ready. Ask the staff if you are not sure your order is ready."
+          "a": "Allow notifications if the page offers them, and check that Focus or Do Not Disturb is off. If your phone doesn't offer them, or you would rather not allow them, keep the order page open on screen: the page itself rings when the order is ready. Ask the staff if you are not sure your order is ready."
         },
         "stop": {
           "q": "How do I stop the alert?",
@@ -1354,11 +1354,19 @@
         },
         "data": {
           "q": "What do you keep about me, and for how long?",
-          "a": "Only the order number you typed, the order's status and times, and your language. If you turned on alerts, the address your phone gives us for them is encrypted and deleted 24 hours after the order closes. The privacy policy has the details."
+          "a": "Only the order number you typed, the order's status and times, your language and, if you give one, your star rating. If you turned on alerts, the address your phone gives us for them is encrypted and deleted 24 hours after the order closes. The privacy policy has the details."
         },
         "restaurant": {
           "q": "I run a restaurant. How do I start?",
-          "a": "Write to us with the name of your restaurant and its city. During the pilot we set ORDORAGO up with you: a code at the counter and a tablet for your staff."
+          "a": "Tap “Start free” on our website. You sign up with your email and tell us your restaurant's name, address and phone number. We check that the restaurant is real, usually within one working day, and email you when your dashboard opens. There you download your QR code, connect a screen for your team and try one order."
+        },
+        "price": {
+          "q": "What does it cost my restaurant?",
+          "a": "The first 30 days are free, without a card. After that you choose a plan, or stay on Free with up to {orders, number} orders a month. We never charge you without your OK."
+        },
+        "cancel": {
+          "q": "How do I cancel, or get my money back?",
+          "a": "Cancel in your dashboard, where you see your plan. You keep what you paid for until the end of the paid time. For your money back within 30 days of paying, write to us at the address above."
         }
       }
     },
@@ -1382,7 +1390,7 @@
         "staff": {
           "title": "If you work at a restaurant that uses ORDORAGO",
           "p1": "Owners and managers sign in with their email address. We send a sign-in code and never ask for a password.",
-          "p2": "We store the email address, the business and location names you enter, team roles, and sign-in sessions, including the browser's IP address and type, to keep accounts secure. Tablets set up for orders keep a device key.",
+          "p2": "We store the email address, the names, address, phone number, website and company number you enter for the business and its locations, team roles, and sign-in sessions, including the browser's IP address and type, to keep accounts secure. Tablets set up for orders keep a device key.",
           "p3": "We keep this while the account is open. You can ask us to close the account and delete this data at any time."
         },
         "purposes": {
@@ -1396,7 +1404,7 @@
           "title": "Who processes data for us",
           "p1": "Vercel hosts this website and the order pages, on servers in Frankfurt, Germany.",
           "p2": "Supabase runs our servers, background jobs and database on Amazon Web Services in Frankfurt, Germany.",
-          "p3": "Stripe takes the restaurants' subscription payments. A restaurant's customers never pay through us.",
+          "p3": "Stripe takes the restaurants' subscription payments and keeps the card. We only see its brand, its last four digits and the payments. A restaurant's customers never pay through us.",
           "p4": "Resend sends the sign-in emails from its EU region.",
           "addresses": "When a restaurant owner types their address while signing up or correcting it, Photon, run by komoot GmbH in Germany, suggests addresses from OpenStreetMap. It receives the words typed, the chosen country, the browser's IP address and the rough area of the connection (about 10 km), so that nearby streets come first. We don't store that area. Customers never use it.",
           "p5": "Apple, Google, Mozilla and Microsoft deliver notifications to phones and browsers, depending on your device. They may handle the alert address outside the EU.",

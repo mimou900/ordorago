@@ -1,0 +1,45 @@
+name: Alarm
+
+# Asks the live product if it answers. When it does not, the run fails and GitHub emails the
+# person who last changed the schedule below. docs/production.md says what it can't see.
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+
+# It only reads public addresses
+permissions: {}
+
+concurrency:
+  group: alarm
+
+jobs:
+  live:
+    name: Live product answers
+    # Copies of this repository must not call our servers
+    if: github.repository == 'mimou900/ordorago'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Website, server and database
+        run: |
+          failed=0
+          # name, address, expected status, words the answer must contain
+          check() {
+            for try in 1 2 3; do
+              status=$(curl -sS -m 20 -o body.txt -w '%{http_code}' "$2") || status=none
+              if [ "$status" = "$3" ] && grep -qF -- "$4" body.txt; then
+                echo "OK: $1"
+                return
+              fi
+              echo "Try $try: $1 answered $status"
+              if [ "$try" -lt 3 ]; then sleep 30; fi
+            done
+            echo "::error::$1 is not answering as it should"
+            failed=1
+          }
+          check "Website" "https://ordorago.com/en" 200 "ORDORAGO"
+          check "Server" "https://api.app.ordorago.com/health" 200 '"status":"ok"'
+          # A made-up counter code: only the database can say that it does not exist
+          check "Database" "https://api.app.ordorago.com/v1/public/branches/zzzzzzzz" 404 "Branch not found."
+          exit $failed
