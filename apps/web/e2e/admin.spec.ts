@@ -98,12 +98,12 @@ test("the owner corrects only what we asked, with the right keyboard", async ({ 
   await expect(page).toHaveURL(/\/owner\/fix$/);
   // The address box suggests addresses, which makes it a combobox
   await expect(page.getByRole("textbox").or(page.getByRole("combobox"))).toHaveCount(2);
-  await expect(page.getByLabel("Business phone")).toHaveAttribute("inputmode", "tel");
+  await expect(page.getByLabel("Phone", { exact: true })).toHaveAttribute("inputmode", "tel");
   await page.getByRole("button", { name: "Send again" }).click();
   await expect(page.getByLabel("Address", { exact: true })).toBeFocused();
   await page.screenshot({ path: info.outputPath("fix.png") });
   await page.getByLabel("Address", { exact: true }).fill("Pilies g. 3, Vilnius");
-  await page.getByLabel("Business phone").fill("+370 600 11111");
+  await page.getByLabel("Phone", { exact: true }).fill("+370 600 11111");
   // With the keyboard up the button can still be reached
   await page.setViewportSize({ width: 393, height: 431 });
   await page.getByRole("button", { name: "Send again" }).scrollIntoViewIfNeeded();

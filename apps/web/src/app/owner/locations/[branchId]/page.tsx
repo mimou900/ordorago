@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { enabledLocales } from "@/i18n/locales";
-import { getOrganizations, serverGet, type Branch } from "@/lib/server-api";
+import { getOpenOrganizations, serverGet, type Branch } from "@/lib/server-api";
 import { draw } from "@/owner/look";
 import { LocationSettings } from "./LocationSettings";
 
@@ -23,16 +23,17 @@ export default async function LocationSettingsPage({
     `/v1/branches/${branchId}`,
   );
   if (!branch) notFound();
-  const orgs = await getOrganizations();
-  const org = orgs.find((o) => o.id === branch.orgId);
-  const role = org?.role;
+  const org = (await getOpenOrganizations()).find((o) => o.id === branch.orgId);
+  // Closed until we have checked the restaurant (decision 88); /owner says so
+  if (!org) redirect("/owner");
+  const { role } = org;
   return (
     <LocationSettings
       branch={branch}
       allowed={role === "owner" || role === "manager"}
       locales={enabledLocales()}
-      lookOf={role === "owner" && org ? org.id : null}
-      look={draw(org?.look)}
+      lookOf={role === "owner" ? org.id : null}
+      look={draw(org.look)}
     />
   );
 }

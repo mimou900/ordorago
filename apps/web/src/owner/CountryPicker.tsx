@@ -32,14 +32,12 @@ export function CountryPicker<C extends string>({
   options,
   onChange,
   label,
-  describedBy,
   codes,
 }: {
   value: C;
   options: readonly C[];
   onChange: (country: C) => void;
   label: string;
-  describedBy?: string;
   /** For a phone number: small, with the calling code instead of the name. */
   codes?: boolean;
 }) {
@@ -102,7 +100,6 @@ export function CountryPicker<C extends string>({
         type="button"
         className={`shop-pick ${codes ? "shop-pick-code" : ""}`}
         aria-haspopup="dialog"
-        aria-describedby={describedBy}
         aria-label={codes ? t("code", { country: name, code: codeOf(value) }) : undefined}
         onClick={show}
         // The server's names of a few countries differ from the browser's

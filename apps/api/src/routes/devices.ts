@@ -21,7 +21,11 @@ import { canEditBranch, canSeeBranch, type Membership } from "../authz.ts";
 import { stillThere } from "../delete-restaurant.ts";
 import { ApiError, forbidden, notFound } from "../errors.ts";
 import { logoUrlOfBranch } from "../logo.ts";
-import { requireApprovedBranch } from "../review.ts";
+import {
+  requireApprovedBranch,
+  requireApprovedOrganization,
+  restaurantPending,
+} from "../review.ts";
 import { callerOf, hashDeviceKey, newDeviceKey } from "../session.ts";
 import type { LiveSignal } from "../live/hub.ts";
 import type { Live } from "../live/index.ts";
@@ -51,12 +55,14 @@ const deviceParams = z.object({ deviceId: z.uuid() });
 
 /**
  * The branch, if the signed-in caller may manage its devices and staff PINs: an owner, or
- * the branch's manager. 404 if they can't see it at all, 403 if they only work there.
+ * the branch's manager. 404 if they can't see it at all, 403 if they only work there, or
+ * while ORDORAGO has not approved the restaurant.
  */
 export async function manageableBranch(db: Database, memberships: Membership[], branchId: string) {
   const [branch] = await db.select().from(schema.branches).where(eq(schema.branches.id, branchId));
   if (!branch || !canSeeBranch(memberships, branch)) throw notFound("Branch not found.");
   if (!canEditBranch(memberships, branch)) throw forbidden();
+  await requireApprovedOrganization(db, branch.orgId);
   return branch;
 }
 
@@ -92,10 +98,11 @@ export function deviceRoutes(
     async (request, reply) => {
       const caller = callerOf(request);
       const branch = await manageable(caller.memberships, request.body.branchId);
-      await requireApprovedBranch(db, branch.id);
       const key = newDeviceKey();
       const row = await db.transaction(async (tx) => {
-        await stillThere(tx, branch.orgId);
+        // Asked again under the lock: a refusal meanwhile has revoked the tablets there were
+        const org = await stillThere(tx, branch.orgId);
+        if (org.reviewStatus !== "approved") throw restaurantPending();
         const [added] = (await tx
           .insert(schema.devices)
           .values({

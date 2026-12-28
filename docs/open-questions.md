@@ -484,7 +484,7 @@ Decisions needed before or during the build. When one is answered, move it to
     number or address, when it signs up and again when we approve it (data-model change approved with
     the screens). A returning restaurant can open its old account, use Free or choose a plan; a new
     owner tells us, and gets new free days only when we checked it (`review approve <id>
-    --new-owner`). Restaurants that signed up
+    <sent> --new-owner`). Restaurants that signed up
     before the plans (`pilot`), approved or not, keep everything without a limit.
     What a plan allows is one module, `packages/shared/src/plan.ts`. Screens:
     `docs/design/counter-and-team.html`. Build order for decisions 61 to 64:
@@ -719,3 +719,23 @@ Decisions needed before or during the build. When one is answered, move it to
     customer does come later, staff simply give the food. A ready number shows its minutes from
     the fifth on, so a forgotten one stands out. The iPhone app says "Almost!" until its next
     version.
+88. **Signing up from the sofa** (2026-12-28, founder: "it's a bit hard for them to create the
+    account", "they can't see the dashboard without acceptance from the admin", "I don't want
+    [a] competitor who [signs] up and [tries] to use it"; `docs/design/owner-easy-start.html`).
+    Changes decisions 50, 63, 77, 78 and 80. Signing up is an email code and two short pages: name
+    and country, then address, a link and a phone, which is what we need to check them. Nothing to
+    set up, no plan to choose; "30 days free. No card." is said on the first page. The first
+    location is made with it, from what fits most restaurants of the country. Why: a person who
+    signs up from an advert has no receipt, tablet or printer at hand, and every question that can
+    wait is a reason to stop (progressive disclosure).
+    Until ORDORAGO accepts the restaurant there is no dashboard, on the pages and in the API: the
+    owner sees what happens next, a silent film of one order from start to finish (nothing to
+    try), and can correct what they sent. Correcting sends no email; the check uses the latest, and
+    an approval of older details is refused, in the admin panel and on the command line.
+    Once accepted, everything is open, with "Before your first customer" on top: download the QR
+    code, connect the staff screen, try one order, in any order. Each line goes when it is really
+    done, and with the third the list goes for good: the server sets `live_at` itself, so there is
+    no "We're live" button and no "I'll do this later". The two questions left moved to where they
+    matter: "Do receipts have a number?" comes before the first staff screen, "How busy is your
+    counter?" is next to the QR code. The look is chosen from the picture of the shop.
+    Reading and choosing a plan stays possible in the API while waiting; the pages do not lead there.

@@ -3,6 +3,7 @@
 import { eq, schema, sql } from "@ordorago/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
+  addBranch,
   BUSINESS,
   WEB_URL,
   approveOrg,
@@ -43,21 +44,7 @@ async function setup() {
       await send("/v1/organizations", { ...BUSINESS, name: "K", country: "lt" }, owner)
     ).json();
     if (approved) await approveOrg(ctx, org.id);
-    const branch = (
-      await send(
-        `/v1/organizations/${org.id}/branches`,
-        {
-          name: "Vilnius",
-          slug: `v-${unique()}`,
-          timezone: "Europe/Vilnius",
-          defaultLocale: "lt",
-          pickupText: "Prie prekystalio",
-          settings: { languages: ["lt"], numberFormat: { kind: "range", min: 1, max: 999 } },
-        },
-        owner,
-      )
-    ).json();
-    return { orgId: org.id as string, branchId: branch.id as string };
+    return { orgId: org.id as string, branchId: await addBranch(ctx, org.id) };
   };
   const open = await create(true);
   const waiting = await create(false);

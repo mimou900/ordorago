@@ -42,7 +42,6 @@ export function Plans({
   starts,
   orgId,
   billing,
-  next = null,
 }: {
   name: string;
   /** They own more than one: say which one this is for, before they pay. */
@@ -51,8 +50,6 @@ export function Plans({
   starts: string | null;
   orgId: string;
   billing: PlanBilling | null;
-  /** While signing up: the step after this one. */
-  next?: string | null;
 }) {
   const t = useTranslations("plans");
   const format = useFormatter();
@@ -77,7 +74,6 @@ export function Plans({
         body: { plan, term, freeDays: billing?.freeDays ?? false },
       });
       if (url) window.location.assign(url);
-      else if (next) router.push(next);
       else {
         router.push(`/owner/plans?restaurant=${orgId}&mine=1`);
         router.refresh();
@@ -107,9 +103,9 @@ export function Plans({
               ? starts
                 ? t("freeUntil", { date: starts })
                 : t("freeTitle", { count: TRIAL_DAYS })
-              : t(next ? "pick" : "title")}
+              : t("title")}
           </h1>
-          <a href={next ?? "/owner"} className="plans-close" aria-label={t("close")}>
+          <a href="/owner" className="plans-close" aria-label={t("close")}>
             <svg
               viewBox="0 0 24 24"
               fill="none"
@@ -264,19 +260,15 @@ export function Plans({
                   </p>
                 )}
                 <button type="button" className="shop-go" disabled={busy} onClick={choose}>
-                  {byCard
-                    ? t(free ? "addCard" : "pay")
-                    : free && next
-                      ? t("startFree", { count: TRIAL_DAYS })
-                      : t("choose", { plan: t(`names.${plan}`) })}
+                  {byCard ? t(free ? "addCard" : "pay") : t("choose", { plan: t(`names.${plan}`) })}
                 </button>
                 {failed ? <ErrorText alert>{t("error")}</ErrorText> : null}
               </>
             ) : (
               <p className="m-0 font-semibold">{t("soon")}</p>
             )}
-            <a href={next ?? "/owner"} className="shop-second">
-              {t(next ? (free && byCard ? "withoutCard" : "later") : "stay")}
+            <a href="/owner" className="shop-second">
+              {t("notNow")}
             </a>
           </div>
         </div>

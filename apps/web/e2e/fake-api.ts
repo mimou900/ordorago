@@ -717,7 +717,10 @@ async function ownerRoute(req: IncomingMessage, res: ServerResponse, path: strin
   }
   const shop = /(?:^|;\s*)e2e-shop=([a-z]+)/.exec(req.headers.cookie ?? "")?.[1];
   const counter = /(?:^|;\s*)e2e-counter=([a-z]+)/.exec(req.headers.cookie ?? "")?.[1];
-  if (req.method === "PATCH" && path === `/v1/organizations/${ownerBranch.orgId}`) {
+  if (
+    req.method === "PATCH" &&
+    [`/v1/organizations/${ownerBranch.orgId}`, `/v1/branches/${OWNER_BRANCH}`].includes(path)
+  ) {
     ownerSend(req, res, 200, {});
     return true;
   }
@@ -766,6 +769,16 @@ async function ownerRoute(req: IncomingMessage, res: ServerResponse, path: strin
             }
           : null,
         fix,
+        // Only while we check them: what they sent can still be corrected (decision 88)
+        details:
+          status === "approved" && fix.length === 0
+            ? null
+            : {
+                address: "Pilies g. 8, 01403 Vilnius",
+                websiteUrl: "https://kepykla.lt",
+                phone: "+37061234567",
+                freeDays: true,
+              },
         ...(plan
           ? {
               plan: { ...PLAN_STATES[plan], plan: plan === "over" ? "free" : plan },
@@ -813,13 +826,16 @@ async function ownerRoute(req: IncomingMessage, res: ServerResponse, path: strin
             orders,
           })),
         }
-      : {
-          waiting: ["036", "035"],
-          ready: ["034"],
-          open: { waiting: 2, ready: 1 },
-          orders: 42,
-          hours: [3, 5, 9, 12, 7, 2, 4].map((orders, i) => ({ hour: 9 + i, orders })),
-        },
+      : !shop
+        ? // Nothing yet on their first day
+          { waiting: [], ready: [], open: { waiting: 0, ready: 0 }, orders: 0, hours: [] }
+        : {
+            waiting: ["036", "035"],
+            ready: ["034"],
+            open: { waiting: 2, ready: 1 },
+            orders: 42,
+            hours: [3, 5, 9, 12, 7, 2, 4].map((orders, i) => ({ hour: 9 + i, orders })),
+          },
     [`/v1/branches/${OWNER_BRANCH}`]: {
       ...ownerBranch,
       // Made once the restaurant is approved (decision 79)
@@ -831,8 +847,7 @@ async function ownerRoute(req: IncomingMessage, res: ServerResponse, path: strin
       },
     },
     [`/v1/branches/${OWNER_BRANCH}/setup`]: {
-      reviewStatus: status,
-      // Cookie `e2e-printed=1`: the stand is done, the tablet is next
+      // Cookie `e2e-printed=1`: the code is taken, the screen and the test order are left
       standPrintedAt: /(?:^|;\s*)e2e-printed=1/.test(req.headers.cookie ?? "")
         ? "2026-12-26T10:00:00Z"
         : null,

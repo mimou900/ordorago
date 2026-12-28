@@ -1,7 +1,7 @@
 import type { Plan } from "@ordorago/shared/plan";
 import { getTranslations } from "next-intl/server";
 import { notFound, redirect } from "next/navigation";
-import { getOrganizations, serverGet, type Branch, type PlanLimit } from "@/lib/server-api";
+import { getOpenOrganizations, serverGet, type Branch, type PlanLimit } from "@/lib/server-api";
 import { draw } from "@/owner/look";
 import { BackButton } from "@/owner/BackButton";
 import { ShopPage } from "@/owner/ShopPage";
@@ -24,14 +24,16 @@ export default async function PlanPage({
 }: {
   searchParams: Promise<{ location?: string }>;
 }) {
-  const orgs = await getOrganizations();
+  const orgs = await getOpenOrganizations();
   const branches = (await serverGet<Branch[]>("/v1/branches")) ?? [];
   const { location } = await searchParams;
   const branch = branches.find((b) => b.id === location) ?? branches[0];
   if (!branch) redirect("/owner");
   const org = orgs.find((o) => o.id === branch.orgId);
+  // Closed until we have checked the restaurant (decision 88); /owner says so
+  if (!org) redirect("/owner");
   // An API from before the plans has no count to show
-  if (!org?.plan || org.role !== "owner") notFound();
+  if (!org.plan || org.role !== "owner") notFound();
   const count = await serverGet<Count>(`/v1/branches/${branch.id}/count`);
   if (!count) notFound();
 

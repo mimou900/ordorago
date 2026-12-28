@@ -1,8 +1,10 @@
 // Restaurant review from the command line (decision 49), for ORDORAGO staff only: it needs
 // the database URL, so only someone with server access can run it.
 //   pnpm --filter @ordorago/api review list
-//   pnpm --filter @ordorago/api review approve <organization id> [--new-owner]
+//   pnpm --filter @ordorago/api review approve <organization id> <sent> [--new-owner]
 //   pnpm --filter @ordorago/api review reject <organization id>
+// <sent> is the time `list` shows. An approval is for the details someone looked at, and the owner
+// may have corrected them since (decision 88): then it is refused, and they are looked at again.
 import { existsSync } from "node:fs";
 import { connect } from "@ordorago/db";
 import { createBilling } from "../billing.ts";
@@ -14,10 +16,17 @@ const envFile = new URL("../../../../.env", import.meta.url);
 if (existsSync(envFile)) process.loadEnvFile(envFile);
 
 const usage =
-  "Usage: review list | review approve <organization id> [--new-owner] | review reject <organization id>";
-const [command, orgId, flag] = process.argv.slice(2);
-// A mistyped flag must not quietly decide something else
-const known = flag === undefined || (flag === "--new-owner" && command === "approve");
+  "Usage: review list | review approve <organization id> <sent, as listed> [--new-owner] | review reject <organization id>";
+const [command, orgId, ...rest] = process.argv.slice(2);
+const [sent, flag] = rest;
+// A mistyped flag or a missing time must not quietly decide something else
+const known =
+  command === "approve"
+    ? sent !== undefined &&
+      !Number.isNaN(Date.parse(sent)) &&
+      (flag === undefined || flag === "--new-owner") &&
+      rest.length <= 2
+    : rest.length === 0;
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const env = parseEnv(process.env);
@@ -69,6 +78,7 @@ try {
       orgId,
       decision: command === "approve" ? "approved" : "rejected",
       newOwner: flag === "--new-owner",
+      seenAt: command === "approve" ? sent : undefined,
       settle: billing.settle,
     });
     if (!result) {

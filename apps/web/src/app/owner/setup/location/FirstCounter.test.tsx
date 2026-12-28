@@ -3,7 +3,7 @@ import { axe } from "vitest-axe";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { bodyOf, mockApi, renderWithIntl } from "../../../../../test/render";
 import { draw } from "@/owner/look";
-import { CounterSetup } from "./CounterSetup";
+import { FirstCounter } from "./FirstCounter";
 
 const assign = vi.fn();
 beforeEach(() => vi.stubGlobal("location", { assign }));
@@ -13,26 +13,20 @@ afterEach(() => {
 });
 const render = () =>
   renderWithIntl(
-    <CounterSetup
+    <FirstCounter
       orgId="org1"
       name="Café Lune"
       look={draw({ foodKind: "cafe", also: [], dish: null, tint: null })}
-      languages={["lt", "en"]}
-      timezone="Europe/Vilnius"
-      pickup="Atsiimkite prie prekystalio"
+      country="LT"
+      pickups={{ lt: "Atsiimkite prie prekystalio", en: "Collect it at the counter" }}
     />,
   );
 const next = () => fireEvent.click(screen.getByRole("button", { name: "Next" }));
 
-describe("setting up the counter", () => {
-  it("creates the location from two taps, with the country's own defaults", async () => {
+describe("the first counter, and the numbers on its receipts", () => {
+  it("creates the location from the receipt alone, with the country's own defaults", async () => {
     const fetchMock = mockApi({ status: 201, body: { id: "b1" } });
     const { container } = render();
-    expect(screen.getByRole("img", { name: "Step 3 of 6" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /A line at busy times/ }));
-    expect((await axe(container)).violations).toEqual([]);
-    next();
-    expect(screen.getByRole("img", { name: "Step 4 of 6" })).toBeTruthy();
     expect((await axe(container)).violations).toEqual([]);
     fireEvent.change(screen.getByLabelText("Number on your last receipt"), {
       target: { value: "34" },
@@ -51,7 +45,7 @@ describe("setting up the counter", () => {
         numberFormat: { kind: "range", min: 1, max: 999 },
         languages: ["lt", "en"],
         orderQr: "staff",
-        counter: "two",
+        counter: "one",
         guard: "added",
       },
     });
@@ -60,7 +54,6 @@ describe("setting up the counter", () => {
   it("shows their own number on the receipt, the phone and the staff screen", async () => {
     const fetchMock = mockApi({ status: 201, body: {} });
     const { container } = render();
-    next();
     fireEvent.click(screen.getByRole("radio", { name: /with a letter/ }));
     const field = screen.getByLabelText("Number on your last receipt");
     const story = () =>
@@ -88,7 +81,6 @@ describe("setting up the counter", () => {
   it("gives the numbers itself when receipts have none, and says when it did not save", async () => {
     const fetchMock = mockApi({ status: 500, body: {} });
     render();
-    next();
     fireEvent.click(screen.getByRole("radio", { name: /No, or I’m not sure/ }));
     expect(screen.queryByLabelText("Number on your last receipt")).toBeNull();
     next();

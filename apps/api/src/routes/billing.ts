@@ -7,6 +7,7 @@ import { z } from "zod";
 import { canEditOrganization } from "../authz.ts";
 import type { Billing } from "../billing.ts";
 import { ApiError, forbidden, notFound } from "../errors.ts";
+import { isRefused, restaurantPending } from "../review.ts";
 import { callerOf } from "../session.ts";
 import { signedByStripe } from "../stripe.ts";
 
@@ -72,9 +73,12 @@ export function billingRoutes(
           .strict(),
       },
     },
-    async (request) => ({
-      url: await billing.choose(owned(request, request.params.orgId), request.body),
-    }),
+    async (request) => {
+      const orgId = owned(request, request.params.orgId);
+      // Waiting ones may choose; a refused one has nothing to pay for
+      if (await isRefused(db, orgId)) throw restaurantPending();
+      return { url: await billing.choose(orgId, request.body) };
+    },
   );
   r.post(
     "/v1/organizations/:orgId/billing/cancel",

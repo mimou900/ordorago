@@ -10,30 +10,38 @@ import { api, ApiError } from "@/lib/api";
 import { qrSvg } from "@/lib/qr";
 import type { Drawn } from "@/owner/look";
 import { BackButton } from "@/owner/BackButton";
-import { GoButton, SETUP_STEPS, ShopPage, Later, Steps } from "@/owner/ShopPage";
-import { putOff } from "../put-off";
+import { GoButton, ShopPage } from "@/owner/ShopPage";
+import { ReceiptQuestion, type ReceiptAnswer } from "@/owner/ReceiptQuestion";
 
 const LOOK_EVERY_MS = 3_000;
+
+/** Their first screen: how orders are numbered comes first, it is what the screen will show. */
+export function FirstTablet(props: Omit<Parameters<typeof ConnectTablet>[0], "settingUp">) {
+  const { branchId, name, look } = props;
+  const [asked, setAsked] = useState(false);
+  if (asked) return <ConnectTablet {...props} settingUp />;
+  const keep = async (settings: ReceiptAnswer) => {
+    await api(`/v1/branches/${branchId}`, { method: "PATCH", body: { settings } });
+    setAsked(true);
+  };
+  return <ReceiptQuestion name={name} look={look} onAnswer={keep} />;
+}
 
 export function ConnectTablet({
   branchId,
   settingUp,
-  afterLater,
   look,
   name,
   address,
 }: {
   branchId: string;
   settingUp: boolean;
-  /** Where "I'll do this later" goes: the next step. */
-  afterLater: string;
   look: Drawn;
   name: string;
   /** What the tablet opens, e.g. https://ordorago.com/tablet */
   address: string;
 }) {
   const t = useTranslations("tablet");
-  const ts = useTranslations("shop");
   const [code, setCode] = useState<{ code: string; secret: string; expiresAt: string } | null>(
     null,
   );
@@ -120,16 +128,6 @@ export function ConnectTablet({
       look={look}
       name={name}
       back={<BackButton href="/owner" label={t("back")} />}
-      corner={
-        settingUp && !connected ? (
-          <Later label={t("later")} href={afterLater} onClick={() => putOff(branchId, "tablet")} />
-        ) : undefined
-      }
-      stage={
-        settingUp ? (
-          <Steps now={5} total={SETUP_STEPS} label={ts("step", { now: 5, total: SETUP_STEPS })} />
-        ) : undefined
-      }
       scene={
         <svg className="shop" viewBox="0 0 400 300" aria-hidden="true">
           <path d="M160 262h80l16 38H144z" fill="#0B0C12" />

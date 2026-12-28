@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ORDORAGO: sign up, get accepted, then set up from the dashboard</title>
+<style>
+@font-face{font-family:Outfit;src:url(../../apps/web/public/fonts/outfit-latin.woff2);font-weight:100 900}
+@font-face{font-family:Inter;src:url(../../apps/web/public/fonts/inter-latin.woff2);font-weight:100 900}
+:root{color-scheme:light dark;--page:light-dark(#fff,#14161f);--soft:light-dark(#f3f0e8,#1e2130);--text:light-dark(#14161f,#f6f4ee);--on:light-dark(#f6f4ee,#14161f);--two:light-dark(#5a5d6b,#a3a6b4);--line:light-dark(#8a8679,#737889);--amber:light-dark(#855200,#f2b64d);--card:#f7b32b;--ink:#2b1408;--out:light-dark(#e6e2d7,#0b0c12)}
+*{box-sizing:border-box}body{margin:0;background:var(--out);color:var(--text);font:16px/1.45 Inter,system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--text);outline-offset:2px}
+.doc{max-width:1240px;margin:0 auto;padding:36px 20px 80px}
+.doc>h1,.doc h2{font-family:Outfit;letter-spacing:-.025em;line-height:1.08;margin:0;text-wrap:balance}
+.doc>h1{font-size:clamp(34px,5vw,52px);max-width:16em}.doc h2{font-size:30px;margin-top:56px}
+.doc>p{max-width:42em;color:var(--two);margin:12px 0 0}
+.pickers{display:flex;flex-wrap:wrap;gap:8px;margin:26px 0 18px}
+.pickers button{min-height:46px;border-radius:99px;border:2px solid var(--line);background:none;padding:4px 17px;font-weight:600}
+.pickers [aria-pressed=true]{background:var(--text);border-color:var(--text);color:var(--on)}
+.try{display:grid;grid-template-columns:390px minmax(0,1fr);gap:36px;align-items:start}
+.note{font-size:18px}.note b{display:block;font:700 25px/1.15 Outfit;margin-bottom:8px;letter-spacing:-.02em}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:28px;margin-top:22px}.gal figure{margin:0}.gal figcaption{margin:0 0 12px;font-weight:600}
+.ph{width:100%;max-width:390px;border-radius:38px;overflow:hidden;background:var(--page);container-type:inline-size}
+.st{position:relative;background:var(--card);color:var(--ink);padding:62px 0 30px;height:316px;display:grid;place-items:end center;overflow:hidden}
+.st.low{height:270px}.st.low>.shop{width:240px!important}.st>.shop{position:relative;width:min(100%,300px)}.st>.street{position:absolute;inset:auto 0 0;width:100%;height:92%}
+.bar{position:absolute;z-index:2;inset:14px 16px auto;display:flex;justify-content:space-between}
+.pill{min-height:46px;display:inline-flex;align-items:center;border:0;border-radius:99px;padding:0 17px;background:var(--ink);color:var(--card);font-weight:700;font-size:15px}
+.round{width:48px;height:48px;border-radius:50%;border:1px solid color-mix(in srgb,var(--text) 26%,transparent);background:var(--page);color:var(--text);display:grid;place-items:center;padding:0}.round svg{width:23px}
+.pn{position:relative;margin-top:-28px;border-radius:32px 32px 0 0;background:var(--page);padding:26px 20px 24px;display:grid;gap:16px}
+.pn h1,.pn h2{margin:0;font:700 31px/1.05 Outfit;letter-spacing:-.025em;text-wrap:balance}.pn h2{font-size:22px}
+.pn p{margin:0;color:var(--two)}
+.go{min-height:60px;width:100%;border:0;border-radius:99px;background:var(--text);color:var(--on);font-weight:700;font-size:18px;padding:6px 20px}
+.fld{position:relative;display:block}.fld span{position:absolute;top:10px;inset-inline-start:20px;font-size:13px;font-weight:600;color:var(--two)}
+.fld :is(input,select){width:100%;height:66px;border:2px solid var(--line);border-radius:20px;background:var(--soft);padding:24px 18px 4px;font:700 20px Outfit;appearance:none}
+.film{display:grid;gap:10px}.film video{width:100%;height:auto;aspect-ratio:4/5;border-radius:26px;background:#14161f}.pc .film video{max-width:420px}
+.left{display:grid;gap:10px}.left header{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.left header small{color:var(--two);font-weight:600;white-space:nowrap}
+.rows{list-style:none;margin:0;padding:0;border-radius:24px;background:var(--soft);overflow:clip}
+.rows li+li{border-top:1px solid color-mix(in srgb,var(--text) 12%,transparent)}
+.row{width:100%;min-height:76px;border:0;background:none;display:grid;grid-template-columns:44px 1fr 12px;gap:14px;align-items:center;text-align:start;padding:12px 18px 12px 14px}
+.row:focus-visible{outline-offset:-4px}
+.row>i{width:44px;height:44px;border-radius:14px;background:var(--page);display:grid;place-items:center}.row i svg{width:24px}
+.row b{display:block;font-size:17px;line-height:1.25}.row small{display:block;margin-top:3px;font-size:14.5px;line-height:1.3;color:var(--two)}.row small.am{color:var(--amber);font-weight:600}
+.row::after{content:"";width:9px;height:9px;border:solid;border-width:2.4px 2.4px 0 0;transform:rotate(45deg)}
+.row.wait{cursor:default}.row.wait::after{display:none}
+.row.big{grid-template-columns:44px 1fr}.row.big::after{display:none}.row.big .go{grid-column:1/3;min-height:54px;display:grid;place-items:center}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{position:relative;overflow:hidden;border:0;border-radius:24px;min-height:92px;padding:14px;text-align:start;font:700 19px/1.05 Outfit;letter-spacing:-.02em;display:flex;align-items:flex-start;color:var(--ti);background:var(--tb)}
+.tile>svg{position:absolute;inset-inline-end:-6px;bottom:-8px;width:64px;opacity:.5}
+.plan{display:flex;justify-content:space-between;align-items:center;gap:12px;border:0;border-radius:24px;background:var(--soft);min-height:66px;padding:10px 18px;text-align:start;width:100%}.plan b{display:block}.plan small{color:var(--two);font-size:14.5px}.plan span:last-child{font-weight:700;white-space:nowrap}
+.now{display:grid;grid-template-columns:1fr 1fr;gap:10px}.now div{border-radius:24px;background:var(--soft);padding:14px 16px}.now b{display:block;font:700 44px/1 Outfit}.now span{color:var(--two)}
+.gone{animation:in .25s ease-out}@keyframes in{from{opacity:0;transform:translateY(6px)}}@media(prefers-reduced-motion:reduce){.gone{animation:none}}
+.pc{border-radius:26px;overflow:hidden;background:var(--page);margin-top:22px;display:grid;grid-template-columns:5fr 6fr;min-height:640px}.pc .st{height:auto}.pc .st>.shop{width:min(92%,440px)}.pc .pn{margin:0;border-radius:0;padding:34px;align-content:start}
+table{border-collapse:collapse;margin-top:18px;width:100%;max-width:900px}td,th{text-align:start;vertical-align:top;padding:11px 14px 11px 0;border-bottom:1px solid color-mix(in srgb,var(--text) 18%,transparent)}
+@media(max-width:860px){.try,.pc{grid-template-columns:minmax(0,1fr)}.ph{margin-inline:auto}.pc .st{height:316px}.pc .pn{padding:26px 20px}.doc{padding-inline:12px}.gal{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<main class="doc">
+<h1>Sign up. Get accepted. Then set up from the dashboard.</h1>
+<p>Drawing for approval. Tap the phone below: it works. The restaurant and its numbers are made up.</p>
+<div class="pickers" id="pick" role="group" aria-label="Moment"></div>
+<div class="try"><div class="ph" id="live"></div><div class="note" id="note" aria-live="polite"></div></div>
+<h2>Every moment, side by side</h2><div class="gal" id="gal"></div>
+<h2>On a computer</h2><div class="pc" id="pc"></div>
+<h2>What moves where</h2>
+<table><thead><tr><th>Today</th><th>New place</th></tr></thead><tbody>
+<tr><td>Name and country</td><td>Sign-up, first page</td></tr>
+<tr><td>What do you cook?</td><td>In the dashboard: "Choose your look", on the picture of the shop</td></tr>
+<tr><td>Address, website, phone</td><td>Sign-up, second page, so you can check the restaurant</td></tr>
+<tr><td>Plans and card</td><td>In the dashboard, one line. Never in the way</td></tr>
+<tr><td>How busy is your counter?</td><td>In the dashboard, with the QR code. It starts with one printed code</td></tr>
+<tr><td>Do receipts have a number?</td><td>When they connect the staff screen, at the restaurant with a receipt in hand</td></tr>
+<tr><td>"We're live" button</td><td>Gone. The list goes away by itself when its three things are done</td></tr>
+</tbody></table>
+</main>
+<script>
+const ic=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const QR='<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2M20 14v6h-6"/>',SC='<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>',BE='<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/>',TE='<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M19 15a7 7 0 0 1 3 6"/>',MI='<path d="M4 10v10h16V10M3 10l2-6h14l2 6a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z"/>',CL='<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',AC='<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',BA='<path d="m15 5-7 7 7 7"/>';
+const esc=s=>s.replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`);
+const B={card:"#f7b32b",ink:"#2b1408",plate:"#fff3d3",sign:"#7a2e12"},O={card:"#5b3fd6",ink:"#fff",plate:"#ece6ff",sign:"#2d1a86"};
+const burger='<path d="M30 132h130v6a22 22 0 0 1-22 22H52a22 22 0 0 1-22-22z" fill="#E08E3C"/><rect x="24" y="110" width="142" height="24" rx="12" fill="#6B2F18"/><path d="M28 100h134l-30 24-22-18z" fill="#FFC93C"/><path d="M22 92q12 16 24 0 12 16 24 0 12 16 25 0 12 16 24 0 12 16 24 0 12 16 25 0v-8H22z" fill="#5DA63A"/><rect x="30" y="72" width="130" height="14" rx="7" fill="#D93A22"/><path d="M26 70C26 34 56 18 95 18s69 16 69 52z" fill="#E8993F"/>';
+let name="Bella Burger",at="home";
+const street='<svg class="street" viewBox="0 0 600 480" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path opacity=".1" fill="currentColor" d="M0 480V214h84v-40h76v306zM160 480V110l58-46 58 46v370zM276 480V196h92v284zM368 480V150h104v330zM472 480V236l64-44 64 44v244z"/></svg>';
+function shop(n,open){const l=B,s=Math.min(34,264/(Math.max(n.length,1)*.6));let a="";for(let i=0;i<10;i++)a+=`<path d="M${36+i*32.8} 112h32.8v34a16.4 13 0 0 1-32.8 0z" fill="${i%2?"#fff":l.sign}"/>`;
+return street+`<svg class="shop" viewBox="0 0 400 300" aria-hidden="true"><path d="M0 286h400v14H0z" fill="${l.sign}"/><path d="M40 40a12 12 0 0 1 12-12h296a12 12 0 0 1 12 12v248H40z" fill="${l.plate}"/><rect x="54" y="44" width="292" height="56" rx="14" fill="${l.sign}"/><text x="200" y="${72+s*.35}" font-size="${s}" font-weight="700" font-family="Outfit" text-anchor="middle" fill="${l.plate}">${esc(n)}</text><rect x="58" y="168" width="184" height="98" rx="12" fill="#ffd98a"/><svg x="82" y="172" width="136" height="94" viewBox="0 0 190 170">${burger}</svg><rect x="50" y="262" width="200" height="12" rx="6" fill="${l.sign}"/><path d="M264 288V180a12 12 0 0 1 12-12h58a12 12 0 0 1 12 12v108z" fill="${l.sign}"/><rect x="276" y="180" width="58" height="62" rx="8" fill="#ffd98a"/>${open?'<rect x="279" y="198" width="52" height="24" rx="6" fill="#fff"/><text x="305" y="215" font-size="14" font-weight="700" font-family="Outfit" text-anchor="middle" fill="#14161f">Open</text>':""}<circle cx="332" cy="256" r="5" fill="${l.plate}"/>${a}<path d="M30 106h340v10H30z" fill="${l.sign}"/></svg>`}
+const acc=`<button class="round" type="button" aria-label="Account">${ic(AC)}</button>`;
+const row=(i,b,s,o={})=>`<li><${o.w?"div":"button type=button"} class="row ${o.w?"wait":""} ${o.go?"big":""}" ${o.to?`data-go="${o.to}"`:""}><i>${ic(i)}</i><span><b>${b}</b><small class="${o.am?"am":""}">${s}</small></span>${o.go?`<span class="go">${o.go}</span>`:""}</${o.w?"div":"button"}></li>`;
+const tiles=`<div class="tiles">${[["My QR code",QR,"#fbd3db","#43121f"],["Screens",SC,"#2f7d5b","#fff"],["Team",TE,"#f7b32b","#2b1408"],["My restaurant",MI,"#7a2e12","#fff3d3"]].map(([n,i,b,t])=>`<button class="tile" type="button" style="--tb:${b};--ti:${t}">${n}${ic(i)}</button>`).join("")}</div>`;
+const demo=`<section class="film"><h2>See how it works</h2><video controls playsinline preload="metadata" width="1080" height="1350" poster="../../apps/web/public/site/film/how-en.webp" src="../../apps/web/public/site/film/how-en.mp4" aria-label="How ORDORAGO works, one order from start to finish"></video><p>One order, from start to finish. About a minute, without sound: the words are on the screen.</p></section>`;
+const list=(done,rows)=>`<section class="left gone"><header><h2>Before your first customer</h2><small>${done} of 3 done</small></header><ul class="rows">${rows}</ul></section>`;
+const plan=(s)=>`<button class="plan" type="button"><span><b>30 free days</b><small>${s}</small></span><span>See plans</span></button>`;
+const staff=row(SC,"Connect your staff screen","At your restaurant, with a tablet, phone or computer"),test=row(BE,"Try one order","At your restaurant, with your own phone");
+const home=(stage,inner,look="Choose your look")=>({stage:`<div class="bar"><button class="pill" type="button">${look}</button>${acc}</div>${shop(name,stage)}`,panel:inner});
+const S={
+ name:["1. Sign up",()=>({stage:shop(name||"Your name here"),panel:`<h1>What's your restaurant called?</h1><label class="fld"><span>Restaurant name</span><input id="nm" maxlength="40" value="${esc(name)}" autocomplete="off"></label><label class="fld"><span>Country</span><select><option>Lithuania</option><option>France</option></select></label><button class="go" type="button" data-go="real">Continue</button><p>30 days free. No card.</p>`}),"Two short pages, no setup","After the email code, the name and the country (already filled in). No QR code, no counter questions, no plan and no card here."],
+ real:["2. So we can check",()=>({stage:`<div class="bar"><button class="round" type="button" data-go="name" aria-label="Back">${ic(BA)}</button></div>${shop(name)}`,panel:`<h1>Where can we find you?</h1><p>We check that every restaurant is real, so nobody can pretend to be you.</p><label class="fld"><span>Address</span><input value="Pilies g. 12, Vilnius"></label><label class="fld"><span>Website, Google Maps or Instagram link</span><input value="instagram.com/bellaburger"></label><label class="fld"><span>Phone</span><input value="+370 612 34567" inputmode="tel"></label><button class="go" type="button" data-go="wait">Create my account</button>`}),"Only what you need to check them","Address, link and phone: what you use to see that the restaurant exists. The reason is said in one sentence, and an owner knows all three by heart, even on the sofa."],
+ wait:["3. You are checking",()=>({stage:`<div class="bar"><span></span>${acc}</div>${shop(name)}`,panel:`<h1>We're checking your restaurant</h1><p>Usually within one working day. We'll email you when your dashboard opens. Your 30 free days start then.</p>${demo}<section class="left"><h2>What you sent us</h2><ul class="rows"><li><button type="button" class="row" data-go="real"><i>${ic(MI)}</i><span><b>${esc(name)}</b><small>Pilies g. 12, Vilnius</small></span></button></li></ul></section>`}),"No dashboard yet","The dashboard stays closed until you accept. This page says what happens next, shows the video of one order from start to finish, and lets them correct a mistake. There is nothing to try."],
+ home:["4. You accepted",()=>home(0,`<h1>Welcome, ${esc(name)}</h1>${list(0,row(QR,"Download your QR code","Not done yet",{go:"Download",to:"one",am:1})+staff+test)}${tiles}${plan("27 January is the last day")}`),"The dashboard opens, with three things left","The email you send by accepting brings them here. Everything is open and nothing is forced: they can look around now and do these three at the restaurant, in any order."],
+ one:["5. One thing done",()=>home(0,`<h1>${esc(name)}</h1>${list(1,row(SC,"Connect your staff screen","At your restaurant, with a tablet, phone or computer",{to:"done"})+test)}${tiles}${plan("27 January is the last day")}`),"What is done disappears","The QR code line is gone. The code stays under \"My QR code\". Only what is left is on the list."],
+ done:["6. All done",()=>home(1,`<h1>${esc(name)}</h1><section class="now gone"><div><b>3</b><span>Preparing</span></div><div><b>1</b><span>Ready</span></div></section>${tiles}${plan("27 January is the last day")}`,"Change the look"),"The list is gone, the work is there","After the three things, the list goes away for good and today's orders take its place. No \"We're live\" button to forget."]
+};
+const $=i=>document.getElementById(i);
+const draw=k=>{const s=S[k][1]();return`<div class="st ${["real"].includes(k)?"low":""}">${s.stage}</div><div class="pn">${s.panel}</div>`};
+function show(k,focus){at=k;$("live").innerHTML=draw(k);$("note").innerHTML=`<b>${S[k][2]}</b>${S[k][3]}`;$("pick").innerHTML=Object.entries(S).filter(([,v])=>v[0]).map(([i,v])=>`<button type="button" data-pick="${i}" aria-pressed="${i===k}">${v[0]}</button>`).join("");if(focus){const h=$("live").querySelector("h1");if(h){h.tabIndex=-1;h.focus({preventScroll:true})}}
+ const n=$("nm");if(n)n.oninput=()=>{name=n.value;$("live").querySelector(".st").innerHTML=shop(name||"Your name here")}}
+document.addEventListener("click",e=>{const p=e.target.closest("[data-pick]");if(p)return show(p.dataset.pick);const g=e.target.closest("#live [data-go]");if(g){if(!name.trim())name="Bella Burger";show(g.dataset.go,1)}});
+$("gal").innerHTML=["name","real","wait","home","one","done"].map(k=>`<figure><figcaption>${S[k][0]}</figcaption><div class="ph" inert>${draw(k)}</div></figure>`).join("");
+$("pc").inert=true;$("pc").innerHTML=draw("home").replace('class="st "','class="st"');
+show("name");
+</script>
+</body>
+</html>

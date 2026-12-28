@@ -3,29 +3,20 @@ import { axe } from "vitest-axe";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { bodyOf, mockApi, renderWithIntl } from "../../../../test/render";
 import { draw } from "@/owner/look";
-import { putOffFrom } from "../put-off";
-import { ConnectTablet } from "./ConnectTablet";
+import { ConnectTablet, FirstTablet } from "./ConnectTablet";
 
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
+const page = {
+  branchId: "b1",
+  look: draw({ foodKind: "kebab", also: [], dish: null, tint: null }),
+  name: "Kebabinė Užupis",
+  address: "https://ordorago.com/tablet",
+};
 const render = (settingUp = true) =>
-  renderWithIntl(
-    <ConnectTablet
-      branchId="b1"
-      settingUp={settingUp}
-      afterLater="/owner/test?location=b1"
-      look={draw({ foodKind: "kebab", also: [], dish: null, tint: null })}
-      name="Kebabinė Užupis"
-      address="https://ordorago.com/tablet"
-    />,
-  );
-const cookie = (name: string) =>
-  document.cookie
-    .split("; ")
-    .find((c) => c.startsWith(`${name}=`))
-    ?.slice(name.length + 1);
+  renderWithIntl(<ConnectTablet {...page} settingUp={settingUp} />);
 const address = (all: string) => (_: string, el: Element | null) =>
   el?.tagName === "BDI" && el.textContent === all;
 const later = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString();
@@ -41,7 +32,6 @@ describe("connect your tablet", () => {
     const { container } = render();
     expect(await screen.findByText("724 186")).toBeTruthy();
     expect(screen.getByText(address("ordorago.com/tablet"))).toBeTruthy();
-    expect(screen.getByRole("img", { name: "Step 5 of 6" })).toBeTruthy();
     expect(bodyOf(fetchMock.mock.calls[1] as unknown[])).toEqual({ name: "Tablet", mode: "queue" });
     expect((await axe(container)).violations).toEqual([]);
   });
@@ -71,7 +61,7 @@ describe("connect your tablet", () => {
     expect(screen.getByRole("link", { name: "Next" }).getAttribute("href")).toBe("/owner");
   });
 
-  it("lets them use this device, or do it later", async () => {
+  it("lets them use this device, or go back and do it another day", async () => {
     mockApi(devices(), code("724186"));
     render();
     await screen.findByText("724 186");
@@ -79,12 +69,7 @@ describe("connect your tablet", () => {
     expect(screen.getByRole("link", { name: "Use this device" }).getAttribute("href")).toBe(
       "/staff/setup?mine&location=b1&then=owner",
     );
-    // Later means the next step, and the guide remembers it
-    const wait = screen.getByRole("link", { name: "I’ll do this later" });
-    expect(wait.getAttribute("href")).toBe("/owner/test?location=b1");
-    wait.addEventListener("click", (e) => e.preventDefault());
-    fireEvent.click(wait);
-    expect(putOffFrom("b1", cookie)).toEqual(["tablet"]);
+    expect(screen.getByRole("link", { name: "Back" }).getAttribute("href")).toBe("/owner");
   });
 
   it("takes a new code by itself when the old one has ended", async () => {
@@ -95,7 +80,22 @@ describe("connect your tablet", () => {
     expect(screen.getByText("724 186")).toBeTruthy();
     await act(async () => vi.advanceTimersByTimeAsync(1_300));
     expect(screen.getByText("905 512")).toBeTruthy();
-    expect(screen.queryByRole("img", { name: /^Step/ })).toBeNull();
+  });
+
+  it("their first screen: asks about the receipt, keeps the answer, then connects", async () => {
+    const fetchMock = mockApi({ status: 200, body: {} }, devices(), code("724186"));
+    renderWithIntl(<FirstTablet {...page} />);
+    fireEvent.click(screen.getByRole("radio", { name: /with a letter/ }));
+    fireEvent.change(screen.getByLabelText("Number on your last receipt"), {
+      target: { value: "A120" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(await screen.findByText("724 186")).toBeTruthy();
+    const kept = fetchMock.mock.calls[0] as unknown[];
+    expect(String(kept[0])).toContain("/v1/branches/b1");
+    expect(bodyOf(kept)).toEqual({
+      settings: { numberFormat: { kind: "prefix", prefix: "A", digits: 3 }, orderQr: "staff" },
+    });
   });
 
   it("offers to try again when no code came", async () => {

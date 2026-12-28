@@ -1,0 +1,770 @@
+<!doctype html>
+<html
+  data-composition-variables='[{"id":"lang","type":"enum","label":"Language","default":"en","options":[{"value":"en","label":"English"},{"value":"fr","label":"Français"},{"value":"lt","label":"Lietuvių"}]}]'
+>
+  <head>
+    <meta charset="utf-8" />
+    <title>ORDORAGO: how it works, one order and what can go wrong</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <!-- Where the buttons are on the real screens, and when the voice says what -->
+    <script src="assets/how-taps.js"></script>
+    <script src="assets/how-cues.js"></script>
+    <style>
+      @font-face {
+        font-family: "OutfitSite";
+        src: url("assets/outfit-latin-ext.woff2") format("woff2");
+        font-weight: 100 900;
+        unicode-range: U+0100-02BA, U+1E00-1E9F, U+2020, U+20A0-20C0;
+      }
+      @font-face {
+        font-family: "OutfitSite";
+        src: url("assets/outfit-latin.woff2") format("woff2");
+        font-weight: 100 900;
+        unicode-range: U+0000-00FF, U+2000-206F, U+20AC;
+      }
+      :root {
+        --ink: #14161f;
+        --pearl: #f6f4ee;
+        --lime: #c8f031;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        background: var(--ink);
+      }
+      #root {
+        position: relative;
+        width: 1080px;
+        height: 1350px;
+        overflow: hidden;
+        background: var(--ink);
+        color: var(--pearl);
+        font-family: "OutfitSite", Outfit, sans-serif;
+      }
+      .fill {
+        position: absolute;
+        inset: 0;
+      }
+      .scene {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        isolation: isolate;
+        background: var(--ink);
+      }
+      /* Only the scenes on screen are drawn: all of them at once is too much for the browser */
+      .scene + .scene {
+        visibility: hidden;
+        opacity: 0;
+      }
+      .photo {
+        overflow: hidden;
+      }
+      .photo img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .shade {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          180deg,
+          rgb(20 22 31 / 0.96) 0%,
+          rgb(20 22 31 / 0.84) 30%,
+          rgb(20 22 31 / 0.1) 58%
+        );
+      }
+      .words {
+        position: absolute;
+        z-index: 3;
+        inset-inline: 60px;
+        top: 56px;
+        display: grid;
+        grid-template-columns: 116px 1fr;
+        column-gap: 30px;
+      }
+      .when {
+        grid-column: 1 / 3;
+        justify-self: start;
+        margin-bottom: 26px;
+        padding: 10px 26px 12px;
+        border-radius: 99px;
+        border: 3px solid currentcolor;
+        font-size: 34px;
+        line-height: 1.1;
+        font-weight: 700;
+      }
+      /* What can go wrong: the question is the first thing read */
+      .ask {
+        grid-column: 1 / 3;
+        justify-self: start;
+        margin-bottom: 24px;
+        padding: 14px 34px 18px;
+        border-radius: 99px;
+        background: var(--pearl);
+        color: var(--ink);
+        font-size: 48px;
+        line-height: 1.1;
+        font-weight: 700;
+      }
+      .asked h2 {
+        grid-column: 1 / 3;
+        grid-row: 2;
+        justify-self: start;
+        align-self: start;
+      }
+      .n {
+        width: 116px;
+        height: 116px;
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        background: var(--pearl);
+        color: var(--ink);
+        font-size: 76px;
+        line-height: 1;
+        font-weight: 800;
+      }
+      h2 {
+        margin: 0;
+        align-self: center;
+        font-size: 82px;
+        line-height: 1;
+        font-weight: 800;
+        letter-spacing: -0.035em;
+        text-wrap: balance;
+      }
+      .sub {
+        grid-column: 2;
+        margin-top: 18px;
+        font-size: 42px;
+        line-height: 1.15;
+        font-weight: 600;
+        text-wrap: balance;
+      }
+      .device {
+        position: absolute;
+        background: #07080b;
+        box-shadow:
+          0 0 0 3px #3a3e50,
+          0 50px 110px rgb(0 0 0 / 0.6);
+      }
+      .phone {
+        left: 295px;
+        top: 412px;
+        width: 490px;
+        height: 912px;
+        padding: 10px;
+        border-radius: 70px;
+      }
+      .tablet {
+        left: 30px;
+        top: 540px;
+        width: 1020px;
+        height: 720px;
+        padding: 14px;
+        border-radius: 50px;
+      }
+      .screen {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        border-radius: 38px;
+      }
+      .phone .screen {
+        border-radius: 61px;
+      }
+      .screen .zoom,
+      .screen img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      .screen .zoom {
+        transform-origin: 0 0;
+      }
+      .finger {
+        position: absolute;
+        width: 104px;
+        height: 104px;
+        margin: -52px 0 0 -52px;
+        border-radius: 50%;
+        background: rgb(120 125 140 / 0.5);
+        border: 6px solid var(--pearl);
+        box-shadow: 0 0 0 4px var(--ink);
+      }
+      .flood {
+        position: absolute;
+        left: 595px;
+        top: 760px;
+        width: 3200px;
+        height: 3200px;
+        margin: -1600px 0 0 -1600px;
+        border-radius: 50%;
+        background: var(--lime);
+      }
+      .ring {
+        position: absolute;
+        left: 540px;
+        top: 868px;
+        width: 960px;
+        height: 960px;
+        margin: -480px 0 0 -480px;
+        border-radius: 50%;
+        border: 18px solid var(--ink);
+      }
+      .code {
+        position: absolute;
+        left: 240px;
+        top: 470px;
+        width: 600px;
+        border-radius: 14px;
+        box-shadow: 0 50px 110px rgb(0 0 0 / 0.6);
+      }
+      .counter {
+        position: absolute;
+        inset: 1230px 0 0;
+        background: #2a2d3c;
+      }
+      .half {
+        position: absolute;
+        top: 430px;
+        width: 495px;
+        height: 850px;
+        overflow: hidden;
+        border-radius: 44px;
+      }
+      .half img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .big {
+        position: absolute;
+        inset-inline: 70px;
+        text-align: center;
+      }
+      .big h1 {
+        margin: 0;
+        font-size: 150px;
+        line-height: 0.98;
+        font-weight: 800;
+        letter-spacing: -0.04em;
+        text-wrap: balance;
+      }
+      .big p {
+        margin: 40px 0 0;
+        font-size: 52px;
+        line-height: 1.15;
+        font-weight: 600;
+        text-wrap: balance;
+      }
+      .word {
+        display: flex;
+        justify-content: center;
+        align-items: baseline;
+        margin-top: 110px;
+        font-size: 92px;
+        line-height: 1;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+      }
+      .o {
+        position: relative;
+        display: inline-block;
+        width: 0.72em;
+        height: 0.72em;
+        margin: 0 0.035em;
+        border: 0.115em solid currentcolor;
+        border-radius: 50%;
+      }
+      .o i {
+        position: absolute;
+        inset: -0.12em;
+        border-radius: 50%;
+        background: var(--lime);
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="62"
+      data-width="1080"
+      data-height="1350"
+    >
+      <div
+        id="stage"
+        class="clip fill"
+        data-start="0"
+        data-duration="62"
+        data-track-index="1"
+      ></div>
+    </div>
+    <script>
+      const COPY = {
+        en: {
+          title: "How ORDORAGO works",
+          titleSub: "One order, then what can go wrong.",
+          once: "Once, before you open",
+          every: "For every order",
+          t1: "Put your QR code on the counter.",
+          t2: "Open the staff screen.",
+          u2: "On a tablet, a phone or a computer.",
+          t3: "A customer orders. Tap “+ New order”.",
+          t4: "They scan. Their order opens.",
+          u4: "No app. No account.",
+          t5: "They sit down. You cook.",
+          t6: "Food ready? Tap the number.",
+          t7: "Their phone rings.",
+          u7: "With the page open, or with alerts on.",
+          t8: "They tap “I’m coming”. You see it.",
+          t9: "Give the food. Tap the number again.",
+          what: "What if something goes wrong?",
+          qUndo: "Wrong number?",
+          aUndo: "Undo it within 3 seconds.",
+          qEarly: "Not ready after all?",
+          aEarly: "Tap “Problem?”, then the number.",
+          bEarly: "Their phone says sorry.",
+          qNever: "The customer never comes?",
+          aNever: "Call the number out loud.",
+          bNever: "Still nobody? Close the order.",
+          qAlone: "A customer without a phone?",
+          aAlone: "The screen tells you to call out.",
+          qCancel: "You can’t make the order?",
+          aCancel: "Cancel it with your PIN.",
+          bCancel: "The customer sees why.",
+          qOffline: "No internet?",
+          aOffline: "Keep tapping. It’s sent when it’s back.",
+          end: "Simple, even in a rush.",
+        },
+        fr: {
+          title: "Comment marche ORDORAGO",
+          titleSub: "Une commande, puis les imprévus.",
+          once: "Une seule fois, avant d’ouvrir",
+          every: "À chaque commande",
+          t1: "Posez votre QR code sur le comptoir.",
+          t2: "Ouvrez l’écran de l’équipe.",
+          u2: "Sur une tablette, un téléphone ou un ordinateur.",
+          t3: "Un client commande. Touchez « + Nouvelle commande ».",
+          t4: "Il scanne. Sa commande s’ouvre.",
+          u4: "Sans appli. Sans compte.",
+          t5: "Il s’assoit. Vous cuisinez.",
+          t6: "C’est prêt ? Touchez le numéro.",
+          t7: "Son téléphone sonne.",
+          u7: "Avec la page ouverte, ou les alertes activées.",
+          t8: "Il touche « J’arrive ». Vous le voyez.",
+          t9: "Donnez le plat. Touchez encore le numéro.",
+          what: "Et si quelque chose se passe mal ?",
+          qUndo: "Mauvais numéro ?",
+          aUndo: "Annulez dans les 3 secondes.",
+          qEarly: "Pas encore prêt, finalement ?",
+          aEarly: "Touchez « Problème ? », puis le numéro.",
+          bEarly: "Son téléphone s’excuse.",
+          qNever: "Le client ne vient jamais ?",
+          aNever: "Appelez son numéro à voix haute.",
+          bNever: "Toujours personne ? Fermez la commande.",
+          qAlone: "Un client sans téléphone ?",
+          aAlone: "L’écran vous dit de l’appeler.",
+          qCancel: "Commande impossible à faire ?",
+          aCancel: "Supprimez-la avec votre code.",
+          bCancel: "Le client voit pourquoi.",
+          qOffline: "Pas d’internet ?",
+          aOffline: "Continuez. Tout part quand il revient.",
+          end: "Simple, même en plein rush.",
+        },
+        lt: {
+          title: "Kaip veikia ORDORAGO",
+          titleSub: "Vienas užsakymas ir kas gali nutikti.",
+          once: "Vieną kartą, prieš atidarant",
+          every: "Kiekvienam užsakymui",
+          t1: "Padėkite QR kodą ant prekystalio.",
+          t2: "Atidarykite darbuotojų ekraną.",
+          u2: "Planšetėje, telefone ar kompiuteryje.",
+          t3: "Klientas užsako. Palieskite „+ Naujas užsakymas“.",
+          t4: "Klientas nuskenuoja ir mato užsakymą.",
+          u4: "Be programėlės. Be paskyros.",
+          t5: "Klientas prisėda. Jūs gaminate.",
+          t6: "Maistas paruoštas? Palieskite numerį.",
+          t7: "Suskamba kliento telefonas.",
+          u7: "Kai puslapis atidarytas arba įjungti pranešimai.",
+          t8: "Klientas paliečia „Jau einu“. Jūs tai matote.",
+          t9: "Atiduokite maistą. Vėl palieskite numerį.",
+          what: "O jei kas nors nutinka?",
+          qUndo: "Ne tas numeris?",
+          aUndo: "Atšaukite per 3 sekundes.",
+          qEarly: "Maistas dar neparuoštas?",
+          aEarly: "Palieskite „Problema?“, tada numerį.",
+          bEarly: "Kliento telefonas atsiprašo.",
+          qNever: "Klientas neateina?",
+          aNever: "Garsiai pašaukite numerį.",
+          bNever: "Vis tiek nieko? Uždarykite užsakymą.",
+          qAlone: "Klientas be telefono?",
+          aAlone: "Ekranas parodo, kad reikia pašaukti.",
+          qCancel: "Negalite pagaminti?",
+          aCancel: "Panaikinkite įvedę PIN kodą.",
+          bCancel: "Klientas mato kodėl.",
+          qOffline: "Nėra interneto?",
+          aOffline: "Dirbkite toliau. Išsiųsime, kai ryšys grįš.",
+          end: "Paprasta net per piką.",
+        },
+      };
+      const vars = window.__hyperframes?.getVariables?.() ?? {};
+      const lang = COPY[vars.lang] ? vars.lang : "en";
+      document.documentElement.lang = lang;
+      const t = COPY[lang];
+      const aim = window.TAPS[lang];
+      /** Seconds: each scene starts when its sentence does, each tap falls on its word. */
+      const at = window.CUES[lang];
+
+      const stage = document.getElementById("stage");
+      const tl = gsap.timeline({ paused: true });
+      const shot = (name) => `assets/${lang}/how-${name}.jpg`;
+      const el = (parent, html) => {
+        parent.insertAdjacentHTML("beforeend", html);
+        return parent.lastElementChild;
+      };
+      const phone = (scene, name) =>
+        el(
+          scene,
+          `<div class="device phone"><div class="screen"><div class="zoom"><img src="${shot(name)}" alt="" /></div></div></div>`,
+        );
+      const tablet = (scene, name) =>
+        el(
+          scene,
+          `<div class="device tablet"><div class="screen"><div class="zoom"><img src="${shot(name)}" alt="" /></div></div></div>`,
+        );
+      const photo = (scene, name) => {
+        const box = el(
+          scene,
+          `<div class="fill photo"><img src="assets/${name}.jpg" alt="" /></div>`,
+        );
+        el(scene, '<div class="shade"></div>');
+        return box;
+      };
+
+      /**
+       * The next scene pushes the last one out to the left, as one long strip. `from` "below" for
+       * the two titles that open a part.
+       */
+      let last = null;
+      const scene = (cue, from = "side") => {
+        const s = el(stage, '<div class="scene"></div>');
+        if (last) {
+          const start = cue - 0.18;
+          const move = { duration: 0.42, ease: "power3.inOut" };
+          const axis = from === "side" ? "xPercent" : "yPercent";
+          tl.set(s, { autoAlpha: 1 }, start);
+          tl.fromTo(s, { [axis]: 100 }, { [axis]: 0, ...move, immediateRender: false }, start);
+          tl.to(last, { [axis]: -100, ...move }, start);
+          tl.set(last, { autoAlpha: 0 }, start + 0.45);
+        }
+        last = s;
+        return s;
+      };
+      const step = (s, n, title, sub, when) =>
+        el(
+          s,
+          `<div class="words">${when ? `<span class="when">${when}</span>` : ""}<span class="n">${n}</span><h2>${title}</h2>${sub ? `<span class="sub">${sub}</span>` : ""}</div>`,
+        );
+      /** A question, its answer, and what comes after it in the same place. */
+      const asked = (s, question, answer, then, cue) => {
+        const w = el(
+          s,
+          `<div class="words asked"><span class="ask">${question}</span><h2>${answer}</h2></div>`,
+        );
+        if (!then) return;
+        const first = w.lastElementChild;
+        const second = el(w, `<h2>${then}</h2>`);
+        tl.to(first, { opacity: 0, y: -24, duration: 0.18, ease: "power2.in" }, cue - 0.18);
+        tl.fromTo(
+          second,
+          { opacity: 0, y: 24 },
+          { opacity: 1, y: 0, duration: 0.24, ease: "power3.out" },
+          cue,
+        );
+      };
+      const rise = (node, when) =>
+        tl.fromTo(node, { y: 1000 }, { y: 0, duration: 0.45, ease: "expo.out" }, when);
+      const drift = (node, a, b, when) =>
+        tl.fromTo(node, { scale: a }, { scale: b, duration: 6, ease: "none" }, when);
+      /** The same screen a moment later. */
+      const next = (device, name, when) => {
+        const box = device.querySelector(".zoom") ?? device.querySelector(".screen");
+        const img = el(box, `<img src="${shot(name)}" alt="" />`);
+        const finger = box.querySelector(".finger");
+        if (finger) box.append(finger);
+        tl.fromTo(img, { opacity: 0 }, { opacity: 1, duration: 0.08 }, when);
+        return img;
+      };
+      /** The camera goes to a point of the screen (in percent), and stays inside it. */
+      const look = (device, [x, y], scale, when, duration = 0.45) => {
+        const move = (p) => Math.min(0, Math.max(100 - 100 * scale, 50 - p * scale));
+        tl.to(
+          device.querySelector(".zoom"),
+          { scale, xPercent: move(x), yPercent: move(y), duration, ease: "power2.inOut" },
+          when,
+        );
+      };
+      /** The whole phone comes closer, so its words can be read and none is cut. */
+      const nearer = (device, when) =>
+        tl.to(
+          device,
+          { scale: 1.3, transformOrigin: "50% 0%", duration: 0.45, ease: "power2.inOut" },
+          when,
+        );
+      /** One finger: it comes, presses each point at its time, and leaves. */
+      const tap = (device, ...points) => {
+        const box = device.querySelector(".zoom") ?? device.querySelector(".screen");
+        const f = el(box, '<div class="finger"></div>');
+        points.forEach(([[x, y], when], i) => {
+          const place = { left: `${x}%`, top: `${y}%` };
+          if (i === 0) {
+            tl.set(f, place, 0);
+            tl.fromTo(
+              f,
+              { opacity: 0, x: 90, y: 110, scale: 1.3 },
+              { opacity: 1, x: 0, y: 0, scale: 1, duration: 0.35, ease: "power3.out" },
+              when - 0.5,
+            );
+          } else {
+            const from = points[i - 1][1] + 0.12;
+            tl.to(
+              f,
+              { ...place, duration: Math.min(0.4, when - from - 0.12), ease: "power2.inOut" },
+              from,
+            );
+          }
+          tl.to(f, { scale: 0.72, duration: 0.1, ease: "power2.in" }, when - 0.1);
+          tl.to(f, { scale: 1, duration: 0.12, ease: "power2.out" }, when);
+        });
+        const end = points.at(-1)[1] + 0.12;
+        tl.to(f, { scale: 1.25, opacity: 0, duration: 0.25, ease: "power2.out" }, end);
+      };
+      const big = (s, title, sub, top) =>
+        el(
+          s,
+          `<div class="big" style="top: ${top}px"><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ""}</div>`,
+        );
+      const MIDDLE = [50, 45];
+
+      // The title: readable on the very first frame, which is also the still picture
+      let s = scene(0);
+      drift(photo(s, "kitchen"), 1.02, 1.12, 0);
+      el(s, '<div class="fill" style="background: rgb(20 22 31 / 0.74)"></div>');
+      big(s, t.title, t.titleSub, 420);
+
+      // 1 the code
+      s = scene(at.code);
+      step(s, 1, t.t1, "", t.once);
+      const code = el(s, `<img class="code" src="${shot("code")}" alt="" />`);
+      el(s, '<div class="counter"></div>');
+      tl.fromTo(
+        code,
+        { y: 900, rotation: 5 },
+        { y: 0, rotation: -2, duration: 0.5, ease: "expo.out" },
+        at.code + 0.1,
+      );
+
+      // 2 the staff screen
+      s = scene(at.staff);
+      step(s, 2, t.t2, t.u2, t.once);
+      let pad = tablet(s, "staff-before");
+      look(pad, [30, 30], 1.25, at.staff + 1.2, 1.6);
+
+      // 3 a new order
+      s = scene(at.order);
+      step(s, 3, t.t3, "", t.every);
+      pad = tablet(s, "staff-before");
+      next(pad, "staff-added", at.orderTap + 0.05);
+      look(pad, aim.new, 1.5, at.order + 0.2);
+      tap(pad, [aim.new, at.orderTap]);
+      look(pad, aim.added, 1.5, at.orderTap + 0.2, 0.4);
+
+      // 4 the scan
+      s = scene(at.scan);
+      drift(photo(s, "scan"), 1.12, 1.02, at.scan);
+      step(s, 4, t.t4, t.u4);
+      rise(phone(s, "phone-preparing"), at.scanPhone);
+
+      // 5 sit, cook
+      s = scene(at.sit);
+      step(s, 5, t.t5);
+      ["table", "kitchen"].forEach((name, i) => {
+        const half = el(
+          s,
+          `<div class="half" style="left: ${i ? 555 : 30}px"><img src="assets/${name}.jpg" alt="" /></div>`,
+        );
+        if (i) rise(half, at.cook);
+      });
+
+      // 6 ready
+      s = scene(at.ready);
+      step(s, 6, t.t6);
+      pad = tablet(s, "staff-added");
+      next(pad, "staff-ready", at.readyTap + 0.05);
+      look(pad, aim.added, 1.5, at.ready + 0.1, 0.35);
+      tap(pad, [aim.added, at.readyTap]);
+
+      // 7 their phone rings: the light fills the frame instead of a push
+      const before = last;
+      s = el(stage, '<div class="scene" style="background: none; color: var(--ink)"></div>');
+      tl.set(s, { autoAlpha: 1 }, at.ring - 0.2);
+      tl.set(before, { autoAlpha: 0 }, at.ring + 0.4);
+      last = s;
+      tl.fromTo(
+        el(s, '<div class="flood"></div>'),
+        { scale: 0 },
+        { scale: 1, duration: 0.4, ease: "power3.in" },
+        at.ring - 0.2,
+      );
+      const rings = [0, 1, 2].map(() => el(s, '<div class="ring"></div>'));
+      const w7 = step(s, 7, t.t7, t.u7);
+      w7.querySelector(".n").style.cssText = "background: var(--ink); color: var(--lime)";
+      tl.fromTo(w7, { opacity: 0 }, { opacity: 1, duration: 0.2 }, at.ring + 0.15);
+      const rung = phone(s, "phone-ready");
+      rise(rung, at.ring);
+      rings.forEach((ring, i) => {
+        const when = at.ringing + i * 0.62;
+        tl.to(
+          rung,
+          {
+            keyframes: { rotation: [0, -4, 4, -4, 4, -2.5, 2.5, 0] },
+            duration: 0.45,
+            ease: "none",
+          },
+          when,
+        );
+        tl.fromTo(
+          ring,
+          { scale: 0.5, opacity: 0 },
+          {
+            keyframes: { scale: [0.5, 1.5], opacity: [0.9, 0] },
+            duration: 0.7,
+            ease: "power2.out",
+          },
+          when,
+        );
+      });
+
+      // 8 "I'm coming", seen at the counter
+      s = scene(at.coming);
+      step(s, 8, t.t8);
+      const hers = phone(s, "phone-ready");
+      next(hers, "phone-coming", at.comingTap + 0.05);
+      tap(hers, [aim["phone-coming"], at.comingTap]);
+      tl.to(hers, { opacity: 0.2, duration: 0.25 }, at.seen);
+      pad = tablet(s, "staff-coming");
+      look(pad, aim.coming, 1.5, 0.01, 0.01);
+      rise(pad, at.seen);
+
+      // 9 given
+      s = scene(at.give);
+      drift(photo(s, "pickup"), 1.1, 1.02, at.give);
+      step(s, 9, t.t9);
+      pad = tablet(s, "staff-coming");
+      // The lower bar stays: a closed number is never given twice
+      next(pad, "staff-done", at.giveTap + 0.05).style.clipPath = "inset(0 0 28% 0)";
+      look(pad, aim.coming, 1.5, 0.01, 0.01);
+      rise(pad, at.give + 0.45);
+      tap(pad, [aim.coming, at.giveTap]);
+
+      // What can go wrong
+      s = scene(at.what, "below");
+      drift(photo(s, "shout"), 1.02, 1.1, at.what);
+      el(s, '<div class="fill" style="background: rgb(20 22 31 / 0.74)"></div>');
+      big(s, t.what, "", 480);
+
+      s = scene(at.undo);
+      asked(s, t.qUndo, t.aUndo);
+      pad = tablet(s, "staff-undo");
+      next(pad, "staff-added", at.undoTap + 0.05);
+      look(pad, aim.undo, 1.5, at.undo + 0.3);
+      tap(pad, [aim.undo, at.undoTap]);
+
+      s = scene(at.early);
+      asked(s, t.qEarly, t.aEarly, t.bEarly, at.sorry);
+      pad = tablet(s, "staff-early");
+      look(pad, aim.problem, 1.35, at.earlyProblem - 0.75);
+      next(pad, "staff-early-what", at.earlyProblem + 0.05);
+      look(pad, MIDDLE, 1.35, at.earlyProblem + 0.05, 0.3);
+      next(pad, "staff-early-which", at.earlyWhat + 0.05);
+      next(pad, "staff-early-after", at.earlyWhich + 0.05);
+      look(pad, [15, 90], 1.35, at.earlyWhich + 0.05, 0.3);
+      tap(
+        pad,
+        [aim.problem, at.earlyProblem],
+        [aim["early-what"], at.earlyWhat],
+        [aim["early-which"], at.earlyWhich],
+      );
+      tl.to(pad, { opacity: 0.2, duration: 0.25 }, at.sorry);
+      pad = phone(s, "phone-sorry");
+      rise(pad, at.sorry);
+      nearer(pad, at.sorry + 0.5);
+
+      s = scene(at.never);
+      asked(s, t.qNever, t.aNever, t.bNever, at.still);
+      pad = tablet(s, "staff-never");
+      look(pad, aim.ready, 1.5, at.never + 0.4);
+      look(pad, aim.problem, 1.35, at.still + 0.2);
+      next(pad, "staff-never-what", at.neverProblem + 0.05);
+      look(pad, MIDDLE, 1.35, at.neverProblem + 0.05, 0.3);
+      next(pad, "staff-never-which", at.neverWhat + 0.05);
+      next(pad, "staff-never-after", at.neverWhich + 0.05);
+      look(pad, [15, 90], 1.35, at.neverWhich + 0.05, 0.3);
+      tap(
+        pad,
+        [aim.problem, at.neverProblem],
+        [aim["never-what"], at.neverWhat],
+        [aim["never-which"], at.neverWhich],
+      );
+
+      s = scene(at.alone);
+      asked(s, t.qAlone, t.aAlone);
+      pad = tablet(s, "staff-alone");
+      look(pad, aim.ready, 1.7, at.alone + 0.6, 0.7);
+
+      s = scene(at.cancel);
+      asked(s, t.qCancel, t.aCancel, t.bCancel, at.cancelled);
+      pad = tablet(s, "staff-early-what");
+      look(pad, aim.cancel, 1.35, at.cancel + 0.4);
+      tap(pad, [aim.cancel, at.cancelTap]);
+      tl.to(pad, { opacity: 0.2, duration: 0.25 }, at.cancelled);
+      pad = phone(s, "phone-cancelled");
+      rise(pad, at.cancelled);
+      nearer(pad, at.cancelled + 0.5);
+
+      s = scene(at.offline);
+      asked(s, t.qOffline, t.aOffline);
+      pad = tablet(s, "staff-offline");
+      next(pad, "staff-saved", at.offlineTap + 0.05);
+      look(pad, [85, 20], 1.4, at.offline + 0.15, 0.4);
+      tap(pad, [aim.added, at.offlineTap]);
+
+      s = scene(at.end, "below");
+      const word = big(s, t.end, "", 440);
+      el(
+        word,
+        '<div class="word"><span class="o"></span><span>RD</span><span class="o"></span><span>RAG</span><span class="o"><i id="last"></i></span></div>',
+      );
+      tl.fromTo(
+        "#last",
+        { scale: 0 },
+        { scale: 1, duration: 0.35, ease: "back.out(2)" },
+        at.end + 0.7,
+      );
+      tl.set({}, {}, 62);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>

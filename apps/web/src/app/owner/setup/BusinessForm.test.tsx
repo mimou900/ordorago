@@ -11,9 +11,11 @@ afterEach(() => {
 
 const props = {
   defaultCountry: "LT" as const,
-  look: { foodKind: "pizza", also: [], dish: null, tint: null } as const,
-  onBack: vi.fn(),
+  pickups: { lt: "Atsiimkite prie prekystalio", en: "Collect it at the counter" },
 };
+
+const next = () => fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+const create = () => fireEvent.click(screen.getByRole("button", { name: "Create my account" }));
 
 describe("your business", () => {
   it("puts the name on the shop's sign as it is typed", () => {
@@ -26,63 +28,73 @@ describe("your business", () => {
     expect(sign()).toBe("Bella Napoli");
   });
 
-  it("has no accessibility violations and shows step two of six", async () => {
+  it("says it is free before asking anything, with no accessibility violations", async () => {
     const { container } = renderWithIntl(<BusinessForm {...props} />);
-    expect(screen.getByRole("img", { name: "Step 2 of 6" })).toBeTruthy();
+    expect(screen.getByText("30 days free. No card.")).toBeTruthy();
     expect((await axe(container)).violations).toEqual([]);
   });
 
-  const thatsUs = () => fireEvent.click(screen.getByRole("button", { name: "That’s us" }));
   const fill = (values: Partial<Record<string, string>> = {}) => {
     const all = {
       "Restaurant name": " Kepykla UAB ",
       Address: "Pilies g. 12, Vilnius",
-      "Website or Google Maps link": "maps.app.goo.gl/kepykla",
-      "Business phone": "+370 612 34567",
+      "Website, Google Maps or Instagram link": "maps.app.goo.gl/kepykla",
+      Phone: "+370 612 34567",
       ...values,
     };
     for (const [label, value] of Object.entries(all)) {
       // The sign first, then what we need to check them
-      if (label === "Website or Google Maps link") thatsUs();
+      if (label === "Address" && screen.queryByRole("button", { name: "Continue" })) next();
       const field = screen.queryByLabelText(label);
       if (field) fireEvent.change(field, { target: { value } });
     }
   };
 
-  it("sends the details for review and moves on to the location", async () => {
+  it("sends the details for us to check, with a first location nobody was asked about", async () => {
     const fetchMock = mockApi({ status: 201, body: { id: "x" } });
     renderWithIntl(<BusinessForm {...props} />);
     fill();
-    fireEvent.change(screen.getByLabelText(/VAT or company number/), {
-      target: { value: " FR40303265045 " },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Send for review" }));
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/owner/setup/location"));
+    create();
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/owner"));
     expect(bodyOf(fetchMock.mock.calls[0] as unknown[])).toEqual({
-      look: props.look,
       name: "Kepykla UAB",
       country: "LT",
       address: "Pilies g. 12, Vilnius",
       websiteUrl: "https://maps.app.goo.gl/kepykla",
       phone: "+37061234567",
-      companyNumber: "FR40303265045",
+      branch: {
+        name: "Kepykla UAB",
+        slug: expect.stringMatching(/^kepykla-uab-/) as string,
+        timezone: "Europe/Vilnius",
+        defaultLocale: "lt",
+        pickupText: "Atsiimkite prie prekystalio",
+        settings: {
+          numberFormat: { kind: "range", min: 1, max: 999 },
+          languages: ["lt", "en"],
+          orderQr: "auto",
+          counter: "one",
+          guard: "added",
+        },
+      },
     });
   });
 
-  it("leaves the company number out when it is empty", async () => {
-    const fetchMock = mockApi({ status: 201, body: { id: "x" } });
+  it("tries once more when the hidden address was taken", async () => {
+    const taken = { status: 409, body: { code: "slug_taken", message: "" } };
+    const fetchMock = mockApi(taken, { status: 201, body: { id: "x" } });
     renderWithIntl(<BusinessForm {...props} />);
     fill();
-    fireEvent.click(screen.getByRole("button", { name: "Send for review" }));
-    await waitFor(() => expect(push).toHaveBeenCalled());
-    expect(bodyOf(fetchMock.mock.calls[0] as unknown[])).not.toHaveProperty("companyNumber");
+    create();
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/owner"));
+    const slugs = fetchMock.mock.calls.map((c) => bodyOf(c as unknown[]).branch.slug);
+    expect(new Set(slugs).size).toBe(2);
   });
 
   it("requires a name and moves focus to it", () => {
     const fetchMock = mockApi();
     renderWithIntl(<BusinessForm {...props} />);
     fill({ "Restaurant name": "" });
-    expect(screen.getByText("Enter your business name.")).toBeTruthy();
+    expect(screen.getByText("Enter your restaurant's name.")).toBeTruthy();
     expect(document.activeElement).toBe(screen.getByLabelText("Restaurant name"));
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -90,41 +102,44 @@ describe("your business", () => {
   it("names every field that is wrong and links each error to its field", async () => {
     const fetchMock = mockApi();
     const { container } = renderWithIntl(<BusinessForm {...props} />);
-    fill({ Address: "" });
+    fill({ Address: "", "Website, Google Maps or Instagram link": "", Phone: "" });
+    create();
     const address = screen.getByLabelText("Address");
     expect(address.getAttribute("aria-invalid")).toBe("true");
     expect(document.activeElement).toBe(address);
     expect(screen.getByText("Enter your restaurant's address.")).toBeTruthy();
     expect((await axe(container)).violations).toEqual([]);
     fill({
-      "Website or Google Maps link": "http://kepykla.lt",
-      "Business phone": "call me",
+      "Website, Google Maps or Instagram link": "http://kepykla.lt",
+      Phone: "call me",
     });
-    fireEvent.click(screen.getByRole("button", { name: "Send for review" }));
+    create();
     expect(fetchMock).not.toHaveBeenCalled();
-    const link = screen.getByLabelText("Website or Google Maps link");
+    const link = screen.getByLabelText("Website, Google Maps or Instagram link");
     expect(link.getAttribute("aria-invalid")).toBe("true");
     expect(document.activeElement).toBe(link);
     expect(
-      screen.getByText("Enter a link that starts with https://, like your Google Maps page."),
+      screen.getByText(
+        "Enter a link to a page about your restaurant, like instagram.com/yourname.",
+      ),
     ).toBeTruthy();
     fireEvent.change(link, { target: { value: "kepykla.lt" } });
-    fireEvent.click(screen.getByRole("button", { name: "Send for review" }));
-    const phone = screen.getByLabelText("Business phone");
+    create();
+    const phone = screen.getByLabelText("Phone");
     expect(phone.getAttribute("aria-invalid")).toBe("true");
     expect(document.activeElement).toBe(phone);
     expect(screen.getByText("A phone number has only digits. Take the letters out.")).toBeTruthy();
     expect((await axe(container)).violations).toEqual([]);
   });
 
-  it("asks for the name and address alone first, and goes back to them with what was typed", () => {
+  it("asks for the name alone first, and goes back to it with what was typed", () => {
     renderWithIntl(<BusinessForm {...props} />);
-    expect(screen.getAllByRole("textbox")).toHaveLength(2);
+    expect(screen.getAllByRole("textbox")).toHaveLength(1);
     fill();
-    expect(screen.getByRole("heading", { name: "Help us check it’s you" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Put your name up" }));
-    expect((screen.getByLabelText("Address") as HTMLInputElement).value).toBe(
-      "Pilies g. 12, Vilnius",
+    expect(screen.getByRole("heading", { name: "Where can we find you?" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Restaurant name" }));
+    expect((screen.getByLabelText("Restaurant name") as HTMLInputElement).value).toBe(
+      " Kepykla UAB ",
     );
   });
 
@@ -132,9 +147,9 @@ describe("your business", () => {
     mockApi({ status: 500, body: {} });
     renderWithIntl(<BusinessForm {...props} />);
     fill();
-    fireEvent.click(screen.getByRole("button", { name: "Send for review" }));
+    create();
     expect(
-      await screen.findByText("Your business wasn't saved. Check your connection and try again."),
+      await screen.findByText("Your account wasn't created. Check your connection and try again."),
     ).toBeTruthy();
   });
 });
@@ -155,12 +170,12 @@ describe("where they are", () => {
     const change = (label: string, value: string) =>
       fireEvent.change(screen.getByLabelText(label), { target: { value } });
     change("Restaurant name", "Imbiss");
+    next();
     change("Address", "Torstr. 1, Berlin");
-    fireEvent.click(screen.getByRole("button", { name: "That’s us" }));
     expect(screen.getByRole("button", { name: "Country code: Germany, +49" })).toBeTruthy();
-    change("Website or Google Maps link", "imbiss.de");
-    change("Business phone", "0151 / 234 567 89");
-    fireEvent.click(screen.getByRole("button", { name: "Send for review" }));
+    change("Website, Google Maps or Instagram link", "imbiss.de");
+    change("Phone", "0151 / 234 567 89");
+    create();
     await waitFor(() => expect(push).toHaveBeenCalled());
     expect(bodyOf(fetchMock.mock.calls[0] as unknown[])).toMatchObject({
       country: "DE",

@@ -13,6 +13,7 @@ import { stillThere } from "../delete-restaurant.ts";
 import { ApiError, forbidden, notFound } from "../errors.ts";
 import { EMAIL_LOCALES, type EmailLocale, type Mailer } from "../mailer.ts";
 import { callerOf } from "../session.ts";
+import { requireApprovedOrganization } from "../review.ts";
 import { manageableBranch } from "./devices.ts";
 
 export const INVITATION_DAYS = 7;
@@ -166,6 +167,7 @@ export function invitationRoutes(
       const caller = callerOf(request);
       const branch = await loadBranch(request.params.branchId);
       ownerOf(caller.memberships, branch);
+      await requireApprovedOrganization(db, branch.orgId);
       const { email } = request.body;
       const now = new Date();
 

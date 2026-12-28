@@ -77,6 +77,38 @@ export function defaultsFor(country: string, live: readonly Locale[]) {
   };
 }
 
+/** No number on the receipts, or not known yet: we give them ourselves, 001 to 999. */
+export const NO_NUMBERS = { kind: "range", min: 1, max: 999 } as const satisfies NumberFormat;
+
+/**
+ * A new restaurant's first location (decision 88): what fits most restaurants of the country, so
+ * nobody is asked anything to sign up. One printed code; how busy it is and whether receipts have
+ * a number are asked in the dashboard, where they matter.
+ */
+export function firstLocation(
+  name: string,
+  country: string,
+  pickups: Partial<Record<Locale, string>>,
+) {
+  const { languages, timezone } = defaultsFor(country, Object.keys(pickups) as Locale[]);
+  const defaultLocale = languages[0] ?? "en";
+  return {
+    name,
+    slug: makeSlug(name),
+    timezone,
+    defaultLocale,
+    pickupText: pickups[defaultLocale] ?? name,
+    settings: {
+      numberFormat: NO_NUMBERS,
+      languages,
+      orderQr: "auto",
+      counter: "one",
+      // The counter adds every order: made-up numbers never reach the staff screen
+      guard: "added",
+    },
+  };
+}
+
 /** Chosen before they touch it: where their connection comes from, else by their language. */
 export const countryFor = (connection: string | null, locale: string): Country => {
   const here = connection?.toUpperCase() ?? "";

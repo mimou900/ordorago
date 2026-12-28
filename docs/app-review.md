@@ -9,7 +9,7 @@ The reviewer has no restaurant and nobody stands behind the counter, so one coun
 turns its orders READY on its own, one to two minutes after they're placed.
 
 1. Make one restaurant called "ORDORAGO review" with one location called "Review counter".
-   Approve the restaurant (`pnpm --filter @ordorago/api review approve <id>`). Set its
+   Approve the restaurant (`pnpm --filter @ordorago/api review approve <id> <sent time from the list>`). Set its
    order numbers ("Order numbers on your receipts") to 1–999.
 2. Copy the location's ID (the last part of its page's address, `/owner/locations/<id>`)
    into the server's settings: `REVIEW_BRANCH_IDS=<id>`, sent as `docs/production.md`

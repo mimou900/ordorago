@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { foodOf, type FoodKind } from "@ordorago/shared/foods";
 import { paletteStyle } from "@/owner/look";
+import "./settings.css";
 
 const ICONS = {
   shop: <path d="M4 10v10h16V10M3 10l2-6h14l2 6a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z" />,

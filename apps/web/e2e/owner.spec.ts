@@ -28,46 +28,78 @@ for (const width of [360, 390]) {
   test.describe(`${width} px wide`, () => {
     test.use({ viewport: { width, height: 780 } });
 
-    test("the setup guide while we check", async ({ page }) => {
+    test("while we check: what happens next, a film, and nothing to open", async ({
+      page,
+    }, info) => {
       await signInAs(page, "pending");
       await page.goto("/owner");
-      await expect(page.getByRole("heading", { level: 1, name: /^Set up Kepykla/ })).toBeVisible();
-      await expect(page.getByText("2 of 6 done")).toBeVisible();
-      await expect(page.getByText("We're checking your restaurant")).toBeVisible();
-      await expect(page.getByText("We make it once we've checked your restaurant.")).toBeVisible();
-      await expect(page.getByRole("link", { name: "Download my QR code" })).toHaveCount(0);
-      // Nor by its address
-      await page.goto("/owner/locations/b0000000-0000-4000-8000-0000000000e2/stand");
-      await expect(page).toHaveURL(/\/owner$/);
+      await expect(
+        page.getByRole("heading", { level: 1, name: "We're checking your restaurant" }),
+      ).toBeVisible();
+      await expect(page.locator("video")).toBeVisible();
+      await expect(page.getByRole("link", { name: "My QR code" })).toHaveCount(0);
       expect(await fitsWidth(page)).toBe(true);
+      await page.screenshot({ path: info.outputPath("waiting.png"), fullPage: true });
+      // Nor by its address
+      for (const path of [
+        `/owner/locations/${BRANCH}`,
+        `/owner/locations/${BRANCH}/stand`,
+        `/owner/pins/${BRANCH}`,
+        "/owner/tablet",
+        "/owner/test",
+        "/owner/plans",
+        "/owner/plan",
+        "/owner/look",
+        "/owner/logo",
+        "/owner/setup",
+        "/owner/setup/location",
+      ]) {
+        await page.goto(path);
+        await expect(page, path).toHaveURL(/\/owner$/);
+      }
     });
 
-    test("the setup guide once approved", async ({ page }) => {
+    test("a mistake in what they sent can be put right", async ({ page }, info) => {
+      await signInAs(page, "pending");
+      await page.goto("/owner");
+      await page.getByRole("link", { name: /Pilies g\. 8/ }).click();
+      await expect(page.getByLabel("Address", { exact: true })).toHaveValue(
+        "Pilies g. 8, 01403 Vilnius",
+      );
+      expect(await fitsWidth(page)).toBe(true);
+      await page.screenshot({ path: info.outputPath("sent.png"), fullPage: true });
+      await page.getByRole("button", { name: "Save" }).click();
+      await expect(page).toHaveURL(/\/owner$/);
+    });
+
+    test("once approved: three things to do, with everything else open", async ({ page }, info) => {
       await signInAs(page, "approved");
       await page.goto("/owner");
-      await expect(page.getByRole("link", { name: "Download my QR code" })).toBeVisible();
-      await expect(page.getByRole("button", { name: "I'll do this later" })).toBeVisible();
+      await expect(
+        page.getByRole("heading", { level: 1, name: /^Welcome, Kepykla/ }),
+      ).toBeVisible();
+      await expect(page.getByText("0 of 3 done")).toBeVisible();
+      await expect(page.getByRole("link", { name: "My QR code" })).toBeVisible();
+      await expect(page.getByRole("link", { name: "Choose your look" })).toBeVisible();
       expect(await fitsWidth(page)).toBe(true);
+      await page.screenshot({ path: info.outputPath("first-steps.png"), fullPage: true });
     });
 
-    test("without a tablet, setting up goes on to the test order, then to going live", async ({
+    test("what is done leaves the list, and the screen asks about their receipts", async ({
       page,
-    }) => {
+    }, info) => {
       await signInAs(page, "approved");
       await page
         .context()
         .addCookies([{ name: "e2e-printed", value: "1", domain: "127.0.0.1", path: "/" }]);
       await page.goto("/owner");
-      await page.getByRole("link", { name: "Connect a screen" }).click();
-      await page.getByRole("link", { name: "I’ll do this later" }).click();
-      await expect(page.getByRole("heading", { name: "Try it with your phone" })).toBeVisible();
-      await page.getByRole("link", { name: "I’ll do this later" }).click();
-      await expect(page.getByRole("button", { name: "We're live" })).toBeVisible();
-      await expect(page.locator("[aria-current=step]")).toContainText("Go live");
-      expect(await fitsWidth(page)).toBe(true);
-      // What was put off is one tap away
-      await page.getByRole("link", { name: "Connect a screen" }).click();
+      await expect(page.getByText("1 of 3 done")).toBeVisible();
+      await expect(page.getByRole("link", { name: /Download your QR code/ })).toHaveCount(0);
+      await page.getByRole("link", { name: /Connect your staff screen/ }).click();
       await expect(page).toHaveURL(/\/owner\/tablet/);
+      await expect(page.getByLabel("Number on your last receipt")).toBeVisible();
+      expect(await fitsWidth(page)).toBe(true);
+      await page.screenshot({ path: info.outputPath("receipt.png"), fullPage: true });
     });
 
     test("a restaurant we could not check", async ({ page }) => {
@@ -110,27 +142,27 @@ for (const width of [360, 390]) {
       expect(await fitsWidth(page)).toBe(true);
     });
 
-    test("a new restaurant: what they cook, then their name on the sign", async ({ page }) => {
-      await signInAs(page, "approved", "new");
+    test("signing up: their name on the sign, then where they are", async ({ page }, info) => {
+      await signInAs(page, "pending", "new");
       await page.goto("/owner/setup");
-      expect(await fitsWidth(page)).toBe(true);
-      await page.getByRole("button", { name: "Something else" }).click();
-      await page.getByRole("button", { name: "Next" }).click();
-      await page.getByLabel("What do you make?").fill("Falafel");
-      await page.getByRole("radio", { name: "Blue" }).check();
-      expect(await fitsWidth(page)).toBe(true);
-      await page.getByRole("button", { name: "Next" }).click();
+      const next = page.getByRole("button", { name: "Continue" });
+      await expect(next).toBeInViewport({ ratio: 1 });
       await page.getByLabel("Restaurant name").fill("Olive");
       await expect(page.locator("svg.shop")).toContainText("Olive");
-      await expect(page.locator("svg.shop")).toContainText("Falafel");
       expect(await fitsWidth(page)).toBe(true);
+      await page.screenshot({ path: info.outputPath("name.png"), fullPage: true });
+      await next.click();
+      await expect(page.getByRole("heading", { name: "Where can we find you?" })).toBeVisible();
+      expect(await fitsWidth(page)).toBe(true);
+      await page.screenshot({ path: info.outputPath("find.png"), fullPage: true });
     });
 
-    test("burgers and pizza: both in the window, and Next never leaves the screen", async ({
+    test("the looks: burgers and pizza in the window, and Next never leaves the screen", async ({
       page,
     }, info) => {
-      await signInAs(page, "approved", "new");
-      await page.goto("/owner/setup");
+      await signInAs(page, "approved");
+      await page.goto("/owner");
+      await page.getByRole("link", { name: "Choose your look" }).click();
       const next = page.getByRole("button", { name: "Next" });
       await page.getByRole("button", { name: "Burgers" }).click();
       await page.getByRole("button", { name: "Pizza", exact: true }).click();
@@ -138,9 +170,12 @@ for (const width of [360, 390]) {
       await expect(next).toBeInViewport({ ratio: 1 });
       expect(await fitsWidth(page)).toBe(true);
       await page.screenshot({ path: info.outputPath("two-foods.png") });
+      const kept = page.waitForRequest((r) => r.method() === "PATCH");
       await next.click();
-      await expect(page.locator("svg.shop svg.dish")).toHaveCount(2);
-      expect(await fitsWidth(page)).toBe(true);
+      expect((await kept).postDataJSON()).toMatchObject({
+        look: { foodKind: "burger", also: ["pizza"] },
+      });
+      await expect(page).toHaveURL(/\/owner$/);
     });
 
     for (const [name, path] of [
@@ -190,14 +225,12 @@ test("the test order, from the scan to the ring", async ({ page }) => {
     open = [order];
     await page.getByRole("button", { name: "READY" }).click();
     await expect(page.getByRole("heading", { name: "It rings!" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Open my restaurant" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Open my restaurant" })).toBeVisible();
     expect(await fitsWidth(page)).toBe(true);
   }
 });
 
-test("how busy the counter is and the order numbers, also with the keyboard open", async ({
-  page,
-}) => {
+test("the numbers on their receipts, also with the keyboard open", async ({ page }) => {
   await signInAs(page, "approved", "first");
   let sent: unknown;
   await page.route("**/v1/organizations/*/branches", (route) => {
@@ -218,9 +251,6 @@ test("how busy the counter is and the order numbers, also with the keyboard open
   ] as const) {
     await page.setViewportSize({ width, height });
     await page.goto("/owner/setup/location");
-    await page.getByRole("button", { name: /A long line all day/ }).click();
-    expect(await fitsWidth(page)).toBe(true);
-    await page.getByRole("button", { name: "Next" }).click();
     await page.getByRole("radio", { name: /with a letter/ }).check();
     expect(await fitsWidth(page)).toBe(true);
     const field = page.getByLabel("Number on your last receipt");
@@ -243,6 +273,6 @@ test("how busy the counter is and the order numbers, also with the keyboard open
   await expect
     .poll(() => sent)
     .toMatchObject({
-      settings: { counter: "tickets", numberFormat: { kind: "prefix", prefix: "B", digits: 3 } },
+      settings: { counter: "one", numberFormat: { kind: "prefix", prefix: "B", digits: 3 } },
     });
 });

@@ -21,7 +21,7 @@ for (const locale of ["en", "fr", "lt"]) {
 
     test("choosing: free first, €0 today and the real first payment", async ({ page }, info) => {
       await owner(page, "choose", "new");
-      await page.goto("/owner/plans?setup=1");
+      await page.goto("/owner/plans");
       const go = page.locator(".plans-go .shop-go");
       await expect(go).toBeEnabled();
       await expect(page.locator(".plans-sum b")).toHaveText(/0/);

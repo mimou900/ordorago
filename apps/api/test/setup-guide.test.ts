@@ -1,9 +1,17 @@
-// The setup guide on /owner (decision 50): each step's progress comes from real data.
+// "Before your first customer" on /owner (decision 88): each step's progress comes from real data.
 import { applyOrderTransition, eq, schema } from "@ordorago/db";
 import { commitReady, requestReady } from "@ordorago/shared/orders";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { decideReview } from "../src/review.ts";
-import { BUSINESS, WEB_URL, buildTestApp, freshIp, signIn, type TestContext } from "./helpers.ts";
+import {
+  addBranch,
+  BUSINESS,
+  WEB_URL,
+  buildTestApp,
+  freshIp,
+  signIn,
+  type TestContext,
+} from "./helpers.ts";
 
 let ctx: TestContext;
 beforeAll(async () => {
@@ -42,35 +50,58 @@ async function restaurant() {
       payload: { ...BUSINESS, name: "Kepykla", country: "lt" },
     })
   ).json() as { id: string };
-  const branch = (
-    await call("POST", `/v1/organizations/${org.id}/branches`, {
-      cookie: owner.cookie,
-      payload: {
-        name: "Vilnius",
-        slug: `vilnius-${unique()}`,
-        timezone: "Europe/Vilnius",
-        defaultLocale: "lt",
-        pickupText: "Atsiimkite prie prekystalio",
-        settings: { languages: ["lt", "en"], numberFormat: { kind: "range", min: 1, max: 999 } },
-      },
-    })
-  ).json() as { id: string };
+  const branch = { id: await addBranch(ctx, org.id) };
   const setup = async () => {
     const res = await call("GET", `/v1/branches/${branch.id}/setup`, { cookie: owner.cookie });
     expect(res.statusCode, res.body).toBe(200);
     return res.json();
   };
-  return { owner, org, branch, setup };
+  const post = (url: string, payload: object, key?: string) =>
+    call("POST", url, {
+      payload,
+      ...(key ? { headers: { authorization: `Device ${key}` } } : { cookie: owner.cookie }),
+    });
+  const connect = async () => {
+    const made = await post("/v1/devices", {
+      branchId: branch.id,
+      name: "Front counter",
+      mode: "queue",
+    });
+    const { device, key } = made.json() as { device: { id: string }; key: string };
+    return { key, revoke: () => post(`/v1/devices/${device.id}/revoke`, {}) };
+  };
+  const tryOrder = async (key: string) => {
+    const { id } = (await post(`/v1/branches/${branch.id}/orders`, { number: "7" }, key)).json();
+    const ready = async () => {
+      const now = new Date();
+      await applyOrderTransition(ctx.db, id, (s) => requestReady(s, now, { kind: "system" }));
+      await applyOrderTransition(ctx.db, id, (s) =>
+        commitReady(s, new Date(now.getTime() + 4000), { kind: "system" }),
+      );
+    };
+    return { ready };
+  };
+  const takeCode = async () => (await post(`/v1/branches/${branch.id}/stand-printed`, {})).json();
+  return { owner, org, branch, setup, connect, tryOrder, takeCode };
 }
 
 const approve = (orgId: string) =>
-  decideReview({ db: ctx.db, mailer: ctx.mailer, webUrl: WEB_URL, orgId, decision: "approved" });
+  decideReview({
+    seenAt: undefined,
+    db: ctx.db,
+    mailer: ctx.mailer,
+    webUrl: WEB_URL,
+    orgId,
+    decision: "approved",
+  });
 
 describe("the setup guide", () => {
-  it("starts with nothing done but the business and the location", async () => {
-    const { setup } = await restaurant();
+  it("opens once approved, with nothing done", async () => {
+    const { owner, org, branch, setup } = await restaurant();
+    const early = await call("GET", `/v1/branches/${branch.id}/setup`, { cookie: owner.cookie });
+    expect(early.json().code).toBe("restaurant_pending");
+    await approve(org.id);
     expect(await setup()).toEqual({
-      reviewStatus: "pending",
       standPrintedAt: null,
       tablets: 0,
       testOrderReady: false,
@@ -102,58 +133,36 @@ describe("the setup guide", () => {
   });
 
   it("counts tablets that are not revoked, and a test order once it reached READY", async () => {
-    const { owner, org, branch, setup } = await restaurant();
+    const { org, setup, connect, tryOrder } = await restaurant();
     await approve(org.id);
-    const tablet = (
-      await call("POST", "/v1/devices", {
-        cookie: owner.cookie,
-        payload: { branchId: branch.id, name: "Front counter", mode: "queue" },
-      })
-    ).json() as { device: { id: string }; key: string };
+    const tablet = await connect();
     expect((await setup()).tablets).toBe(1);
-
-    const order = (
-      await call("POST", `/v1/branches/${branch.id}/orders`, {
-        headers: { authorization: `Device ${tablet.key}` },
-        payload: { number: "7" },
-      })
-    ).json() as { id: string };
+    const order = await tryOrder(tablet.key);
     // Still waiting: not done yet
     expect((await setup()).testOrderReady).toBe(false);
-    const now = new Date();
-    await applyOrderTransition(ctx.db, order.id, (s) => requestReady(s, now, { kind: "system" }));
-    await applyOrderTransition(ctx.db, order.id, (s) =>
-      commitReady(s, new Date(now.getTime() + 4000), { kind: "system" }),
-    );
+    await order.ready();
     expect((await setup()).testOrderReady).toBe(true);
-
-    await call("POST", `/v1/devices/${tablet.device.id}/revoke`, {
-      cookie: owner.cookie,
-      payload: {},
-    });
+    await tablet.revoke();
     expect((await setup()).tablets).toBe(0);
   });
 
-  it("goes live only once approved", async () => {
-    const { owner, org, branch, setup } = await restaurant();
-    const early = await call("POST", `/v1/branches/${branch.id}/live`, {
-      cookie: owner.cookie,
-      payload: {},
-    });
-    expect(early.statusCode).toBe(403);
-    expect(early.json().code).toBe("restaurant_pending");
+  it("is live by itself once all three are done, since the last of them, for good", async () => {
+    const { org, branch, setup, connect, tryOrder, takeCode } = await restaurant();
     await approve(org.id);
-    const live = await call("POST", `/v1/branches/${branch.id}/live`, {
-      cookie: owner.cookie,
-      payload: {},
-    });
-    expect(live.statusCode).toBe(200);
-    expect((await setup()).liveAt).toBe(live.json().liveAt);
-    const [row] = await ctx.db
-      .select()
-      .from(schema.branches)
-      .where(eq(schema.branches.id, branch.id));
-    expect(row?.liveAt).toBeInstanceOf(Date);
+    const tablet = await connect();
+    await (await tryOrder(tablet.key)).ready();
+    expect((await setup()).liveAt).toBeNull();
+    const taken = await takeCode();
+    const { liveAt } = await setup();
+    const [ready] = await ctx.db
+      .select({ at: schema.orders.readyAt })
+      .from(schema.orders)
+      .where(eq(schema.orders.branchId, branch.id));
+    const last = Math.max(Date.parse(taken.standPrintedAt), Number(ready?.at));
+    expect(Date.parse(liveAt)).toBe(last);
+    // The tablet breaks one day: they stay live, and the list does not come back
+    await tablet.revoke();
+    expect((await setup()).liveAt).toBe(liveAt);
   });
 
   it("is only for the restaurant's owners and managers", async () => {
@@ -162,7 +171,6 @@ describe("the setup guide", () => {
     for (const [method, url] of [
       ["GET", `/v1/branches/${branch.id}/setup`],
       ["POST", `/v1/branches/${branch.id}/stand-printed`],
-      ["POST", `/v1/branches/${branch.id}/live`],
     ] as const) {
       const res = await call(method, url, {
         cookie: outsider.cookie,
@@ -177,7 +185,6 @@ describe("the setup guide", () => {
     const routes = [
       ["GET", `/v1/branches/${branch.id}/setup`],
       ["POST", `/v1/branches/${branch.id}/stand-printed`],
-      ["POST", `/v1/branches/${branch.id}/live`],
     ] as const;
     for (const [method, url] of routes) {
       const res = await call(method, url, {

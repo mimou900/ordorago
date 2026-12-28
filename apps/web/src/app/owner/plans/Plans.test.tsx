@@ -39,7 +39,7 @@ const billing: Billing = {
   periodEndsAt: null,
 };
 
-describe("choosing a plan while signing up", () => {
+describe("choosing a plan", () => {
   const show = (over: Partial<Billing> = {}) =>
     renderWithIntl(
       <Plans
@@ -48,7 +48,6 @@ describe("choosing a plan while signing up", () => {
         starts={null}
         orgId="o1"
         billing={{ ...billing, ...over }}
-        next="/owner/setup/location"
       />,
     );
 
@@ -69,9 +68,7 @@ describe("choosing a plan while signing up", () => {
       term: "month",
       freeDays: true,
     });
-    expect(
-      screen.getByRole("link", { name: "Start free without a card" }).getAttribute("href"),
-    ).toBe("/owner/setup/location");
+    expect(screen.getByRole("link", { name: "Not now" }).getAttribute("href")).toBe("/owner");
   });
 
   it("the free days come before any price (decision 80)", () => {
@@ -93,14 +90,14 @@ describe("choosing a plan while signing up", () => {
     expect(screen.getAllByText("until 23 January")).toHaveLength(3);
   });
 
-  it("before cards open, the choice is kept and signing up goes on", async () => {
+  it("before cards open, the choice is kept", async () => {
     mockApi({ status: 200, body: { url: null } });
     show({ ready: false });
     // Free first here too, though no card can be given yet
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Start free for 30 days");
     expect(screen.getByText(/No card needed/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Start my 30 free days" }));
-    await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/owner/setup/location"));
+    fireEvent.click(screen.getByRole("button", { name: "Choose Personalised" }));
+    await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/owner/plans?restaurant=o1&mine=1"));
   });
 
   it("no free days left: says pay, not free", () => {
@@ -132,7 +129,6 @@ describe("the plan they have", () => {
         }}
         date={date}
         added={added}
-        next="/owner"
       />,
     );
 

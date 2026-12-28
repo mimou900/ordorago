@@ -30,8 +30,6 @@ for (const [size, viewport] of [
     const shot = (name: string) => page.screenshot({ path: info.outputPath(`${name}.png`) });
     await page.setViewportSize(viewport);
     await signIn(page);
-    await page.getByRole("button", { name: "Pizza", exact: true }).click();
-    await page.getByRole("button", { name: "Next" }).click();
     await page.getByLabel("Restaurant name").fill("Bella");
 
     // Where their connection is; another one is found by any of its names
@@ -49,6 +47,8 @@ for (const [size, viewport] of [
     await expect(country).toContainText("Lithuania");
     await expect(country).toBeFocused();
 
+    await page.getByRole("button", { name: "Continue" }).click();
+
     // A street first, then its number, in the same town
     const address = page.getByLabel("Address", { exact: true });
     await address.pressSequentially("pilies");
@@ -65,7 +65,7 @@ for (const [size, viewport] of [
     await expect(address).toHaveValue("Pilies g. 8, 01403 Vilnius");
     await shot("picked");
     // Closing the list moves nothing: a tap elsewhere is never lost
-    const go = page.getByRole("button", { name: "That’s us" });
+    const go = page.getByRole("button", { name: "Create my account" });
 
     await address.fill("pilies");
     await expect(page.getByRole("option")).toBeVisible();
@@ -77,11 +77,16 @@ for (const [size, viewport] of [
     );
 
     // France: the address picked in Vilnius goes, and only French ones come up
+    const moveTo = async (where: string) => {
+      await page.getByRole("button", { name: "Restaurant name" }).click();
+      await country.click();
+      await search.fill(where);
+      await search.press("Enter");
+      await page.getByRole("button", { name: "Continue" }).click();
+    };
     await address.fill("pilies 8");
     await page.getByRole("option").click();
-    await country.click();
-    await search.fill("france");
-    await search.press("Enter");
+    await moveTo("france");
     await expect(address).toHaveValue("");
     const asked = page.waitForRequest((r) => r.url().includes("/photon/"));
     await address.pressSequentially("pilies 8");
@@ -90,16 +95,14 @@ for (const [size, viewport] of [
     await expect(page.getByRole("option")).toHaveCount(0);
     await address.fill("rivoli 8");
     await expect(page.getByRole("option")).toContainText("75004 Paris");
-    await country.click();
-    await search.fill("LT");
-    await search.press("Enter");
+    await moveTo("LT");
     await address.fill("Pilies g. 8, 01403 Vilnius");
-    await page.getByRole("button", { name: "That’s us" }).click();
 
-    await page.getByLabel("Website or Google Maps link").fill("bella.lt");
-    const phone = page.getByLabel("Business phone");
+    const link = page.getByLabel("Website, Google Maps or Instagram link");
+    await link.fill("bella.lt");
+    const phone = page.getByLabel("Phone", { exact: true });
     await phone.fill("612 34");
-    await page.getByLabel(/VAT or company number/).focus();
+    await link.focus();
     await expect(page.getByText("This number is too short for +370.")).toBeVisible();
     await shot("too-short");
     expect(await fitsWidth(page)).toBe(true);
@@ -111,12 +114,13 @@ for (const [size, viewport] of [
     const post = page.waitForRequest(
       (r) => r.url().endsWith("/v1/organizations") && r.method() === "POST",
     );
-    await page.getByRole("button", { name: "Send for review" }).click();
+    await go.click();
     expect((await post).postDataJSON()).toMatchObject({
       name: "Bella",
       country: "LT",
       address: "Pilies g. 8, 01403 Vilnius",
       phone: "+37061234567",
+      branch: { name: "Bella", timezone: "Europe/Vilnius", defaultLocale: "lt" },
     });
     expect(errors).toEqual([]);
   });

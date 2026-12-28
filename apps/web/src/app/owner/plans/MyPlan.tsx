@@ -38,7 +38,6 @@ export function MyPlan({
   billing,
   date,
   added,
-  next,
   logo = null,
 }: {
   orgId: string;
@@ -49,7 +48,6 @@ export function MyPlan({
   date: string | null;
   /** They come straight from Stripe's card page. */
   added: boolean;
-  next: string;
   /** Personalised has their own logo. */
   logo?: "add" | "change" | null;
 }) {
@@ -130,7 +128,7 @@ export function MyPlan({
               {t("changeCard")}
             </button>
           ) : (
-            <a href={next} className="shop-go">
+            <a href="/owner" className="shop-go">
               {t("goOn")}
             </a>
           )}

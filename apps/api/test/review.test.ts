@@ -17,7 +17,7 @@ let n = 0;
 const unique = () => `${Date.now().toString(36)}${(n += 1)}`;
 
 function call(
-  method: "GET" | "POST",
+  method: "GET" | "POST" | "PATCH",
   url: string,
   options: { cookie?: string; payload?: unknown; headers?: Record<string, string> } = {},
 ) {
@@ -34,29 +34,29 @@ function call(
   });
 }
 
+/** The first location, as the sign-up page sends it (decision 88). */
+const firstBranch = () => ({
+  name: "Kepykla",
+  slug: `vilnius-${unique()}`,
+  timezone: "Europe/Vilnius",
+  defaultLocale: "lt",
+  pickupText: "Atsiimkite prie prekystalio",
+  settings: { languages: ["lt", "en"], numberFormat: { kind: "range", min: 1, max: 999 } },
+});
+
 /** A new owner who signs up a restaurant with one location; nothing approved. */
 async function signUp(details: Record<string, unknown> = {}) {
   const email = `owner-${unique()}@example.com`;
   const owner = await signIn(ctx, email);
   const res = await call("POST", "/v1/organizations", {
     cookie: owner.cookie,
-    payload: { ...BUSINESS, name: "Kepykla", country: "lt", ...details },
+    payload: { ...BUSINESS, name: "Kepykla", country: "lt", branch: firstBranch(), ...details },
   });
   expect(res.statusCode, res.body).toBe(201);
   const org = res.json() as { id: string; reviewStatus: string; submittedAt: string | null };
-  const branch = (
-    await call("POST", `/v1/organizations/${org.id}/branches`, {
-      cookie: owner.cookie,
-      payload: {
-        name: "Vilnius",
-        slug: `vilnius-${unique()}`,
-        timezone: "Europe/Vilnius",
-        defaultLocale: "lt",
-        pickupText: "Atsiimkite prie prekystalio",
-        settings: { languages: ["lt", "en"], numberFormat: { kind: "range", min: 1, max: 999 } },
-      },
-    })
-  ).json() as { id: string };
+  const [branch] = (await call("GET", "/v1/branches", { cookie: owner.cookie })).json() as [
+    { id: string; name: string },
+  ];
   return { email, owner, org, branch };
 }
 const codesOf = async (branchId: string) =>
@@ -65,7 +65,14 @@ const codesOf = async (branchId: string) =>
   );
 
 const decide = (orgId: string, decision: "approved" | "rejected") =>
-  decideReview({ db: ctx.db, mailer: ctx.mailer, webUrl: WEB_URL, orgId, decision });
+  decideReview({
+    seenAt: undefined,
+    db: ctx.db,
+    mailer: ctx.mailer,
+    webUrl: WEB_URL,
+    orgId,
+    decision,
+  });
 
 const setUpTablet = (cookie: string, branchId: string) =>
   call("POST", "/v1/devices", {
@@ -134,11 +141,97 @@ describe("signing a restaurant up", () => {
 });
 
 describe("while pending", () => {
-  it("can set up locations but not tablets", async () => {
-    const { owner, branch } = await signUp();
-    const res = await setUpTablet(owner.cookie, branch.id);
-    expect(res.statusCode).toBe(403);
-    expect(res.json().code).toBe("restaurant_pending");
+  it("opens nothing: no dashboard, look, location, team or tablet (decision 88)", async () => {
+    const { owner, org, branch } = await signUp();
+    const at = `/v1/branches/${branch.id}`;
+    const closed = [
+      ["PATCH", `/v1/organizations/${org.id}`, { look: { foodKind: "pizza" } }],
+      ["POST", `/v1/organizations/${org.id}/branches`, firstBranch()],
+      ["PATCH", at, { name: "Kaunas" }],
+      ["GET", `${at}/setup`],
+      ["GET", `${at}/today`],
+      ["GET", `${at}/count`],
+      ["POST", `${at}/stand-printed`, {}],
+      ["GET", `${at}/managers`],
+      ["POST", `${at}/invitations`, { email: "ona@example.com" }],
+      ["GET", `${at}/team`],
+      ["GET", `${at}/staff-pins`],
+      ["POST", `${at}/staff-pins`, { displayName: "Ona", pin: "4821" }],
+      ["POST", "/v1/devices", { branchId: branch.id, name: "Counter", mode: "queue" }],
+      ["GET", `${at}/devices`],
+      ["POST", `${at}/tablet-codes`, { name: "Counter", mode: "queue" }],
+      ["GET", `${at}/orders`],
+      ["POST", `${at}/orders`, { number: "7" }],
+      ["GET", `/v1/organizations/${org.id}/logo`],
+      ["POST", `/v1/organizations/${org.id}/logo`, { png: null }],
+    ] as const;
+    const expectClosed = async (when: string) => {
+      for (const [method, url, payload] of closed) {
+        const res = await call(method, url, { cookie: owner.cookie, payload });
+        expect(res.statusCode, `${when}: ${method} ${url} ${res.body}`).toBe(403);
+        expect(res.json().code, `${when}: ${method} ${url}`).toBe("restaurant_pending");
+      }
+    };
+    await expectClosed("waiting");
+    await decide(org.id, "rejected");
+    await expectClosed("refused");
+    // Nor is there anything to pay for
+    const pay = await call("POST", `/v1/organizations/${org.id}/billing`, {
+      cookie: owner.cookie,
+      payload: { plan: "pro", term: "month", freeDays: true },
+    });
+    expect(pay.statusCode, pay.body).toBe(403);
+  });
+
+  it("makes the restaurant and its location together, or neither", async () => {
+    const { branch } = await signUp();
+    expect(branch.name).toBe("Kepykla");
+    const [taken] = await ctx.db
+      .select({ slug: schema.branches.slug })
+      .from(schema.branches)
+      .where(eq(schema.branches.id, branch.id));
+    const owner = await signIn(ctx, `owner-${unique()}@example.com`);
+    const res = await call("POST", "/v1/organizations", {
+      cookie: owner.cookie,
+      payload: {
+        ...BUSINESS,
+        name: "Kepykla",
+        country: "lt",
+        branch: { ...firstBranch(), slug: taken?.slug },
+      },
+    });
+    expect(res.statusCode).toBe(409);
+    expect(res.json().code).toBe("slug_taken");
+    const mine = await call("GET", "/v1/organizations", { cookie: owner.cookie });
+    expect(mine.json()).toEqual([]);
+  });
+
+  it("the owner sees what they sent and corrects it, until we decide", async () => {
+    const { owner, org, branch } = await signUp();
+    const mine = async () =>
+      (await call("GET", "/v1/organizations", { cookie: owner.cookie })).json()[0];
+    const fix = (payload: object, cookie = owner.cookie) =>
+      call("POST", `/v1/organizations/${org.id}/fix`, { cookie, payload });
+    expect((await mine()).details).toMatchObject(BUSINESS);
+    const emails = ctx.reviewRequests.length;
+    expect((await fix({})).statusCode).toBe(400);
+    const sent = await fix({ name: "Kepyklėlė", address: "Pilies g. 14, Vilnius" });
+    expect(sent.statusCode, sent.body).toBe(200);
+    expect(await mine()).toMatchObject({
+      name: "Kepyklėlė",
+      reviewStatus: "pending",
+      details: { ...BUSINESS, address: "Pilies g. 14, Vilnius" },
+    });
+    const place = await call("GET", `/v1/branches/${branch.id}`, { cookie: owner.cookie });
+    expect(place.json().name).toBe("Kepyklėlė");
+    // We decide from the list, which has it; no email for each typo
+    expect(ctx.reviewRequests).toHaveLength(emails);
+    const other = await signUp();
+    expect((await fix({ name: "Mine now" }, other.owner.cookie)).statusCode).toBe(404);
+
+    await decide(org.id, "approved");
+    expect((await fix({ name: "Somewhere else" })).json().code).toBe("already_started");
+    expect((await mine()).details).toBeNull();
   });
 
   it("has no QR code; one from before decision 79 opens no customer page", async () => {
