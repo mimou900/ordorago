@@ -2,7 +2,15 @@
 import { eq, insertOrder, schema } from "@ordorago/db";
 import { serviceDateFor } from "@ordorago/shared/service-date";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { BUSINESS, WEB_URL, buildTestApp, freshIp, signIn, type TestContext } from "./helpers.ts";
+import {
+  approveOrg,
+  BUSINESS,
+  WEB_URL,
+  buildTestApp,
+  freshIp,
+  signIn,
+  type TestContext,
+} from "./helpers.ts";
 
 let ctx: TestContext;
 beforeAll(async () => {
@@ -33,6 +41,7 @@ async function restaurant(look?: object) {
   });
   expect(res.statusCode, res.body).toBe(201);
   const org = res.json() as { id: string; look: unknown };
+  await approveOrg(ctx, org.id);
   const branch = (
     await call("POST", `/v1/organizations/${org.id}/branches`, cookie, {
       name: "Vilnius",
@@ -87,14 +96,14 @@ describe("what the restaurant cooks", () => {
     const { cookie, org } = await restaurant();
     await call("PATCH", `/v1/organizations/${org.id}`, cookie, {
       look: { foodKind: "cafe", plan: "own" },
-      reviewStatus: "approved",
+      reviewStatus: "rejected",
       plan: "own",
     });
     const [row] = await ctx.db
       .select()
       .from(schema.organizations)
       .where(eq(schema.organizations.id, org.id));
-    expect(row).toMatchObject({ foodKind: "cafe", reviewStatus: "pending", plan: "new" });
+    expect(row).toMatchObject({ foodKind: "cafe", reviewStatus: "approved", plan: "new" });
   });
 
   it("belongs to the owner: not to a manager, a stranger or a visitor", async () => {

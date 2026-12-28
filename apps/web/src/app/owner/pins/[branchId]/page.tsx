@@ -1,6 +1,6 @@
 import { getTranslations } from "next-intl/server";
-import { notFound } from "next/navigation";
-import { serverGet, type Branch } from "@/lib/server-api";
+import { notFound, redirect } from "next/navigation";
+import { getOpenOrganizations, serverGet, type Branch } from "@/lib/server-api";
 import "../../owner.css";
 import "./team.css";
 import { StaffPins } from "./StaffPins";
@@ -16,5 +16,7 @@ export default async function StaffPinsPage({ params }: { params: Promise<{ bran
   if (!/^[0-9a-f-]{36}$/i.test(branchId)) notFound();
   const branch = await serverGet<Branch>(`/v1/branches/${branchId}`);
   if (!branch) notFound();
+  // Closed until we have checked the restaurant (decision 88); /owner says so
+  if (!(await getOpenOrganizations()).some((o) => o.id === branch.orgId)) redirect("/owner");
   return <StaffPins branchId={branch.id} timeZone={branch.timezone} />;
 }

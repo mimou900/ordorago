@@ -29,6 +29,7 @@ export {
   isNotNull,
   isNull,
   lt,
+  min,
   ne,
   notExists,
   or,

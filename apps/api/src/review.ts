@@ -1,6 +1,6 @@
 // Restaurant review (decision 49): a new restaurant waits as "pending" until ORDORAGO has
-// checked it is real. Until then it has no QR code and cannot set up tablets or take
-// orders; its owner can still set up locations.
+// checked it is real. Until then nothing opens: no dashboard, QR code, tablet, team or order
+// (decision 88). Its owner can only wait, or correct what they sent us.
 import {
   and,
   asc,
@@ -23,7 +23,7 @@ export const restaurantPending = () =>
   new ApiError(
     403,
     "restaurant_pending",
-    "We're still checking this restaurant. Tablets and orders open once it's approved.",
+    "We're still checking this restaurant. Everything opens once it's approved.",
   );
 
 /** The review status of the organization a branch belongs to, or null for no such branch. */
@@ -83,7 +83,16 @@ export async function isPaused(db: Database, branchId: string): Promise<boolean>
   return row?.pausedAt != null;
 }
 
-/** Refuses anything that needs a checked restaurant (tablets, orders) at an unchecked one. */
+/** Refuses anything that needs a checked restaurant at an unchecked one. */
+export async function requireApprovedOrganization(db: Database, orgId: string) {
+  const [org] = await db
+    .select({ status: schema.organizations.reviewStatus })
+    .from(schema.organizations)
+    .where(eq(schema.organizations.id, orgId));
+  if (org?.status !== "approved") throw restaurantPending();
+}
+
+/** The same, from one of its locations. */
 export async function requireApprovedBranch(db: Database, branchId: string) {
   if ((await reviewStatusOfBranch(db, branchId)) !== "approved") throw restaurantPending();
 }

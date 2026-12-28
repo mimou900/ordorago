@@ -38,27 +38,24 @@
     "next": "Suivant"
   },
   "business": {
-    "title": "Affichez votre nom",
-    "lede": "Nous vérifions chaque restaurant avant qu'il prenne des commandes. Cela protège vos clients.",
+    "nameTitle": "Comment s’appelle votre restaurant ?",
     "nameLabel": "Nom du restaurant",
     "countryLabel": "Pays",
-    "countryHint": "Définit vos langues et votre fuseau horaire. Vous pourrez les modifier pour chaque établissement.",
+    "next": "Continuer",
+    "free": "{count} jours gratuits. Sans carte.",
+    "findTitle": "Où peut-on vous trouver ?",
+    "findLede": "Nous vérifions que chaque restaurant existe, pour que personne ne se fasse passer pour vous.",
     "addressLabel": "Adresse",
-    "websiteUrlLabel": "Site web ou lien Google Maps",
-    "websiteUrlHint": "N'importe quelle page publique qui montre votre restaurant.",
+    "websiteUrlLabel": "Site web, lien Google Maps ou Instagram",
     "phoneLabel": "Téléphone",
-    "companyLabel": "Numéro de TVA ou SIRET <optional>(facultatif)</optional>",
-    "why": "Vos clients ne voient jamais votre téléphone ni votre numéro d'entreprise. Nous les utilisons seulement pour vérifier que votre restaurant existe.",
-    "submit": "Envoyer pour vérification",
-    "saving": "Enregistrement…",
+    "create": "Créer mon compte",
+    "saving": "Création…",
     "errors": {
-      "name": "Indiquez le nom de votre entreprise.",
-      "address": "Indiquez l'adresse de votre restaurant.",
-      "websiteUrl": "Indiquez un lien qui commence par https://, comme votre page Google Maps.",
-      "generic": "Votre entreprise n'a pas été enregistrée. Vérifiez votre connexion et réessayez."
-    },
-    "thatsUs": "C’est nous",
-    "checkTitle": "Aidez-nous à vous vérifier"
+      "name": "Indiquez le nom de votre restaurant.",
+      "address": "Indiquez l’adresse de votre restaurant.",
+      "websiteUrl": "Indiquez le lien d’une page sur votre restaurant, comme instagram.com/votrenom.",
+      "generic": "Votre compte n’a pas été créé. Vérifiez la connexion et réessayez."
+    }
   },
   "contact": {
     "search": "Chercher un pays",
@@ -102,7 +99,6 @@
     "back": "Retour à mon restaurant",
     "failed": "L’enregistrement a échoué. Vérifiez votre connexion et réessayez.",
     "yourName": "Votre nom ici",
-    "step": "Étape {now} sur {total}",
     "changeLook": "Changer le style",
     "open": "Ouvert",
     "liveLabel": "Commandes en cours",
@@ -133,61 +129,50 @@
     "foodsMax": "{count} au maximum. Touchez-en un de nouveau pour l’enlever.",
     "paused": "En pause",
     "manyWaiting": "<b>{count, number}</b>en attente",
-    "manyReady": "<b>{count, number}</b>{count, plural, one {prête} other {prêtes}}"
+    "manyReady": "<b>{count, number}</b>{count, plural, one {prête} other {prêtes}}",
+    "chooseLook": "Choisir votre style"
   },
   "review": {
     "rejectedTitle": "Nous n'avons pas pu vérifier votre restaurant",
     "rejectedLede": "Nous n'avons pas pu confirmer les informations envoyées. Écrivez-nous et nous trouverons une solution ensemble.",
     "write": "Écrire à {email}"
   },
-  "guide": {
-    "title": "Configurer {name}",
-    "count": "{done} sur {total} terminées",
-    "failed": "Ce n'est pas enregistré. Vérifiez votre connexion et réessayez.",
-    "locked": "Disponible une fois votre restaurant vérifié.",
-    "state": {
-      "done": "Terminé",
-      "now": "Prochaine étape",
-      "todo": "À faire",
-      "locked": "Pas encore"
+  "waiting": {
+    "title": "Nous vérifions votre restaurant",
+    "lede": "En général en un jour ouvré. Nous vous écrirons par e‑mail quand votre tableau de bord ouvrira.",
+    "free": "Vos {count} jours gratuits commenceront à ce moment-là.",
+    "film": "Voir comment ça marche",
+    "filmLabel": "Comment marche ORDORAGO : une commande, du début à la fin",
+    "filmHint": "Une commande, du début à la fin. Une minute environ, sans le son : les mots sont à l’écran.",
+    "read": "Lire plutôt",
+    "steps": {
+      "add": "Votre équipe ajoute le numéro de la commande sur l’écran de l’équipe.",
+      "scan": "Le client scanne le QR code au comptoir et voit cette commande sur son téléphone. Sans application.",
+      "ready": "Le plat est prêt : votre équipe appuie sur PRÊTE et le téléphone sonne.",
+      "collect": "Le client appuie sur « J’arrive », récupère sa commande, et c’est terminé.",
+      "early": "PRÊTE trop tôt ? Un geste suffit pour annuler, et le téléphone s’excuse.",
+      "never": "Le client ne vient jamais ? Votre équipe ferme la commande."
     },
-    "review": {
-      "title": "Nous vérifions votre restaurant",
-      "lede": "En général sous un jour ouvré. Nous vous écrivons dès que c'est fait."
+    "sent": "Ce que vous avez envoyé",
+    "change": "Corriger"
+  },
+  "first": {
+    "welcome": "Bienvenue, {name}",
+    "title": "Avant votre premier client",
+    "count": "{done} sur {total} fait",
+    "code": {
+      "title": "Téléchargez votre QR code",
+      "sub": "Pas encore fait",
+      "go": "Télécharger"
     },
-    "business": {
-      "title": "Informations de l'entreprise"
-    },
-    "location": {
-      "title": "Établissement"
-    },
-    "stand": {
-      "title": "Votre code QR",
-      "sub": "Les clients le scannent pour suivre leur commande.",
-      "done": "Vous l'avez",
-      "open": "Télécharger mon code QR",
-      "locked": "Nous le créons une fois votre restaurant vérifié."
-    },
-    "tablet": {
-      "title": "Connecter l’écran de l’équipe",
-      "sub": "Une tablette, un téléphone ou un ordinateur au comptoir. Votre équipe y appuie sur PRÊTE.",
-      "locked": "Disponible une fois votre restaurant vérifié.",
-      "done": "{count, plural, one {# écran} other {# écrans}}",
-      "open": "Connecter un écran"
+    "screen": {
+      "title": "Connectez l’écran de l’équipe",
+      "sub": "Au restaurant, avec une tablette, un téléphone ou un ordinateur"
     },
     "test": {
-      "title": "Commande test avec votre téléphone",
-      "sub": "Faites comme un client, puis appuyez sur PRÊTE comme votre équipe.",
-      "done": "Votre commande test a sonné",
-      "waiting": "En attente de votre commande test…",
-      "open": "Lancer la commande d’essai"
-    },
-    "live": {
-      "title": "Passer en service",
-      "sub": "Posez votre code QR sur le comptoir et prévenez l'équipe. C'est tout.",
-      "go": "Nous sommes en service"
-    },
-    "later": "Je le ferai plus tard"
+      "title": "Essayez une commande",
+      "sub": "Au restaurant, avec votre propre téléphone"
+    }
   },
   "titles": {
     "signIn": "Connexion",
@@ -1411,7 +1396,6 @@
     "byEmail": "Connectez-vous-y avec votre e-mail",
     "waiting": "En attente de votre écran…",
     "connectedNext": "Laissez-le au comptoir. Les commandes s’y afficheront.",
-    "later": "Je le ferai plus tard",
     "openEmail": "Sur cet appareil, ouvrez <address>.</address>"
   },
   "testOrder": {
@@ -1465,12 +1449,9 @@
       "digits": "Regardez votre dernier ticket et tapez son numéro de commande, comme 34.",
       "letter": "Regardez votre dernier ticket et tapez la lettre et le numéro, comme A34."
     },
-    "back": "Retour",
     "pickup": "Récupérez-la au comptoir",
-    "start": "Bien pour débuter",
     "later": "Vous pourrez changer plus tard.",
     "like": "Comme {number}",
-    "weGiveScreen": "Nous numérotons les commandes. Un deuxième écran à la caisse montre son code au client.",
     "onReceipt": "Votre ticket",
     "onPhone": "Téléphone du client",
     "onStaff": "Votre écran"
@@ -1529,7 +1510,6 @@
     "pay": "Payer par carte",
     "safe": "Annulez avant cette date et vous ne payez rien.",
     "call": "Nous vous contacterons pour installer vos restaurants.",
-    "later": "Décider plus tard",
     "mine": "Votre formule",
     "cardSaved": "Carte enregistrée",
     "card": "{brand} se terminant par {last4}",
@@ -1547,7 +1527,6 @@
     "change": "Changer de formule",
     "goOn": "Continuer",
     "error": "Ça n’a pas marché. Réessayez dans un instant.",
-    "pick": "Choisissez votre formule",
     "addLogo": "Ajouter votre logo",
     "changeLogo": "Changer votre logo",
     "freeTitle": "Commencez par {count, plural, one {# jour gratuit} other {# jours gratuits}}",
@@ -1561,8 +1540,7 @@
     "thenBranch": "puis <was></was><b>{price}</b> par mois et par restaurant",
     "designIn": "Dont {price} une fois pour le design",
     "noCard": "Sans carte. À la fin de vos jours gratuits, vous choisissez de rester ou non.",
-    "startFree": "Commencer mes {count, plural, one {# jour gratuit} other {# jours gratuits}}",
-    "withoutCard": "Commencer gratuitement sans carte"
+    "notNow": "Pas maintenant"
   },
   "logo": {
     "title": "Votre logo",
@@ -1734,15 +1712,20 @@
     "fields": {
       "companyNumber": "Numéro d’entreprise ou de TVA",
       "address": "Adresse",
-      "websiteUrl": "Site web ou lien Google Maps",
-      "phone": "Téléphone"
+      "websiteUrl": "Site web, lien Google Maps ou Instagram",
+      "phone": "Téléphone",
+      "name": "Nom du restaurant"
     },
     "send": "Renvoyer",
     "failed": "Cela n’a pas marché. Réessayez.",
     "errors": {
       "companyNumber": "Indiquez votre numéro d’entreprise.",
       "address": "Indiquez l’adresse complète.",
-      "websiteUrl": "Indiquez un lien qui commence par https://"
-    }
+      "websiteUrl": "Indiquez un lien qui commence par https://",
+      "name": "Indiquez le nom de votre restaurant."
+    },
+    "sentTitle": "Ce que vous avez envoyé",
+    "sentLede": "Corrigez ce qui est faux. Nous vérifions ce que vous avez envoyé en dernier.",
+    "save": "Enregistrer"
   }
 }

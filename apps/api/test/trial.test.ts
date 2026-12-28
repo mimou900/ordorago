@@ -3,7 +3,15 @@ import { eq, insertOrder, schema } from "@ordorago/db";
 import { serviceDateFor } from "@ordorago/shared/service-date";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { decideReview, listPending } from "../src/review.ts";
-import { BUSINESS, WEB_URL, buildTestApp, freshIp, signIn, type TestContext } from "./helpers.ts";
+import {
+  addBranch,
+  BUSINESS,
+  WEB_URL,
+  buildTestApp,
+  freshIp,
+  signIn,
+  type TestContext,
+} from "./helpers.ts";
 
 let ctx: TestContext;
 beforeAll(async () => {
@@ -150,16 +158,7 @@ describe("a restaurant that comes back", () => {
 describe("the order count", () => {
   async function counting() {
     const shop = await signUp();
-    const { id } = (
-      await call("POST", `/v1/organizations/${shop.org.id}/branches`, shop.cookie, {
-        name: "Vilnius",
-        slug: `vilnius-${unique()}`,
-        timezone: "Europe/Vilnius",
-        defaultLocale: "lt",
-        pickupText: "Prie prekystalio",
-        settings: { languages: ["lt"], numberFormat: { kind: "range", min: 1, max: 999 } },
-      })
-    ).json() as { id: string };
+    const id = await addBranch(ctx, shop.org.id);
     await decide(shop.org.id);
     const hour = 60 * 60 * 1000;
     await ctx.db

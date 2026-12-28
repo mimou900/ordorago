@@ -2,12 +2,11 @@ import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 import { linkOrigin, originsFrom } from "@/lib/origins";
 import { draw } from "@/owner/look";
-import { getOrganizations, serverGet, type Branch } from "@/lib/server-api";
+import { getOpenOrganizations, serverGet, type Branch } from "@/lib/server-api";
 import { headers } from "next/headers";
 import "../owner.css";
-import type { SetupState } from "../SetupGuide";
-import { ConnectTablet } from "./ConnectTablet";
-import { laterIn } from "../put-off";
+import type { SetupState } from "../first-steps";
+import { ConnectTablet, FirstTablet } from "./ConnectTablet";
 
 export async function generateMetadata() {
   return { title: (await getTranslations("titles"))("staffSetup") };
@@ -22,8 +21,8 @@ export default async function ConnectTabletPage({
 }) {
   const { location } = await searchParams;
   const branch = ((await serverGet<Branch[]>("/v1/branches")) ?? []).find((b) => b.id === location);
-  const org = (await getOrganizations()).find((o) => o.id === branch?.orgId);
-  if (!branch || !org || org.role === "staff" || org.reviewStatus !== "approved") {
+  const org = (await getOpenOrganizations()).find((o) => o.id === branch?.orgId);
+  if (!branch || !org || org.role === "staff") {
     redirect("/owner");
   }
   const settingUp = branch.liveAt === null;
@@ -35,18 +34,12 @@ export default async function ConnectTabletPage({
   const here = `${host.startsWith("localhost") || host.startsWith("127.") ? "http" : "https"}://${host}`;
   // The website's address is short to type; it moves the tablet to the app's own
   const origin = originsFrom(process.env) ? linkOrigin(here) : here;
-  return (
-    <ConnectTablet
-      branchId={branch.id}
-      settingUp={settingUp}
-      afterLater={
-        setup?.testOrderReady
-          ? `/owner?${laterIn(["tablet"])}`
-          : `/owner/test?location=${branch.id}&${laterIn(["tablet"])}`
-      }
-      look={draw(org.look)}
-      name={org.name}
-      address={`${origin}/tablet`}
-    />
-  );
+  const page = {
+    branchId: branch.id,
+    look: draw(org.look),
+    name: org.name,
+    address: `${origin}/tablet`,
+  };
+  if (setup?.tablets === 0) return <FirstTablet {...page} />;
+  return <ConnectTablet {...page} settingUp={settingUp} />;
 }

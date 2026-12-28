@@ -8,10 +8,11 @@ import { draw, paletteStyle } from "@/owner/look";
 import { ShopPage } from "@/owner/ShopPage";
 import { AccountMenu } from "./AccountMenu";
 import type { Billing } from "./plans/MyPlan";
+import { FirstSteps } from "./FirstSteps";
+import { isDone, type SetupState } from "./first-steps";
 import { ReviewStatus } from "./ReviewStatus";
-import { laterFrom, putOffFrom } from "./put-off";
-import { SetupGuide, type SetupState } from "./SetupGuide";
 import { Today, type TodayState } from "./Today";
+import { Waiting } from "./Waiting";
 
 export async function generateMetadata() {
   return { title: (await getTranslations("titles"))("owner") };
@@ -60,48 +61,47 @@ function Tile(props: {
   );
 }
 
-// Sends an owner to the first unfinished setup step, then the setup guide until the location
-// is live, then their shop: live orders, today, and the way to everything else (decision 62)
+// An owner's home. Until ORDORAGO has checked the restaurant it is closed: the owner waits, or puts
+// right what we asked for (decisions 49, 65 and 88). Then it is their shop: what is left before the
+// first customer, then live orders and today, and the way to everything else (decision 62)
 export default async function OwnerHome({
   searchParams,
 }: {
-  searchParams: Promise<{ location?: string; later?: string }>;
+  searchParams: Promise<{ location?: string }>;
 }) {
   const orgs = await getOrganizations();
   if (orgs.length === 0) redirect("/owner/setup");
   if (orgs.some((o) => o.returning && o.role === "owner")) redirect("/owner/welcome");
-  if (orgs.some((o) => o.role === "owner" && o.fix?.length)) redirect("/owner/fix");
+  if (orgs.some((o) => o.role === "owner" && o.details && o.fix?.length)) redirect("/owner/fix");
+  const open = orgs.filter((o) => o.reviewStatus === "approved");
+  if (open.length === 0) {
+    const waiting = orgs.find((o) => o.reviewStatus === "pending");
+    if (waiting) return <Waiting org={waiting} />;
+    // Decision 49: a restaurant ORDORAGO could not check has one way forward
+    const refused = orgs[0] as Organization;
+    return <ReviewStatus look={draw(refused.look)} name={refused.name} />;
+  }
   // Said once on each device, then the home opens as usual
-  const ended = orgs.find((o) => o.role === "owner" && o.plan?.trialOver);
+  const ended = open.find((o) => o.role === "owner" && o.plan?.trialOver);
   if (ended && (await cookies()).get("free-told")?.value !== ended.id) redirect("/owner/over");
-  const branches = (await serverGet<Branch[]>("/v1/branches")) ?? [];
+  const branches = ((await serverGet<Branch[]>("/v1/branches")) ?? []).filter((b) =>
+    open.some((o) => o.id === b.orgId),
+  );
   if (branches.length === 0) redirect("/owner/setup/location");
 
   const t = await getTranslations("owner");
   const ts = await getTranslations("shop");
   const tp = await getTranslations("plans");
-  const managing = orgs.filter((o) => o.role !== "staff");
-
-  // Decision 49: a restaurant ORDORAGO could not check has one way forward
-  const rejected = managing.find((o) => o.reviewStatus === "rejected");
-  if (rejected && !orgs.some((o) => o.reviewStatus === "approved")) {
-    return <ReviewStatus look={draw(rejected.look)} name={rejected.name} />;
-  }
-
-  const lookLink = (org: Organization) =>
-    org.role === "owner" ? (
-      <a href={`/owner/look?restaurant=${org.id}`} className="shop-pill">
-        {ts(org.look ? "changeLook" : "cook")}
-      </a>
-    ) : null;
+  const tf = await getTranslations("first");
+  const { location } = await searchParams;
+  const branch = branches.find((b) => b.id === location) ?? (branches[0] as Branch);
+  const org = open.find((o) => o.id === branch.orgId) as Organization;
 
   // Decision 83: every owner sees which plan they have, and the way to another one. First on the
   // page while there is something to decide or put right, last once a plan and a card are chosen
-  const plansHref = (org: Organization) =>
-    org.role === "owner" && org.plan ? `/owner/plans?restaurant=${org.id}` : null;
-  const planLine = async (org: Organization) => {
-    const href = plansHref(org);
-    if (!href || !org.plan) return { first: null, last: null };
+  const plansHref = org.role === "owner" && org.plan ? `/owner/plans?restaurant=${org.id}` : null;
+  const planLine = async () => {
+    if (!plansHref || !org.plan) return { settled: true, line: () => null };
     const billing = await serverGet<Billing>(`/v1/organizations/${org.id}/billing`).catch(
       () => null,
     );
@@ -115,11 +115,11 @@ export default async function OwnerHome({
           ? ts("freeDays", { count: org.plan.daysLeft })
           : ts(`plans.${org.plan.plan}`);
     const go = billing?.paying ? "changeCard" : chosen ? "change" : "see";
-    const line = (
+    const line = (first: boolean) => (
       <a
-        href={href}
+        href={plansHref}
         className="shop-plan"
-        data-first={!settled || undefined}
+        data-first={first || undefined}
         data-failed={billing?.paymentFailed || undefined}
       >
         <span>
@@ -129,54 +129,23 @@ export default async function OwnerHome({
         <span className="shop-plan-go">{tp(go)}</span>
       </a>
     );
-    return settled ? { first: null, last: line } : { first: line, last: null };
+    return { settled, line };
   };
 
-  // Decision 50: the setup guide, for the first location not live yet
-  const starting = managing.find(
-    (o) => o.reviewStatus !== "rejected" && branches.some((b) => b.orgId === o.id && !b.liveAt),
-  );
-  const next = starting ? branches.find((b) => b.orgId === starting.id && !b.liveAt) : undefined;
-  const setup = next ? await serverGet<SetupState>(`/v1/branches/${next.id}/setup`) : null;
-  if (starting && next && setup) {
-    const kept = await cookies();
-    const putOff = [
-      ...putOffFrom(next.id, (name) => kept.get(name)?.value),
-      ...laterFrom((await searchParams).later),
-    ];
-    const line = await planLine(starting);
-    return (
-      <ShopPage
-        look={draw(starting.look)}
-        name={starting.name}
-        corner={<AccountMenu name={starting.name} planHref={plansHref(starting)} />}
-        stage={
-          <div className="shop-stage-bar">
-            <span />
-            {lookLink(starting)}
-          </div>
-        }
-      >
-        {starting.plan?.daysLeft ? line.first : null}
-        <SetupGuide
-          orgName={starting.name}
-          branch={{ id: next.id, name: next.name }}
-          initial={setup}
-          putOff={putOff}
-        />
-        {starting.plan?.daysLeft ? line.last : (line.first ?? line.last)}
-      </ShopPage>
-    );
-  }
-
-  const { location } = await searchParams;
-  const branch = branches.find((b) => b.id === location) ?? (branches[0] as Branch);
-  const org = orgs.find((o) => o.id === branch.orgId) ?? (orgs[0] as Organization);
-  const today = await serverGet<TodayState>(`/v1/branches/${branch.id}/today`).catch(() => null);
-  const line = await planLine(org);
+  const [plan, today, setup] = await Promise.all([
+    planLine(),
+    serverGet<TodayState>(`/v1/branches/${branch.id}/today`).catch(() => null),
+    // The three things to do before the first customer; the server closes the list by itself
+    branch.liveAt
+      ? null
+      : serverGet<SetupState>(`/v1/branches/${branch.id}/setup`).catch(() => null),
+  ]);
+  const left = setup && !setup.liveAt ? setup : null;
+  // The plan waits under the list: first what brings the first customer
+  const planFirst = !plan.settled && !left;
   const colours = (kind: FoodKind) => paletteStyle(foodOf(kind));
   const look = draw(org.look);
-  const plan = org.role === "owner" ? org.plan?.plan : undefined;
+  const running = org.role === "owner" ? org.plan?.plan : undefined;
   return (
     <ShopPage
       look={look}
@@ -185,22 +154,29 @@ export default async function OwnerHome({
       corner={
         <AccountMenu
           name={org.name}
-          planHref={plan && plan !== "pilot" ? `/owner/plan?location=${branch.id}` : plansHref(org)}
+          planHref={
+            running && running !== "pilot" ? `/owner/plan?location=${branch.id}` : plansHref
+          }
         />
       }
-      {...(branch.liveAt
-        ? {
-            openWord: ts(org.paused ? "paused" : "open"),
-            stage: (
-              <div className="shop-stage-bar">
-                <span className="shop-pill">{ts(org.paused ? "paused" : "open")}</span>
-              </div>
-            ),
-          }
-        : {})}
+      {...(left ? {} : { openWord: ts(org.paused ? "paused" : "open") })}
+      stage={
+        <div className="shop-stage-bar">
+          {left ? null : <span className="shop-pill">{ts(org.paused ? "paused" : "open")}</span>}
+          {org.role === "owner" && (left || !org.look) ? (
+            <a href={`/owner/look?restaurant=${org.id}`} className="shop-pill">
+              {ts(org.look ? "changeLook" : "chooseLook")}
+            </a>
+          ) : null}
+        </div>
+      }
     >
-      <h1 className="sr-only">{org.name}</h1>
-      {line.first}
+      {left && !Object.values(isDone(left)).some(Boolean) ? (
+        <h1>{tf("welcome", { name: org.name })}</h1>
+      ) : (
+        <h1 className={left ? undefined : "sr-only"}>{org.name}</h1>
+      )}
+      {planFirst ? plan.line(true) : null}
       {branches.length > 1 ? (
         <nav className="shop-places" aria-label={t("title")}>
           {branches.map((b) => (
@@ -214,7 +190,10 @@ export default async function OwnerHome({
           ))}
         </nav>
       ) : null}
-      {today ? <Today key={branch.id} branchId={branch.id} initial={today} /> : null}
+      {left ? <FirstSteps key={`first-${branch.id}`} branchId={branch.id} initial={left} /> : null}
+      {today && (!left || today.orders > 0) ? (
+        <Today key={branch.id} branchId={branch.id} initial={today} />
+      ) : null}
       <ul className="shop-tiles">
         <Tile href={`/owner/locations/${branch.id}/stand`} icon="qr" colours={colours("cafe")}>
           {ts("qr")}
@@ -233,7 +212,7 @@ export default async function OwnerHome({
           {ts("mine")}
         </Tile>
       </ul>
-      {line.last}
+      {planFirst ? null : plan.line(false)}
     </ShopPage>
   );
 }

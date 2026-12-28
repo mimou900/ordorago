@@ -1,6 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { notFound, redirect } from "next/navigation";
-import { getOrganizations, serverGet, type OwnLogo } from "@/lib/server-api";
+import { getOpenOrganizations, serverGet, type OwnLogo } from "@/lib/server-api";
 import { draw } from "@/owner/look";
 import { LogoEditor } from "./LogoEditor";
 import "./logo.css";
@@ -17,12 +17,13 @@ export default async function LogoPage({
 }) {
   const { restaurant } = await searchParams;
   // Several restaurants: the one they came from, or the one the plans page shows
-  const org = (await getOrganizations()).find(
+  const org = (await getOpenOrganizations()).find(
     (o) => o.role === "owner" && (restaurant ? o.id === restaurant : o.plan),
   );
   const logo = org && (await serverGet<OwnLogo>(`/v1/organizations/${org.id}/logo`));
+  if (!org) redirect("/owner");
   // An API from before the logos
-  if (!org || !logo) notFound();
+  if (!logo) notFound();
   if (!logo.allowed) redirect(`/owner/plans?restaurant=${org.id}`);
   return <LogoEditor orgId={org.id} name={org.name} look={draw(org.look)} url={logo.url} />;
 }

@@ -107,7 +107,6 @@ export function tabletCodeRoutes(
     async (request, reply) => {
       const caller = callerOf(request);
       const branch = await manageableBranch(db, caller.memberships, request.params.branchId);
-      await requireApprovedBranch(db, branch.id);
       const waiting: Waiting = {
         branchId: branch.id,
         userId: caller.userId,

@@ -6,8 +6,8 @@ import {
   eq,
   gte,
   inArray,
-  isNotNull,
   isNull,
+  min,
   schema,
   sql,
   type Database,
@@ -23,7 +23,7 @@ import { canEditBranch, canEditOrganization, canSeeBranch } from "../authz.ts";
 import { stillThere } from "../delete-restaurant.ts";
 import { ApiError, forbidden, isUniqueViolation, notFound } from "../errors.ts";
 import type { OrderQr } from "../order-qr.ts";
-import { requireApprovedBranch, reviewStatusOfBranch } from "../review.ts";
+import { requireApprovedOrganization, reviewStatusOfBranch } from "../review.ts";
 import { callerOf } from "../session.ts";
 
 type BranchRow = typeof schema.branches.$inferSelect;
@@ -137,6 +137,7 @@ export function branchRoutes(
       const branch = await loadBranch(request.params.branchId);
       if (!branch || !canSeeBranch(caller.memberships, branch)) throw notFound("Branch not found.");
       if (!canEditBranch(caller.memberships, branch)) throw forbidden();
+      await requireApprovedOrganization(db, branch.orgId);
 
       const { settings: settingsUpdate, links, ...fields } = request.body;
       // Validate the merged result as a whole, so the stored settings are always complete
@@ -179,18 +180,23 @@ export function branchRoutes(
     },
   );
 
-  /** A branch the caller may change (owner, or manager of it); 404 or 403 otherwise. */
+  /**
+   * A branch the caller may change (owner, or manager of it) in an approved restaurant; 404 or
+   * 403 otherwise.
+   */
   async function editableBranch(memberships: Parameters<typeof canSeeBranch>[0], id: string) {
     const branch = await loadBranch(id);
     if (!branch || !canSeeBranch(memberships, branch)) throw notFound("Branch not found.");
     if (!canEditBranch(memberships, branch)) throw forbidden();
+    await requireApprovedOrganization(db, branch.orgId);
     return branch;
   }
 
   /**
-   * The setup guide on /owner (decision 50): where each step stands, from real data only.
-   * A tablet counts while it is not revoked; the test order is done once any order here
-   * reached READY.
+   * "Before your first customer" on /owner (decision 88): where each of the three things stands,
+   * from real data only. A tablet counts while it is not revoked; the test order is done once any
+   * order here reached READY. All three done: the location is live since the last of them, so
+   * the test order never counts for the plan. Nobody has to say so.
    */
   r.get(
     "/v1/branches/:branchId/setup",
@@ -198,20 +204,33 @@ export function branchRoutes(
     async (request) => {
       const branch = await editableBranch(callerOf(request).memberships, request.params.branchId);
       const [tablets] = await db
-        .select({ n: count() })
+        .select({ n: count(), first: min(schema.devices.createdAt) })
         .from(schema.devices)
         .where(and(eq(schema.devices.branchId, branch.id), isNull(schema.devices.revokedAt)));
       const [ready] = await db
-        .select({ id: schema.orders.id })
+        .select({ first: min(schema.orders.readyAt) })
         .from(schema.orders)
-        .where(and(eq(schema.orders.branchId, branch.id), isNotNull(schema.orders.readyAt)))
-        .limit(1);
+        .where(eq(schema.orders.branchId, branch.id));
+      const { standPrintedAt } = branch;
+      let { liveAt } = branch;
+      if (!liveAt && standPrintedAt && tablets?.first && ready?.first) {
+        const last = Math.max(+standPrintedAt, +tablets.first, +ready.first);
+        const [updated] = await db
+          .update(schema.branches)
+          // Two pages open at once: the first one's answer is kept
+          .set({
+            liveAt: sql`coalesce(${schema.branches.liveAt}, ${new Date(last).toISOString()}::timestamptz)`,
+            updatedAt: new Date(),
+          })
+          .where(eq(schema.branches.id, branch.id))
+          .returning({ liveAt: schema.branches.liveAt });
+        liveAt = updated?.liveAt ?? null;
+      }
       return {
-        reviewStatus: await reviewStatusOfBranch(db, branch.id),
-        standPrintedAt: branch.standPrintedAt?.toISOString() ?? null,
+        standPrintedAt: standPrintedAt?.toISOString() ?? null,
         tablets: tablets?.n ?? 0,
-        testOrderReady: Boolean(ready),
-        liveAt: branch.liveAt?.toISOString() ?? null,
+        testOrderReady: Boolean(ready?.first),
+        liveAt: liveAt?.toISOString() ?? null,
       };
     },
   );
@@ -312,7 +331,6 @@ export function branchRoutes(
     { onRequest: signedIn, schema: { params } },
     async (request) => {
       const branch = await editableBranch(callerOf(request).memberships, request.params.branchId);
-      await requireApprovedBranch(db, branch.id);
       const [updated] = (await db
         .update(schema.branches)
         .set({
@@ -320,22 +338,6 @@ export function branchRoutes(
           standPrintedAt: sql`coalesce(${schema.branches.standPrintedAt}, now())`,
           updatedAt: new Date(),
         })
-        .where(eq(schema.branches.id, branch.id))
-        .returning()) as [BranchRow];
-      return toBranchDto(updated);
-    },
-  );
-
-  /** "We're live": the last step. Only an approved restaurant can go live. */
-  r.post(
-    "/v1/branches/:branchId/live",
-    { onRequest: signedIn, schema: { params } },
-    async (request) => {
-      const branch = await editableBranch(callerOf(request).memberships, request.params.branchId);
-      await requireApprovedBranch(db, branch.id);
-      const [updated] = (await db
-        .update(schema.branches)
-        .set({ liveAt: sql`coalesce(${schema.branches.liveAt}, now())`, updatedAt: new Date() })
         .where(eq(schema.branches.id, branch.id))
         .returning()) as [BranchRow];
       return toBranchDto(updated);

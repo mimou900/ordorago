@@ -115,38 +115,6 @@ export const businessLinkSchema = z
   .max(500)
   .pipe(z.url({ protocol: /^https$/, hostname: z.regexes.domain }));
 
-/**
- * A new restaurant (decision 49): its name and country, plus the details ORDORAGO uses to
- * check it is real. Customers never see the phone or the company number.
- */
-export const organizationCreateSchema = z.object({
-  /** ISO 3166-1 alpha-2, e.g. "LT", "FR". */
-  country: z
-    .string()
-    .trim()
-    .regex(/^[A-Za-z]{2}$/)
-    .transform((c) => c.toUpperCase()),
-  name: plainLine(120).min(1),
-  address: plainLine(300).min(5),
-  websiteUrl: businessLinkSchema,
-  phone: businessPhoneSchema,
-  /** VAT or company number, optional: an empty field means none. */
-  companyNumber: plainLine(40)
-    .optional()
-    .transform((v) => (v ? v : undefined)),
-  /** What they cook (decision 62). Older pages don't send it; the owner can choose later. */
-  look: lookSchema.optional(),
-});
-
-/** What we can ask a restaurant to correct before we decide (decision 65). */
-export const FIX_FIELDS = ["companyNumber", "address", "websiteUrl", "phone"] as const;
-export type FixField = (typeof FIX_FIELDS)[number];
-
-/** The owner's corrections: only what we check, nothing else of the restaurant. */
-export const organizationFixSchema = organizationCreateSchema
-  .pick({ address: true, websiteUrl: true, phone: true, companyNumber: true })
-  .partial();
-
 const branchFields = z.object({
   name,
   /** Used in URLs: lower case letters, digits and single dashes. */
@@ -173,6 +141,40 @@ export const branchCreateSchema = branchFields
  */
 export const branchUpdateSchema = branchFields
   .extend({ settings: branchSettingsUpdateSchema, links: branchLinksUpdateSchema })
+  .partial();
+
+/**
+ * A new restaurant (decision 49): its name and country, plus the details ORDORAGO uses to
+ * check it is real. Customers never see the phone or the company number.
+ */
+export const organizationCreateSchema = z.object({
+  /** ISO 3166-1 alpha-2, e.g. "LT", "FR". */
+  country: z
+    .string()
+    .trim()
+    .regex(/^[A-Za-z]{2}$/)
+    .transform((c) => c.toUpperCase()),
+  name: plainLine(120).min(1),
+  address: plainLine(300).min(5),
+  websiteUrl: businessLinkSchema,
+  phone: businessPhoneSchema,
+  /** VAT or company number, optional: an empty field means none. */
+  companyNumber: plainLine(40)
+    .optional()
+    .transform((v) => (v ? v : undefined)),
+  /** What they cook (decision 62), chosen in the dashboard since decision 88. */
+  look: lookSchema.optional(),
+  /** Its first location, made in the same step (decision 88). */
+  branch: branchCreateSchema.optional(),
+});
+
+/** What we can ask a restaurant to correct before we decide (decision 65). */
+export const FIX_FIELDS = ["companyNumber", "address", "websiteUrl", "phone"] as const;
+export type FixField = (typeof FIX_FIELDS)[number];
+
+/** The owner's corrections: only what we check, nothing else of the restaurant. */
+export const organizationFixSchema = organizationCreateSchema
+  .pick({ name: true, address: true, websiteUrl: true, phone: true, companyNumber: true })
   .partial();
 
 export type NumberFormatInput = z.input<typeof numberFormatSchema>;

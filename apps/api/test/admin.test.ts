@@ -2,7 +2,15 @@
 import { and, eq, isNull, schema } from "@ordorago/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { notDeleted, stillThere } from "../src/delete-restaurant.ts";
-import { BUSINESS, WEB_URL, buildTestApp, freshIp, signIn, type TestContext } from "./helpers.ts";
+import {
+  addBranch,
+  BUSINESS,
+  WEB_URL,
+  buildTestApp,
+  freshIp,
+  signIn,
+  type TestContext,
+} from "./helpers.ts";
 
 const ADMIN = "us@ordorago.test";
 let ctx: TestContext;
@@ -39,17 +47,7 @@ async function restaurant(details: object = {}) {
   ).json() as { id: string; name: string };
   return { cookie, email, ...org };
 }
-async function branchOf(shop: { id: string; cookie: string }) {
-  const res = await call("POST", `/v1/organizations/${shop.id}/branches`, shop.cookie, {
-    name: "Vilnius",
-    slug: `vilnius-${unique()}`,
-    timezone: "Europe/Vilnius",
-    defaultLocale: "lt",
-    pickupText: "Prie prekystalio",
-    settings: { languages: ["lt"], numberFormat: { kind: "range", min: 1, max: 999 } },
-  });
-  return (res.json() as { id: string }).id;
-}
+const branchOf = (shop: { id: string }) => addBranch(ctx, shop.id);
 const toCheck = async () =>
   (await call("GET", "/v1/admin/to-check", us)).json() as { id: string; submittedAt: string }[];
 async function decide(id: string, decision: string, seen?: string) {
@@ -127,7 +125,6 @@ describe("checking a restaurant", () => {
     const shop = await restaurant();
     const fix = (body: object) =>
       call("POST", `/v1/organizations/${shop.id}/fix`, shop.cookie, body);
-    expect((await fix({ phone: "+370 600 11111" })).statusCode).toBe(409);
     await call("POST", `/v1/admin/organizations/${shop.id}/ask-fix`, us, {
       fields: ["phone", "address"],
     });

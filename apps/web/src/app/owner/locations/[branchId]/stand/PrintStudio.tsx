@@ -1,7 +1,14 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import { ErrorText } from "@/components/ui";
 import type { Drawn } from "@/owner/look";
 import { BackButton } from "@/owner/BackButton";
@@ -58,6 +65,7 @@ const PRINTER = "M7 8V3h10v5M7 17H4v-7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v7h-3M7 14h
  */
 export function PrintStudio({
   branchId,
+  way,
   look,
   name,
   text,
@@ -65,6 +73,8 @@ export function PrintStudio({
   qrLabel,
 }: {
   branchId: string;
+  /** How customers join, under what they download. */
+  way?: ReactNode;
   look: Drawn;
   name: string;
   text: PosterText;
@@ -291,6 +301,7 @@ export function PrintStudio({
           </div>
           {failed ? <ErrorText alert>{t("failed")}</ErrorText> : null}
         </div>
+        {way}
       </ShopPage>
     </div>
   );

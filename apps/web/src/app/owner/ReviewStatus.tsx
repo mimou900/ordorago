@@ -1,6 +1,6 @@
 // Decision 49: a restaurant ORDORAGO could not check, still in front of its own shop (decision
 // 62). No blame and one way forward; the reason is in our email, written by a person. While the
-// check is pending, the setup guide shows it instead.
+// check is pending, Waiting.tsx shows it instead.
 import { useTranslations } from "next-intl";
 import type { Drawn } from "@/owner/look";
 import { ShopPage } from "@/owner/ShopPage";

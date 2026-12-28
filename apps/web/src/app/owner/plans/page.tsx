@@ -1,6 +1,6 @@
 import { getLocale, getTranslations } from "next-intl/server";
-import { notFound } from "next/navigation";
-import { getOrganizations, serverGet, type Branch, type OwnLogo } from "@/lib/server-api";
+import { redirect } from "next/navigation";
+import { getOpenOrganizations, serverGet, type OwnLogo } from "@/lib/server-api";
 import { draw } from "@/owner/look";
 import { MyPlan, type Billing } from "./MyPlan";
 import { Plans } from "./Plans";
@@ -22,22 +22,20 @@ const day = (date: Date, locale: string) =>
 export default async function PlansPage({
   searchParams,
 }: {
-  searchParams: Promise<{ restaurant?: string; setup?: string; card?: string; change?: string }>;
+  searchParams: Promise<{ restaurant?: string; card?: string; change?: string }>;
 }) {
-  const orgs = await getOrganizations();
+  const orgs = await getOpenOrganizations();
   // An API from before the plans has none to choose
   const theirs = orgs.filter((o) => o.role === "owner" && o.plan);
-  const { restaurant, setup, card, change } = await searchParams;
+  const { restaurant, card, change } = await searchParams;
   const org = restaurant ? theirs.find((o) => o.id === restaurant) : theirs[0];
-  if (!org) notFound();
+  if (!org) redirect("/owner");
   const locale = await getLocale();
   const days = org.plan?.daysLeft;
-  const [billing, branches, logo] = await Promise.all([
+  const [billing, logo] = await Promise.all([
     serverGet<Billing>(`/v1/organizations/${org.id}/billing`),
-    serverGet<Branch[]>("/v1/branches"),
     serverGet<OwnLogo>(`/v1/organizations/${org.id}/logo`),
   ]);
-  const next = branches?.length ? "/owner" : "/owner/setup/location";
   const added = card === "added";
   if (billing?.chosen && !change && (added || billing.card || billing.chosen.plan === "multi")) {
     const { cancelled, periodEndsAt } = billing;
@@ -51,7 +49,6 @@ export default async function PlansPage({
           billing={billing}
           date={periodEndsAt ? day(new Date(periodEndsAt), locale) : null}
           added={added}
-          next={next}
           logo={logo?.allowed ? (logo.url ? "change" : "add") : null}
         />
       );
@@ -63,7 +60,6 @@ export default async function PlansPage({
       several={theirs.length > 1}
       orgId={org.id}
       billing={billing}
-      next={setup ? next : null}
       look={draw(org.look)}
       starts={days ? day(new Date(Date.now() + days * 24 * 60 * 60 * 1000), locale) : null}
     />

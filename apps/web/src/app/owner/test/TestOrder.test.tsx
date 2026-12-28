@@ -18,7 +18,6 @@ const render = () =>
       branchId="b1"
       counterCode="demqr234"
       number="34"
-      settingUp
       look={draw({ foodKind: "sushi", also: [], dish: null, tint: null })}
       name="Mori Sushi"
     />,
@@ -34,14 +33,11 @@ afterEach(() => {
 describe("the test order", () => {
   it("goes from the scan to the ring with a real order", async () => {
     vi.useFakeTimers();
-    const assign = vi.fn();
-    vi.stubGlobal("location", { assign });
     const fetchMock = mockApi(
       open(),
       open(order("WAITING")),
       { status: 202, body: order("WAITING", "2026-12-25T10:00:03Z") },
       open(order("READY")),
-      { status: 200, body: {} },
     );
     render();
     await pass(1);
@@ -61,10 +57,8 @@ describe("the test order", () => {
     expect(screen.getByRole<HTMLButtonElement>("button", { name: "READY" }).disabled).toBe(true);
     await pass(LOOK_EVERY_MS);
     expect(screen.getByRole("heading", { name: "It rings!" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Open my restaurant" }));
-    await pass(1);
-    expect(url(fetchMock.mock.calls[4])).toContain("/v1/branches/b1/live");
-    expect(assign).toHaveBeenCalledWith("/owner");
+    const home = screen.getByRole("link", { name: "Open my restaurant" });
+    expect(home.getAttribute("href")).toBe("/owner");
   });
 
   it("follows one order, and keeps it once it rang", () => {

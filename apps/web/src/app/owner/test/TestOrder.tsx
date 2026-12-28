@@ -9,8 +9,7 @@ import { ErrorText } from "@/components/ui";
 import { api } from "@/lib/api";
 import type { Drawn } from "@/owner/look";
 import { BackButton } from "@/owner/BackButton";
-import { GoButton, SETUP_STEPS, ShopPage, Later, Steps } from "@/owner/ShopPage";
-import { putOff } from "../put-off";
+import { GoButton, ShopPage } from "@/owner/ShopPage";
 
 export const LOOK_EVERY_MS = 2_000;
 
@@ -56,25 +55,19 @@ function Icon({ d }: { d: string }) {
 export function TestOrder({
   branchId,
   counterCode,
-  afterLater = "/owner",
   number,
-  settingUp,
   look,
   name,
 }: {
   branchId: string;
   counterCode: string;
-  /** Where "I'll do this later" leads. */
-  afterLater?: string;
   /** A number this location accepts. */
   number: string;
-  settingUp: boolean;
   look: Drawn;
   name: string;
 }) {
   const t = useTranslations("testOrder");
   const ts = useTranslations("shop");
-  const tt = useTranslations("tablet");
   const [order, setOrder] = useState<OpenOrder | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -105,24 +98,15 @@ export function TestOrder({
     };
   }, [lookForOrder, rang]);
 
-  async function press(what: "ready" | "open") {
+  async function press() {
     setBusy(true);
     setFailed(false);
     try {
-      if (what === "ready") {
-        setOrder(
-          await api<OpenOrder>(`/v1/orders/${order?.id}/ready`, { method: "POST", body: {} }),
-        );
-      } else {
-        // The last step of setting up: from here /owner is their restaurant's home
-        if (settingUp) await api(`/v1/branches/${branchId}/live`, { method: "POST", body: {} });
-        window.location.assign("/owner");
-        return;
-      }
+      setOrder(await api<OpenOrder>(`/v1/orders/${order?.id}/ready`, { method: "POST", body: {} }));
     } catch {
       setFailed(true);
       // Somebody may have pressed it on the tablet at the same moment
-      if (what === "ready") await lookForOrder();
+      await lookForOrder();
     }
     setBusy(false);
   }
@@ -133,16 +117,6 @@ export function TestOrder({
       look={look}
       name={name}
       back={<BackButton href="/owner" label={ts("back")} />}
-      corner={
-        settingUp && !rang ? (
-          <Later label={tt("later")} href={afterLater} onClick={() => putOff(branchId, "test")} />
-        ) : undefined
-      }
-      stage={
-        settingUp ? (
-          <Steps now={6} total={SETUP_STEPS} label={ts("step", { now: 6, total: SETUP_STEPS })} />
-        ) : undefined
-      }
       scene={
         <>
           {rang ? (
@@ -213,14 +187,14 @@ export function TestOrder({
       {failed ? <ErrorText alert>{ts("failed")}</ErrorText> : null}
       <div className="shop-end">
         {rang ? (
-          <GoButton type="button" disabled={busy} onClick={() => void press("open")}>
+          <a href="/owner" className="shop-go">
             {t("open")}
-          </GoButton>
+          </a>
         ) : order ? (
           <GoButton
             type="button"
             disabled={busy || order.readyPendingUntil !== null}
-            onClick={() => void press("ready")}
+            onClick={() => void press()}
           >
             {t("steps.press")}
           </GoButton>

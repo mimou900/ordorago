@@ -108,11 +108,7 @@
 .shop-back svg:dir(rtl) {
   transform: scaleX(-1);
 }
-.shop-back + .shop-split .shop-steps {
-  inset-inline-start: 80px;
-  top: 35px;
-}
-/* The other top corner: the account, or skipping a step */
+/* The other top corner: the account */
 .shop-corner {
   position: sticky;
   z-index: 6;
@@ -123,8 +119,7 @@
   justify-content: flex-end;
   align-items: flex-start;
 }
-.shop-account,
-.shop-later {
+.shop-account {
   min-width: 48px;
   min-height: 48px;
   box-sizing: border-box;
@@ -138,10 +133,6 @@
   font: 700 15px/1.2 var(--font-ui);
   text-decoration: none;
   cursor: pointer;
-}
-.shop-later {
-  max-width: 62vw;
-  padding: 4px 17px;
 }
 .shop-account svg {
   width: 23px;
@@ -189,13 +180,6 @@
 }
 .shop-corner + .shop-split .shop-stage-bar {
   inset-inline-end: 76px;
-}
-.shop-back + .shop-corner + .shop-split .shop-steps {
-  inset-inline-start: 20px;
-  top: 74px;
-}
-.shop-back + .shop-corner + .shop-split .shop-stage {
-  padding-top: 92px;
 }
 .shop-back + main {
   padding-top: 80px;
@@ -351,23 +335,6 @@ a.shop-go {
 :is([lang="ar"]) :is(.shop-panel h1, .shop-title) {
   letter-spacing: 0;
   line-height: 1.25;
-}
-.shop-steps {
-  position: absolute;
-  z-index: 1;
-  inset: 18px 20px auto;
-  display: flex;
-  gap: 6px;
-}
-.shop-steps i {
-  flex: 1;
-  height: 5px;
-  border-radius: 9px;
-  background: var(--shop-ink);
-  opacity: 0.28;
-}
-.shop-steps i[data-done] {
-  opacity: 1;
 }
 
 /* Fields: the label inside, always visible */
@@ -971,53 +938,6 @@ a.shop-go {
   color: var(--own-page);
 }
 
-/* How busy the counter is: one big card each */
-.counter-ways {
-  display: grid;
-  gap: 9px;
-}
-.counter-way {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 104px;
-  align-items: center;
-  gap: 8px;
-  border: 0;
-  border-radius: 28px;
-  padding: 8px 16px;
-  background: var(--own-soft);
-  color: var(--color-pearl);
-  font: inherit;
-  text-align: start;
-  overflow: hidden;
-  cursor: pointer;
-  transition: transform 150ms ease-out;
-}
-.counter-way:active {
-  transform: scale(0.97);
-}
-.counter-way b {
-  display: block;
-  font: 700 20px/1.05 var(--font-display);
-  letter-spacing: -0.02em;
-  overflow-wrap: anywhere;
-}
-.counter-way small {
-  display: block;
-  margin-top: 7px;
-  font-size: 15px;
-}
-.counter-way svg {
-  display: block;
-  width: 104px;
-}
-.counter-way[aria-pressed="true"] {
-  background: var(--shop-card);
-  color: var(--shop-ink);
-}
-.shop-page .counter-way:focus-visible {
-  outline-color: var(--color-pearl);
-  box-shadow: 0 0 0 3px var(--own-page);
-}
 /* One of a few ways: the whole card is the choice, the chosen one takes the shop's colour */
 .set-ways {
   grid-template-columns: minmax(0, 1fr);
@@ -1082,147 +1002,128 @@ a.shop-go {
   font-weight: 700;
 }
 
-/* The setup guide: the next step big, in the shop's colour; the others a line each */
-.guide-count {
+/* What is left before the first customer, and what they sent us while they wait: a line each */
+.first {
+  border-radius: 26px;
+  padding: 16px;
+  background: var(--shop-card);
+  color: var(--shop-ink);
+}
+.first header {
   display: flex;
-  align-items: center;
-  gap: 14px;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 14px;
+  margin-bottom: 12px;
 }
-.guide-count > div {
-  flex: 1;
-  display: flex;
-  gap: 5px;
-}
-.guide-count i {
-  flex: 1;
-  height: 8px;
-  border-radius: 9px;
-  background: var(--color-divider);
-}
-.guide-count i[data-done] {
-  background: var(--color-pearl);
-}
-.guide-count small {
-  font-size: 15px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-.guide-check {
-  display: flex;
-  gap: 14px;
-  align-items: center;
-  border-radius: 24px;
-  padding: 16px 18px;
-  background: #f2b64d;
-  color: #14161f;
-}
-.guide-check svg {
-  flex: none;
-}
-.guide-check p {
+.first h2,
+.wait-part h2 {
   margin: 0;
+  font: 700 21px/1.1 var(--font-display);
+  letter-spacing: -0.015em;
+}
+.first header small {
   font-size: 15px;
+  font-weight: 600;
 }
-.guide-check b {
-  display: block;
-  margin-bottom: 3px;
-  font: 700 19px/1.15 var(--font-display);
-}
-.guide {
+.first ul {
   margin: 0;
   padding: 0;
   list-style: none;
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
 }
-.guide li {
-  min-height: 66px;
-  border-radius: 24px;
-  padding: 10px 16px;
+.first-row {
+  min-height: 64px;
+  box-sizing: border-box;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 14px;
+  gap: 10px 14px;
+  border-radius: 20px;
+  padding: 12px 14px;
+  background: var(--own-page);
+  color: var(--color-pearl);
+  text-decoration: none;
+}
+.wait-part > .first-row {
   background: var(--own-soft);
 }
-.guide-dot {
+.first-row > svg {
   flex: none;
-  width: 36px;
-  height: 36px;
-  border: 2px solid var(--color-control-border);
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  color: var(--color-text-secondary);
+  width: 26px;
+  height: 26px;
 }
-[data-state="done"] > .guide-dot {
-  border: 0;
-  background: var(--shop-card);
-  color: var(--shop-ink);
-}
-[data-state="locked"] > .guide-dot {
-  border-style: dashed;
-}
-.guide-what {
+.first-what {
   flex: 1;
   min-width: 0;
 }
-.guide-what b {
+.first-what b {
   display: block;
-  font: 700 18px/1.15 var(--font-display);
-  letter-spacing: -0.01em;
+  font: 700 17px/1.2 var(--font-ui);
   overflow-wrap: anywhere;
 }
-.guide-what small {
+.first-what small {
   display: block;
   margin-top: 3px;
   font-size: 14px;
+  line-height: 1.35;
   color: var(--color-text-secondary);
   overflow-wrap: anywhere;
 }
-.guide li[data-state="now"] {
-  border-radius: 28px;
-  padding: 20px 18px 18px;
-  background: var(--shop-card);
-  color: var(--shop-ink);
+.first-what small[data-todo] {
+  color: var(--color-amber-text);
+  font-weight: 600;
 }
-.guide [data-state="now"] > .guide-dot {
-  display: none;
+.first-go {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 0 16px;
+  background: var(--color-pearl);
+  color: var(--own-page);
+  font-weight: 700;
+  font-size: 15px;
 }
-.guide [data-state="now"] b {
-  font-size: 25px;
+.first-more {
+  font-weight: 700;
+  font-size: 15px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
-.guide [data-state="now"] small {
-  margin-top: 6px;
-  font-size: 15.5px;
-  font-weight: 500;
-  color: inherit;
-}
-.guide [data-state="now"] > svg {
-  flex: none;
-  width: 104px;
-}
-.guide-do {
-  flex-basis: 100%;
-  margin-top: 12px;
-  display: grid;
-  gap: 9px;
-}
-.guide-do .shop-go {
-  background: var(--shop-ink);
-  color: var(--shop-card);
-}
-.guide-do .shop-second {
-  border-color: currentColor;
-}
-.shop-page .guide-do :focus-visible {
+.first .first-row:focus-visible {
   outline-color: var(--shop-ink);
 }
-.guide-wait {
+/* While we check them */
+.wait-part {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.wait-film {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  border-radius: 24px;
+  background: #14161f;
+}
+.wait-read summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.wait-read ol {
   margin: 4px 0 0;
-  text-align: center;
-  font-weight: 600;
+  padding-inline-start: 1.4em;
+  display: grid;
+  gap: 8px;
 }
 /* One number in three places: the receipt, the customer's phone, the staff screen */
 .story {
@@ -1535,8 +1436,7 @@ a.shop-go {
     order: 0;
     margin-inline: 14px 0;
   }
-  .shop-stage-bar,
-  .shop-steps {
+  .shop-stage-bar {
     inset: 18px 20px auto;
   }
   .shop {
@@ -1566,13 +1466,6 @@ a.shop-go {
   .shop-back + .shop-split .shop-panel,
   .shop-back + .shop-corner + .shop-split .shop-panel {
     padding-top: 88px;
-  }
-  .shop-back + .shop-split .shop-steps {
-    inset-inline-start: 20px;
-    top: 18px;
-  }
-  .shop-back + .shop-corner + .shop-split .shop-steps {
-    top: 78px;
   }
   .shop-corner + .shop-split .shop-stage-bar {
     inset-inline-end: 80px;

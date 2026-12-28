@@ -20,7 +20,6 @@ import { BackButton } from "@/owner/BackButton";
 import { GoButton, ShopPage } from "@/owner/ShopPage";
 import { Disc, Fold } from "./Fold";
 import { Managers } from "./Managers";
-import "./settings.css";
 
 type Format = Branch["settings"]["numberFormat"];
 type Problem = "nameRequired" | "pickupRequired" | "range" | "prefix" | "hours" | "failed";

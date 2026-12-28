@@ -9,6 +9,7 @@ import { ticketNumbers, TICKETS_PER_PRINT } from "@/lib/tickets";
 import { draw } from "@/owner/look";
 import { BackButton } from "@/owner/BackButton";
 import { ShopPage } from "@/owner/ShopPage";
+import { CounterWay } from "./CounterWay";
 import { PrintButton } from "./PrintButton";
 import { PrintStudio } from "./PrintStudio";
 import "./print.css";
@@ -58,10 +59,16 @@ export default async function StandPage({
     counter === "tickets"
       ? ticketNumbers(branch.settings.numberFormat, Number.isInteger(from) ? from : undefined)
       : null;
+  // Whoever may change it: the owner and the location's manager
+  const way =
+    counter && org && org.role !== "staff" ? (
+      <CounterWay branchId={branch.id} counter={counter} />
+    ) : null;
   if (!tickets) {
     return (
       <PrintStudio
         branchId={branch.id}
+        way={way}
         look={draw(org?.look)}
         name={branch.name}
         qr={qrDots(link)}
@@ -120,6 +127,7 @@ export default async function StandPage({
         <div className="shop-end">
           <PrintButton label={t("print")} branchId={branch.id} />
         </div>
+        {way}
       </ShopPage>
     </div>
   );

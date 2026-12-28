@@ -1,4 +1,4 @@
-import { schema } from "@ordorago/db";
+import { eq, schema } from "@ordorago/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ORGANIZATIONS_PER_ACCOUNT } from "../src/routes/organizations.ts";
 import {
@@ -51,6 +51,7 @@ async function setup() {
       country: "lt",
     })
   ).json();
+  await approveOrg(ctx, org.id);
   const branchA = (
     await call("POST", `/v1/organizations/${org.id}/branches`, owner.cookie, branchBody())
   ).json();
@@ -268,6 +269,10 @@ describe("seeing branches", () => {
 
   it("one branch comes with its stand's counter code once approved, the same every time", async () => {
     const s = await setup();
+    await ctx.db
+      .update(schema.organizations)
+      .set({ reviewStatus: "pending" })
+      .where(eq(schema.organizations.id, s.org.id));
     const early = (await call("GET", `/v1/branches/${s.branchA.id}`, s.owner.cookie)).json();
     expect(early.counterCode).toBeNull();
     await approveOrg(ctx, s.org.id);

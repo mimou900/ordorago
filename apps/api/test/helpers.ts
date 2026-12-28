@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { connect, eq, schema, type Database, type LiveBus } from "@ordorago/db";
+import { branchCreateSchema } from "@ordorago/shared/schemas";
 import type { FastifyInstance, LightMyRequestResponse } from "fastify";
 import { inject } from "vitest";
 import { buildApp } from "../src/app.ts";
@@ -188,6 +189,23 @@ export const BUSINESS = {
   websiteUrl: "https://maps.app.goo.gl/kepykla",
   phone: "+370 612 34567",
 } as const;
+
+/** A location as sign-up makes it (decision 88): there before the approval, without a QR code. */
+export async function addBranch(ctx: { db: Database }, orgId: string): Promise<string> {
+  const branch = branchCreateSchema.parse({
+    name: "Vilnius",
+    slug: `vilnius-${randomBytes(6).toString("hex")}`,
+    timezone: "Europe/Vilnius",
+    defaultLocale: "lt",
+    pickupText: "Prie prekystalio",
+    settings: { languages: ["lt", "en"] },
+  });
+  const [row] = await ctx.db
+    .insert(schema.branches)
+    .values({ ...branch, orgId })
+    .returning();
+  return (row as { id: string }).id;
+}
 
 /** Approves a restaurant the way ORDORAGO's review does, without the emails. */
 export async function approveOrg(ctx: { db: Database }, orgId: string) {

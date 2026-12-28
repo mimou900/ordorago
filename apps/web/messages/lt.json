@@ -38,27 +38,24 @@
     "next": "Toliau"
   },
   "business": {
-    "title": "Iškabinkite savo vardą",
-    "lede": "Prieš priimdami užsakymus patikriname kiekvieną restoraną. Taip saugome jūsų klientus.",
+    "nameTitle": "Kaip vadinasi jūsų restoranas?",
     "nameLabel": "Restorano pavadinimas",
     "countryLabel": "Šalis",
-    "countryHint": "Nustato kalbas ir laiko juostą. Kiekvienam padaliniui jas galėsite pakeisti.",
+    "next": "Tęsti",
+    "free": "{count} dienų nemokamai. Be kortelės.",
+    "findTitle": "Kur jus rasti?",
+    "findLede": "Patikriname, ar kiekvienas restoranas tikras, kad niekas negalėtų apsimesti jumis.",
     "addressLabel": "Adresas",
-    "websiteUrlLabel": "Svetainė arba „Google Maps“ nuoroda",
-    "websiteUrlHint": "Bet kuris viešas puslapis, kuriame matyti jūsų restoranas.",
-    "phoneLabel": "Įmonės telefonas",
-    "companyLabel": "PVM arba įmonės kodas <optional>(neprivaloma)</optional>",
-    "why": "Klientai niekada nemato jūsų telefono ar įmonės kodo. Juos naudojame tik patikrinti, kad restoranas tikras.",
-    "submit": "Siųsti patikrinti",
-    "saving": "Išsaugoma…",
+    "websiteUrlLabel": "Svetainės, „Google Maps“ arba „Instagram“ nuoroda",
+    "phoneLabel": "Telefonas",
+    "create": "Sukurti paskyrą",
+    "saving": "Kuriama…",
     "errors": {
-      "name": "Įveskite įmonės pavadinimą.",
+      "name": "Įveskite restorano pavadinimą.",
       "address": "Įveskite restorano adresą.",
-      "websiteUrl": "Įveskite nuorodą, prasidedančią https://, pvz., „Google Maps“ puslapį.",
-      "generic": "Įmonė neišsaugota. Patikrinkite ryšį ir bandykite dar kartą."
-    },
-    "thatsUs": "Tai mes",
-    "checkTitle": "Padėkite jus patikrinti"
+      "websiteUrl": "Įveskite puslapio apie jūsų restoraną nuorodą, pvz., instagram.com/pavadinimas.",
+      "generic": "Paskyra nesukurta. Patikrinkite ryšį ir bandykite dar kartą."
+    }
   },
   "contact": {
     "search": "Ieškoti šalies",
@@ -102,7 +99,6 @@
     "back": "Grįžti į mano restoraną",
     "failed": "Išsaugoti nepavyko. Patikrinkite ryšį ir bandykite dar kartą.",
     "yourName": "Jūsų pavadinimas",
-    "step": "{now} žingsnis iš {total}",
     "changeLook": "Keisti išvaizdą",
     "open": "Atidaryta",
     "liveLabel": "Atviri užsakymai",
@@ -133,61 +129,50 @@
     "foodsMax": "Daugiausia {count}. Palieskite dar kartą, kad nuimtumėte.",
     "paused": "Sustabdyta",
     "manyWaiting": "<b>{count, number}</b>laukia",
-    "manyReady": "<b>{count, number}</b>{count, plural, one {paruoštas} few {paruošti} many {paruošto} other {paruoštų}}"
+    "manyReady": "<b>{count, number}</b>{count, plural, one {paruoštas} few {paruošti} many {paruošto} other {paruoštų}}",
+    "chooseLook": "Pasirinkite išvaizdą"
   },
   "review": {
     "rejectedTitle": "Nepavyko patikrinti jūsų restorano",
     "rejectedLede": "Nepavyko patvirtinti jūsų atsiųstų duomenų. Parašykite mums ir kartu viską išspręsime.",
     "write": "Rašyti {email}"
   },
-  "guide": {
-    "title": "Paruoškite {name}",
+  "waiting": {
+    "title": "Tikriname jūsų restoraną",
+    "lede": "Paprastai per vieną darbo dieną. Kai atsidarys jūsų valdymo puslapis, parašysime el. paštu.",
+    "free": "Tada prasidės ir jūsų {count} nemokamų dienų.",
+    "film": "Kaip tai veikia",
+    "filmLabel": "Kaip veikia ORDORAGO: vienas užsakymas nuo pradžios iki pabaigos",
+    "filmHint": "Vienas užsakymas nuo pradžios iki pabaigos. Apie minutę, be garso: žodžiai rodomi ekrane.",
+    "read": "Verčiau paskaityti",
+    "steps": {
+      "add": "Komanda įveda užsakymo numerį darbuotojų ekrane.",
+      "scan": "Klientas prie prekystalio nuskaito QR kodą ir telefone mato tą užsakymą. Be programėlės.",
+      "ready": "Maistas paruoštas: komanda paspaudžia PARUOŠTA ir telefonas suskamba.",
+      "collect": "Klientas paspaudžia „Jau einu“, atsiima, ir užsakymas baigtas.",
+      "early": "PARUOŠTA paspausta per anksti? Atšaukiama vienu palietimu, o telefonas atsiprašo.",
+      "never": "Klientas taip ir neatėjo? Komanda uždaro užsakymą."
+    },
+    "sent": "Ką mums atsiuntėte",
+    "change": "Pataisyti"
+  },
+  "first": {
+    "welcome": "Sveiki, {name}",
+    "title": "Prieš pirmąjį klientą",
     "count": "Atlikta {done} iš {total}",
-    "failed": "Neišsaugota. Patikrinkite ryšį ir bandykite dar kartą.",
-    "locked": "Atsivers, kai patikrinsime jūsų restoraną.",
-    "state": {
-      "done": "Atlikta",
-      "now": "Kitas žingsnis",
-      "todo": "Liko atlikti",
-      "locked": "Dar ne"
+    "code": {
+      "title": "Atsisiųskite savo QR kodą",
+      "sub": "Dar neatlikta",
+      "go": "Atsisiųsti"
     },
-    "review": {
-      "title": "Tikriname jūsų restoraną",
-      "lede": "Paprastai per vieną darbo dieną. Kai baigsime, parašysime el. paštu."
-    },
-    "business": {
-      "title": "Įmonės duomenys"
-    },
-    "location": {
-      "title": "Vieta"
-    },
-    "stand": {
-      "title": "Pasiimkite savo QR kodą",
-      "sub": "Klientai jį nuskaito ir seka savo užsakymą.",
-      "done": "Jau turite",
-      "open": "Atsisiųsti mano QR kodą",
-      "locked": "Sukursime jį, kai patikrinsime jūsų restoraną."
-    },
-    "tablet": {
+    "screen": {
       "title": "Prijunkite darbuotojų ekraną",
-      "sub": "Planšetė, telefonas ar kompiuteris prie prekystalio. Jame komanda spaudžia PARUOŠTA.",
-      "locked": "Atsivers, kai patikrinsime jūsų restoraną.",
-      "done": "{count, plural, one {# ekranas} few {# ekranai} other {# ekranų}}",
-      "open": "Prijungti ekraną"
+      "sub": "Restorane, su planšete, telefonu ar kompiuteriu"
     },
     "test": {
-      "title": "Bandomasis užsakymas savo telefonu",
-      "sub": "Padarykite tai, ką darys klientas, tada paspauskite PARUOŠTA kaip darbuotojai.",
-      "done": "Jūsų bandomasis užsakymas suskambo",
-      "waiting": "Laukiame jūsų bandomojo užsakymo…",
-      "open": "Pradėti bandomąjį užsakymą"
-    },
-    "live": {
-      "title": "Pradėkite dirbti",
-      "sub": "Padėkite QR kodą ant prekystalio ir praneškite komandai. Tiek.",
-      "go": "Pradedame"
-    },
-    "later": "Padarysiu vėliau"
+      "title": "Išbandykite vieną užsakymą",
+      "sub": "Restorane, su savo telefonu"
+    }
   },
   "titles": {
     "signIn": "Prisijungimas",
@@ -1411,7 +1396,6 @@
     "byEmail": "Prisijunkite ten savo el. paštu",
     "waiting": "Laukiame jūsų ekrano…",
     "connectedNext": "Palikite jį prie prekystalio. Užsakymai atsiras jame.",
-    "later": "Padarysiu vėliau",
     "openEmail": "Tame įrenginyje atverkite <address>.</address>"
   },
   "testOrder": {
@@ -1465,12 +1449,9 @@
       "digits": "Pažiūrėkite į paskutinį kvitą ir įveskite užsakymo numerį, pvz., 34.",
       "letter": "Pažiūrėkite į paskutinį kvitą ir įveskite raidę su numeriu, pvz., A34."
     },
-    "back": "Atgal",
     "pickup": "Atsiimkite prie prekystalio",
-    "start": "Tinka pradžiai",
     "later": "Vėliau galėsite pakeisti.",
     "like": "Pavyzdžiui, {number}",
-    "weGiveScreen": "Užsakymus sunumeruosime mes. Antras ekranas prie kasos parodo klientui jo kodą.",
     "onReceipt": "Jūsų kvitas",
     "onPhone": "Kliento telefonas",
     "onStaff": "Jūsų ekranas"
@@ -1529,7 +1510,6 @@
     "pay": "Mokėti kortele",
     "safe": "Atšaukite iki tol ir nieko nemokėsite.",
     "call": "Susisieksime ir padėsime prijungti jūsų restoranus.",
-    "later": "Nuspręsiu vėliau",
     "mine": "Jūsų planas",
     "cardSaved": "Kortelė išsaugota",
     "card": "{brand}, paskutiniai skaičiai {last4}",
@@ -1547,7 +1527,6 @@
     "change": "Keisti planą",
     "goOn": "Tęsti",
     "error": "Nepavyko. Pabandykite dar kartą po akimirkos.",
-    "pick": "Pasirinkite planą",
     "addLogo": "Pridėti logotipą",
     "changeLogo": "Keisti logotipą",
     "freeTitle": "Pradėkite nemokamai: {count, plural, one {# diena} few {# dienos} many {# dienos} other {# dienų}}",
@@ -1561,8 +1540,7 @@
     "thenBranch": "vėliau <was></was><b>{price}</b> per mėnesį už restoraną",
     "designIn": "Įskaitant {price} vieną kartą už dizainą",
     "noCard": "Kortelės nereikia. Pasibaigus nemokamoms dienoms nuspręsite, ar liekate.",
-    "startFree": "Pradėti nemokamai: {count, plural, one {# diena} few {# dienos} many {# dienos} other {# dienų}}",
-    "withoutCard": "Pradėti nemokamai be kortelės"
+    "notNow": "Ne dabar"
   },
   "logo": {
     "title": "Jūsų logotipas",
@@ -1734,15 +1712,20 @@
     "fields": {
       "companyNumber": "Įmonės arba PVM kodas",
       "address": "Adresas",
-      "websiteUrl": "Svetainė arba „Google Maps“ nuoroda",
-      "phone": "Restorano telefonas"
+      "websiteUrl": "Svetainės, „Google Maps“ arba „Instagram“ nuoroda",
+      "phone": "Telefonas",
+      "name": "Restorano pavadinimas"
     },
     "send": "Siųsti dar kartą",
     "failed": "Nepavyko. Bandykite dar kartą.",
     "errors": {
       "companyNumber": "Įrašykite įmonės kodą.",
       "address": "Įrašykite visą adresą.",
-      "websiteUrl": "Įrašykite nuorodą, prasidedančią https://"
-    }
+      "websiteUrl": "Įrašykite nuorodą, prasidedančią https://",
+      "name": "Įveskite restorano pavadinimą."
+    },
+    "sentTitle": "Ką mums atsiuntėte",
+    "sentLede": "Pataisykite, kas neteisinga. Tikriname tai, ką atsiuntėte paskiausiai.",
+    "save": "Išsaugoti"
   }
 }

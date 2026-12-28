@@ -38,27 +38,24 @@
     "next": "Next"
   },
   "business": {
-    "title": "Put your name up",
-    "lede": "We check every restaurant before it takes orders. It keeps ORDORAGO safe for your customers.",
+    "nameTitle": "What’s your restaurant called?",
     "nameLabel": "Restaurant name",
     "countryLabel": "Country",
-    "countryHint": "Sets your languages and time zone. You can change them for each location.",
+    "next": "Continue",
+    "free": "{count} days free. No card.",
+    "findTitle": "Where can we find you?",
+    "findLede": "We check that every restaurant is real, so nobody can pretend to be you.",
     "addressLabel": "Address",
-    "websiteUrlLabel": "Website or Google Maps link",
-    "websiteUrlHint": "Any public page that shows your restaurant.",
-    "phoneLabel": "Business phone",
-    "companyLabel": "VAT or company number <optional>(optional)</optional>",
-    "why": "Customers never see your phone or company number. We only use them to check that your restaurant is real.",
-    "submit": "Send for review",
-    "saving": "Saving…",
+    "websiteUrlLabel": "Website, Google Maps or Instagram link",
+    "phoneLabel": "Phone",
+    "create": "Create my account",
+    "saving": "Creating…",
     "errors": {
-      "name": "Enter your business name.",
+      "name": "Enter your restaurant's name.",
       "address": "Enter your restaurant's address.",
-      "websiteUrl": "Enter a link that starts with https://, like your Google Maps page.",
-      "generic": "Your business wasn't saved. Check your connection and try again."
-    },
-    "thatsUs": "That’s us",
-    "checkTitle": "Help us check it’s you"
+      "websiteUrl": "Enter a link to a page about your restaurant, like instagram.com/yourname.",
+      "generic": "Your account wasn't created. Check your connection and try again."
+    }
   },
   "contact": {
     "search": "Search for a country",
@@ -102,7 +99,6 @@
     "back": "Back to my restaurant",
     "failed": "That didn't save. Check your connection and try again.",
     "yourName": "Your name here",
-    "step": "Step {now} of {total}",
     "changeLook": "Change the look",
     "open": "Open",
     "liveLabel": "Open orders",
@@ -133,61 +129,50 @@
     "foodsMax": "Up to {count}. Tap one again to take it off.",
     "paused": "Paused",
     "manyWaiting": "<b>{count, number}</b>waiting",
-    "manyReady": "<b>{count, number}</b>ready"
+    "manyReady": "<b>{count, number}</b>ready",
+    "chooseLook": "Choose your look"
   },
   "review": {
     "rejectedTitle": "We couldn't check your restaurant",
     "rejectedLede": "We couldn't confirm the details you sent. Write to us and we'll sort it out together.",
     "write": "Write to {email}"
   },
-  "guide": {
-    "title": "Set up {name}",
+  "waiting": {
+    "title": "We're checking your restaurant",
+    "lede": "Usually within one working day. We'll email you when your dashboard opens.",
+    "free": "Your {count} free days start then.",
+    "film": "See how it works",
+    "filmLabel": "How ORDORAGO works: one order, from start to finish",
+    "filmHint": "One order, from start to finish. About a minute, without sound: the words are on the screen.",
+    "read": "Read it instead",
+    "steps": {
+      "add": "Your team adds the order number on the staff screen.",
+      "scan": "The customer scans the QR code at your counter and sees that order on their phone. No app.",
+      "ready": "The food is ready: your team presses READY and the phone rings.",
+      "collect": "The customer taps “I’m coming”, collects it, and the order is over.",
+      "early": "READY pressed too soon? One tap takes it back, and the phone says sorry.",
+      "never": "The customer never comes? Your team closes the order."
+    },
+    "sent": "What you sent us",
+    "change": "Correct it"
+  },
+  "first": {
+    "welcome": "Welcome, {name}",
+    "title": "Before your first customer",
     "count": "{done} of {total} done",
-    "failed": "That didn't save. Check your connection and try again.",
-    "locked": "Opens once we've checked your restaurant.",
-    "state": {
-      "done": "Done",
-      "now": "Next",
-      "todo": "To do",
-      "locked": "Not yet"
+    "code": {
+      "title": "Download your QR code",
+      "sub": "Not done yet",
+      "go": "Download"
     },
-    "review": {
-      "title": "We're checking your restaurant",
-      "lede": "Usually within one working day. We'll email you as soon as it's done."
-    },
-    "business": {
-      "title": "Business details"
-    },
-    "location": {
-      "title": "Location"
-    },
-    "stand": {
-      "title": "Get your QR code",
-      "sub": "Customers scan it to follow their order.",
-      "done": "You have it",
-      "open": "Download my QR code",
-      "locked": "We make it once we've checked your restaurant."
-    },
-    "tablet": {
+    "screen": {
       "title": "Connect your staff screen",
-      "sub": "A tablet, phone or computer at your counter. Your team presses READY there.",
-      "locked": "Opens once we've checked your restaurant.",
-      "done": "{count, plural, one {# screen} other {# screens}}",
-      "open": "Connect a screen"
+      "sub": "At your restaurant, with a tablet, phone or computer"
     },
     "test": {
-      "title": "Test order with your phone",
-      "sub": "Do what a customer will do, then press READY like your staff.",
-      "done": "Your test order rang",
-      "waiting": "Waiting for your test order…",
-      "open": "Start the test order"
-    },
-    "live": {
-      "title": "Go live",
-      "sub": "Put your QR code on the counter and tell your team. That's it.",
-      "go": "We're live"
-    },
-    "later": "I'll do this later"
+      "title": "Try one order",
+      "sub": "At your restaurant, with your own phone"
+    }
   },
   "titles": {
     "signIn": "Sign in",
@@ -1411,7 +1396,6 @@
     "byEmail": "Sign in there with your email",
     "waiting": "Waiting for your screen…",
     "connectedNext": "Leave it at your counter. Orders will show up there.",
-    "later": "I’ll do this later",
     "openEmail": "On that device, open <address>.</address>"
   },
   "testOrder": {
@@ -1465,12 +1449,9 @@
       "digits": "Look at your last receipt and type its order number, like 34.",
       "letter": "Look at your last receipt and type the letter and number, like A34."
     },
-    "back": "Back",
     "pickup": "Collect it at the counter",
-    "start": "Good start",
     "later": "You can change this later.",
     "like": "Like {number}",
-    "weGiveScreen": "We number the orders. A second screen at the till shows customers their code.",
     "onReceipt": "Your receipt",
     "onPhone": "Customer’s phone",
     "onStaff": "Your screen"
@@ -1529,7 +1510,6 @@
     "pay": "Pay by card",
     "safe": "Cancel any time before then and you pay nothing.",
     "call": "We’ll contact you to set up your branches.",
-    "later": "Decide later",
     "mine": "Your plan",
     "cardSaved": "Card saved",
     "card": "{brand} ending in {last4}",
@@ -1547,7 +1527,6 @@
     "change": "Change the plan",
     "goOn": "Go on",
     "error": "That didn’t work. Try again in a moment.",
-    "pick": "Choose your plan",
     "addLogo": "Add your logo",
     "changeLogo": "Change your logo",
     "freeTitle": "Start free for {count, plural, one {# day} other {# days}}",
@@ -1561,8 +1540,7 @@
     "thenBranch": "then <was></was><b>{price}</b> a month per branch",
     "designIn": "Includes {price} once for the design",
     "noCard": "No card needed. When your free days end, you choose if you stay.",
-    "startFree": "Start my {count, plural, one {# free day} other {# free days}}",
-    "withoutCard": "Start free without a card"
+    "notNow": "Not now"
   },
   "logo": {
     "title": "Your logo",
@@ -1734,15 +1712,20 @@
     "fields": {
       "companyNumber": "Company or VAT number",
       "address": "Address",
-      "websiteUrl": "Website or Google Maps link",
-      "phone": "Business phone"
+      "websiteUrl": "Website, Google Maps or Instagram link",
+      "phone": "Phone",
+      "name": "Restaurant name"
     },
     "send": "Send again",
     "failed": "That didn’t work. Try again.",
     "errors": {
       "companyNumber": "Enter your company number.",
       "address": "Enter the full address.",
-      "websiteUrl": "Enter a link that starts with https://"
-    }
+      "websiteUrl": "Enter a link that starts with https://",
+      "name": "Enter your restaurant's name."
+    },
+    "sentTitle": "What you sent us",
+    "sentLede": "Correct what is wrong. We check what you sent last.",
+    "save": "Save"
   }
 }

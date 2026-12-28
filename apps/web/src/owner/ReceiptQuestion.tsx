@@ -1,100 +1,49 @@
 "use client";
 
-// Setting up the first counter (docs/design/restaurant-area.html): how busy it is, then whether
-// receipts have an order number, with that number shown where customers and staff will see it. The rest starts with what fits most restaurants of the country and
-// can be changed in "My restaurant".
-import type { Locale } from "@ordorago/shared/locales";
-import { parseOrderNumber } from "@ordorago/shared/number-format";
-import type { CounterMode } from "@ordorago/shared/schemas";
+// Whether receipts have an order number (docs/design/restaurant-area.html), with that number shown
+// where customers and staff will see it. Asked at the restaurant, with a receipt in hand, just
+// before the staff screen is connected (decision 88). It can be changed in "My restaurant".
+import { parseOrderNumber, type NumberFormat } from "@ordorago/shared/number-format";
 import { useTranslations } from "next-intl";
 import { Fragment, useId, useState, type FormEvent } from "react";
 import { ErrorText } from "@/components/ui";
-import { ApiError, api } from "@/lib/api";
-import { formatFromReceipt, makeSlug } from "@/lib/setup";
+import { formatFromReceipt, NO_NUMBERS } from "@/lib/setup";
 import type { Drawn } from "@/owner/look";
 import { BackButton } from "@/owner/BackButton";
 import { Choice } from "@/owner/Choice";
-import { NumberStory, OneCode, Receipt, Ticket, TwoCodes } from "@/owner/CounterPictures";
-import { GoButton, SETUP_STEPS, ShopPage, Steps } from "@/owner/ShopPage";
+import { NumberStory, Receipt } from "@/owner/CounterPictures";
+import { GoButton, ShopPage } from "@/owner/ShopPage";
 
 type Kind = "digits" | "letter" | "none";
 /** On the pictures until the owner has typed theirs. */
 const EXAMPLE = { digits: "034", letter: "A034" };
 const KINDS = ["digits", "letter", "none"] as const satisfies readonly Kind[];
-const MODES = ["one", "two", "tickets"] as const satisfies readonly CounterMode[];
 
-export function CounterSetup({
-  orgId,
+export interface ReceiptAnswer {
+  numberFormat: NumberFormat;
+  orderQr: "auto" | "staff";
+}
+
+export function ReceiptQuestion({
   name,
   look,
-  languages,
-  timezone,
-  pickup,
-  ways = true,
+  onAnswer,
 }: {
-  orgId: string;
-  /** The restaurant's name; its first location carries it too. */
   name: string;
   look: Drawn;
-  languages: Locale[];
-  timezone: string;
-  pickup: string;
-  /** Whether the server can keep how busy it is; without it, only the receipt is asked. */
-  ways?: boolean;
+  /** Keeps it and goes on; when it throws, the page says so and they can try again. */
+  onAnswer(answer: ReceiptAnswer): Promise<void>;
 }) {
   const t = useTranslations("counterSetup");
   const ts = useTranslations("shop");
   const tt = useTranslations("testOrder");
   const ids = { number: useId(), error: useId(), question: useId() };
-  const [step, setStep] = useState<"way" | "receipt">(ways ? "way" : "receipt");
-  const [way, setWay] = useState<CounterMode>("one");
   const [kind, setKind] = useState<Kind>("digits");
   const [typed, setTyped] = useState({ digits: "", letter: "" });
   const [problem, setProblem] = useState<"number" | "failed" | null>(null);
   const [pending, setPending] = useState(false);
 
-  const format =
-    kind === "none" ? formatFromReceipt("1", "digits") : formatFromReceipt(typed[kind], kind);
-  const stage = (now: number) => (
-    <Steps now={now} total={SETUP_STEPS} label={ts("step", { now, total: SETUP_STEPS })} />
-  );
-
-  if (step === "way") {
-    const picture = {
-      one: <OneCode scanMe={t("scanMe")} />,
-      two: <TwoCodes />,
-      tickets: <Ticket />,
-    };
-    return (
-      <ShopPage look={look} name={name} stage={stage(3)}>
-        <h1>{t("busy")}</h1>
-        <div className="counter-ways">
-          {MODES.map((mode) => (
-            <button
-              key={mode}
-              type="button"
-              className="counter-way"
-              aria-pressed={way === mode}
-              onClick={() => setWay(mode)}
-            >
-              <span>
-                <b>{t(`${mode}.when`)}</b>
-                <small>{t(`${mode}.what`)}</small>
-                {mode === "one" ? <span className="set-badge">{t("start")}</span> : null}
-              </span>
-              {picture[mode]}
-            </button>
-          ))}
-        </div>
-        <p className="m-0 text-text-secondary">{t("later")}</p>
-        <div className="shop-end">
-          <GoButton type="button" onClick={() => setStep("receipt")}>
-            {ts("next")}
-          </GoButton>
-        </div>
-      </ShopPage>
-    );
-  }
+  const format = kind === "none" ? NO_NUMBERS : formatFromReceipt(typed[kind], kind);
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -105,32 +54,8 @@ export function CounterSetup({
     }
     setPending(true);
     setProblem(null);
-    const create = () =>
-      api(`/v1/organizations/${orgId}/branches`, {
-        method: "POST",
-        body: {
-          name,
-          slug: makeSlug(name),
-          timezone,
-          defaultLocale: languages[0],
-          pickupText: pickup,
-          settings: {
-            numberFormat: format,
-            languages,
-            orderQr: kind === "none" ? "auto" : "staff",
-            counter: way,
-            // The counter adds every order: made-up numbers never reach the staff screen
-            guard: "added",
-          },
-        },
-      });
     try {
-      // The slug is random and hidden; on the rare clash, try once with a fresh one
-      await create().catch((error: unknown) => {
-        if (error instanceof ApiError && error.code === "slug_taken") return create();
-        throw error;
-      });
-      window.location.assign("/owner");
+      await onAnswer({ numberFormat: format, orderQr: kind === "none" ? "auto" : "staff" });
     } catch {
       setProblem("failed");
       setPending(false);
@@ -186,8 +111,7 @@ export function CounterSetup({
     <ShopPage
       look={look}
       name={name}
-      stage={stage(4)}
-      back={ways ? <BackButton label={t("back")} onClick={() => setStep("way")} /> : undefined}
+      back={<BackButton href="/owner" label={ts("back")} />}
       scene={
         <NumberStory
           receipt={
@@ -214,11 +138,7 @@ export function CounterSetup({
                 name="receipt"
                 checked={kind === k}
                 label={t(`kinds.${k}`)}
-                hint={
-                  k === "none"
-                    ? t(ways ? "weGive" : "weGiveScreen")
-                    : t("like", { number: EXAMPLE[k] })
-                }
+                hint={k === "none" ? t("weGive") : t("like", { number: EXAMPLE[k] })}
                 picture={<Receipt number={k === "none" ? null : EXAMPLE[k]} />}
                 onChoose={() => {
                   setKind(k);

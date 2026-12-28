@@ -43,7 +43,7 @@ export interface Organization {
   name: string;
   country: string;
   role: "owner" | "manager" | "staff";
-  /** Decision 49: tablets and orders open once ORDORAGO has approved the restaurant. */
+  /** Decision 49: everything opens once ORDORAGO has approved the restaurant. */
   reviewStatus: "pending" | "approved" | "rejected";
   submittedAt: string | null;
   reviewedAt: string | null;
@@ -55,9 +55,21 @@ export interface Organization {
   returning?: boolean;
   /** What we asked the owner to correct before we decide (decision 65). */
   fix?: FixField[];
+  /** What the owner sent us, while they can still correct it (decision 88). */
+  details?: {
+    address: string | null;
+    websiteUrl: string | null;
+    phone: string | null;
+    /** A restaurant that had its free days before gets none by itself. */
+    freeDays: boolean;
+  } | null;
   /** We paused it: no new orders. */
   paused?: boolean;
 }
+
+/** Their restaurants whose dashboard is open: the ones ORDORAGO has approved. */
+export const getOpenOrganizations = async () =>
+  (await getOrganizations()).filter((o) => o.reviewStatus === "approved");
 
 /** The restaurant's own logo (decision 73), and whether its plan has one. */
 export interface OwnLogo {
@@ -73,7 +85,7 @@ export interface Branch {
   slug: string;
   pickupText: string;
   defaultLocale: string;
-  /** Setup guide (decision 50): set by the owner's "I've printed it" and "We're live". */
+  /** Their QR code was taken; and all three first steps are done (decision 88). */
   standPrintedAt: string | null;
   liveAt: string | null;
   /** Review and social links shown after collecting; absent on older answers. */

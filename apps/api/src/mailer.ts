@@ -235,7 +235,7 @@ export interface ReviewDecisionEmail {
   approved: boolean;
   /** Its free days start with this approval. */
   freeDays: boolean;
-  /** The owner pages, where the setup guide continues. */
+  /** The owner pages, where the first steps are. */
   url: string;
 }
 
