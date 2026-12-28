@@ -1,4 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { LIVE_LOCALES } from "@ordorago/shared/locales";
+import { placePath, placesOf } from "@/site/markets";
+import { SITE_PAGES } from "@/site/paths";
 import robots from "./robots";
 import sitemap from "./sitemap";
 
@@ -9,8 +12,10 @@ describe("what search engines are told", () => {
     vi.stubEnv("SITE_ORIGIN", "https://ordorago.com");
     vi.stubEnv("APP_ORIGIN", "https://app.ordorago.com");
     const pages = sitemap();
-    expect(pages).toHaveLength(15);
-    expect(pages.map((p) => p.url)).toContain("https://ordorago.com/lt");
+    const paths = [...Object.values(SITE_PAGES), ...placesOf().map(placePath)];
+    expect(pages).toHaveLength(paths.length * LIVE_LOCALES.length);
+    for (const url of ["/lt", "/fr/restaurant-pager", "/lt/restaurants/lithuania"])
+      expect(pages.map((p) => p.url)).toContain(`https://ordorago.com${url}`);
     expect(pages.find((p) => p.url === "https://ordorago.com/fr/support")?.alternates).toEqual({
       languages: {
         lt: "https://ordorago.com/lt/support",

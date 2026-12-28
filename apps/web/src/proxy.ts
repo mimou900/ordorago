@@ -57,9 +57,11 @@ export function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     "/",
-    "/(support|privacy|terms|legal)",
+    "/(restaurant-pager|support|privacy|terms|legal)",
+    "/restaurants/:path*",
     "/:locale([a-z]{2})",
-    "/:locale([a-z]{2})/(support|privacy|terms|legal)",
+    "/:locale([a-z]{2})/(restaurant-pager|support|privacy|terms|legal)",
+    "/:locale([a-z]{2})/restaurants/:path*",
     "/sign-in",
     "/owner",
   ],

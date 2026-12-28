@@ -53,9 +53,11 @@ const APP_PATHS = [
 /** The public website's pages, with and without a language: they live on its address only. */
 const SITE_PATHS = [
   "/",
-  "/:page(support|privacy|terms|legal)",
+  "/:page(restaurant-pager|support|privacy|terms|legal)",
+  "/restaurants/:path*",
   "/:locale([a-z]{2})",
-  "/:locale([a-z]{2})/:page(support|privacy|terms|legal)",
+  "/:locale([a-z]{2})/:page(restaurant-pager|support|privacy|terms|legal)",
+  "/:locale([a-z]{2})/restaurants/:path*",
 ];
 
 /**

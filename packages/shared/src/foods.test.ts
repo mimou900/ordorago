@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { FOODS, FOOD_KINDS, foodName, foodOf, type Food } from "./foods.ts";
-import { PILOT_LIVE_LOCALES } from "./locales.ts";
+import { LIVE_LOCALES } from "./locales.ts";
 
 const HEX = /^#[0-9A-F]{6}$/;
 const light = (hex: string) =>
@@ -19,7 +19,7 @@ describe.each(FOODS as readonly Food[])("the food $id", (food) => {
     expect(food.id).toMatch(/^[a-z]{2,20}$/);
   });
   it("has a name in every live language", () => {
-    for (const locale of PILOT_LIVE_LOCALES) {
+    for (const locale of LIVE_LOCALES) {
       expect(food.names[locale]?.trim(), `${food.id} has no name in ${locale}`).toBeTruthy();
       expect([...(food.names[locale] ?? "")].length).toBeLessThanOrEqual(24);
     }

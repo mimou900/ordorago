@@ -739,3 +739,16 @@ Decisions needed before or during the build. When one is answered, move it to
     matter: "Do receipts have a number?" comes before the first staff screen, "How busy is your
     counter?" is next to the QR code. The look is chosen from the picture of the shop.
     Reading and choosing a plan stays possible in the API while waiting; the pages do not lead there.
+89. **Languages, countries and being found** (2026-12-28, founder: "the SEO and GEO and the
+    possibility of adding new languages easily", "extend [...] in countries of Europe, and [...] in
+    [a] specific country"; `docs/languages.md`, `docs/growth.md`). Changes decision 11's switch: a
+    language is one line in one list (planned, draft, live), `pnpm lang` takes it from an empty file
+    to a translator's sheet to live, and CI refuses a live language with a missing text. Drafts show
+    English where they are not translated, and only where `LANGUAGE_FLAGS` names them. The other
+    planned languages of the blueprint are in the list too, 30 in all; still three live.
+    The website grows two ways from one list: a page per country, and a page per city inside it.
+    Lithuania and France are open. No city yet: a city page needs something true about that city, as
+    copies with another name are doorway pages. The address has the same words in every language.
+    A new page, "Buzzers or phones?", answers what owners search for before they know us, and says when buzzers are the
+    better choice. Search engines and AI assistants get schema.org data and `llms.txt`, both made
+    from the page's own texts and the real prices, with no rating or review.

@@ -5,11 +5,11 @@ import { lookSchema } from "./looks.ts";
 import { plainLine } from "./plain-line.ts";
 import { z } from "zod";
 import { branchLinksUpdateSchema } from "./links.ts";
-import { LAUNCH_LOCALES } from "./locales.ts";
+import { LOCALES } from "./locales.ts";
 
 const name = z.string().trim().min(1).max(120);
 
-export const localeSchema = z.enum(LAUNCH_LOCALES);
+export const localeSchema = z.enum(LOCALES);
 
 export const numberFormatSchema = z.discriminatedUnion("kind", [
   z

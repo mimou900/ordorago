@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { axe } from "vitest-axe";
 import { waitingLoopsMs } from "@ordorago/shared/tokens";
 import en from "../../messages/en.json";
+import { LIVE_LOCALES } from "@ordorago/shared/locales";
 import fr from "../../messages/fr.json";
 import lt from "../../messages/lt.json";
 import {
@@ -27,6 +28,11 @@ import {
 } from "./view";
 
 const ALL = { en, fr, lt } as const;
+
+it("every live language is checked here", () => {
+  // Its texts are formatted on the customer's phone by our own small formatter, so each counts
+  expect(Object.keys(ALL).sort()).toEqual([...LIVE_LOCALES].sort());
+});
 
 function leaves(obj: Messages, prefix = ""): [string, string][] {
   return Object.entries(obj).flatMap(([k, v]) =>

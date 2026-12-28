@@ -3,16 +3,23 @@ import { NextIntlClientProvider } from "next-intl";
 import { render } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
+import en from "../../messages/en.json";
 import fr from "../../messages/fr.json";
 import lt from "../../messages/lt.json";
 import { renderWithIntl } from "../../test/render";
 import { HomePage } from "./HomePage";
 import { LegalPage, type LegalPageName } from "./LegalPage";
+import { findPlace, MARKETS, type Market } from "./markets";
 import { OPERATOR } from "./operator";
+import { PagerPage } from "./PagerPage";
+import { PlacePage, PlacesPage } from "./PlacePages";
 import { SupportPage } from "./SupportPage";
 
 const pages = {
   home: () => <HomePage />,
+  pager: () => <PagerPage />,
+  restaurants: () => <PlacesPage />,
+  lithuania: () => <PlacePage place={{ market: MARKETS[0] as Market }} />,
   support: () => <SupportPage />,
   privacy: () => <LegalPage page="privacy" />,
   terms: () => <LegalPage page="terms" />,
@@ -186,6 +193,52 @@ describe("public website", () => {
     expect(text).toContain(`${OPERATOR.name}, individual, Lithuania`);
     expect(text).toContain(OPERATOR.address ?? `available on request at ${OPERATOR.email}`);
     expect(text).toContain("Vercel Inc.");
+  });
+
+  it("the pager guide is fair to buzzers and gives the real prices", () => {
+    renderWithIntl(<PagerPage />);
+    const table = screen.getByRole("table", { name: "Side by side" });
+    expect(within(table).getAllByRole("rowheader")).toHaveLength(4);
+    expect(screen.getByRole("heading", { name: "Choose buzzers if" })).toBeTruthy();
+    const main = screen.getByRole("main").textContent ?? "";
+    expect(main).toContain("free for up to 300 orders a month");
+    expect(main).toContain("Pro costs €39 a month, or €19 a month when you pay for two years");
+  });
+
+  it("a country's page says what is true there, and its footer keeps the country", () => {
+    renderWithIntl(<PlacePage place={{ market: MARKETS[0] as Market }} />);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("ORDORAGO in Lithuania");
+    expect(screen.getByText("Lietuvių, Français, English")).toBeTruthy();
+    expect(screen.getByText(/VDAI/)).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Cities" })).toBeNull();
+    expect(
+      screen.getAllByRole("link", { name: "Français" }).map((l) => l.getAttribute("href")),
+    ).toEqual(["/fr/restaurants/lithuania"]);
+  });
+
+  it("a city gets its own page as soon as it has its own words", () => {
+    const market = { code: "LT", slug: "lithuania", cities: ["vilnius"] };
+    const messages = structuredClone(en) as typeof en & Record<string, unknown>;
+    Object.assign(messages.site.restaurants.countries.LT, {
+      cities: { vilnius: { title: "ORDORAGO in Vilnius", lede: "Here.", about: "Only here." } },
+    });
+    const show = (page: React.ReactElement) =>
+      render(
+        <NextIntlClientProvider locale="en" messages={messages} timeZone="Europe/Vilnius">
+          {page}
+        </NextIntlClientProvider>,
+      );
+    const country = show(<PlacePage place={{ market }} />);
+    expect(screen.getByRole("link", { name: "ORDORAGO in Vilnius" }).getAttribute("href")).toBe(
+      "/en/restaurants/lithuania/vilnius",
+    );
+    country.unmount();
+    show(<PlacePage place={{ market, city: "vilnius" }} />);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("ORDORAGO in Vilnius");
+    expect(screen.getByText("Only here.")).toBeTruthy();
+    expect(findPlace(["lithuania", "vilnius"], [market])).toEqual({ market, city: "vilnius" });
+    expect(findPlace(["lithuania", "kaunas"], [market])).toBeNull();
+    expect(findPlace([], [market])).toBeNull();
   });
 
   it.each([

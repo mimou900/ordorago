@@ -23,6 +23,7 @@ import {
   enabledLocales,
   pickLocale,
 } from "@/i18n/locales";
+import { loadMessages } from "@/i18n/messages";
 
 export const dynamic = "force-dynamic";
 
@@ -49,7 +50,7 @@ interface PublicBranch {
 type Params = { params: Promise<{ code: string }> };
 
 async function messagesFor(locale: Locale): Promise<Messages> {
-  const all = (await import(`../../../../messages/${locale}.json`)).default as {
+  const all = (await loadMessages(locale)) as unknown as {
     customer: Messages;
     customerWeb: Messages;
   };

@@ -1,4 +1,7 @@
+// @vitest-environment node
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { SITE_PAGES } from "../site/paths";
 import { linkOrigin, originRedirects, originsFrom } from "./origins";
 
 const live = { SITE_ORIGIN: "https://ordorago.com", APP_ORIGIN: "https://app.ordorago.com" };
@@ -24,6 +27,25 @@ describe("the live site's two addresses", () => {
     { ...live, SITE_ORIGIN: "ordorago.com" },
   ])("refuse a setup that would send people in circles or nowhere: %o", (env) => {
     expect(() => originsFrom(env)).toThrow();
+  });
+
+  it("know every page of the website, with and without a language", () => {
+    // Written out, because Next.js reads such patterns before the code runs
+    const sources = originRedirects(originsFrom(live)).map((r) => r.source);
+    const proxy = readFileSync(new URL("../proxy.ts", import.meta.url), "utf8");
+    for (const path of Object.values(SITE_PAGES)
+      .map((p) => p.slice(1))
+      .filter(Boolean)) {
+      const named = new RegExp(`[(|]${path}[|)]|/${path}/:path\\*`);
+      expect(
+        sources.filter((s) => named.test(s)),
+        path,
+      ).toHaveLength(2);
+      expect(
+        proxy.split("\n").filter((l) => named.test(l)),
+        path,
+      ).toHaveLength(2);
+    }
   });
 
   it("move pages that need the API to the app, and its bare address to the website", () => {
@@ -53,8 +75,10 @@ describe("the live site's two addresses", () => {
     expect(fromApp.map((r) => r.destination)).toEqual([
       "https://ordorago.com/",
       "https://ordorago.com/:page",
+      "https://ordorago.com/restaurants/:path*",
       "https://ordorago.com/:locale",
       "https://ordorago.com/:locale/:page",
+      "https://ordorago.com/:locale/restaurants/:path*",
     ]);
   });
 

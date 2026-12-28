@@ -6,7 +6,7 @@ describe("enabledLocales", () => {
     expect(enabledLocales("")).toEqual(["lt", "fr", "en"]);
   });
 
-  it("keeps a flagged draft out until its messages file exists", () => {
+  it("keeps a flagged language out until someone has started writing it", () => {
     expect(enabledLocales("de, ar, nonsense")).toEqual(["lt", "fr", "en"]);
   });
 });

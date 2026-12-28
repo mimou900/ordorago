@@ -154,6 +154,31 @@ test("a page tells search engines its own language and its translations", async 
   expect((await request.get("/de")).status()).toBe(404);
 });
 
+test("a country's page is found, read and shared; an unknown one is not there", async ({
+  page,
+  request,
+}) => {
+  await page.goto("/lt/restaurants/lithuania");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("ORDORAGO Lietuvoje");
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    /\/lt\/restaurants\/lithuania$/,
+  );
+  const data = JSON.parse(
+    (await page.locator('script[type="application/ld+json"]').textContent()) ?? "",
+  );
+  expect(data["@graph"].map((t: { "@type": string }) => t["@type"])).toEqual([
+    "BreadcrumbList",
+    "FAQPage",
+  ]);
+  const picture = await page.locator('meta[property="og:image"]').getAttribute("content");
+  expect((await request.get(new URL(picture ?? "").pathname)).status()).toBe(200);
+  expect((await request.get("/en/restaurants/atlantis")).status()).toBe(404);
+  expect((await request.get("/en/restaurants/france/paris")).status()).toBe(404);
+  expect(await (await request.get("/llms.txt")).text()).toContain("# ORDORAGO");
+  expect((await request.get("/icon.png")).status()).toBe(200);
+});
+
 test("the menu leads to a section", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Menu" }).click();
@@ -172,7 +197,16 @@ test("Start free opens the restaurant's sign-up, with the founding offer", async
   await expect(page.getByRole("button", { name: "Start free for 30 days" })).toBeVisible();
 });
 
-for (const path of ["/support", "/privacy", "/terms", "/legal", "/sign-in?start"]) {
+for (const path of [
+  "/restaurant-pager",
+  "/restaurants",
+  "/restaurants/france",
+  "/support",
+  "/privacy",
+  "/terms",
+  "/legal",
+  "/sign-in?start",
+]) {
   test(`${path} fits a phone`, async ({ page }, info) => {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();

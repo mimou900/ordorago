@@ -18,6 +18,15 @@ describe("the website's address without a language", () => {
     );
   });
 
+  it("keeps the country or city asked for", () => {
+    expect(sentTo("/restaurants/lithuania", { "accept-language": "lt" })).toBe(
+      "https://ordorago.com/lt/restaurants/lithuania",
+    );
+    expect(
+      visit("/fr/restaurants/france").headers.get("x-middleware-request-x-ordorago-locale"),
+    ).toBe("fr");
+  });
+
   it("uses the country only when we speak none of the phone's languages", () => {
     expect(sentTo("/", { "accept-language": "ja", "x-vercel-ip-country": "LT" })).toBe(
       "https://ordorago.com/lt",

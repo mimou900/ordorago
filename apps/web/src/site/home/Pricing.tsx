@@ -17,18 +17,13 @@ import {
   type PaidPlan,
   type Term,
 } from "@ordorago/shared/plan";
-import { useFormatter, useLocale, useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useSiteLinks } from "../links";
+import { useEuros } from "../euros";
 import { PhoneShot, shotLocale } from "./screens";
 import "./pricing.css";
 
-const EUROS = {
-  style: "currency",
-  currency: "EUR",
-  currencyDisplay: "narrowSymbol",
-  maximumFractionDigits: 0,
-} as const;
 const WORD = { month: "month", year: "year", "two-years": "two" } as const;
 const FEWEST = 2;
 const MOST = 20;
@@ -202,11 +197,6 @@ export function Pricing({ examples }: { examples: Example[] }) {
       </div>
     </>
   );
-}
-
-function useEuros() {
-  const format = useFormatter();
-  return (n: number) => format.number(n, EUROS);
 }
 
 function Plan({

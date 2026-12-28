@@ -1,11 +1,14 @@
 // @vitest-environment node
 // Project rules that tests can enforce on every file (CLAUDE.md rules 5 and 8).
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import { LIVE_LOCALES, LOCALES, WRITTEN_LOCALES, hasPictures } from "@ordorago/shared/locales";
 import { darkTheme, lightTheme } from "@ordorago/shared/tokens";
 import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
+import { placeKey, placesOf } from "../src/site/markets";
+import { flat, missing, problems, type Texts } from "../src/i18n/translate";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const read = (path: string) => readFileSync(join(root, path), "utf8");
@@ -68,23 +71,73 @@ describe("rule 5: right-to-left ready (logical CSS only)", () => {
 });
 
 describe("rule 5: every string goes through next-intl", () => {
-  const messages = {
-    en: JSON.parse(read("messages/en.json")),
-    fr: JSON.parse(read("messages/fr.json")),
-    lt: JSON.parse(read("messages/lt.json")),
-  };
+  const messages = Object.fromEntries(
+    WRITTEN_LOCALES.map((l) => [l, JSON.parse(read(`messages/${l}.json`)) as Texts]),
+  );
+  const english = messages.en as Texts;
   const keys = (obj: object, prefix = ""): string[] =>
     Object.entries(obj).flatMap(([k, v]) =>
       typeof v === "object" ? keys(v, `${prefix}${k}.`) : [`${prefix}${k}`],
     );
-  const enKeys = keys(messages.en).sort();
+  const enKeys = keys(english).sort();
 
-  it.each(["fr", "lt"] as const)("%s has exactly the English keys", (locale) => {
-    expect(keys(messages[locale]).sort()).toEqual(enKeys);
+  it("there is a texts file for every language that is begun, and for no other", () => {
+    expect(readdirSync(join(root, "messages")).sort()).toEqual(
+      WRITTEN_LOCALES.map((l) => `${l}.json`).sort(),
+    );
   });
 
-  it.each(["en", "fr", "lt"] as const)("every %s message is valid ICU and renders", (locale) => {
-    const t = createTranslator({ locale, messages: messages[locale] });
+  it.each(LIVE_LOCALES)("%s is live, so it has exactly the English keys", (locale) => {
+    expect(keys(messages[locale] as Texts).sort()).toEqual(enKeys);
+  });
+
+  it.each(WRITTEN_LOCALES)("%s fills in the same things as English", (locale) => {
+    const words = new Map(flat(english));
+    const wrong = flat(messages[locale] as Texts).flatMap(([key, text]) => {
+      const from = words.get(key);
+      if (from === undefined) return [`${key}: not in English`];
+      return problems(from, text, locale).map((why) => `${key}: ${why}`);
+    });
+    expect(wrong).toEqual([]);
+  });
+
+  it("nothing is missing where the list says there are pictures", () => {
+    for (const l of LOCALES.filter(hasPictures)) {
+      const files = [
+        ...["", "how-"].flatMap((film) => [`film/${film}${l}.mp4`, `film/${film}${l}.webp`]),
+        ...["phone-ready", "phone-preparing", "phone-coming"].map((s) => `screens/${l}/${s}.webp`),
+        `share/${l}.jpg`,
+      ];
+      for (const f of files) expect(existsSync(join(root, "public/site", f)), f).toBe(true);
+      expect(keys(english)).toContain(`site.home.surfaces.samples.${l}`);
+    }
+  });
+
+  it("every country and city page has words of its own in every live language", () => {
+    for (const locale of LIVE_LOCALES) {
+      const words = new Map(flat(messages[locale] as Texts));
+      const ledes = placesOf().map((place) => {
+        const at = `site.restaurants.${placeKey(place)}`;
+        for (const part of ["metaTitle", "title", "about"])
+          expect(words.get(`${at}.${part}`), `${locale} ${at}.${part}`).toBeTruthy();
+        return words.get(`${at}.about`);
+      });
+      expect(new Set(ledes).size, locale).toBe(ledes.length);
+    }
+  });
+
+  it("the English file itself has nothing empty", () => {
+    expect(missing(english, english)).toEqual([]);
+  });
+
+  it.each(LIVE_LOCALES)("every %s message is valid ICU and renders", (locale) => {
+    const t = createTranslator({
+      locale,
+      messages: messages[locale] as never,
+      onError: (error) => {
+        throw error;
+      },
+    });
     const values = {
       language: "X",
       minutes: 15,
@@ -118,12 +171,28 @@ describe("rule 5: every string goes through next-intl", () => {
       average: "4.3",
       now: 2,
       total: 3,
+      languages: "Lietuvių, English",
+      orders: 300,
+      month: "€39",
+      country: "LT",
+      code: "+370",
+      food: "kebab",
+      done: 1,
+      digits: "4821",
+      share: 0.5,
+      limit: 100,
+      plan: "Pro",
+      brand: "Visa",
+      last4: "4242",
+      ago: "2 min ago",
+      what: "Kepykla",
+      scanned: 2,
+      ms: 40,
     };
+    const inside = (words: unknown) => words;
+    const tags = { strong: inside, b: inside, small: inside, was: inside, address: inside };
     for (const key of enKeys) {
-      const text =
-        key === "checkEmail.lede"
-          ? t.rich(key as never, { ...values, strong: (c: unknown) => c } as never)
-          : t(key as never, values as never);
+      const text = t.rich(key as never, { ...values, ...tags } as never);
       expect(String(text).length, key).toBeGreaterThan(0);
     }
   });

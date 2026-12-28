@@ -5,6 +5,8 @@ import type { Locale } from "@ordorago/shared/locales";
 
 export const SITE_PAGES = {
   home: "/",
+  pager: "/restaurant-pager",
+  restaurants: "/restaurants",
   support: "/support",
   privacy: "/privacy",
   terms: "/terms",
@@ -25,4 +27,5 @@ export function splitLocalePath(
   return locale ? { locale, path: `/${rest.join("/")}` } : null;
 }
 
-export const isSitePath = (path: string) => (Object.values(SITE_PAGES) as string[]).includes(path);
+export const isSitePath = (path: string) =>
+  (Object.values(SITE_PAGES) as string[]).includes(path) || path.startsWith("/restaurants/");
