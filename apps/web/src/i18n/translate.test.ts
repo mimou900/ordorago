@@ -38,6 +38,18 @@ describe("the checks on a translation", () => {
     expect(problems("then <b>{price}</b>", "dann {price}", "de")).toEqual(["<b> is missing"]);
   });
 
+  it("finds a tag that is not closed, and a slot written another way", () => {
+    expect(problems("<b>this</b>", "<b>das", "de")).toEqual(["<b> is never closed"]);
+    expect(problems("<b>this</b>", "<b>das</c>", "de")).toEqual(["</c> closes nothing"]);
+    expect(problems("{count} left", "{count, number} übrig", "de")).toEqual([
+      "{count, number} is written another way",
+    ]);
+    expect(problems("{count, number} left", "{count} übrig", "de")).toEqual([]);
+    const ready = "{count, number} {count, plural, one {prête} other {prêtes}}";
+    expect(problems("{count, number} ready", ready, "fr")).toEqual([]);
+    expect(problems("Menu", "Men\uFFFD", "de")).toEqual(["a letter is damaged"]);
+  });
+
   it("wants every way the language counts", () => {
     const en = "{count, plural, one {# order} other {# orders}}";
     expect(problems(en, "{count, plural, one {# Auftrag} other {# Aufträge}}", "de")).toEqual([]);

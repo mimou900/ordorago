@@ -15,8 +15,9 @@ live.
 3. `pnpm lang sheet de` writes `apps/web/translations/de.csv` with the key, the English and the
    German. It opens in Excel or Google Sheets, so a translator needs nothing else. Add `--missing`
    for only what is left.
-4. `pnpm lang read de <file.csv>` takes the sheet back. A text is refused when a placeholder such as
-   `{price}` is lost, when a plural form the language needs is missing, or when the English has
+4. `pnpm lang read de <file.csv>` takes the sheet back. In Excel, save it as
+   **CSV UTF-8**: the plain "CSV" loses letters such as ü and ė. A text is refused when a placeholder such as
+   `{price}` or a tag such as `<b>` is lost, when a plural form the language needs is missing, or when the English has
    changed since. The rest is saved.
 5. A native speaker reads it on real screens (CLAUDE.md rule 5).
 6. `pnpm lang live de` offers it to everyone with the next release. It refuses while texts are

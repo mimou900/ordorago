@@ -83,7 +83,14 @@ function take(locale, path) {
   if (!path) stop("Which sheet? pnpm lang read de translations/de.csv");
   // pnpm runs this in apps/web; the path is from where the person typed it
   const source = resolve(process.env.INIT_CWD ?? process.cwd(), path);
-  const rows = fromSheet(readFileSync(source, "utf8"));
+  let csv = "";
+  try {
+    csv = new TextDecoder("utf-8", { fatal: true }).decode(readFileSync(source));
+  } catch (error) {
+    // Excel's plain "CSV" loses letters such as ü and ė
+    stop(error instanceof TypeError ? 'Save the sheet again as "CSV UTF-8".' : error.message);
+  }
+  const rows = fromSheet(csv);
   const [head] = rows.splice(0, 1);
   if (head?.[0] !== "key" || head.length < 3)
     stop("The first line must be: key, English, language.");

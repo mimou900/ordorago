@@ -131,7 +131,13 @@ describe("rule 5: every string goes through next-intl", () => {
   });
 
   it.each(LIVE_LOCALES)("every %s message is valid ICU and renders", (locale) => {
-    const t = createTranslator({ locale, messages: messages[locale] as never });
+    const t = createTranslator({
+      locale,
+      messages: messages[locale] as never,
+      onError: (error) => {
+        throw error;
+      },
+    });
     const values = {
       language: "X",
       minutes: 15,
@@ -168,12 +174,25 @@ describe("rule 5: every string goes through next-intl", () => {
       languages: "Lietuvių, English",
       orders: 300,
       month: "€39",
+      country: "LT",
+      code: "+370",
+      food: "kebab",
+      done: 1,
+      digits: "4821",
+      share: 0.5,
+      limit: 100,
+      plan: "Pro",
+      brand: "Visa",
+      last4: "4242",
+      ago: "2 min ago",
+      what: "Kepykla",
+      scanned: 2,
+      ms: 40,
     };
+    const inside = (words: unknown) => words;
+    const tags = { strong: inside, b: inside, small: inside, was: inside, address: inside };
     for (const key of enKeys) {
-      const text =
-        key === "checkEmail.lede"
-          ? t.rich(key as never, { ...values, strong: (c: unknown) => c } as never)
-          : t(key as never, values as never);
+      const text = t.rich(key as never, { ...values, ...tags } as never);
       expect(String(text).length, key).toBeGreaterThan(0);
     }
   });

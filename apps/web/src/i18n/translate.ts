@@ -36,14 +36,23 @@ export const missing = (english: Texts, own: Texts) => {
 interface Parts {
   /** What the app fills in: {count}, {price}, and the tags around words. */
   slots: Set<string>;
+  /** How each is written: "count number", "count plural". Plain {count} is not listed. */
+  kinds: Set<string>;
   /** Every {count, plural, ...}, with the forms it has. */
   plurals: Set<string>[];
 }
 
-/** Reads an ICU message. Throws on a brace that never closes. */
+/** Reads an ICU message. Throws on a brace or a tag that never closes. */
 export function partsOf(message: string): Parts {
-  const parts: Parts = { slots: new Set(), plurals: [] };
-  for (const [, tag] of message.matchAll(/<(\w+)>/g)) parts.slots.add(`<${tag}>`);
+  const parts: Parts = { slots: new Set(), kinds: new Set(), plurals: [] };
+  const open: string[] = [];
+  for (const [whole, end, tag = ""] of message.matchAll(/<(\/?)(\w+)>/g)) {
+    if (!end) {
+      parts.slots.add(whole);
+      open.push(tag);
+    } else if (open.pop() !== tag) throw new Error(`${whole} closes nothing`);
+  }
+  if (open.length > 0) throw new Error(`<${open.at(-1)}> is never closed`);
   let at = 0;
   const until = (stop: RegExp) => {
     const from = at;
@@ -69,10 +78,12 @@ export function partsOf(message: string): Parts {
     if (inside) throw new Error("a { is never closed");
   };
   const slot = () => {
-    parts.slots.add(`{${until(/[,}]/)}}`);
+    const name = until(/[,}]/);
+    parts.slots.add(`{${name}}`);
     if (message[at] === ",") {
       at += 1;
       const kind = until(/[,}]/);
+      parts.kinds.add(`${name} ${kind}`);
       if (message[at] === "," && /^(plural|select|selectordinal)$/.test(kind)) {
         at += 1;
         const forms = new Set<string>();
@@ -108,6 +119,12 @@ export function problems(english: string, own: string, locale: string): string[]
   const found: string[] = [];
   for (const slot of theirs.slots) if (!mine.slots.has(slot)) found.push(`${slot} is missing`);
   for (const slot of mine.slots) if (!theirs.slots.has(slot)) found.push(`${slot} is not known`);
+  // A page may only know how to fill in what the English uses. A plain {count} always works, and a
+  // word may change with a number where the English one does not ("ready": prête, prêtes)
+  for (const kind of mine.kinds)
+    if (!theirs.kinds.has(kind) && !theirs.kinds.has(kind.replace(/ plural$/, " number")))
+      found.push(`{${kind.replace(" ", ", ")}} is written another way`);
+  if (own.includes("\uFFFD")) found.push("a letter is damaged");
   // Polish counts 1, 2 and 5 differently. "many" is only for huge numbers in French and Spanish,
   // and "zero" or "two" fall back to "other", so only these are asked for
   const whole = [1, 2, 3, 5, 11, 21, 22, 25, 101];
