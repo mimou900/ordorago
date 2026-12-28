@@ -1,4 +1,4 @@
-import { LAUNCH_LOCALES } from "@ordorago/shared/locales";
+import { LOCALES } from "@ordorago/shared/locales";
 import { fireEvent, screen } from "@testing-library/react";
 import { axe } from "vitest-axe";
 import { describe, expect, it } from "vitest";
@@ -16,9 +16,9 @@ describe("the language menu", () => {
   });
 
   it("with all of them can be searched, by any name of the language", async () => {
-    const { container } = renderWithIntl(<LanguagePicker locales={LAUNCH_LOCALES} />);
+    const { container } = renderWithIntl(<LanguagePicker locales={LOCALES} />);
     open();
-    expect(screen.getAllByRole("listitem")).toHaveLength(LAUNCH_LOCALES.length);
+    expect(screen.getAllByRole("listitem")).toHaveLength(LOCALES.length);
     expect((await axe(container)).violations).toEqual([]);
     for (const [typed, found] of [
       ["polish", "Polski"],

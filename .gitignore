@@ -40,3 +40,6 @@ supabase/functions/
 supabase/.temp/
 supabase/.branches/
 supabase/.env*
+
+# Sheets for translators (pnpm lang sheet); the texts themselves are in apps/web/messages
+apps/web/translations/

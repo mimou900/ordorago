@@ -1,10 +1,11 @@
 // Small pure helpers for owner setup: country defaults, slugs, number-format preview.
-import type { Locale } from "@ordorago/shared/locales";
+import { LANGUAGES, isLocale, localeOfCountry, type Locale } from "@ordorago/shared/locales";
 import { parseOrderNumber, type NumberFormat } from "@ordorago/shared/number-format";
 
 /**
- * Where a restaurant can sign up: Europe, with what a new location starts with, its languages
- * (those that are live; English always) and its time zone. Names come from the browser
+ * Where a restaurant can sign up: Europe, with what a new location starts with: its time zone and
+ * its languages (those that are live). The country's main language comes from the list of languages
+ * and English is always there, so a new language needs nothing here. Names come from the browser
  * (Intl.DisplayNames), in every language. Russia and Belarus are left out: EU sanctions.
  */
 const EUROPE = {
@@ -70,7 +71,10 @@ export const isCountry = (code: string): code is Country => Object.hasOwn(EUROPE
 /** Languages and time zone for a new location, keeping only languages that are live. */
 export function defaultsFor(country: string, live: readonly Locale[]) {
   const [spoken, timezone] = EUROPE[isCountry(country) ? country : "LT"];
-  const languages = [...spoken, "en" as const].filter((l) => live.includes(l));
+  const main = localeOfCountry(country);
+  const languages = [...new Set<Locale>([...(main ? [main] : []), ...spoken, "en"])].filter((l) =>
+    live.includes(l),
+  );
   return {
     languages: languages.length > 0 ? languages : (["en"] as Locale[]),
     timezone,
@@ -112,7 +116,10 @@ export function firstLocation(
 /** Chosen before they touch it: where their connection comes from, else by their language. */
 export const countryFor = (connection: string | null, locale: string): Country => {
   const here = connection?.toUpperCase() ?? "";
-  return isCountry(here) ? here : locale === "fr" ? "FR" : "LT";
+  if (isCountry(here)) return here;
+  // English is spoken in all of them, so it says nothing about the country
+  const home = isLocale(locale) && locale !== "en" ? LANGUAGES[locale].countries[0] : undefined;
+  return home && isCountry(home) ? home : "LT";
 };
 
 /** Time zones offered: the country's, the browser's, then the pilot markets. */

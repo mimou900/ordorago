@@ -8,6 +8,7 @@ import {
   localeForCountry,
   pickLocale,
 } from "./locales";
+import { loadMessages } from "./messages";
 
 export default getRequestConfig(async ({ locale: asked }) => {
   const live = enabledLocales();
@@ -24,5 +25,5 @@ export default getRequestConfig(async ({ locale: asked }) => {
       live,
       localeForCountry(sent.get(COUNTRY_HEADER), live),
     );
-  return { locale, messages: (await import(`../../messages/${locale}.json`)).default };
+  return { locale, messages: await loadMessages(locale) };
 });

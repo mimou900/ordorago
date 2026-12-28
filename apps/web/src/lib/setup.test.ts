@@ -8,7 +8,7 @@ import {
   timezoneOptions,
   formatFromReceipt,
 } from "./setup";
-import { LAUNCH_LOCALES } from "@ordorago/shared/locales";
+import { LOCALES } from "@ordorago/shared/locales";
 import { isPhoneCountry } from "./phone";
 
 describe("makeSlug", () => {
@@ -53,7 +53,7 @@ describe("the countries of Europe", () => {
     expect(COUNTRIES).toHaveLength(53);
     const names = new Intl.DisplayNames(["en"], { type: "region" });
     for (const country of COUNTRIES) {
-      const { timezone, languages } = defaultsFor(country, LAUNCH_LOCALES);
+      const { timezone, languages } = defaultsFor(country, LOCALES);
       expect(() => new Intl.DateTimeFormat("en", { timeZone: timezone })).not.toThrow();
       expect(languages).toContain("en");
       expect(names.of(country)).not.toBe(country);

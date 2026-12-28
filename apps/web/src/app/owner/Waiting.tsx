@@ -6,16 +6,15 @@ import { useLocale, useTranslations } from "next-intl";
 import type { Organization } from "@/lib/server-api";
 import { draw } from "@/owner/look";
 import { ShopPage } from "@/owner/ShopPage";
+import { shotLocale } from "@/site/home/screens";
 import { AccountMenu } from "./AccountMenu";
 
-/** The film's words are part of the picture, so it exists once per language. */
-const FILMS: readonly string[] = ["en", "fr", "lt"];
 const STEPS = ["add", "scan", "ready", "collect", "early", "never"] as const;
 
 export function Waiting({ org }: { org: Organization }) {
   const t = useTranslations("waiting");
   const locale = useLocale();
-  const film = `/site/film/how-${FILMS.includes(locale) ? locale : "en"}`;
+  const film = `/site/film/how-${shotLocale(locale)}`;
   const { name, details } = org;
   return (
     <ShopPage look={draw(org.look)} name={name} corner={<AccountMenu name={name} />}>

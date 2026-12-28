@@ -1,7 +1,14 @@
 // Which interface languages are live, and how a visitor's language is chosen.
-// All 13 launch languages exist in @ordorago/shared; a language is offered only when its
-// feature flag is on (decision 11) AND its messages file exists here.
-import { isLocale, isRtl, liveLocales, type Locale } from "@ordorago/shared/locales";
+// The languages themselves are listed in @ordorago/shared/locales (docs/languages.md).
+import {
+  LANGUAGES,
+  LOCALES,
+  isLocale,
+  isRtl,
+  liveLocales,
+  localeOfCountry,
+  type Locale,
+} from "@ordorago/shared/locales";
 
 export const LOCALE_COOKIE = "NEXT_LOCALE";
 export const DEFAULT_LOCALE: Locale = "en";
@@ -16,33 +23,20 @@ export const LOCALE_HEADER = "x-ordorago-locale";
 /** The visitor's country, added by Vercel. Only read, never stored. */
 export const COUNTRY_HEADER = "x-vercel-ip-country";
 
-/** Languages with a messages file in apps/web/messages. Drafts are added as they are written. */
-export const MESSAGE_LOCALES: readonly Locale[] = ["lt", "fr", "en"];
+export const NATIVE_NAMES = Object.fromEntries(
+  LOCALES.map((l) => [l, LANGUAGES[l].name]),
+) as Record<Locale, string>;
 
-/** Each language in its own name: data, not UI text, so it is never translated. */
-export const NATIVE_NAMES: Record<Locale, string> = {
-  lt: "Lietuvių",
-  fr: "Français",
-  en: "English",
-  ru: "Русский",
-  pl: "Polski",
-  uk: "Українська",
-  ar: "العربية",
-  es: "Español",
-  pt: "Português",
-  de: "Deutsch",
-  it: "Italiano",
-  lv: "Latviešu",
-  et: "Eesti",
-};
-
-/** LANGUAGE_FLAGS="de,ar" switches on reviewed drafts; the pilot runs with none. */
+/**
+ * LANGUAGE_FLAGS="de,ar" shows drafts, to read them in place on staging or a computer of ours. A
+ * language goes live in the list itself (`status: "live"`), where the tests check it is complete.
+ */
 export function enabledLocales(flags = process.env.LANGUAGE_FLAGS ?? ""): Locale[] {
   const drafts = flags
     .split(",")
     .map((f) => f.trim())
     .filter(isLocale);
-  return liveLocales(drafts).filter((l) => MESSAGE_LOCALES.includes(l));
+  return liveLocales(drafts);
 }
 
 /**
@@ -65,27 +59,12 @@ export function pickLocale(
   return fallback;
 }
 
-/** Countries whose everyday language is one we speak. */
-const COUNTRY_LOCALES: Partial<Record<string, Locale>> = {
-  LT: "lt",
-  FR: "fr",
-  MC: "fr",
-  // French overseas, which have country codes of their own
-  GP: "fr",
-  MQ: "fr",
-  GF: "fr",
-  RE: "fr",
-  YT: "fr",
-  NC: "fr",
-  PF: "fr",
-};
-
 /**
  * Where the visitor is, for when we don't speak any language of their phone: a phone in
  * Japanese in Vilnius gets Lithuanian. The phone's own language always comes first.
  */
 export function localeForCountry(country: string | null, enabled: readonly Locale[]): Locale {
-  const locale = COUNTRY_LOCALES[country?.toUpperCase() ?? ""];
+  const locale = localeOfCountry(country);
   return locale && enabled.includes(locale) ? locale : DEFAULT_LOCALE;
 }
 

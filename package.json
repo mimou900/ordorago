@@ -14,6 +14,7 @@
     "test": "turbo run test",
     "services:check": "pnpm --filter @ordorago/dev-tools check-services",
     "db:reset": "pnpm --filter @ordorago/db db:reset",
+    "lang": "pnpm --silent --filter @ordorago/web lang",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

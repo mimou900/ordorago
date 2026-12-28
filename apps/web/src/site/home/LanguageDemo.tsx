@@ -5,14 +5,13 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { NATIVE_NAMES } from "@/i18n/locales";
-import { PhoneShot, shotLocale, StatusO, type ShotLocale } from "./screens";
+import { PhoneShot, SHOT_LOCALES, shotLocale, StatusO } from "./screens";
 
-const LANGUAGES: readonly ShotLocale[] = ["lt", "fr", "en"];
 const READY = ["ready"] as const;
 
 export function LanguageDemo({ title }: { title: string }) {
   const t = useTranslations("site.home");
-  const [language, setLanguage] = useState<ShotLocale>(shotLocale(useLocale()));
+  const [language, setLanguage] = useState(shotLocale(useLocale()));
   return (
     <div className="grid items-center gap-10 md:grid-cols-2 md:gap-16">
       <div>
@@ -26,7 +25,7 @@ export function LanguageDemo({ title }: { title: string }) {
           {t("language.body")}
         </p>
         <div role="group" aria-label={title} className="mt-7 flex flex-wrap gap-2.5">
-          {LANGUAGES.map((l) => (
+          {SHOT_LOCALES.map((l) => (
             <button
               key={l}
               type="button"
@@ -47,7 +46,7 @@ export function LanguageDemo({ title }: { title: string }) {
             locale={language}
             screens={READY}
             active="ready"
-            alt={t(`surfaces.samples.${language}`)}
+            alt={t(`surfaces.samples.${language}` as "surfaces.samples.en")}
             className="w-[min(72vw,330px)]"
           />
         </div>

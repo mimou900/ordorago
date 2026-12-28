@@ -13,9 +13,10 @@ import {
   sql,
   type Database,
 } from "@ordorago/db";
+import { localeOfCountry } from "@ordorago/shared/locales";
 import { companyDigits, sameRestaurant, trialEnd } from "@ordorago/shared/plan";
 import { ApiError } from "./errors.ts";
-import type { EmailLocale, Mailer } from "./mailer.ts";
+import { EMAIL_LOCALES, type EmailLocale, type Mailer } from "./mailer.ts";
 
 export type ReviewStatus = (typeof schema.reviewStatus.enumValues)[number];
 
@@ -124,7 +125,7 @@ export const alreadyDecided = () =>
 
 /** The language of the review emails: the restaurant's country, else English. */
 export const reviewLocale = (country: string): EmailLocale =>
-  country === "LT" ? "lt" : country === "FR" ? "fr" : "en";
+  EMAIL_LOCALES.find((l) => l === localeOfCountry(country)) ?? "en";
 
 /**
  * Approves or rejects a restaurant and emails its owners. Returns null when there is no

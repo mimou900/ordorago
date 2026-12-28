@@ -1,18 +1,18 @@
 // Photographs of the real product screens, in the visitor's language. They are made by
 // `pnpm --filter @ordorago/web site:screens` from the production pages with sample orders.
 // The phone is shorter and wider than a real one on purpose: its words stay readable.
+import { LOCALES, hasPictures, type Locale } from "@ordorago/shared/locales";
 
-/** Languages the screens were photographed in; a draft language shows the English ones. */
-const SHOT_LOCALES = ["en", "fr", "lt"] as const;
-export type ShotLocale = (typeof SHOT_LOCALES)[number];
-export const shotLocale = (locale: string): ShotLocale =>
+/** Languages the screens and films exist in (`pictures` in the list); the rest see the English ones. */
+export const SHOT_LOCALES = LOCALES.filter(hasPictures);
+export const shotLocale = (locale: string): Locale =>
   SHOT_LOCALES.find((l) => l === locale) ?? "en";
 
 export type PhoneScreen = "preparing" | "ready" | "coming";
 export const PHONE_SCREENS: readonly PhoneScreen[] = ["preparing", "ready", "coming"];
 export type StaffScreen = "queue" | "undo" | "coming" | "counter";
 
-const src = (locale: ShotLocale, name: string) => `/site/screens/${locale}/${name}.webp`;
+const src = (locale: Locale, name: string) => `/site/screens/${locale}/${name}.webp`;
 
 /** The phone, with one of `screens` on it; changing `active` cross-fades. */
 export function PhoneShot({
@@ -23,7 +23,7 @@ export function PhoneShot({
   eager,
   className = "",
 }: {
-  locale: ShotLocale;
+  locale: Locale;
   screens: readonly PhoneScreen[];
   active: PhoneScreen;
   /** Empty when the words next to the phone already say it. */
@@ -59,7 +59,7 @@ export function TabletShot({
   screens,
   active,
 }: {
-  locale: ShotLocale;
+  locale: Locale;
   screens: readonly StaffScreen[];
   active: StaffScreen;
 }) {

@@ -13,6 +13,7 @@
     "test": "node scripts/build-customer-client.mjs && vitest run",
     "test:e2e": "playwright test",
     "test:e2e:stack": "playwright test --config playwright.stack.config.ts",
+    "lang": "node --disable-warning=ExperimentalWarning scripts/lang.mjs",
     "site:screens": "node scripts/capture-site-screens.mjs"
   },
   "dependencies": {

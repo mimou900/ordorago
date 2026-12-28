@@ -68,7 +68,7 @@ describe("branchSettingsSchema", () => {
 
   it("rejects duplicate languages and languages outside the launch set", () => {
     expect(branchSettingsSchema.safeParse({ languages: ["lt", "lt"] }).success).toBe(false);
-    expect(branchSettingsSchema.safeParse({ languages: ["nl"] }).success).toBe(false);
+    expect(branchSettingsSchema.safeParse({ languages: ["ja"] }).success).toBe(false);
     expect(branchSettingsSchema.safeParse({ languages: [] }).success).toBe(false);
   });
 
