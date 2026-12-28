@@ -14,7 +14,8 @@
     "test:e2e": "playwright test",
     "test:e2e:stack": "playwright test --config playwright.stack.config.ts",
     "lang": "node --disable-warning=ExperimentalWarning scripts/lang.mjs",
-    "site:screens": "node scripts/capture-site-screens.mjs"
+    "site:screens": "node scripts/capture-site-screens.mjs",
+    "site:share": "node --disable-warning=ExperimentalWarning scripts/capture-share-images.mjs"
   },
   "dependencies": {
     "@ordorago/shared": "workspace:^",

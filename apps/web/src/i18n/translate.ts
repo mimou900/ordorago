@@ -113,7 +113,11 @@ export function problems(english: string, own: string, locale: string): string[]
   const whole = [1, 2, 3, 5, 11, 21, 22, 25, 101];
   const rules = new Intl.PluralRules(locale);
   const needed = new Set(whole.map((n) => rules.select(n)));
-  for (const forms of mine.plurals)
+  // {count, plural, =0 {Offline} other {# waiting}} only asks "none or some", in every language
+  const counts = theirs.plurals.some((f) =>
+    [...f].some((x) => x !== "other" && !x.startsWith("=")),
+  );
+  for (const forms of counts ? mine.plurals : [])
     for (const form of needed)
       if (!forms.has(form)) found.push(`the form "${form}" is missing (${locale} counts with it)`);
   return found;

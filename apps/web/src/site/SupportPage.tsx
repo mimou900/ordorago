@@ -2,9 +2,10 @@
 // contact information"), then the questions customers and restaurants actually ask.
 import { useTranslations } from "next-intl";
 import { OPERATOR } from "./operator";
+import { QuestionList } from "./Questions";
 import { PageHeading, SiteFrame, linkClass } from "./SiteFrame";
 
-const QUESTIONS = ["noApp", "noAlert", "stop", "data", "restaurant"] as const;
+export const SUPPORT_FAQ = ["noApp", "noAlert", "stop", "data", "restaurant"] as const;
 
 export function SupportPage() {
   const t = useTranslations("site.support");
@@ -23,18 +24,9 @@ export function SupportPage() {
       <h2 className="mt-14 mb-6 font-display text-[28px] leading-tight font-bold">
         {t("faqTitle")}
       </h2>
-      <div className="flex flex-col gap-8">
-        {QUESTIONS.map((q) => (
-          <section key={q} aria-labelledby={`q-${q}`}>
-            <h3 id={`q-${q}`} className="m-0 mb-2 font-display text-[20px] font-bold">
-              {t(`faq.${q}.q`)}
-            </h3>
-            <p className="m-0 max-w-[64ch] text-[17px] leading-relaxed text-text-on-ink-card">
-              {t(`faq.${q}.a`)}
-            </p>
-          </section>
-        ))}
-      </div>
+      <QuestionList
+        items={SUPPORT_FAQ.map((id) => ({ id, q: t(`faq.${id}.q`), a: t(`faq.${id}.a`) }))}
+      />
     </SiteFrame>
   );
 }

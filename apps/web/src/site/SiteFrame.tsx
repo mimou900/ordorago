@@ -23,9 +23,12 @@ export const linkClass =
 export function SiteFrame({
   children,
   page,
+  path = SITE_PAGES[page],
   cta,
 }: {
   children: ReactNode;
+  /** The page's own address without its language, when it is one of several (a country, a city). */
+  path?: string;
   /** Which page this is. Home has full-width sheets under a header that stays, in a fixed palette. */
   page: SitePage;
   /** The page's main ask, repeated in the header (the home page's "Book a demo"). */
@@ -156,6 +159,7 @@ export function SiteFrame({
                 [links.section("how"), t("footerHow")],
                 [links.section("demo"), t("footerLive")],
                 [links.section("pricing"), t("footerPricing")],
+                [links.page("pager"), t("pager")],
                 [links.section("faq"), t("footerFaq")],
               ]}
             />
@@ -165,7 +169,7 @@ export function SiteFrame({
               links={[
                 // On a phone the header has no room for it, so owners find it here
                 [links.owner, t("signIn")],
-                ...(["support", "privacy", "terms", "legal"] as const).map(
+                ...(["restaurants", "support", "privacy", "terms", "legal"] as const).map(
                   (name): [string, string] => [links.page(name), t(name)],
                 ),
               ]}
@@ -184,7 +188,7 @@ export function SiteFrame({
                 {enabledLocales().map((l) => (
                   <li key={l}>
                     <a
-                      href={localePath(l, SITE_PAGES[page])}
+                      href={localePath(l, path)}
                       hrefLang={l}
                       lang={l}
                       aria-current={l === locale ? "true" : undefined}

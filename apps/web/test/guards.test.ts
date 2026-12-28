@@ -7,6 +7,7 @@ import { LIVE_LOCALES, LOCALES, WRITTEN_LOCALES, hasPictures } from "@ordorago/s
 import { darkTheme, lightTheme } from "@ordorago/shared/tokens";
 import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
+import { placeKey, placesOf } from "../src/site/markets";
 import { flat, missing, problems, type Texts } from "../src/i18n/translate";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -112,6 +113,19 @@ describe("rule 5: every string goes through next-intl", () => {
     }
   });
 
+  it("every country and city page has words of its own in every live language", () => {
+    for (const locale of LIVE_LOCALES) {
+      const words = new Map(flat(messages[locale] as Texts));
+      const ledes = placesOf().map((place) => {
+        const at = `site.restaurants.${placeKey(place)}`;
+        for (const part of ["metaTitle", "title", "about"])
+          expect(words.get(`${at}.${part}`), `${locale} ${at}.${part}`).toBeTruthy();
+        return words.get(`${at}.about`);
+      });
+      expect(new Set(ledes).size, locale).toBe(ledes.length);
+    }
+  });
+
   it("the English file itself has nothing empty", () => {
     expect(missing(english, english)).toEqual([]);
   });
@@ -151,6 +165,9 @@ describe("rule 5: every string goes through next-intl", () => {
       average: "4.3",
       now: 2,
       total: 3,
+      languages: "Lietuvių, English",
+      orders: 300,
+      month: "€39",
     };
     for (const key of enKeys) {
       const text =

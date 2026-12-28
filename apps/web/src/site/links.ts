@@ -2,6 +2,7 @@
 // site it has another address (app.ordorago.com), which cannot read the website's cookie.
 import type { Locale } from "@ordorago/shared/locales";
 import { useLocale } from "next-intl";
+import { enabledLocales, NATIVE_NAMES } from "@/i18n/locales";
 import { localePath, SITE_PAGES, type SitePage } from "./paths";
 
 export function useSiteLinks() {
@@ -15,3 +16,9 @@ export function useSiteLinks() {
     owner: `/owner?lang=${locale}`,
   };
 }
+
+/** The languages customers can read today, each in its own name. */
+export const languageNames = () =>
+  enabledLocales()
+    .map((l) => NATIVE_NAMES[l])
+    .join(", ");

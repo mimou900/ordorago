@@ -899,7 +899,9 @@
       "menu": "Menu",
       "footerStaff": "For your staff",
       "closingOffer": "30 days of Pro free",
-      "closingLine": "Ten minutes to set up. No card."
+      "closingLine": "Ten minutes to set up. No card.",
+      "pager": "Buzzers or phones?",
+      "restaurants": "Where we work"
     },
     "updated": "Last updated: {date}",
     "addressPending": "available on request at {email}",
@@ -1050,7 +1052,7 @@
         },
         "languages": {
           "q": "Which languages does it speak?",
-          "a": "English, French and Lithuanian today. Each customer sees their own phone's language. More languages are on the way."
+          "a": "{languages}. Each customer sees their own phone's language. More languages are on the way."
         },
         "after": {
           "q": "What happens after the 30 free days?",
@@ -1230,6 +1232,104 @@
         "range": {
           "before": "Stuck at the counter",
           "after": "Free to go"
+        }
+      }
+    },
+    "pager": {
+      "title": "Restaurant pagers: buzzers or the customer's phone?",
+      "lede": "A restaurant pager tells customers that their order is ready. It can be a buzzer you hand out, or a web page on the customer's own phone. Here is how each one works, and when to choose it.",
+      "buzzer": {
+        "title": "How buzzer pagers work",
+        "body": "You buy a base and a set of buzzers. Each customer takes one, and it vibrates when your staff press its number on the base. It works within the base's radio range. Buzzers have to be charged, cleaned and collected again."
+      },
+      "phone": {
+        "title": "How a pager on the customer's phone works",
+        "body": "The customer scans a QR code at the counter and their order opens on their phone, with no app to install. When your staff tap READY, the phone rings. You need a tablet or a phone with a browser, and an internet connection."
+      },
+      "compareTitle": "Side by side",
+      "compareTopic": "What you compare",
+      "when": {
+        "title": "Which one fits your restaurant?",
+        "buzzerTitle": "Choose buzzers if",
+        "buzzer1": "there is no internet or phone signal where your customers wait",
+        "buzzer2": "many of your customers don't carry a smartphone",
+        "phoneTitle": "Choose the phone if",
+        "phone1": "your customers like to walk around while they wait",
+        "phone2": "you don't want to buy, charge or replace anything",
+        "phone3": "you want to see who is on the way to the counter"
+      },
+      "cost": {
+        "title": "What it costs",
+        "body": "Buzzers are bought once, then replaced when they break or go missing. ORDORAGO is free for up to {orders, number} orders a month. Pro costs {month} a month, or {price} a month when you pay for two years, without VAT. The first {days, plural, one {# day} other {# days}} of Pro are free, and we ask for no card."
+      },
+      "faqTitle": "Common questions",
+      "start": "Start free"
+    },
+    "restaurants": {
+      "title": "Where ORDORAGO works",
+      "lede": "Restaurants can sign up anywhere in Europe. In these countries we are starting now, with our first restaurants.",
+      "listTitle": "Countries",
+      "citiesTitle": "Cities",
+      "elsewhereTitle": "Somewhere else in Europe?",
+      "elsewhere": "You can create an account too. Your customers see the page in the language of their phone, if it is one of these: {languages}. Otherwise they see English.",
+      "factsTitle": "In short",
+      "start": "Start free",
+      "pagerLink": "Buzzers or the customer's phone?",
+      "faqTitle": "Common questions",
+      "facts": {
+        "languages": {
+          "label": "Languages for your customers",
+          "value": "{languages}"
+        },
+        "need": {
+          "label": "What you need",
+          "value": "A tablet or a phone with a browser, and a printer for the QR code"
+        },
+        "price": {
+          "label": "Price",
+          "value": "Free up to {orders, number} orders a month. Pro from {price} a month, without VAT."
+        },
+        "trial": {
+          "label": "To try it",
+          "value": "{days, plural, one {# day} other {# days}} of Pro free, no card"
+        },
+        "data": {
+          "label": "Your data",
+          "value": "Kept in the EU. We never ask your customers for their name."
+        }
+      },
+      "countries": {
+        "LT": {
+          "metaTitle": "Restaurant pager on the customer's phone, in Lithuania",
+          "title": "ORDORAGO in Lithuania",
+          "lede": "In Lithuania, customers can wait for their food with their own phone as the pager. They scan a code at the counter, and the phone rings when your staff tap READY.",
+          "about": "We are starting in Lithuania now, with our first pilot restaurants. The customer page, the staff screen and the alerts are in Lithuanian. A visitor whose phone is in English or French reads the same page in that language, so your staff have nothing to explain.",
+          "faq": {
+            "start": {
+              "q": "How does a restaurant in Lithuania start?",
+              "a": "Create an account with your email. Give us the restaurant's name, its address and a link we can check, such as your website or your Google Maps page. Once we have checked it, you download your QR code and connect a tablet."
+            },
+            "data": {
+              "q": "Who can customers in Lithuania ask about their data?",
+              "a": "Us first, at {email}. The authority in Lithuania is the State Data Protection Inspectorate (VDAI)."
+            }
+          }
+        },
+        "FR": {
+          "metaTitle": "Restaurant pager on the customer's phone, in France",
+          "title": "ORDORAGO in France",
+          "lede": "In France, customers can wait for their food with their own phone as the “bipeur”. They scan a code at the counter, and the phone rings when your staff tap READY.",
+          "about": "We are starting in France now, with our first pilot restaurants. The customer page, the staff screen and the alerts are in French. Tourists whose phone is in English read the same page in English, so your staff don't have to call numbers in two languages.",
+          "faq": {
+            "start": {
+              "q": "How does a restaurant in France start?",
+              "a": "Create an account with your email. Give us the restaurant's name, its address and a link we can check, such as your website or your Google Maps page. Once we have checked it, you download your QR code and connect a tablet."
+            },
+            "data": {
+              "q": "Who can customers in France ask about their data?",
+              "a": "Us first, at {email}. The authority in France is the CNIL."
+            }
+          }
         }
       }
     },

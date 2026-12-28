@@ -899,7 +899,9 @@
       "menu": "Menu",
       "footerStaff": "Pour votre équipe",
       "closingOffer": "30 jours de Pro offerts",
-      "closingLine": "Dix minutes pour tout installer. Sans carte."
+      "closingLine": "Dix minutes pour tout installer. Sans carte.",
+      "pager": "Bipeur ou téléphone ?",
+      "restaurants": "Où nous trouver"
     },
     "updated": "Dernière mise à jour : {date}",
     "addressPending": "communiquée sur demande à {email}",
@@ -1050,7 +1052,7 @@
         },
         "languages": {
           "q": "Quelles langues sont disponibles ?",
-          "a": "Anglais, français et lituanien aujourd'hui. Chaque client voit la langue de son téléphone. D'autres langues arrivent."
+          "a": "{languages}. Chaque client voit la langue de son téléphone. D'autres langues arrivent."
         },
         "after": {
           "q": "Que se passe-t-il après les 30 jours offerts ?",
@@ -1230,6 +1232,104 @@
         "range": {
           "before": "Coincés au comptoir",
           "after": "Libres de bouger"
+        }
+      }
+    },
+    "pager": {
+      "title": "Bipeur de restaurant : boîtier ou téléphone du client ?",
+      "lede": "Un bipeur de restaurant prévient le client que sa commande est prête. Cela peut être un boîtier que vous prêtez, ou une page web sur le téléphone du client. Voici comment marche chacun, et quand le choisir.",
+      "buzzer": {
+        "title": "Comment marchent les boîtiers",
+        "body": "Vous achetez une base et un lot de boîtiers. Chaque client en prend un, et il vibre quand votre équipe appuie sur son numéro sur la base. Il fonctionne dans la portée radio de la base. Les boîtiers doivent être rechargés, nettoyés et récupérés."
+      },
+      "phone": {
+        "title": "Comment marche le bipeur sur le téléphone du client",
+        "body": "Le client scanne un QR code au comptoir et sa commande s'ouvre sur son téléphone, sans appli à installer. Quand votre équipe appuie sur PRÊTE, le téléphone sonne. Il vous faut une tablette ou un téléphone avec un navigateur, et une connexion internet."
+      },
+      "compareTitle": "Côte à côte",
+      "compareTopic": "Ce que vous comparez",
+      "when": {
+        "title": "Lequel convient à votre restaurant ?",
+        "buzzerTitle": "Choisissez les boîtiers si",
+        "buzzer1": "il n'y a ni internet ni réseau là où vos clients attendent",
+        "buzzer2": "beaucoup de vos clients n'ont pas de smartphone",
+        "phoneTitle": "Choisissez le téléphone si",
+        "phone1": "vos clients aiment se promener en attendant",
+        "phone2": "vous ne voulez rien acheter, recharger ni remplacer",
+        "phone3": "vous voulez voir qui arrive au comptoir"
+      },
+      "cost": {
+        "title": "Combien ça coûte",
+        "body": "Les boîtiers s'achètent une fois, puis se remplacent quand ils cassent ou disparaissent. ORDORAGO est gratuit jusqu'à {orders, number} commandes par mois. Pro coûte {month} par mois, ou {price} par mois si vous payez pour deux ans, hors TVA. {days, plural, one {Le premier jour de Pro est offert} other {Les # premiers jours de Pro sont offerts}}, sans carte."
+      },
+      "faqTitle": "Questions fréquentes",
+      "start": "Commencer gratuitement"
+    },
+    "restaurants": {
+      "title": "Où trouver ORDORAGO",
+      "lede": "Les restaurants peuvent s'inscrire partout en Europe. Dans ces pays, nous commençons maintenant, avec nos premiers restaurants.",
+      "listTitle": "Pays",
+      "citiesTitle": "Villes",
+      "elsewhereTitle": "Ailleurs en Europe ?",
+      "elsewhere": "Vous pouvez aussi créer un compte. Vos clients voient la page dans la langue de leur téléphone, si c'est l'une de celles-ci : {languages}. Sinon, ils la voient en anglais.",
+      "factsTitle": "En bref",
+      "start": "Commencer gratuitement",
+      "pagerLink": "Boîtier ou téléphone du client ?",
+      "faqTitle": "Questions fréquentes",
+      "facts": {
+        "languages": {
+          "label": "Langues pour vos clients",
+          "value": "{languages}"
+        },
+        "need": {
+          "label": "Ce qu'il vous faut",
+          "value": "Une tablette ou un téléphone avec un navigateur, et une imprimante pour le QR code"
+        },
+        "price": {
+          "label": "Prix",
+          "value": "Gratuit jusqu'à {orders, number} commandes par mois. Pro à partir de {price} par mois, hors TVA."
+        },
+        "trial": {
+          "label": "Pour essayer",
+          "value": "{days, plural, one {# jour de Pro offert} other {# jours de Pro offerts}}, sans carte"
+        },
+        "data": {
+          "label": "Vos données",
+          "value": "Conservées dans l'UE. Nous ne demandons jamais leur nom à vos clients."
+        }
+      },
+      "countries": {
+        "LT": {
+          "metaTitle": "Le bipeur de restaurant sur le téléphone du client, en Lituanie",
+          "title": "ORDORAGO en Lituanie",
+          "lede": "En Lituanie, les clients peuvent attendre leur repas avec leur propre téléphone comme bipeur. Ils scannent un code au comptoir, et le téléphone sonne quand votre équipe appuie sur PRÊTE.",
+          "about": "Nous commençons maintenant en Lituanie, avec nos premiers restaurants pilotes. La page du client, l'écran de l'équipe et les alertes sont en lituanien. Un visiteur dont le téléphone est en anglais ou en français lit la même page dans sa langue : votre équipe n'a rien à expliquer.",
+          "faq": {
+            "start": {
+              "q": "Comment un restaurant en Lituanie commence-t-il ?",
+              "a": "Créez un compte avec votre e-mail. Donnez-nous le nom du restaurant, son adresse et un lien que nous pouvons vérifier, comme votre site ou votre page Google Maps. Une fois la vérification faite, vous téléchargez votre QR code et connectez une tablette."
+            },
+            "data": {
+              "q": "À qui les clients en Lituanie peuvent-ils parler de leurs données ?",
+              "a": "À nous d'abord, à {email}. L'autorité en Lituanie est l'Inspection nationale de la protection des données (VDAI)."
+            }
+          }
+        },
+        "FR": {
+          "metaTitle": "Le bipeur de restaurant sur le téléphone du client, en France",
+          "title": "ORDORAGO en France",
+          "lede": "En France, les clients peuvent attendre leur repas avec leur propre téléphone comme bipeur. Ils scannent un code au comptoir, et le téléphone sonne quand votre équipe appuie sur PRÊTE.",
+          "about": "Nous commençons maintenant en France, avec nos premiers restaurants pilotes. La page du client, l'écran de l'équipe et les alertes sont en français. Les touristes dont le téléphone est en anglais lisent la même page en anglais : votre équipe n'a plus à appeler les numéros en deux langues.",
+          "faq": {
+            "start": {
+              "q": "Comment un restaurant en France commence-t-il ?",
+              "a": "Créez un compte avec votre e-mail. Donnez-nous le nom du restaurant, son adresse et un lien que nous pouvons vérifier, comme votre site ou votre page Google Maps. Une fois la vérification faite, vous téléchargez votre QR code et connectez une tablette."
+            },
+            "data": {
+              "q": "À qui les clients en France peuvent-ils parler de leurs données ?",
+              "a": "À nous d'abord, à {email}. L'autorité en France est la CNIL."
+            }
+          }
         }
       }
     },

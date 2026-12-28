@@ -899,7 +899,9 @@
       "menu": "Meniu",
       "footerStaff": "Jūsų komandai",
       "closingOffer": "30 Pro dienų nemokamai",
-      "closingLine": "Paruošta per dešimt minučių. Be kortelės."
+      "closingLine": "Paruošta per dešimt minučių. Be kortelės.",
+      "pager": "Pultelis ar telefonas?",
+      "restaurants": "Kur veikiame"
     },
     "updated": "Atnaujinta: {date}",
     "addressPending": "pateikiamas paprašius adresu {email}",
@@ -1050,7 +1052,7 @@
         },
         "languages": {
           "q": "Kokiomis kalbomis tai veikia?",
-          "a": "Šiandien anglų, prancūzų ir lietuvių. Kiekvienas klientas mato savo telefono kalbą. Netrukus bus ir daugiau kalbų."
+          "a": "{languages}. Kiekvienas klientas mato savo telefono kalbą. Netrukus bus ir daugiau kalbų."
         },
         "after": {
           "q": "Kas būna po 30 nemokamų dienų?",
@@ -1230,6 +1232,104 @@
         "range": {
           "before": "Laukia prie prekystalio",
           "after": "Gali eiti, kur nori"
+        }
+      }
+    },
+    "pager": {
+      "title": "Restorano pultelis: atskiras įrenginys ar kliento telefonas?",
+      "lede": "Restorano pranešimų pultelis praneša klientui, kad jo užsakymas paruoštas. Tai gali būti pultelis, kurį jūs duodate, arba puslapis kliento telefone. Štai kaip veikia abu ir kada kurį rinktis.",
+      "buzzer": {
+        "title": "Kaip veikia pranešimų pulteliai",
+        "body": "Perkate bazę ir pultelių rinkinį. Kiekvienas klientas pasiima po vieną, ir jis suvibruoja, kai darbuotojai bazėje paspaudžia jo numerį. Pultelis veikia tik bazės ryšio zonoje. Pultelius reikia įkrauti, valyti ir susirinkti."
+      },
+      "phone": {
+        "title": "Kaip veikia pultelis kliento telefone",
+        "body": "Klientas prie prekystalio nuskenuoja QR kodą, ir užsakymas atsidaro jo telefone. Programėlės diegti nereikia. Kai darbuotojai bakstelėja PARUOŠTA, telefonas suskamba. Jums reikia planšetės arba telefono su naršykle ir interneto ryšio."
+      },
+      "compareTitle": "Palyginimas",
+      "compareTopic": "Ką lyginate",
+      "when": {
+        "title": "Kas tinka jūsų restoranui?",
+        "buzzerTitle": "Rinkitės pultelius, jei",
+        "buzzer1": "ten, kur laukia klientai, nėra nei interneto, nei mobiliojo ryšio",
+        "buzzer2": "daug jūsų klientų neturi išmaniojo telefono",
+        "phoneTitle": "Rinkitės telefoną, jei",
+        "phone1": "klientai laukdami mėgsta pasivaikščioti",
+        "phone2": "nenorite nieko pirkti, krauti ar keisti",
+        "phone3": "norite matyti, kas jau eina prie prekystalio"
+      },
+      "cost": {
+        "title": "Kiek tai kainuoja",
+        "body": "Pulteliai perkami vieną kartą, o sugedę ar pamesti keičiami naujais. ORDORAGO nemokamas iki {orders, number} užsakymų per mėnesį. „Pro“ kainuoja {month} per mėnesį arba {price} per mėnesį, kai mokate už dvejus metus, be PVM. Pradžioje „Pro“ nemokamas: {days, plural, one {# diena} few {# dienos} many {# dienos} other {# dienų}}, be kortelės."
+      },
+      "faqTitle": "Dažni klausimai",
+      "start": "Pradėti nemokamai"
+    },
+    "restaurants": {
+      "title": "Kur veikia ORDORAGO",
+      "lede": "Restoranai gali registruotis visoje Europoje. Šiose šalyse pradedame dabar, su pirmaisiais restoranais.",
+      "listTitle": "Šalys",
+      "citiesTitle": "Miestai",
+      "elsewhereTitle": "Esate kitoje Europos šalyje?",
+      "elsewhere": "Paskyrą susikurti galite ir jūs. Klientai mato puslapį savo telefono kalba, jei ji yra viena iš šių: {languages}. Kitu atveju jie mato anglų kalbą.",
+      "factsTitle": "Trumpai",
+      "start": "Pradėti nemokamai",
+      "pagerLink": "Pultelis ar kliento telefonas?",
+      "faqTitle": "Dažni klausimai",
+      "facts": {
+        "languages": {
+          "label": "Kalbos jūsų klientams",
+          "value": "{languages}"
+        },
+        "need": {
+          "label": "Ko reikia",
+          "value": "Planšetės arba telefono su naršykle ir spausdintuvo QR kodui"
+        },
+        "price": {
+          "label": "Kaina",
+          "value": "Nemokamai iki {orders, number} užsakymų per mėnesį. „Pro“ nuo {price} per mėnesį, be PVM."
+        },
+        "trial": {
+          "label": "Išbandyti",
+          "value": "„Pro“ nemokamai: {days, plural, one {# diena} few {# dienos} many {# dienos} other {# dienų}}, be kortelės"
+        },
+        "data": {
+          "label": "Jūsų duomenys",
+          "value": "Saugomi ES. Klientų vardų niekada neklausiame."
+        }
+      },
+      "countries": {
+        "LT": {
+          "metaTitle": "Restorano pultelis kliento telefone Lietuvoje",
+          "title": "ORDORAGO Lietuvoje",
+          "lede": "Lietuvoje klientai gali laukti maisto su savo telefonu vietoj pultelio. Jie prie prekystalio nuskenuoja kodą, o telefonas suskamba, kai darbuotojai bakstelėja PARUOŠTA.",
+          "about": "Lietuvoje pradedame dabar, su pirmaisiais bandomaisiais restoranais. Kliento puslapis, darbuotojų ekranas ir pranešimai yra lietuvių kalba. Svečias, kurio telefonas nustatytas anglų ar prancūzų kalba, tą patį puslapį mato savo kalba, todėl darbuotojams nieko nereikia aiškinti.",
+          "faq": {
+            "start": {
+              "q": "Kaip pradėti restoranui Lietuvoje?",
+              "a": "Susikurkite paskyrą su savo el. paštu. Nurodykite restorano pavadinimą, adresą ir nuorodą, kurią galime patikrinti, pavyzdžiui, svetainę ar „Google Maps“ puslapį. Kai patikrinsime, atsisiųsite QR kodą ir prijungsite planšetę."
+            },
+            "data": {
+              "q": "Į ką klientai Lietuvoje gali kreiptis dėl savo duomenų?",
+              "a": "Pirmiausia į mus: {email}. Priežiūros institucija Lietuvoje yra Valstybinė duomenų apsaugos inspekcija (VDAI)."
+            }
+          }
+        },
+        "FR": {
+          "metaTitle": "Restorano pultelis kliento telefone Prancūzijoje",
+          "title": "ORDORAGO Prancūzijoje",
+          "lede": "Prancūzijoje klientai gali laukti maisto su savo telefonu vietoj pultelio. Jie prie prekystalio nuskenuoja kodą, o telefonas suskamba, kai darbuotojai bakstelėja PARUOŠTA.",
+          "about": "Prancūzijoje pradedame dabar, su pirmaisiais bandomaisiais restoranais. Kliento puslapis, darbuotojų ekranas ir pranešimai yra prancūzų kalba. Turistai, kurių telefonas nustatytas anglų kalba, tą patį puslapį mato angliškai, todėl numerių nebereikia šaukti dviem kalbomis.",
+          "faq": {
+            "start": {
+              "q": "Kaip pradėti restoranui Prancūzijoje?",
+              "a": "Susikurkite paskyrą su savo el. paštu. Nurodykite restorano pavadinimą, adresą ir nuorodą, kurią galime patikrinti, pavyzdžiui, svetainę ar „Google Maps“ puslapį. Kai patikrinsime, atsisiųsite QR kodą ir prijungsite planšetę."
+            },
+            "data": {
+              "q": "Į ką klientai Prancūzijoje gali kreiptis dėl savo duomenų?",
+              "a": "Pirmiausia į mus: {email}. Priežiūros institucija Prancūzijoje yra CNIL."
+            }
+          }
         }
       }
     },

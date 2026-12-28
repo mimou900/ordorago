@@ -45,6 +45,8 @@ describe("the checks on a translation", () => {
       'the form "few" is missing (pl counts with it)',
       'the form "many" is missing (pl counts with it)',
     ]);
+    const none = "{count, plural, =0 {Offline} other {# waiting}}";
+    expect(problems(none, "{count, plural, =0 {Offline} other {# czeka}}", "pl")).toEqual([]);
     expect(problems(en, "{count, plural, one {# a}}", "de")[0]).toContain('"other"');
   });
 

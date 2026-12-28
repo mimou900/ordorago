@@ -7,6 +7,7 @@ Full specs live in `docs/`:
 - `docs/blueprint.md` — product scope, architecture, data model, API, roadmap
 - `docs/ux.md` — personas, journeys, staff rules, motion and sound, research
 - `docs/design.md` — logo, tokens and screen specs (frames and mockups in `docs/design/`)
+- `docs/languages.md` — adding a language; `docs/growth.md` — countries, cities, search engines
 - `docs/open-questions.md` — decisions taken and still pending; check before starting a feature
 
 Read the relevant section of these files before starting any feature.
@@ -156,6 +157,7 @@ At the start of each task, name the skills you'll use in one line.
 - `pnpm --filter @ordorago/worker dev` — run the worker (READY commits, pending sweep, outbox reader and live updates); needs Postgres
 - `pnpm --filter @ordorago/web dev` — run the web app on http://localhost:3000 (needs the API running; sign in at `/sign-in`). It also rebuilds the customer page's inline script when `src/customer/view.ts` or `client.ts` change; the customer page is `/r/<counter code>` (`/r/demqr234` after `pnpm db:reset`)
 - Staff tablet locally: sign in as the owner, open `/owner` → "Screens" and type its 6-digit code at `/tablet` (one use, 10 minutes); or "Use this device instead" (`/staff/setup`), then `/staff`, or choose "Counter screen" for `/staff/counter` or "Order QR screen" for `/staff/order-qr` (the device keeps its key in local storage; revoke with `POST /v1/devices/<id>/revoke`)
+- `pnpm lang` — how far each language is; `lang start|sheet|read|live <code>` adds one (docs/languages.md)
 - `pnpm format` / `pnpm format:check` — Prettier (Markdown is excluded)
 - `pnpm --filter @ordorago/web test:e2e:stack` — the whole product against the real stack (API, worker, Postgres, the web build): a phone, the staff tablet and the counter screen; needs `docker compose up -d` and ports 4000 and 3299 free (it resets the local database through `pnpm --filter @ordorago/db db:seed-e2e`)
 - `pnpm --filter @ordorago/ios generate` — rewrite the App Clip's texts (`Localizable.xcstrings`, from the lt/fr/en `customer` messages) and `Brand.swift` (from the tokens) after changing either; CI fails if they drift. The iOS project itself (`apps/ios/project.yml`, XcodeGen) is built and tested only on GitHub's Macs by `.github/workflows/ios.yml`, which runs when `apps/ios/**` changes
@@ -168,6 +170,7 @@ Roadmap and gates: `docs/blueprint.md` §14.
 
 - [x] Phase 0 Foundations (weeks 1–2): monorepo, CI, Docker, database schema, state machine, auth, branch setup, i18n + tokens. Done 2026-11-04 (PRs #1–#11); moved later: the 10 draft language files (with native review) and a light-theme logo
 - [ ] Phase 1 MVP (weeks 3–8): customer app, staff queue, SSE, worker + web push, pager mode, counter screen
+  - [x] Languages from one list, country pages, search engines and AI assistants (2026-12-28, decision 89)
   - [x] Restaurant accounts (2026-12-15): sign-in with a 6-digit email code (#86), restaurants checked by ORDORAGO before they take orders (#89), setup guide on `/owner` and owner pages checked on phones (#90)
   - [x] Easier sign-up (2026-12-28, decision 88): two short pages, a film while we check, then a list of three things that disappear when done
   - [x] QR code after approval, free days first, branded emails, admin refund and delete (2026-12-26, decisions 78–82)

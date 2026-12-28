@@ -22,10 +22,10 @@ import { PrivacyShowcase } from "./home/PrivacyShowcase";
 import { Parallax, Reveal, ScrollMarquee } from "./home/Scroll";
 import { SetupSteps } from "./home/SetupSteps";
 import { StickyCta } from "./home/StickyCta";
-import { useSiteLinks } from "./links";
+import { languageNames, useSiteLinks } from "./links";
 import { SiteFrame } from "./SiteFrame";
 
-const FAQ = ["after", "app", "noPhone", "locked", "pos", "languages"] as const;
+export const HOME_FAQ = ["after", "app", "noPhone", "locked", "pos", "languages"] as const;
 
 const EXAMPLES: Example[] = (["kebab", "cafe", "sushi"] as const).map((id) => {
   const { card, ink, plate, sign, art } = draw({ foodKind: id, also: [], dish: null, tint: null });
@@ -244,7 +244,7 @@ function Questions() {
   const t = useTranslations("site.home.faq");
   return (
     <div className="mt-8 md:mt-0">
-      {FAQ.map((item) => (
+      {HOME_FAQ.map((item) => (
         <details key={item} className="group border-b border-solid border-border">
           <summary className="flex min-h-[76px] cursor-pointer list-none items-center justify-between gap-4 py-3 font-display text-[20px] leading-snug font-bold md:text-[24px] [&::-webkit-details-marker]:hidden">
             {t(`${item}.q`)}
@@ -256,7 +256,7 @@ function Questions() {
             </span>
           </summary>
           <p className="m-0 mb-7 max-w-[36em] text-[17px] leading-relaxed text-text-secondary md:text-[19px]">
-            {t(`${item}.a`)}
+            {t(`${item}.a`, { languages: languageNames() })}
           </p>
         </details>
       ))}
