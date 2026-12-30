@@ -1540,6 +1540,19 @@ describe("scan first (decision 91)", () => {
     expect(text()).toContain("Pager mode is on");
   });
 
+  it("a tap where the sound can't start still offers alerts, and claims no sound", async () => {
+    await scanned();
+    answer(LOOK, ok(following));
+    await wait();
+    chime.asleep.mockReturnValue(true);
+    document.body.click();
+    await wait();
+    expect(root.querySelector(".ring")).toBeNull();
+    expect(root.querySelector(".card.alert")).not.toBeNull();
+    expect(chime.sample).not.toHaveBeenCalled();
+    expect(calls).not.toContain(RINGS);
+  });
+
   it("a touch only after it was accepted still tells the counter", async () => {
     await scanned();
     answer(LOOK, ok(following));

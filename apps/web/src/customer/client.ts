@@ -289,6 +289,8 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
   let arrival: Arrival | null = readArrival();
   /** Somebody touched this page: from then on the browser lets it ring. */
   let touchedOnce = false;
+  /** A real tap, even if this phone's sound can't start (a call, no speaker): alerts still can. */
+  let pressed = false;
   /** This page subscribed the phone to this order already. */
   let renewed: string | null = null;
   /** Typed, and not added by the counter yet. */
@@ -366,7 +368,7 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
       soundAsleep: soundAsleep(),
       mayBeWrong: opened !== null && opened.token === token,
       accepted: arrival !== null && arrival.token === token,
-      untouched: !touchedOnce,
+      untouched: !touchedOnce && !pressed,
       rating,
       others: shownOthers().map((o) => o.order),
     });
@@ -1847,6 +1849,7 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
   root.addEventListener("submit", (event) => {
     event.preventDefault();
     const input = root.querySelector("#number") as HTMLInputElement | null;
+    pressed = true;
     unlockSound();
     // Inside the tap, before anything is awaited: browsers show the prompt only here
     const permission = askForAlerts();
@@ -1959,9 +1962,14 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
 
   // Browsers allow sound only after a tap. Any tap anywhere counts, so a page reopened from
   // the saved order (no Connect tap this time) can still ring when READY comes.
-  const unlockSound = () => {
+  const unlockSound = (event?: Event) => {
     // Looked at now: the tap itself may draw another screen before the sound is awake
     const asked = root.querySelector(".ring") !== null;
+    // Not a touchend: it may be the end of a scroll, and drawing now would lose its click
+    if (!pressed && (event?.type === "click" || event?.type === "keydown")) {
+      pressed = true;
+      if (asked && screen.kind !== "show") setTimeout(render);
+    }
     void Promise.resolve(env.chime.unlock()).then(() => {
       // A finger that only scrolled wakes nothing on Android: the bell stays until one does
       if (env.chime.asleep()) return;
