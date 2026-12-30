@@ -4,17 +4,18 @@
 /** A phone whose page was not seen for this long has left the queue. */
 export const ARRIVAL_IDLE_MS = 10 * 60_000;
 /** However long the page stays open, it is not a customer at the counter any more. */
-export const ARRIVAL_MAX_MS = 2 * 60 * 60_000;
+export const ARRIVAL_MAX_MS = 30 * 60_000;
 /** An accept can be taken back this long: 44 was tapped instead of 43. */
 export const ACCEPT_UNDO_MS = 15_000;
 /** Phones that may wait at one counter at the same moment. */
-export const ARRIVALS_MAX = 60;
+export const ARRIVALS_MAX = 80;
 /**
  * Numbers one address may take at one counter: a full room on one Wi-Fi, but not a stranger at
- * home filling the screen. Past it, staff add the customer themselves.
+ * home filling the screen: half the places at most, counted for as long as a number can wait.
+ * Past it, staff add the customer themselves.
  */
-export const ARRIVALS_PER_ADDRESS = 30;
-export const ARRIVALS_WINDOW_MS = 10 * 60_000;
+export const ARRIVALS_PER_ADDRESS = ARRIVALS_MAX / 2;
+export const ARRIVALS_WINDOW_MS = ARRIVAL_MAX_MS;
 /** What a phone gets when receipts have their own numbers: it must not look like one. */
 const LETTERS = ["K", "R", "Z"] as const;
 

@@ -403,6 +403,12 @@
     "recalled": {
       "title": "Atsiprašome, dar neparuošta",
       "body": "Jūsų užsakymui reikia šiek tiek daugiau laiko. Pranešime dar kartą, kai jis bus paruoštas."
+    },
+    "show": {
+      "title": "Parodykite šį numerį prie prekystalio",
+      "hint": "Restoranas priima jūsų užsakymą",
+      "touch": "Vieną kartą palieskite ekraną, ir telefonas skambės",
+      "rings": "Telefonas suskambės. Palikite šį puslapį atidarytą."
     }
   },
   "staff": {

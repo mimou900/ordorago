@@ -403,6 +403,12 @@
     "recalled": {
       "title": "Sorry, it isn't ready yet",
       "body": "Your order needs a little more time. We'll alert you again when it's ready."
+    },
+    "show": {
+      "title": "Show this number at the counter",
+      "hint": "The restaurant is taking your order",
+      "touch": "Touch the screen once and it will ring",
+      "rings": "Your phone will ring. Keep this page open."
     }
   },
   "staff": {

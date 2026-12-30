@@ -1422,6 +1422,130 @@ describe("scanned from the order QR screen (decision 56)", () => {
 
 // ---------------------------------------------------------------- the one printed code
 
+describe("scan first (decision 91)", () => {
+  const KEY = "k".repeat(22);
+  const START = "POST /v1/public/branches/demqr234/scan";
+  const LOOK = `GET /v1/public/arrivals/${KEY}`;
+  const RINGS = `POST /v1/public/arrivals/${KEY}/rings`;
+  const scanning: PageConfig = { ...config, branch: { ...config.branch, scan: true } };
+  const ok = (body: unknown) => ({ status: 200, body });
+  const show = { state: "show", number: "43" };
+  const following = { state: "following", token: TOKEN, order: view({ number: "43" }) };
+  let page: ReturnType<typeof startCustomerPage>;
+  const open = async (extra: Partial<Env> = {}) => {
+    page = startCustomerPage(root, scanning, { ...env(), ...extra });
+    pages.push(page);
+    await flush();
+  };
+  const wait = async () => {
+    await vi.advanceTimersByTimeAsync(3_000);
+    await flush();
+  };
+  const touch = async () => {
+    root.dispatchEvent(new Event("touchend", { bubbles: true }));
+    await flush();
+  };
+  const scanned = async () => {
+    answer(START, ok({ arrival: KEY, ...show }));
+    await open({ fresh: true });
+  };
+
+  it("shows the number at once with nothing to press, then follows the order by itself", async () => {
+    await scanned();
+    expect(root.querySelector("h1")?.textContent).toBe("43 Show this number at the counter");
+    expect(root.querySelectorAll("button")).toHaveLength(0);
+    expect(announced("polite")).toContain("43");
+    answer(LOOK, ok(show), ok(following));
+    await wait();
+    expect(page.screen.kind).toBe("show");
+    await wait();
+    expect(page.screen.kind).toBe("order");
+    expect(announced("assertive")).toContain("Being prepared");
+    expect(root.querySelector('[data-action="change"]')).toBeNull();
+    expect(lastStream().url).toContain(TOKEN);
+  });
+
+  it("one touch anywhere lets it ring, and the counter hears of it once", async () => {
+    await scanned();
+    expect(text()).toContain("Touch the screen once");
+    answer(RINGS, { status: 204 });
+    await touch();
+    await touch();
+    expect(chime.unlock).toHaveBeenCalled();
+    expect(text()).toContain("Your phone will ring");
+    expect(calls.filter((c) => c === RINGS)).toHaveLength(1);
+  });
+
+  it("a touch only after it was accepted still tells the counter", async () => {
+    await scanned();
+    answer(LOOK, ok(following));
+    await wait();
+    answer(RINGS, { status: 204 });
+    await touch();
+    expect(calls).toContain(RINGS);
+  });
+
+  it("rings when it was ready before the page asked again", async () => {
+    await scanned();
+    answer(LOOK, ok({ ...following, order: view({ number: "43", status: "READY" }) }));
+    await wait();
+    expect(chime.play).toHaveBeenCalled();
+  });
+
+  it("scanning again or reloading keeps the number", async () => {
+    await scanned();
+    page.stop();
+    answer(LOOK, ok(show));
+    await open({ fresh: true });
+    expect(text()).toContain("43");
+    expect(calls.filter((c) => c === START)).toHaveLength(1);
+  });
+
+  it("gone too long: a new number comes by itself", async () => {
+    await scanned();
+    answer(LOOK, { status: 410, body: { code: "scan_expired" } });
+    answer(START, ok({ arrival: KEY, state: "show", number: "51" }));
+    await wait();
+    expect(text()).toContain("51");
+  });
+
+  it("no signal: the number stays, and it asks again later", async () => {
+    await scanned();
+    answer(LOOK, { status: 500 }, ok(following));
+    await wait();
+    expect(text()).toContain("43");
+    await vi.advanceTimersByTimeAsync(15_000);
+    await flush();
+    expect(page.screen.kind).toBe("order");
+  });
+
+  it("a slip at the counter shows the number again; a real cancel says so", async () => {
+    await scanned();
+    answer(LOOK, ok(following), ok(show), ok(following));
+    await wait();
+    const cancelled = view({ number: "43", status: "CANCELLED" });
+    lastStream().emit("order", cancelled);
+    await flush();
+    expect(page.screen).toMatchObject({ kind: "show", number: "43" });
+    expect(store.has("ordorago:order:demqr234")).toBe(false);
+
+    await wait();
+    expect(page.screen.kind).toBe("order");
+    answer(LOOK, ok({ ...following, order: cancelled }));
+    lastStream().emit("order", cancelled);
+    await flush();
+    expect(text()).toContain("cancelled");
+  });
+
+  it("the receipt's number takes the place of the one they waited with", async () => {
+    await scanned();
+    answer(LOOK, ok({ ...following, order: view({ number: "088" }) }));
+    await wait();
+    expect(text()).toContain("#088");
+    expect(text()).not.toContain("43");
+  });
+});
+
 describe("the one printed code (decision 63)", () => {
   const SCAN = "23456789abcd";
   const START = "POST /v1/public/branches/demqr234/scan";

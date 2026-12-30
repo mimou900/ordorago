@@ -403,6 +403,12 @@
     "recalled": {
       "title": "Désolé, ce n'est pas encore prêt",
       "body": "Votre commande a besoin d'un peu plus de temps. Nous vous préviendrons à nouveau dès qu'elle sera prête."
+    },
+    "show": {
+      "title": "Montrez ce numéro au comptoir",
+      "hint": "Le restaurant prend votre commande",
+      "touch": "Touchez l’écran une fois et il sonnera",
+      "rings": "Votre téléphone sonnera. Gardez cette page ouverte."
     }
   },
   "staff": {
