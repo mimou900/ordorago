@@ -1,7 +1,7 @@
 import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
 import { axe } from "vitest-axe";
-import { waitingLoopsMs } from "@ordorago/shared/tokens";
+import { FOODS } from "@ordorago/shared/foods";
 import en from "../../messages/en.json";
 import { LIVE_LOCALES } from "@ordorago/shared/locales";
 import fr from "../../messages/fr.json";
@@ -21,11 +21,13 @@ import {
   type Messages,
   type OrderView,
   type OtherOrder,
+  type RatingState,
   type RenderContext,
   type Screen,
   WAIT_CYCLE_MS,
-  waitingScene,
 } from "./view";
+import { sceneOf } from "./scene";
+import { CUSTOMER_CSS, dishLoopsMs } from "./styles";
 
 const ALL = { en, fr, lt } as const;
 
@@ -107,7 +109,10 @@ describe("helpers", () => {
 
 // ---------------------------------------------------------------- screens
 
+const scene = sceneOf({ foodKind: "kebab", dish: null, tint: null }, "Kepykla");
 const branch: BranchInfo = {
+  shop: scene.shop,
+  dish: scene.dish,
   code: "demqr234",
   name: "Kepykla",
   logoUrl: null,
@@ -242,10 +247,11 @@ describe("what each screen says", () => {
 
   it("connect: the language links name each language in its own words", () => {
     const container = mount(renderScreen(STATES[0]?.[1] as Screen, ctx()));
-    const links = [...container.querySelectorAll("a.lang")] as HTMLAnchorElement[];
+    const links = [...container.querySelectorAll("details.langs a")] as HTMLAnchorElement[];
     expect(links.map((a) => a.getAttribute("href"))).toEqual(["?lang=lt", "?lang=en"]);
-    // WCAG 2.5.3: the accessible name starts with the visible code, then the language's name
-    expect(links[0]?.textContent).toBe("LT Lietuvių");
+    expect(links[0]?.textContent).toBe("Lietuvių");
+    // WCAG 2.5.3: the button's name holds the code it shows
+    expect(container.querySelector(".langs summary")?.getAttribute("aria-label")).toContain("EN");
     expect(links[1]?.getAttribute("aria-current")).toBe("true");
   });
 
@@ -271,16 +277,19 @@ describe("what each screen says", () => {
   it("ready: lime screen, the number, the pickup text and the I'm coming button", () => {
     const container = mount(renderScreen(of(order({ status: "READY" })), ctx()));
     expect(container.querySelector(".screen.ready")).not.toBeNull();
-    expect(container.querySelector(".ready-number")?.textContent).toBe("#034");
+    expect(container.querySelector(".ready-number")?.textContent).toBe("Your order 034");
+    // What they ordered, on a plate; no other picture beside it
+    expect(container.querySelector(".plate .dish")).not.toBeNull();
+    expect(container.querySelector(".shop")).toBeNull();
     expect(container.textContent).toContain("Collect it at the counter");
     expect(container.querySelector('[data-action="coming"]')?.textContent).toBe("I'm coming");
   });
 
-  it("ready: a wide number (Nr. 034) is set smaller, a short one (#034) stays big", () => {
-    const long = (html: string) => /class="ready-number long"/.test(html);
-    const translate = createTranslate("lt", lt.customer as unknown as Messages);
-    expect(long(renderScreen(of(order({ status: "READY" })), ctx({ t: translate })))).toBe(true);
-    expect(long(renderScreen(of(order({ status: "READY" })), ctx()))).toBe(false);
+  it("a number longer than most (B1234) is set smaller, so it stays on one line", () => {
+    const long = (number: string) =>
+      /class="ready-number long"/.test(renderScreen(of(order({ status: "READY", number })), ctx()));
+    expect(long("B1234")).toBe(true);
+    expect(long("A034")).toBe(false);
   });
 
   it("on the way: the button has become the confirmation card", () => {
@@ -438,40 +447,52 @@ describe("the reserved slot for a future 'I'm bored' feature", () => {
   });
 });
 
-describe("the waiting scene (docs/design/waiting-animation.html)", () => {
-  it("picks one of the three scenes from the branch and number, the same on every phone and reload", () => {
-    // The same vectors are checked by OrdoragoKit's WaitingSceneTests, so the iPhone app agrees
-    expect(waitingScene("gbd7byn4", "034")).toBe("pan");
-    expect(waitingScene("gbd7byn4", "035")).toBe("bounce");
-    expect(waitingScene("demqr234", "034")).toBe("pot");
-    expect(waitingScene("demqr234", "A07")).toBe("pan");
-  });
-
-  it("the page's phase cycle is a whole number of every scene's loop, so no scene jumps", () => {
-    for (const ms of Object.values(waitingLoopsMs)) expect(WAIT_CYCLE_MS % ms).toBe(0);
-  });
-
-  it("uses all three scenes across a day's orders", () => {
-    const seen = new Set(Array.from({ length: 30 }, (_, i) => waitingScene("demqr234", String(i))));
-    expect([...seen].sort()).toEqual(["bounce", "pan", "pot"]);
-  });
-
-  it.each([false, true])(
-    "preparing (recalled: %s) shows the order's scene, hidden from screen readers",
-    (recalled) => {
-      const container = mount(renderScreen(of(order({ recalled })), ctx()));
-      const scene = container.querySelectorAll("[data-scene]");
-      expect(scene).toHaveLength(1);
-      expect(scene[0]?.getAttribute("data-scene")).toBe(waitingScene(branch.code, "034"));
-      expect(scene[0]?.getAttribute("aria-hidden")).toBe("true");
+describe("their own shop (docs/design/customer-shop.html)", () => {
+  it.each(STATES.filter(([, screen]) => !["ready", "onTheWay"].includes(screenKey(screen))))(
+    "%s: the shop with its name, hidden from screen readers, and the name in words",
+    (_name, screen, over) => {
+      const c = mount(renderScreen(screen, ctx(over)));
+      expect(c.querySelectorAll(".shop")).toHaveLength(1);
+      expect(c.querySelector(".art")?.getAttribute("aria-hidden")).toBe("true");
+      expect(c.querySelector(".shop text")?.textContent).toBe("Kepykla");
+      expect(c.querySelector(".rest b")?.textContent).toBe("Kepykla");
     },
   );
 
-  it.each([
-    ["ready", order({ status: "READY" })],
-    ["collected", order({ status: "COLLECTED" })],
-  ])("%s has no waiting scene", (_name, o) => {
-    expect(mount(renderScreen(of(o), ctx())).querySelector("[data-scene]")).toBeNull();
+  it("the dish in the window moves only while the order is being prepared or awaited", () => {
+    const moving = STATES.filter(([, screen, over]) =>
+      mount(renderScreen(screen, ctx(over))).querySelector(".going .dish-moving"),
+    ).map(([, screen]) => screenKey(screen));
+    expect([...new Set(moving)].sort()).toEqual(["preparing", "recalled"]);
+  });
+
+  it("every kind of movement in the drawings has its loop, and none jumps on a new drawing", () => {
+    const kinds = new Set(
+      FOODS.flatMap((f) => [...f.art.matchAll(/dish-([a-z]{2,})/g)].map((m) => m[1] as string)),
+    );
+    expect([...kinds].sort()).toEqual(Object.keys(dishLoopsMs).sort());
+    for (const ms of Object.values(dishLoopsMs)) expect(WAIT_CYCLE_MS % ms).toBe(0);
+    for (const kind of kinds) expect(CUSTOMER_CSS).toContain(`animation-name:dish-${kind}`);
+  });
+
+  it("nothing an owner typed gets out of the sign", () => {
+    const hostile = `</text><script>alert(1)</script>`;
+    const drawn = sceneOf({ foodKind: "other", dish: hostile, tint: "sushi" }, hostile);
+    expect(drawn.shop).not.toContain("<script");
+    expect(drawn.shop).toContain("&lt;/text&gt;");
+    expect(drawn.css).toMatch(/^:root\{--shop-card:#\w{6};--shop-plate:#\w{6}\}$/);
+  });
+
+  it("a restaurant that has not said what it cooks still has a shop", () => {
+    expect(sceneOf(null, "Kepykla").shop).toContain("Kepykla");
+    expect(sceneOf(undefined, "Kepykla").card).toMatch(/^#/);
+  });
+
+  it("an uploaded logo stands beside the shop", () => {
+    const withLogo = { ...branch, logoUrl: "https://cdn.example/l.png" };
+    expect(
+      mount(renderScreen(of(order()), ctx({ branch: withLogo }))).querySelector(".stage img.logo"),
+    ).not.toBeNull();
   });
 });
 
@@ -500,53 +521,61 @@ describe("several orders at once", () => {
   });
 });
 
-describe("collected: a Google review, the restaurant's pages, or private stars", () => {
+describe("collected: stars for everyone, then the restaurant's pages", () => {
   const collected = of(order({ status: "COLLECTED", queuePosition: null }));
+  const linked = { branch: { ...branch, links: LINKS } };
 
-  it("with a review link: one Pearl primary to Google and social tiles", () => {
-    const c = mount(renderScreen(collected, ctx({ branch: { ...branch, links: LINKS } })));
-    const review = c.querySelector<HTMLAnchorElement>("a.primary");
-    expect(review?.href).toBe(LINKS.review);
-    expect(review?.textContent).toContain("Review on Google Maps");
-    expect(review?.textContent).toContain("(opens in a new tab)");
-    expect(c.querySelectorAll(".primary")).toHaveLength(1);
-    // The restaurant's pages come after it: one question at a time
-    expect(c.querySelector(".tile")).toBeNull();
-    const after = mount(
-      renderScreen({ kind: "after" }, ctx({ branch: { ...branch, links: LINKS } })),
-    );
-    expect([...after.querySelectorAll(".tile")].map((a) => a.textContent?.split(" (")[0])).toEqual([
-      "Instagram",
-      "Facebook",
-      "TikTok",
-      "Website",
-    ]);
-    // No stars next to the Google link: that would be review gating
-    expect(c.querySelector('input[name="rating"]')).toBeNull();
-    for (const a of [review, ...after.querySelectorAll("a[target]")] as Element[]) {
-      expect(a.getAttribute("target")).toBe("_blank");
-      expect(a.getAttribute("rel")).toBe("noopener noreferrer");
-      expect(a.getAttribute("referrerpolicy")).toBe("no-referrer");
+  it("five stars with names, the scale, and a way past them", () => {
+    for (const over of [{}, linked]) {
+      const c = mount(renderScreen(collected, ctx(over)));
+      const stars = [...c.querySelectorAll<HTMLInputElement>('input[name="rating"]')];
+      expect(stars.map((s) => s.value)).toEqual(["1", "2", "3", "4", "5"]);
+      expect(c.querySelector("legend")?.textContent).toBe("How was your experience?");
+      expect(stars[0]?.labels?.[0]?.textContent).toBe("1 star out of 5");
+      expect(stars[4]?.labels?.[0]?.textContent).toBe("5 stars out of 5");
+      expect(c.querySelector(".scale")?.textContent).toBe("BadGreat");
+      // The next order starts with a new scan: no button for it
+      expect([...c.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Not now"]);
+      // One question at a time: Google comes after it
+      expect(c.querySelector("a.primary")).toBeNull();
     }
   });
 
-  it("never lime: nothing on the invitation uses the READY colour", () => {
-    const html = renderScreen(collected, ctx({ branch: { ...branch, links: LINKS } }));
-    const block = html.slice(html.indexOf('<section class="thanks"'), html.indexOf("</section>"));
-    expect(block).not.toMatch(/lime|ready/i);
+  it("their pages, with the stars and after them; each link opens apart and says nothing", () => {
+    for (const screen of [collected, { kind: "after" } as Screen]) {
+      const c = mount(renderScreen(screen, ctx({ ...linked, rating: "saved" })));
+      expect([...c.querySelectorAll(".tile")].map((a) => a.textContent?.split(" (")[0])).toEqual([
+        "Instagram",
+        "Facebook",
+        "TikTok",
+        "Website",
+      ]);
+      for (const a of c.querySelectorAll("a[target]")) {
+        expect(a.getAttribute("target")).toBe("_blank");
+        expect(a.getAttribute("rel")).toBe("noopener noreferrer");
+        expect(a.getAttribute("referrerpolicy")).toBe("no-referrer");
+      }
+      expect(mount(renderScreen(screen, ctx())).querySelector(".social")).toBeNull();
+    }
   });
 
-  it("without a review link: five stars with names, the scale, and a way past them", () => {
-    const c = mount(renderScreen(collected, ctx()));
-    const stars = [...c.querySelectorAll<HTMLInputElement>('input[name="rating"]')];
-    expect(stars.map((s) => s.value)).toEqual(["1", "2", "3", "4", "5"]);
-    expect(c.querySelector("legend")?.textContent).toBe("How was your experience?");
-    expect(stars[0]?.labels?.[0]?.textContent).toBe("1 star out of 5");
-    expect(stars[4]?.labels?.[0]?.textContent).toBe("5 stars out of 5");
-    expect(c.querySelector(".scale")?.textContent).toBe("BadGreat");
-    // The next order starts with a new scan: no button for it
-    expect([...c.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Not now"]);
-    expect(c.querySelector(".social")).toBeNull();
+  it("the Google button is for everyone who gave stars, few or many: never only the happy ones", () => {
+    const after = (rating: RatingState, over = linked as Partial<RenderContext>) =>
+      mount(renderScreen({ kind: "after" }, ctx({ ...over, rating })));
+    // The screen is not even told how many stars it was
+    const review = after("saved").querySelector<HTMLAnchorElement>("a.primary");
+    expect(review?.href).toBe(LINKS.review);
+    expect(review?.textContent).toContain("Review on Google Maps");
+    expect(review?.textContent).toContain("(opens in a new tab)");
+    expect(document.body.textContent).toContain("Kepykla will see your rating.");
+    expect(after("idle").querySelector("a.primary")).toBeNull();
+    expect(after("saved", {}).querySelector("a.primary")).toBeNull();
+  });
+
+  it("never lime: nothing on the invitation uses the READY colour", () => {
+    const html = renderScreen(collected, ctx(linked));
+    const block = html.slice(html.indexOf('<section class="thanks"'), html.indexOf("</section>"));
+    expect(block).not.toMatch(/lime|ready/i);
   });
 
   it("a given rating fills the stars up to it and thanks the customer", () => {
@@ -569,8 +598,9 @@ describe("collected: a Google review, the restaurant's pages, or private stars",
   it("only https links are ever shown; a bad one is left out", () => {
     const c = mount(
       renderScreen(
-        collected,
+        { kind: "after" },
         ctx({
+          rating: "saved",
           branch: {
             ...branch,
             links: { review: "javascript:alert(1)", instagram: "http://instagram.com/x" },
@@ -580,7 +610,6 @@ describe("collected: a Google review, the restaurant's pages, or private stars",
     );
     expect(c.querySelector("a.primary")).toBeNull();
     expect(c.querySelector(".tile")).toBeNull();
-    expect(c.querySelector('input[name="rating"]')).not.toBeNull();
     expect(safeLinkUrl("https://kepykla.lt")).toBe("https://kepykla.lt/");
     expect(safeLinkUrl("not a url")).toBeNull();
     expect(safeLinkUrl(null)).toBeNull();

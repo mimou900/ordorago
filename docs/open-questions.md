@@ -776,3 +776,17 @@ Decisions needed before or during the build. When one is answered, move it to
     always add a customer: with none left, the phone that waited longest scans again.
     Not yet: the iPhone app and App Clip 1.1 do not know this way and show "Almost there", so a
     location should switch only after the app's next update. There is no practice for it either.
+92. **The customer's page is the restaurant's own shop** (2026-12-30, founder: "use new design direction
+    for the customer"; mockup `docs/design/customer-shop.html`, drawn again after their corrections).
+    Every screen shows the drawn shop of decision 62: the restaurant's name on the sign (its name, not
+    the location's), its colour, and its dish, which moves while the order is made. It fills the phone
+    from edge to edge, and the browser's own bars take the shop's colour. Under it one white (or Ink)
+    panel says one thing. READY stays the whole screen in lime, with the dish on a plate. The three
+    waiting scenes of the page go; the iPhone app keeps them until its own update. The number has no
+    sign in front of it: 43 at the counter is 43 on every screen.
+    After pickup everyone is asked for stars, and the restaurant's social pages are there at once.
+    Whoever gave stars then sees "Review on Google Maps", if the restaurant has a link. The founder
+    first asked for it after 4 or 5 stars only. Google forbids asking only happy customers for a
+    review ("review gating") and may remove a restaurant's reviews for it, so the button does not
+    depend on how many stars it was. Without stars there is no Google button. This replaces "never
+    both" in decision 75.

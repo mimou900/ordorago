@@ -93,57 +93,43 @@ Ink background, 56 px padding.
 The Blueprint also asks for a line saying the page is available in 30 languages; the
 frame doesn't have it yet.
 
-## Customer screens (390 × 844, Ink)
+## Customer screens (393 wide, full screen)
 
-Shared: padding `32px 24px 28px`, restaurant logo (44 px circle) and name (Outfit 18/700)
-at the top, content spread with `space-between`. From Preparing onwards, a mute button
-(44 px, icon plus accessible label) sits in the top bar on the inline-end side.
+Decision 92, mockup `docs/design/customer-shop.html`. Two parts on every screen but READY:
 
-**Primary button** (every screen except READY): Pearl fill, Ink text, full width, 58 px
-pill, pinned to the bottom within thumb reach. Lime is reserved for READY (CLAUDE.md
-rule 8).
+- **The shop** fills the top, under the phone's clock: the drawing of `apps/web/src/owner/shop-art.ts`
+  (street, sign with the restaurant's name, awning, window with the dish) on the restaurant's colour.
+  It takes the room the words leave, 212 px at least (182 on short phones, 160 on the smallest). White
+  round buttons on it: language, mute, the way back to other orders, and the logo if there is one.
+  The dish moves only while they wait for the kitchen, and is still with reduced motion.
+- **The panel** (corners 32 px, padding 24 px) says one thing, centred. Title Outfit 32/700. The main
+  button is Pearl on Ink (Ink on Pearl in light mode), 58 px, full width. Other ways are quiet links.
 
-1. **Connect:** "Track your order" (Outfit 38/700); "Enter the number on your receipt.
-   No app, no account."; "Order number" field (76 px tall, Outfit 38/700, centred,
-   numeric keyboard, placeholder "e.g. 034"); Pearl full-width "Track my order" button
-   (58 px, pill) — *changed from lime in the frame*; language pills EN / FR / LT (44 px);
-   "Powered by" logo. A number outside the branch's format shows an inline error under the
-   field (Coral text plus icon, not colour alone).
-2. **Preparing** — *updated from the frame to match `docs/ux.md`*:
-   - Top bar: restaurant logo and name, mute button.
-   - Number block, centred: "Your order", `#034` (Outfit 96/700), "Change number" link.
-   - Waiting scene between the number and the status (decided 2026-12-14,
-     `docs/design/waiting-animation.html`): a pan tossing the logo's O's, the amber O
-     bouncing, or a simmering pot, about 200 × 160 (smaller on short screens). The scene
-     comes from the branch and number, so every phone following the order and the iPhone
-     app show the same one, and it never changes mid-wait. Hidden from screen readers;
-     still with reduced motion.
-   - Status: "Being prepared" (Outfit 26/700, amber).
-   - Queue position from real data: "2 orders before yours", rolling down as orders
-     ahead are collected; at 1 it becomes "You're next". If the branch has enough history,
-     a "Usually ready in about N min" line from real data, otherwise nothing.
-   - Three-step list (received · preparing "Now" · ready for collection).
-   - Typo safety: after much longer than the branch's typical wait, a quiet line "Still
-     waiting? Check the number on your receipt."
-   - Alert card, one option chosen by what the phone can do (Blueprint §4):
-     - push available: "Go sit down. We'll buzz you the moment it's ready." → **Turn on alerts**
-     - no push: "Keep this page open and we'll ring when it's ready." → **Keep my phone
-       as pager** (no SMS option: decision 34)
-     - alerts already on: "Alerts are on. Go sit down." and no button
-   - The card's button is the screen's primary button: Pearl, full width, pinned to the
-     bottom. "This page updates live." sits just above it.
-3. **READY:** whole screen lime, Ink text; check in a 112 px Ink circle; "Your order is
-   ready!" (Outfit 40/700, `aria-live="assertive"`); `#034` (Outfit 112/700); pin icon and
-   "Collect it at the counter"; Ink "I'm coming" button (64 px, lime text) that turns into
-   the card "You're on your way! / The restaurant knows you're coming."
-4. **Collected** (decision 75, `docs/design/app-first-screen.html`): food photo, "#034 collected",
-   "Enjoy your meal!", then one question: a Google review or private stars, with "Not now". After it:
-   "Thank you!", the restaurant's own pages, and the way back to other open orders.
+On its side, the shop stands beside the panel. The server draws the shop, so the phone gets one
+restaurant's drawing and no more script.
+
+1. **Scan first:** the number as big as the room allows, "Show this number at the counter", and one line
+   about the sound. No button.
+2. **Type a number:** "Track your order", the field (76 px, numeric keyboard, example in the branch's own
+   format), "Track my order". A wrong number says so under the field: Coral, an icon and words.
+3. **Preparing:** the number, "Being prepared" (amber), "2 orders before yours" from real data ("You're
+   next" at 1), three steps as bars, then one alert card by what the phone can do:
+   - push available: **Turn on alerts**
+   - no push: **Keep my phone as pager** (no SMS option: decision 34)
+   - alerts already on: no button
+   Quiet links: share with a friend, add another order, change number or "Not my number".
+4. **READY:** the whole screen lime, Ink text: the dish on a plate, "Your order is ready!"
+   (`aria-live="assertive"`), the number, where to collect it, and the Ink "I'm coming" button (64 px,
+   lime text), which turns into "You're on your way!".
+5. **Collected:** "Enjoy your meal!", five stars for everyone, their social pages, "Not now". Then "Thank
+   you!" and, for whoever gave stars, "Review on Google Maps" if the restaurant has a link.
+6. **Several orders:** the ready ones first, lime and big, then one line for each other.
+7. **Cancelled, expired, reconnecting, not ready yet:** the same two parts with their own words.
 
 ## Still to design
 
 - Cancelled, Reconnecting, Expired and Recalled customer states, queue position and the
-  alert choice: mockups in `docs/design/customer-states.html` (approved 2026-11-04).
+  alert choice: first drawn in `docs/design/customer-states.html` (approved 2026-11-04).
 - Staff screen: mockup in `docs/design/staff-rush.html`; the counter screen's numbers: the first
   part of `docs/design/scan-and-big-numbers.html` (both approved 2026-12-27, decision 85). The
   rest of the counter screen: `docs/design/counter-and-team.html` (approved 2026-12-24,

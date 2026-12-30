@@ -7,7 +7,9 @@ import type { Locale } from "@ordorago/shared/locales";
 import { cookies, headers } from "next/headers";
 import type { NextRequest } from "next/server";
 import type { PageConfig } from "@/customer/client";
+import type { Look } from "@ordorago/shared/looks";
 import { customerDocument } from "@/customer/document";
+import { sceneOf } from "@/customer/scene";
 import {
   createTranslate,
   renderNotFound,
@@ -42,6 +44,8 @@ interface PublicBranch {
   /** The one printed code (decision 63); absent from an older API. */
   scan?: boolean;
   near?: boolean;
+  /** Their own name, and what they cook (null until they said it), for the drawing of their shop. */
+  restaurant?: { name: string; look: Look | null };
   defaultLocale: string;
   languages: string[];
   numberFormat: BranchInfo["numberFormat"];
@@ -139,12 +143,17 @@ export async function GET(request: NextRequest, { params }: Params) {
   const locale = await visitorLocale(offered, branch.defaultLocale);
   const messages = await messagesFor(locale);
   const t = createTranslate(locale, messages);
+  // The restaurant's name; `name` is the location's, all that an older API sends
+  const name = branch.restaurant?.name ?? branch.name;
+  const scene = sceneOf(branch.restaurant?.look, name);
   const info: BranchInfo = {
     code,
-    name: branch.name,
+    name,
     logoUrl: branch.logoUrl,
     pickupText: branch.pickupText,
     links: branch.links ?? {},
+    shop: scene.shop,
+    dish: scene.dish,
     scan: branch.scan === true,
     ...(branch.near === true ? { near: true } : {}),
     numberFormat: branch.numberFormat,
@@ -171,9 +180,10 @@ export async function GET(request: NextRequest, { params }: Params) {
   const doc = customerDocument({
     locale,
     dir: directionOf(locale),
-    title: `${t("titles.connect")} · ${branch.name}`,
+    title: `${t("titles.connect")} · ${name}`,
     body,
     config,
+    scene,
     production: process.env.NODE_ENV === "production",
   });
   return respond(200, doc.html, doc.csp);

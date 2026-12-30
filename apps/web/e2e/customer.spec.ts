@@ -67,14 +67,14 @@ async function audioOrNote(page: Page) {
 const vibrations = (page: Page) =>
   page.evaluate(() => (window as unknown as { __vibrations: number }).__vibrations);
 
-const ENGLISH = { field: "Order number", button: "Track my order", prefix: "#" };
-const LITHUANIAN = { field: "Užsakymo numeris", button: "Sekti užsakymą", prefix: "Nr. " };
+const ENGLISH = { field: "Order number", button: "Track my order" };
+const LITHUANIAN = { field: "Užsakymo numeris", button: "Sekti užsakymą" };
 
 async function connect(page: Page, number: string, words = ENGLISH) {
   await page.goto(PAGE);
   await page.getByLabel(words.field).fill(number);
   await page.getByRole("button", { name: words.button }).click();
-  await expect(page.getByText(`${words.prefix}${number.padStart(3, "0")}`)).toBeVisible();
+  await expect(page.locator(".big")).toContainText(number.padStart(3, "0"));
   const token = await page.evaluate(
     () => JSON.parse(localStorage.getItem("ordorago:order:e2etest1") ?? "{}").token as string,
   );
@@ -97,7 +97,7 @@ test.describe("a phone in Lithuanian", () => {
     const token = await connect(page, "34", LITHUANIAN);
     await staffPressesReady(page, token);
     const number = page.locator(".ready-number");
-    await expect(number).toHaveText("Nr. 034");
+    await expect(number).toContainText("034");
     const lines = await number.evaluate(
       (el) => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).fontSize),
     );
@@ -160,7 +160,7 @@ test("the mute button silences the alarm; the screen and the vibration stay", as
 test("the page comes back with the same order after a reload", async ({ page }) => {
   await connect(page, "44");
   await page.reload();
-  await expect(page.getByText("#044")).toBeVisible();
+  await expect(page.locator(".big")).toContainText("044");
   await expect(page.getByText("Being prepared").first()).toBeVisible();
 });
 
@@ -234,12 +234,12 @@ test("two orders at once: the ready one takes the screen, and its end leads back
   await page.getByRole("button", { name: "Add another order" }).click();
   await page.getByLabel("Order number").fill("72");
   await page.getByRole("button", { name: "Track my order" }).click();
-  await expect(page.locator(".big")).toHaveText("#072");
+  await expect(page.locator(".big")).toContainText("072");
 
   await page.getByRole("button", { name: "Back to your orders" }).click();
   await expect(page.locator(".line")).toHaveCount(2);
   await staffPressesReady(page, first);
-  await expect(page.locator(".ready-number")).toHaveText("#071");
+  await expect(page.locator(".ready-number")).toContainText("071");
   await page.getByRole("button", { name: "I'm coming" }).click();
   await page.request.post(`${API}/__test/${first}/collected`);
   await expect(page.getByRole("heading", { name: "Enjoy your meal!" })).toBeVisible();
@@ -253,11 +253,11 @@ test("two orders at once: the ready one takes the screen, and its end leads back
   await expect(page.getByRole("heading", { name: "Thank you!" })).toBeVisible();
   expect(await wide()).toBe(false);
   await page.getByRole("button", { name: "Back to your orders" }).last().click();
-  await expect(page.locator(".big")).toHaveText("#072");
+  await expect(page.locator(".big")).toContainText("072");
 
   // Opened again: only the order that is still open
   await page.reload();
-  await expect(page.locator(".big")).toHaveText("#072");
+  await expect(page.locator(".big")).toContainText("072");
   await expect(page.getByRole("button", { name: "Back to your orders" })).toHaveCount(0);
   expect(errors).toEqual([]);
 });

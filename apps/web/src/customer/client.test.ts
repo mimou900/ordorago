@@ -8,6 +8,7 @@ import {
   type PageConfig,
   type PushBridge,
 } from "./client";
+import { darkTheme } from "@ordorago/shared/tokens";
 import { WAIT_CYCLE_MS, type Messages, type OrderView } from "./view";
 
 // ---------------------------------------------------------------- fakes
@@ -184,7 +185,7 @@ describe("connect", () => {
     const page = await connected();
     expect(calls).toEqual(["POST /v1/public/branches/demqr234/connect"]);
     expect(page.screen.kind).toBe("order");
-    expect(text()).toContain("#034");
+    expect(text()).toContain("034");
     expect(text()).toContain("2 orders before yours");
     expect(JSON.parse(store.get("ordorago:order:demqr234") ?? "{}")).toEqual({
       token: TOKEN,
@@ -274,15 +275,30 @@ describe("live updates", () => {
     expect(announced("polite")).toBe("You're next");
   });
 
-  it("a re-render never restarts the waiting scene: it picks up the page clock's phase", async () => {
+  it("a re-render never restarts the dish in the window: it picks up the page clock's phase", async () => {
     now = 1_000_000;
     await connected(view({ queuePosition: 3 }));
-    expect(root.querySelector("[data-scene]")).not.toBeNull();
+    expect(root.querySelector(".going .art")).not.toBeNull();
     expect(root.style.getPropertyValue("--wait-phase")).toBe(`${-(1_000_000 % WAIT_CYCLE_MS)}ms`);
     now += 1234;
     lastStream().emit("order", view({ queuePosition: 2 }));
     await flush();
     expect(root.style.getPropertyValue("--wait-phase")).toBe(`${-(1_001_234 % WAIT_CYCLE_MS)}ms`);
+  });
+
+  it("the browser's own bars take the shop's colour, and lime only while READY is up", async () => {
+    document.head.innerHTML = `<meta name="theme-color" content="#C22F1D">`;
+    const bar = document.head.querySelector("meta") as HTMLMetaElement;
+    await connected();
+    expect(bar.content).toBe("#C22F1D");
+    lastStream().emit("order", view({ status: "READY" }));
+    await flush();
+    await vi.advanceTimersByTimeAsync(700);
+    expect(bar.content).toBe(darkTheme.signalLime);
+    lastStream().emit("order", view({ status: "COLLECTED" }));
+    await flush();
+    expect(bar.content).toBe("#C22F1D");
+    document.head.innerHTML = "";
   });
 
   it("recall: back to Preparing with the message, politely, with no sound", async () => {
@@ -1035,7 +1051,7 @@ describe("web push (Task 15): one Allow tap at Connect", () => {
     await connectWith();
     expect(bridge.subscribe).not.toHaveBeenCalled();
     expect(calls).not.toContain(`POST /v1/public/orders/${TOKEN}/subscriptions`);
-    expect(text()).toContain("#034");
+    expect(text()).toContain("034");
   });
 
   it("never asks where push can't work (iPhone Safari outside the Home Screen)", async () => {
@@ -1058,7 +1074,7 @@ describe("web push (Task 15): one Allow tap at Connect", () => {
   it("a failing subscription never breaks the page", async () => {
     bridge.subscribe.mockRejectedValue(new Error("push service down"));
     await connectWith();
-    expect(text()).toContain("#034");
+    expect(text()).toContain("034");
   });
 
   it("reopening the page with push allowed renews the subscription, without a prompt", async () => {
@@ -1578,7 +1594,7 @@ describe("scan first (decision 91)", () => {
     await scanned();
     answer(LOOK, ok({ ...following, order: view({ number: "088" }) }));
     await wait();
-    expect(text()).toContain("#088");
+    expect(text()).toContain("088");
     expect(text()).not.toContain("43");
   });
 });
@@ -1608,7 +1624,7 @@ describe("the one printed code (decision 63)", () => {
     answer(LOOK, ok({ state: "order", number: "034" }));
     answer(SAY, ok(following));
     await open();
-    expect(heading()).toContain("#034");
+    expect(heading()).toContain("034");
     expect(store.size).toBe(0);
     await tap("mine");
     expect(page.screen.kind).toBe("order");
@@ -1625,7 +1641,7 @@ describe("the one printed code (decision 63)", () => {
     await open();
     expect(heading()).toBe("Almost there");
     await vi.advanceTimersByTimeAsync(6_100);
-    expect(heading()).toContain("#034");
+    expect(heading()).toContain("034");
   });
 
   it("still nothing after a while: typing the number becomes the button", async () => {
@@ -1646,7 +1662,7 @@ describe("the one printed code (decision 63)", () => {
     await tap("not-mine");
     expect(root.querySelector(".pick")?.textContent).toBe("034");
     await tap("pick");
-    expect(heading()).toContain("#034");
+    expect(heading()).toContain("034");
   });
 
   describe("without a question (decision 86)", () => {
@@ -1888,14 +1904,14 @@ describe("a photo of the code, at home (decision 72)", () => {
     expect(place.here).not.toHaveBeenCalled();
     expect(calls).not.toContain(START);
     await tap("here");
-    expect(heading()).toContain("#034");
+    expect(heading()).toContain("034");
   });
 
   it("allowed before: no question at all", async () => {
     answer(START, ok({ scan: SCAN, state: "early" }));
     answer(LOOK, ok({ state: "order", number: "034" }));
     await open(true, { place: phone(true) });
-    expect(heading()).toContain("#034");
+    expect(heading()).toContain("034");
   });
 
   it("too far, or a phone that says no: what to do, and another try", async () => {
@@ -1912,7 +1928,7 @@ describe("a photo of the code, at home (decision 72)", () => {
     expect(place.here).toHaveBeenLastCalledWith(true);
     expect(heading()).toBe("We couldn’t see where you are");
     await tap("here");
-    expect(heading()).toContain("#034");
+    expect(heading()).toContain("034");
   });
 
   it("no location on this phone: it says what to do", async () => {

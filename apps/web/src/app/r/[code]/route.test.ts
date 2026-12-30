@@ -120,6 +120,22 @@ describe("GET /r/{code}", () => {
     expect(config.branch.links).toEqual(links);
   });
 
+  it("wears the restaurant's own colours: its shop, the browser's bars, and nothing without one", async () => {
+    const look = { foodKind: "sushi", also: [], dish: null, tint: null };
+    apiAnswers(200, { ...BRANCH, restaurant: { name: "Mori Sushi", look } });
+    const html = await (await get("/r/demqr234")).text();
+    expect(html).toContain("--shop-card:#12604A");
+    // The restaurant's name is on the sign, not the location's
+    expect(html).toMatch(/class="shop".+>Mori Sushi<\/text>/);
+    expect(html).not.toContain("Kepykla");
+    expect(html.match(/<meta name="theme-color"[^>]+content="#12604A">/g)).toHaveLength(2);
+    // An API of before decision 92 sends no look; a restaurant may not have chosen one
+    for (const none of [{}, { restaurant: { name: "Kepykla", look: null } }]) {
+      apiAnswers(200, { ...BRANCH, ...none });
+      expect(await (await get("/r/demqr234")).text()).toContain('class="shop"');
+    }
+  });
+
   it("hands the page only what it needs: no internal ids", async () => {
     const html = await (await get("/r/demqr234")).text();
     const config = JSON.parse(
@@ -137,6 +153,7 @@ describe("GET /r/{code}", () => {
     ]);
     expect(Object.keys(config.branch).sort()).toEqual([
       "code",
+      "dish",
       "links",
       "logoUrl",
       "name",
@@ -144,6 +161,7 @@ describe("GET /r/{code}", () => {
       "pickupText",
       // The one printed code may open an order here (decision 63)
       "scan",
+      "shop",
     ]);
     expect(Object.keys(config.messages)).toContain("ready");
     expect(Object.keys(config.messages)).not.toContain("signIn");

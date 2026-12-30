@@ -107,7 +107,7 @@ test("connect, READY after the server's window, I'm coming, Collected; the count
   await expect(tile).toHaveCount(0);
   await expect(card(staff, number)).toHaveCount(0);
 
-  // No Google review link on the demo branch: the private stars, saved by the real API
+  // The private stars, saved by the real API
   await phone.getByRole("radio", { name: "4 stars out of 5" }).check();
   // The screen's own line (the live region outside #app announces the same words)
   await expect(phone.locator("#app").getByText("will see your rating.")).toBeVisible();

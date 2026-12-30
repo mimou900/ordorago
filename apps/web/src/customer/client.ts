@@ -120,6 +120,8 @@ const RECONNECTING_AFTER_MS = 2_000;
 const TOKEN = /^[A-Za-z0-9_-]{22}$/;
 /** docs/ux.md §8: pager-style, buzz-buzz … buzz. */
 const READY_VIBRATION = [200, 100, 200, 400, 500];
+/** Signal Lime (packages/shared/src/tokens.ts; the page's test checks it). */
+const READY_LIME = "#C8F031";
 /** Decision 35: the READY alarm repeats, like a pager, until "I'm coming" or mute. */
 const ALARM_EVERY_MS = 3_000;
 /** The server sends a snapshot at once: nothing after this means the stream is held back. */
@@ -230,6 +232,9 @@ function readOthers(env: Pick<Env, "storage" | "now">, code: string): Other[] {
 export function startCustomerPage(root: HTMLElement, config: PageConfig, env: Env) {
   const doc = root.ownerDocument;
   const t = createTranslate(config.locale, config.messages);
+  /** What colours the browser's own bars, light and dark, and the shop's colour in them. */
+  const bars = [...doc.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')];
+  const shopColours = bars.map((meta) => meta.content);
   const { branch } = config;
   const api = config.apiUrl.replace(/\/$/, "");
 
@@ -356,9 +361,13 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
       rating,
       others: shownOthers().map((o) => o.order),
     });
-    // innerHTML draws the waiting scene anew: start it where the old one was (WAIT_CYCLE_MS)
+    // innerHTML draws the shop anew: start it where the old one was (WAIT_CYCLE_MS)
     root.style.setProperty("--wait-phase", `${-(env.now() % WAIT_CYCLE_MS)}ms`);
     doc.title = screenTitle(screen, t, branch);
+    // Around the browser's own bars: the shop's colour, and lime with the READY screen
+    const ready = root.querySelector(".screen.ready") !== null;
+    for (const [i, meta] of bars.entries())
+      meta.content = ready ? READY_LIME : (shopColours[i] ?? "");
     if (animateCard) {
       animateCard = false;
       cardIn();
@@ -1889,10 +1898,6 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
       }
       case "later":
         finish();
-        break;
-      case "review":
-        // The review opens in its own tab; this one is done when they come back
-        env.setTimeout(finish, RATED_PAUSE_MS);
         break;
       case "mine":
         void mine();

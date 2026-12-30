@@ -109,6 +109,8 @@ describe("the counter QR code", () => {
     expect(res.json()).toEqual({
       code,
       name: "Vilnius Old Town",
+      // For the drawing of their shop: the name on its sign, and what they cook (decision 92)
+      restaurant: { name: "Kepykla", look: null },
       logoUrl: null,
       pickupText: "Atsiimkite prie prekystalio",
       links: { review: null, instagram: null, facebook: null, tiktok: null, website: null },
@@ -117,6 +119,24 @@ describe("the counter QR code", () => {
       numberFormat: { kind: "range", min: 1, max: 999 },
       // The page may start a scan of the one printed code (decision 63)
       scan: true,
+    });
+  });
+
+  it("says what they cook, once they said it", async () => {
+    const [branch] = await ctx.db
+      .select({ orgId: schema.branches.orgId })
+      .from(schema.branches)
+      .where(eq(schema.branches.id, branchId));
+    const org = eq(schema.organizations.id, branch?.orgId ?? "");
+    await ctx.db
+      .update(schema.organizations)
+      .set({ foodKind: "bakery", moreFoods: ["cafe"] })
+      .where(org);
+    const { restaurant } = (await call("GET", `/v1/public/branches/${code}`)).json();
+    await ctx.db.update(schema.organizations).set({ foodKind: null, moreFoods: [] }).where(org);
+    expect(restaurant).toEqual({
+      name: "Kepykla",
+      look: { foodKind: "bakery", also: ["cafe"], dish: null, tint: null },
     });
   });
 
