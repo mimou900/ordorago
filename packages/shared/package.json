@@ -21,7 +21,8 @@
     "./place": "./src/place.ts",
     "./looks": "./src/looks.ts",
     "./plan": "./src/plan.ts",
-    "./scan": "./src/scan.ts"
+    "./scan": "./src/scan.ts",
+    "./arrivals": "./src/arrivals.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

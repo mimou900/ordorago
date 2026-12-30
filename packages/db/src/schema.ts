@@ -422,6 +422,44 @@ export const orders = pgTable(
   ],
 ).enableRLS();
 
+/**
+ * Phones that scanned first and wait for the counter to accept them (decision 91). Not orders:
+ * a scan nobody accepts never becomes one. Deleted a day later by the worker.
+ */
+export const arrivals = pgTable(
+  "arrivals",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    branchId: uuid("branch_id")
+      .notNull()
+      .references(() => branches.id, { onDelete: "restrict" }),
+    serviceDate: date("service_date").notNull(),
+    /** What the phone shows and the counter taps. */
+    number: text("number").notNull(),
+    /** Random 128-bit value, known only to the phone. Null for a customer without one. */
+    key: text("key").unique(),
+    createdAt: createdAt(),
+    /** The phone's page last asked: one that was closed leaves the staff screen by itself. */
+    seenAt: at("seen_at").notNull().defaultNow(),
+    /** Somebody touched the page, so the browser lets it ring. */
+    ringsAt: at("rings_at"),
+    /** The order it became. An undo takes it away again. */
+    orderId: uuid("order_id").references(() => orders.id, { onDelete: "restrict" }),
+    acceptedAt: at("accepted_at"),
+    /** Gone too long: its number is free again. */
+    closedAt: at("closed_at"),
+  },
+  (t) => [
+    // One waiting phone per number, so the counter never sees 43 twice
+    uniqueIndex("arrivals_waiting_number_uq")
+      .on(t.branchId, t.number, t.serviceDate)
+      .where(sql`${t.orderId} is null and ${t.closedAt} is null`),
+    index("arrivals_branch_day_idx").on(t.branchId, t.serviceDate),
+    index("arrivals_order_id_idx").on(t.orderId),
+    index("arrivals_created_at_idx").on(t.createdAt),
+  ],
+).enableRLS();
+
 export const actorKind = pgEnum("actor_kind", ["staff", "customer", "pos", "system"]);
 
 /** Append-only: a trigger in the migrations rejects UPDATE and DELETE. */

@@ -73,6 +73,16 @@ export function createLive(deps: {
       }
     },
 
+    /** Who waits at the counter changed (decision 91). */
+    async publishArrivals(branchId: string) {
+      const message: LiveMessage = { audience: "arrivals" };
+      try {
+        await bus.publish(liveChannel(options.prefix, branchId), JSON.stringify(message));
+      } catch (error) {
+        log.error({ err: error, branchId }, "could not publish an arrivals update");
+      }
+    },
+
     /** Ends every open stream (the browsers reconnect to another instance). */
     endStreams() {
       for (const stream of [...open]) stream.close();

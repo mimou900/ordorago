@@ -121,6 +121,7 @@ export async function deleteRestaurant(options: {
       .where(eq(branches.orgId, orgId));
     const ids = mine.map((b) => b.id);
     if (ids.length) {
+      await tx.delete(schema.arrivals).where(inArray(schema.arrivals.branchId, ids));
       await tx.delete(schema.qrCodes).where(inArray(schema.qrCodes.branchId, ids));
       await tx
         .update(schema.devices)

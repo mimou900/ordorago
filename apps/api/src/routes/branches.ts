@@ -22,6 +22,7 @@ import { z } from "zod";
 import { canEditBranch, canEditOrganization, canSeeBranch } from "../authz.ts";
 import { stillThere } from "../delete-restaurant.ts";
 import { ApiError, forbidden, isUniqueViolation, notFound } from "../errors.ts";
+import type { Live } from "../live/index.ts";
 import type { OrderQr } from "../order-qr.ts";
 import { requireApprovedOrganization, reviewStatusOfBranch } from "../review.ts";
 import { callerOf } from "../session.ts";
@@ -77,9 +78,9 @@ const OPEN_ON_HOME = 3;
 
 export function branchRoutes(
   app: FastifyInstance,
-  deps: { db: Database; signedIn: onRequestHookHandler; orderQr: OrderQr },
+  deps: { db: Database; signedIn: onRequestHookHandler; orderQr: OrderQr; live: Live },
 ) {
-  const { db, signedIn, orderQr } = deps;
+  const { db, signedIn, orderQr, live } = deps;
   const r = app.withTypeProvider<ZodTypeProvider>();
 
   const loadBranch = async (branchId: string) =>
@@ -163,12 +164,16 @@ export function branchRoutes(
         });
         // A code on the order QR screen may no longer fit the new settings. The settings are
         // saved either way: the screen also puts itself right within its next check
-        if (settingsUpdate?.orderQr || settingsUpdate?.numberFormat) {
+        if (settingsUpdate?.orderQr || settingsUpdate?.numberFormat || settingsUpdate?.counter) {
           await orderQr
             .settingsChanged(updated)
             .catch((error: unknown) =>
               request.log.error({ err: error }, "could not refresh the order QR screen"),
             );
+        }
+        // Staff screens show their list of phones, or not any more (decision 91)
+        if (settingsUpdate?.orderQr || settingsUpdate?.counter) {
+          await live.publishArrivals(updated.id);
         }
         return toBranchDto(updated);
       } catch (error) {
