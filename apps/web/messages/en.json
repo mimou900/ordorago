@@ -146,8 +146,8 @@
     "filmHint": "One order, from start to finish. About a minute, without sound: the words are on the screen.",
     "read": "Read it instead",
     "steps": {
-      "add": "Your team adds the order number on the staff screen.",
-      "scan": "The customer scans the QR code at your counter and sees that order on their phone. No app.",
+      "add": "They show it when they order. Your team taps that number on the staff screen.",
+      "scan": "The customer scans the QR code at your counter and gets a number on their phone. No app.",
       "ready": "The food is ready: your team presses READY and the phone rings.",
       "collect": "The customer taps “I’m coming”, collects it, and the order is over.",
       "early": "READY pressed too soon? One tap takes it back, and the phone says sorry.",
@@ -693,13 +693,14 @@
         },
         "callOut": {
           "title": "“Call out loud”?",
-          "text": "That customer has no phone. Call the number."
+          "text": "That phone can’t ring. Call the number."
         },
         "orange": {
           "title": "Orange number?",
           "text": "That customer has waited the longest."
         }
-      }
+      },
+      "show": "A customer scanned. Their phone shows {number}. Tap {number}."
     },
     "problem": {
       "title": "What happened?",
@@ -733,7 +734,8 @@
     "muted": "Sound off. Turn on",
     "unmuted": "Sound on. Mute",
     "qr": "QR code to follow your order",
-    "reconnecting": "Reconnecting"
+    "reconnecting": "Reconnecting",
+    "first": "Scan to get your number"
   },
   "orderQr": {
     "yourOrder": "Your order",
@@ -790,7 +792,8 @@
       "finding": "Finding your counter…",
       "found": "Your counter is set.",
       "failed": "We couldn’t see where you are. Allow location, then try again.",
-      "unsure": "We’re not sure where you are. Use a phone, near a window."
+      "unsure": "We’re not sure where you are. Use a phone, near a window.",
+      "nowAccepted": "Orders you accepted"
     },
     "links": "Reviews and social",
     "linksLede": "After collecting their order, customers are invited to review you on Google Maps and follow you. Leave a field empty to hide it.",
@@ -923,7 +926,8 @@
     "failed": "The file couldn't be made. Try a smaller size.",
     "downloadHint": "A PDF to print whenever you like, or to send by email",
     "otherWays": "Other ways",
-    "printNow": "Print now"
+    "printNow": "Print now",
+    "first": "Scan to get your number"
   },
   "invite": {
     "title": "Manage {branch}",
@@ -1118,7 +1122,7 @@
         },
         "pos": {
           "q": "Do I need to change my till or POS?",
-          "a": "No. It works next to your till. If you have no screen to show the code, customers type the number printed on their receipt."
+          "a": "No. It works next to your till. ORDORAGO gives each customer a number. If your till prints one, your team can type that instead."
         },
         "languages": {
           "q": "Which languages does it speak?",
@@ -1243,7 +1247,7 @@
         "title": "One order, from scan to pickup",
         "preparing": {
           "title": "They scan.",
-          "body": "No app."
+          "body": "They get a number. No app."
         },
         "ready": {
           "title": "You tap READY.",
@@ -1262,7 +1266,7 @@
         },
         "stick": {
           "title": "Put it on the counter",
-          "body": "Customers scan it after they order."
+          "body": "Customers scan it and get a number."
         },
         "tablet": {
           "title": "Open ORDORAGO on a tablet",
@@ -1314,7 +1318,7 @@
       },
       "phone": {
         "title": "How a pager on the customer's phone works",
-        "body": "The customer scans a QR code at the counter and their order opens on their phone, with no app to install. When your staff tap READY, the phone rings. You need a tablet or a phone with a browser, and an internet connection."
+        "body": "The customer scans a QR code at the counter and gets a number on their phone, with no app to install. Your staff tap that number to take the order. When they tap READY, the phone rings. You need a tablet or a phone with a browser, and an internet connection."
       },
       "compareTitle": "Side by side",
       "compareTopic": "What you compare",
@@ -1424,7 +1428,7 @@
         },
         "data": {
           "q": "What do you keep about me, and for how long?",
-          "a": "Only the order number you typed, the order's status and times, your language and, if you give one, your star rating. If you turned on alerts, the address your phone gives us for them is encrypted and deleted 24 hours after the order closes. The privacy policy has the details."
+          "a": "Only your order number, the order's status and times, your language and, if you give one, your star rating. If you turned on alerts, the address your phone gives us for them is encrypted and deleted 24 hours after the order closes. The privacy policy has the details."
         },
         "restaurant": {
           "q": "I run a restaurant. How do I start?",
@@ -1452,7 +1456,7 @@
         "customers": {
           "title": "If you follow an order",
           "p1": "You don't need an account. We never ask for your name, email address or phone number. A few restaurants only take orders inside: there, your phone asks to share your location, we check it once against the restaurant's and don't store it.",
-          "p2": "We store the order number you typed, the restaurant location, the order's status changes and their times, the language of the page and, if you give one, your star rating of the visit.",
+          "p2": "We store your order number, the restaurant location, the order's status changes and their times, the language of the page and, if you give one, your star rating of the visit. Until the counter accepts your order, we also keep a scrambled form of your internet address, so that one person can’t take every number.",
           "p3": "If you turn on alerts, we store the address your phone or browser gives us for notifications (a web push address or an Apple push token). It is encrypted and deleted 24 hours after the order closes.",
           "p4": "Your phone keeps a link to the order for 24 hours so you can come back to it. The ORDORAGO app for iPhone keeps a list of your recent orders on the phone only.",
           "p5": "Order records without any personal data (order number, times, status, star rating) are kept for up to 24 months to show restaurants how their service runs, then deleted."
@@ -1588,6 +1592,7 @@
     "ready": "Your order is ready!",
     "steps": {
       "scan": "Scan",
+      "accept": "Accept",
       "press": "READY",
       "ring": "It rings"
     },
@@ -1597,20 +1602,21 @@
     "press": "Your team does this when the food is ready. Listen to your phone.",
     "pressHere": "Your team does this when the food is ready. Then go back to your order page and listen.",
     "rang": "This is what your customers get.",
-    "rangHere": "Go back to your order page to see it. This is what your customers get."
+    "rangHere": "Go back to your order page to see it. This is what your customers get.",
+    "scanIt": "Scan the code with your phone. You get a number, like your customers.",
+    "accept": "Now accept the order",
+    "tapIt": "Your customer shows this number when they order. Your team taps it on the staff screen.",
+    "atCounter": "Show this number",
+    "take": "Accept {number}"
   },
   "counterSetup": {
-    "busy": "How busy is your counter?",
     "one": {
-      "when": "A few people at a time",
       "what": "One printed QR code"
     },
     "two": {
-      "when": "A line at busy times",
       "what": "Two printed QR codes, side by side"
     },
     "tickets": {
-      "when": "A long line all day",
       "what": "A numbered ticket for each customer"
     },
     "scanMe": "Scan me",
@@ -1634,9 +1640,11 @@
     "onPhone": "Customer’s phone",
     "onStaff": "Your screen",
     "first": {
-      "when": "People scan before they order",
-      "what": "They show a number, you tap it"
-    }
+      "when": "They scan first",
+      "what": "Their phone shows a number, you tap it"
+    },
+    "way": "How customers get their number",
+    "old": "What you use now"
   },
   "plan": {
     "count": "Orders scanned by customers",

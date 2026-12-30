@@ -1,8 +1,8 @@
 "use client";
 
 // The test order (docs/design/restaurant-area.html): a real one. The owner scans with their own
-// phone, presses READY here or on the tablet, and their phone rings. The drawn phone shows only
-// what the order really is (rule 10).
+// phone, accepts the number it shows and presses READY, here or on the tablet, and their phone
+// rings. The drawn phone shows only what the order really is (rule 10).
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 import { ErrorText } from "@/components/ui";
@@ -10,6 +10,7 @@ import { api } from "@/lib/api";
 import type { Drawn } from "@/owner/look";
 import { BackButton } from "@/owner/BackButton";
 import { GoButton, ShopPage } from "@/owner/ShopPage";
+import type { Arrival } from "@/staff/queue";
 
 export const LOOK_EVERY_MS = 2_000;
 
@@ -29,12 +30,13 @@ export function followed(open: OpenOrder[], now: OpenOrder | null): OpenOrder | 
 
 const ICONS = {
   scan: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2M20 14v6h-6",
+  accept: "M9 11.5 12 14l8-8M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9",
   press: "M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM8 21h8M12 17v4",
   ring: "M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4",
 };
 
 const TICK = "m5 12 5 5 9-10";
-const STEPS = ["scan", "press", "ring"] as const;
+const STEPS = ["scan", "accept", "press", "ring"] as const;
 
 function Icon({ d }: { d: string }) {
   return (
@@ -56,6 +58,8 @@ export function TestOrder({
   branchId,
   counterCode,
   number,
+  first,
+  receipts = false,
   look,
   name,
 }: {
@@ -63,12 +67,18 @@ export function TestOrder({
   counterCode: string;
   /** A number this location accepts. */
   number: string;
+  /** Customers scan first (decision 93): their phone shows a number, accepted here. */
+  first: boolean;
+  /** The till prints the numbers: staff type one while accepting, so the test does too. */
+  receipts?: boolean;
   look: Drawn;
   name: string;
 }) {
   const t = useTranslations("testOrder");
   const ts = useTranslations("shop");
   const [order, setOrder] = useState<OpenOrder | null>(null);
+  /** The newest phone at the counter, still to be accepted. */
+  const [phone, setPhone] = useState<Arrival | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   /** They opened the customer's page on this same device. */
@@ -77,12 +87,16 @@ export function TestOrder({
 
   const lookForOrder = useCallback(async () => {
     try {
-      const open = await api<OpenOrder[]>(`/v1/branches/${branchId}/orders`);
+      const [open, waiting] = await Promise.all([
+        api<OpenOrder[]>(`/v1/branches/${branchId}/orders`),
+        first ? api<Arrival[]>(`/v1/branches/${branchId}/arrivals`) : [],
+      ]);
       setOrder((now) => followed(open, now));
+      setPhone(waiting.at(-1) ?? null);
     } catch {
       // Keep what we know; the next look may work
     }
-  }, [branchId]);
+  }, [branchId, first]);
 
   useEffect(() => {
     if (rang) return;
@@ -98,11 +112,12 @@ export function TestOrder({
     };
   }, [lookForOrder, rang]);
 
-  async function press() {
+  async function send(path: string, body = {}) {
     setBusy(true);
     setFailed(false);
     try {
-      setOrder(await api<OpenOrder>(`/v1/orders/${order?.id}/ready`, { method: "POST", body: {} }));
+      setOrder(await api<OpenOrder>(path, { method: "POST", body }));
+      setPhone(null);
     } catch {
       setFailed(true);
       // Somebody may have pressed it on the tablet at the same moment
@@ -111,7 +126,11 @@ export function TestOrder({
     setBusy(false);
   }
 
-  const now = rang ? "ring" : order ? "press" : "scan";
+  // A phone that has just scanned is the one being tried, whatever else is open
+  const atCounter = rang ? null : phone;
+  const steps = STEPS.filter((step) => first || step !== "accept");
+  const now = rang ? "ring" : atCounter ? "accept" : order ? "press" : "scan";
+  const title = { ring: "rings", accept: "accept", press: "now", scan: "try" } as const;
   return (
     <ShopPage
       look={look}
@@ -134,6 +153,11 @@ export function TestOrder({
                 <p>{t("ready")}</p>
                 <b dir="ltr">{order.number}</b>
               </>
+            ) : atCounter ? (
+              <>
+                <p>{t("atCounter")}</p>
+                <b dir="ltr">{atCounter.number}</b>
+              </>
             ) : order ? (
               <>
                 <p>{t("order")}</p>
@@ -150,27 +174,31 @@ export function TestOrder({
         </>
       }
     >
-      <h1>{t(rang ? "rings" : order ? "now" : "try")}</h1>
+      <h1>{t(title[now])}</h1>
       <p role="status" className="sr-only">
-        {order ? t(rang ? "rings" : "now") : ""}
+        {now === "scan" ? "" : t(title[now])}
       </p>
       <p className="m-0 text-[17px] text-text-secondary">
         {rang
           ? t(here ? "rangHere" : "rang")
-          : order
-            ? t(here ? "pressHere" : "press")
-            : t.rich("type", {
-                number,
-                b: (chunks) => (
-                  <b dir="ltr" className="text-pearl">
-                    {chunks}
-                  </b>
-                ),
-              })}
+          : atCounter
+            ? t("tapIt")
+            : order
+              ? t(here ? "pressHere" : "press")
+              : first
+                ? t("scanIt")
+                : t.rich("type", {
+                    number,
+                    b: (chunks) => (
+                      <b dir="ltr" className="text-pearl">
+                        {chunks}
+                      </b>
+                    ),
+                  })}
       </p>
       <ol className="try-steps">
-        {STEPS.map((key, i) => {
-          const done = rang || i < STEPS.indexOf(now);
+        {steps.map((key, i) => {
+          const done = rang || i < steps.indexOf(now);
           return (
             <li
               key={key}
@@ -190,11 +218,24 @@ export function TestOrder({
           <a href="/owner" className="shop-go">
             {t("open")}
           </a>
+        ) : atCounter ? (
+          <GoButton
+            type="button"
+            disabled={busy}
+            onClick={() =>
+              void send(
+                `/v1/branches/${branchId}/arrivals/${atCounter.id}/accept`,
+                receipts ? { number } : {},
+              )
+            }
+          >
+            {t("take", { number: atCounter.number })}
+          </GoButton>
         ) : order ? (
           <GoButton
             type="button"
             disabled={busy || order.readyPendingUntil !== null}
-            onClick={() => void press()}
+            onClick={() => void send(`/v1/orders/${order.id}/ready`)}
           >
             {t("steps.press")}
           </GoButton>

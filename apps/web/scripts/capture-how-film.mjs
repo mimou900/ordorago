@@ -18,6 +18,8 @@ const APP = "http://app.ordorago.com";
 /** One code per language: the web server keeps a branch it has already read. */
 const CODES = { en: "demqr234", fr: "demqr235", lt: "demqr236" };
 const TOKEN = "s".repeat(22);
+/** The phone that scanned first (decision 93), before the counter accepts it. */
+const ARRIVAL = "a".repeat(22);
 const BRANCH = "e2e00000-0000-4000-8000-000000000001";
 const PICKUP = {
   en: "Collect it at the counter",
@@ -50,6 +52,7 @@ const ready = (number, minutes, onTheWay = false) =>
 const others = () => [waiting("032", 4), waiting("033", 2)];
 const QUEUES = {
   before: () => others(),
+  done: () => others(),
   added: () => [...others(), waiting("034", 0)],
   undo: () => [
     ...others(),
@@ -63,9 +66,16 @@ const QUEUES = {
   never: () => [...others(), ready("034", 14)],
   alone: () => [...others(), { ...ready("034", 0), scan: "skipped" }],
 };
+const AT_COUNTER = {
+  receipts: false,
+  waiting: [{ id: "phone-034", number: "034", createdAt: ago(0) }],
+};
 let locale = "en";
 let scene = "before";
 let queueStream;
+const phones = () => (scene === "before" ? AT_COUNTER : { ...AT_COUNTER, waiting: [] });
+/** The phone still shows its number at the counter. */
+let atCounter = true;
 let customer = { status: "WAITING", acknowledged: false };
 const view = () => ({
   number: "034",
@@ -74,6 +84,7 @@ const view = () => ({
   cancelReason: null,
   ...customer,
 });
+const LOOK = { foodKind: "kebab", also: [], dish: null, tint: null };
 const branch = () => ({
   id: BRANCH,
   code: CODES[locale],
@@ -84,7 +95,13 @@ const branch = () => ({
   defaultLocale: locale,
   languages: ["en", "lt", "fr"],
   numberFormat: { kind: "range", min: 1, max: 999 },
-  settings: { numberFormat: { kind: "range", min: 1, max: 999 }, languages: ["en", "lt", "fr"] },
+  restaurant: { name: "Kebab House", look: LOOK },
+  settings: {
+    counter: "first",
+    orderQr: "auto",
+    numberFormat: { kind: "range", min: 1, max: 999 },
+    languages: ["en", "lt", "fr"],
+  },
 });
 const api = createServer((req, res) => {
   const path = new URL(req.url, "http://localhost").pathname;
@@ -99,9 +116,10 @@ const api = createServer((req, res) => {
   };
   if (req.method === "OPTIONS") return json(200, {});
   if (path === `/v1/public/branches/${CODES[locale]}`) return json(200, branch());
-  if (path.endsWith("/scan")) return json(200, { scan: "zzzzzzzzzzza", state: "early" });
-  if (path.startsWith("/v1/public/scans/"))
-    return json(200, { state: "following", token: TOKEN, order: view(), direct: true });
+  const show = { state: "show", number: "034" };
+  if (path.endsWith("/scan")) return json(200, { arrival: ARRIVAL, ...show });
+  if (path === `/v1/public/arrivals/${ARRIVAL}`)
+    return json(200, atCounter ? show : { state: "following", token: TOKEN, order: view() });
   if (path === `/v1/public/orders/${TOKEN}`) return json(200, view());
   if (path === `/v1/public/orders/${TOKEN}/stream`) return stream("order", view());
   if (path === "/v1/device")
@@ -110,13 +128,14 @@ const api = createServer((req, res) => {
       counterCode: CODES[locale],
       restaurant: {
         name: "Kebab House",
-        look: { foodKind: "kebab", also: [], dish: null, tint: null },
+        look: LOOK,
       },
       branch: branch(),
     });
   if (path === `/v1/branches/${BRANCH}/stream`) {
     queueStream = res;
-    return stream("queue", { orders: QUEUES[scene]() });
+    stream("queue", { orders: QUEUES[scene]() });
+    return res.write(`event: arrivals\ndata: ${JSON.stringify(phones())}\n\n`);
   }
   if (path.endsWith("/orders/closed")) return json(200, []);
   if (path.endsWith("/recall") || path.endsWith("/not-collected")) {
@@ -140,7 +159,8 @@ const api = createServer((req, res) => {
           .replaceAll("Kepykla Nr. 1 – Senamiesčio duonos namai", "Kebab House")
           .replaceAll('"defaultLocale":"en"', `"defaultLocale":"${locale}"`)
           .replaceAll('"languages":["en","lt"]', `"languages":["${locale}"]`)
-          .replaceAll('"foodKind":"cafe"', '"foodKind":"kebab"'),
+          .replaceAll('"foodKind":"cafe"', '"foodKind":"kebab"')
+          .replaceAll('"counter":"one"', '"counter":"first"'),
       );
     })
     .catch(() => json(502, { code: "sample_owner_missing" }));
@@ -216,6 +236,7 @@ try {
   for (locale of ["en", "fr", "lt"]) {
     const phone = await open({ width: 400, height: 760 });
     for (const [name, status, acknowledged, more] of [
+      ["phone-show", "WAITING", false],
       ["phone-preparing", "WAITING", false],
       ["phone-ready", "READY", false],
       ["phone-coming", "READY", true],
@@ -224,7 +245,8 @@ try {
       ["phone-cancelled", "CANCELLED", false, { cancelReason: "out_of_stock" }],
     ]) {
       customer = { status, acknowledged, ...more };
-      if (name === "phone-preparing") await phone.goto(`${WEB}/r/${CODES[locale]}`);
+      atCounter = name === "phone-show";
+      if (atCounter) await phone.goto(`${WEB}/r/${CODES[locale]}`);
       else await phone.reload();
       await phone.waitForTimeout(1_500);
       await save(phone, name);
@@ -239,26 +261,29 @@ try {
     await tablet.getByText("033").first().waitFor();
     const show = async (name) => {
       scene = name;
-      queueStream.write(`event: queue\ndata: ${JSON.stringify({ orders: QUEUES[name]() })}\n\n`);
+      const queue = JSON.stringify({ orders: QUEUES[name]() });
+      queueStream.write(
+        `event: queue\ndata: ${queue}\n\nevent: arrivals\ndata: ${JSON.stringify(phones())}\n\n`,
+      );
       await tablet.waitForTimeout(500);
     };
     const order = tablet.locator('[data-order-id="order-034"]');
-    const bar = tablet.locator(".staff-bar button");
+    const phoneTile = tablet.locator('[data-order-id="phone-034"]');
     const problem = tablet.locator(".staff-problem");
     const choices = tablet.locator(".staff-problems button");
     const pick = tablet.locator(".staff-pick button").first();
     for (const name of ["before", "added", "undo", "ready", "coming", "done"]) {
-      await show(name === "done" ? "before" : name);
+      await show(name);
       await save(tablet, `staff-${name}`);
       if (name === "before") {
-        await aim("new", bar.first());
+        await aim("new", phoneTile);
         await aim("problem", problem);
       } else if (name !== "done") await aim(name, order);
     }
     // Too early, then never collected: "Problem?", what happened, which number
     for (const [name, choice, after] of [
       ["early", 0, "recalled"],
-      ["never", 1, "before"],
+      ["never", 1, "done"],
     ]) {
       // A fresh screen: nothing is said about an earlier case
       scene = name;

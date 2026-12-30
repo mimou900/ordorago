@@ -257,6 +257,14 @@ export function orderRoutes(
       openQueue((await visibleBranch(staffOf(request), request.params.branchId)).id),
   );
 
+  /** The phones waiting at the counter (decision 91), for a page without the live updates. */
+  r.get(
+    "/v1/branches/:branchId/arrivals",
+    { onRequest: staff, schema: { params: branchParams } },
+    async (request) =>
+      arrivals.waiting((await visibleBranch(staffOf(request), request.params.branchId)).id),
+  );
+
   /** History (frame S6): today's closed orders, newest first, for undo and look-ups. */
   r.get(
     "/v1/branches/:branchId/orders/closed",

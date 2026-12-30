@@ -45,7 +45,7 @@ describe("the first counter, and the numbers on its receipts", () => {
         numberFormat: { kind: "range", min: 1, max: 999 },
         languages: ["lt", "en"],
         orderQr: "staff",
-        counter: "one",
+        counter: "first",
         guard: "added",
       },
     });

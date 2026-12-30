@@ -46,6 +46,13 @@ try {
   try {
     const [branch] = await db.select().from(branches).where(eq(branches.slug, DEV_SEED.branchSlug));
     if (!branch) throw new Error("the demo branch is missing after the reset");
+    // Locations from before keep typing the numbers (decision 93): the demo one plays such a one
+    await db
+      .update(branches)
+      .set({
+        settings: { ...branch.settings, counter: "one", orderQr: "staff", guard: "open" },
+      })
+      .where(eq(branches.id, branch.id));
     await db.insert(devices).values([
       {
         branchId: branch.id,

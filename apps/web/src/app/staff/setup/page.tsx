@@ -38,13 +38,14 @@ export default async function StaffSetupPage({
         id: b.id,
         name: b.name,
         look: draw(orgs.find((o) => o.id === b.orgId)?.look),
+        // Where customers scan first there is one code for everybody (decision 93)
+        orderQr: b.settings.orderQr !== undefined && b.settings.counter !== "first",
       }))}
       noLook={draw(orgs[0]?.look)}
       locales={enabledLocales()}
       own={mine !== undefined}
       first={location}
       thenOwner={then === "owner"}
-      orderQr={branches.some((b) => b.settings.orderQr !== undefined)}
     />
   );
 }

@@ -319,9 +319,9 @@
           t1: "Put your QR code on the counter.",
           t2: "Open the staff screen.",
           u2: "On a tablet, a phone or a computer.",
-          t3: "A customer orders. Tap “+ New order”.",
-          t4: "They scan. Their order opens.",
-          u4: "No app. No account.",
+          t3: "A customer scans and gets a number.",
+          u3: "No app. No account.",
+          t4: "They show it. Tap that number.",
           t5: "They sit down. You cook.",
           t6: "Food ready? Tap the number.",
           t7: "Their phone rings.",
@@ -354,9 +354,9 @@
           t1: "Posez votre QR code sur le comptoir.",
           t2: "Ouvrez l’écran de l’équipe.",
           u2: "Sur une tablette, un téléphone ou un ordinateur.",
-          t3: "Un client commande. Touchez « + Nouvelle commande ».",
-          t4: "Il scanne. Sa commande s’ouvre.",
-          u4: "Sans appli. Sans compte.",
+          t3: "Un client scanne et reçoit un numéro.",
+          u3: "Sans appli. Sans compte.",
+          t4: "Il le montre. Touchez ce numéro.",
           t5: "Il s’assoit. Vous cuisinez.",
           t6: "C’est prêt ? Touchez le numéro.",
           t7: "Son téléphone sonne.",
@@ -389,9 +389,9 @@
           t1: "Padėkite QR kodą ant prekystalio.",
           t2: "Atidarykite darbuotojų ekraną.",
           u2: "Planšetėje, telefone ar kompiuteryje.",
-          t3: "Klientas užsako. Palieskite „+ Naujas užsakymas“.",
-          t4: "Klientas nuskenuoja ir mato užsakymą.",
-          u4: "Be programėlės. Be paskyros.",
+          t3: "Klientas nuskenuoja ir gauna numerį.",
+          u3: "Be programėlės. Be paskyros.",
+          t4: "Klientas jį parodo. Palieskite tą numerį.",
           t5: "Klientas prisėda. Jūs gaminate.",
           t6: "Maistas paruoštas? Palieskite numerį.",
           t7: "Suskamba kliento telefonas.",
@@ -580,20 +580,21 @@
       let pad = tablet(s, "staff-before");
       look(pad, [30, 30], 1.25, at.staff + 1.2, 1.6);
 
-      // 3 a new order
+      // 3 the scan
       s = scene(at.order);
-      step(s, 3, t.t3, "", t.every);
-      pad = tablet(s, "staff-before");
-      next(pad, "staff-added", at.orderTap + 0.05);
-      look(pad, aim.new, 1.5, at.order + 0.2);
-      tap(pad, [aim.new, at.orderTap]);
-      look(pad, aim.added, 1.5, at.orderTap + 0.2, 0.4);
+      drift(photo(s, "scan"), 1.12, 1.02, at.order);
+      step(s, 3, t.t3, t.u3, t.every);
+      rise(phone(s, "phone-show"), at.order + 0.7);
 
-      // 4 the scan
+      // 4 the counter accepts that number
       s = scene(at.scan);
-      drift(photo(s, "scan"), 1.12, 1.02, at.scan);
-      step(s, 4, t.t4, t.u4);
-      rise(phone(s, "phone-preparing"), at.scanPhone);
+      step(s, 4, t.t4);
+      pad = tablet(s, "staff-before");
+      const accept = at.scanPhone + 0.6;
+      next(pad, "staff-added", accept + 0.05);
+      look(pad, aim.new, 1.5, at.scan + 0.2);
+      tap(pad, [aim.new, accept]);
+      look(pad, aim.added, 1.5, accept + 0.25, 0.4);
 
       // 5 sit, cook
       s = scene(at.sit);

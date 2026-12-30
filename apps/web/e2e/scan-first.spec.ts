@@ -11,6 +11,7 @@ async function tablet(browser: Browser, word: string, viewport: { width: number;
   await context.addInitScript(
     (key) => {
       localStorage.setItem("ordorago:device-key", key);
+      localStorage.setItem("ordorago:staff-practice", "1");
     },
     word.padEnd(43, "-"),
   );
@@ -77,6 +78,31 @@ test("scan, accept, ready, collected: the phone needs no button until the food i
   await staff.getByRole("button", { name: "Order 43, ready. Mark collected" }).click();
   await expect(page.getByRole("heading", { name: "Enjoy your meal!" })).toBeVisible();
   expect(errors).toEqual([]);
+  await staff.context().close();
+});
+
+test("the practice shows this way: accept, READY, undo, collected; nothing is sent", async ({
+  browser,
+}, info) => {
+  const staff = await tablet(browser, `first${letters()}`, { width: 390, height: 844 });
+  const sent: string[] = [];
+  staff.on("request", (r) => {
+    if (r.method() === "POST" && /\/v1\//.test(r.url())) sent.push(r.url());
+  });
+  const how = staff.getByRole("button", { name: "How it works" });
+  if (!(await how.isVisible())) await staff.getByRole("button", { name: "Menu" }).click();
+  await how.click();
+  await staff.getByRole("button", { name: "Start practice" }).click();
+  await fits(staff);
+  await staff.screenshot({ path: info.outputPath("practice-first.png") });
+  await staff.getByRole("button", { name: "Number 043 at the counter. Accept" }).click();
+  await staff.getByRole("button", { name: /^Order 041/ }).click();
+  await staff.getByRole("button", { name: "Next" }).click();
+  await staff.locator(".staff-say").getByRole("button", { name: "Undo" }).click();
+  await staff.getByRole("button", { name: /^Order 041, ready/ }).click();
+  await staff.getByRole("button", { name: "Start working" }).click();
+  await expect(staff.getByText("Ask the customer to scan the code")).toBeVisible();
+  expect(sent).toEqual([]);
   await staff.context().close();
 });
 

@@ -9,7 +9,7 @@ import { ShopPage } from "@/owner/ShopPage";
 import { shotLocale } from "@/site/home/screens";
 import { AccountMenu } from "./AccountMenu";
 
-const STEPS = ["add", "scan", "ready", "collect", "early", "never"] as const;
+const STEPS = ["scan", "add", "ready", "collect", "early", "never"] as const;
 
 export function Waiting({ org }: { org: Organization }) {
   const t = useTranslations("waiting");

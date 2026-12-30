@@ -436,7 +436,7 @@ export const arrivals = pgTable(
     serviceDate: date("service_date").notNull(),
     /** What the phone shows and the counter taps. */
     number: text("number").notNull(),
-    /** Random 128-bit value, known only to the phone. Null for a customer without one. */
+    /** Random, known only to the phone: 128 bits, or a scan id for the iPhone app. Null: no phone. */
     key: text("key").unique(),
     /** Keyed hash of the address, gone once accepted or closed: how many places one address holds. */
     address: text("address"),

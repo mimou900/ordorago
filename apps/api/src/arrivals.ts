@@ -9,7 +9,9 @@ import {
   gt,
   inArray,
   insertOrder,
+  isNotNull,
   isNull,
+  notExists,
   schema,
   sql,
   type Database,
@@ -28,6 +30,7 @@ import { branchSettingsSchema } from "@ordorago/shared/schemas";
 import { serviceDateFor } from "@ordorago/shared/service-date";
 import { ApiError, isUniqueViolation } from "./errors.ts";
 import type { Live } from "./live/index.ts";
+import { newTicket, TICKET } from "./order-qr.ts";
 import { isPaused, paused } from "./review.ts";
 
 type Branch = typeof schema.branches.$inferSelect;
@@ -35,8 +38,13 @@ type Order = typeof schema.orders.$inferSelect;
 type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
 const a = schema.arrivals;
-/** The key's exact shape: 22 base64url characters. */
+const s = schema.subscriptions;
+/**
+ * The key's exact shape: 22 base64url characters. The iPhone app of 2026-12 knows only scan ids,
+ * so its phones hold one of those: as random as any other scan's.
+ */
 const KEY = /^[A-Za-z0-9_-]{22}$/;
+const isKey = (key: string) => KEY.test(key) || TICKET.test(key);
 /** The page says it is still there at most this often: one write a minute, not one a look. */
 const SEEN_EVERY_MS = 60_000;
 
@@ -192,7 +200,7 @@ export function createArrivals(deps: { db: Database; live: Live }) {
   }
 
   async function look(key: string): Promise<ArrivalState | null> {
-    if (!KEY.test(key)) return null;
+    if (!isKey(key)) return null;
     const [row] = await db
       .select({
         arrival: a,
@@ -222,9 +230,16 @@ export function createArrivals(deps: { db: Database; live: Live }) {
   return {
     look,
 
-    /** A phone scanned: its key and its number. `address`: a keyed hash of where it is. */
-    async start(branch: Branch, address: string): Promise<{ key: string; number: string }> {
-      const key = generatePublicToken();
+    /**
+     * A phone scanned: its key and its number. `address`: a keyed hash of where it is. `scanId`:
+     * the key looks like a scan's, for the iPhone app.
+     */
+    async start(
+      branch: Branch,
+      address: string,
+      scanId = false,
+    ): Promise<{ key: string; number: string }> {
+      const key = scanId ? newTicket() : generatePublicToken();
       const { number } = await give(branch, { key, address });
       await live.publishArrivals(branch.id);
       return { key, number };
@@ -244,7 +259,7 @@ export function createArrivals(deps: { db: Database; live: Live }) {
 
     /** Somebody touched the page: the browser lets it ring now. */
     async rings(key: string): Promise<boolean> {
-      if (!KEY.test(key)) return false;
+      if (!isKey(key)) return false;
       const [news] = await db
         .update(a)
         .set({ ringsAt: sql`now()` })
@@ -270,14 +285,36 @@ export function createArrivals(deps: { db: Database; live: Live }) {
       });
     },
 
-    /** Of these orders, those whose phone nobody touched: it can't ring, so staff call out. */
+    /**
+     * Of these orders, those whose phone nobody touched: it can't ring, so staff call out. One
+     * with verified web alerts rings by itself: a browser gives those only after its owner said
+     * yes. The iPhone app's prove a working address, not that the phone may make a sound, so its
+     * customers are always called, too often rather than not at all.
+     */
     async silent(orderIds: readonly string[]): Promise<ReadonlySet<string>> {
       if (orderIds.length === 0) return new Set();
       const rows = await db
         .select({ orderId: a.orderId })
         .from(a)
         .where(
-          and(inArray(a.orderId, [...orderIds]), isNull(a.ringsAt), sql`${a.key} is not null`),
+          and(
+            inArray(a.orderId, [...orderIds]),
+            isNull(a.ringsAt),
+            sql`${a.key} is not null`,
+            notExists(
+              db
+                .select({ id: s.id })
+                .from(s)
+                .where(
+                  and(
+                    eq(s.orderId, a.orderId),
+                    eq(s.channel, "webpush"),
+                    isNotNull(s.verifiedAt),
+                    isNull(s.revokedAt),
+                  ),
+                ),
+            ),
+          ),
         );
       return new Set(rows.flatMap((r) => (r.orderId ? [r.orderId] : [])));
     },
@@ -359,7 +396,8 @@ export function createArrivals(deps: { db: Database; live: Live }) {
 
     /**
      * "Undo" just after an accept: the order is cancelled and the phone waits at the counter
-     * again. Not once it was called, or later: then it is a real order.
+     * again. The iPhone app of 2026-12 can't go back from an order: it says cancelled and scans
+     * again, so its old number goes rather than wait with nobody behind it. Not once it was called, or later: then it is a real order.
      */
     async undo(order: Order, actor: Actor) {
       const late = () => new ApiError(409, "undo_window_over", "Too late to undo.");
@@ -390,7 +428,9 @@ export function createArrivals(deps: { db: Database; live: Live }) {
               acceptedAt: null,
               // The next order needs this phone's word again: its alerts went with this one
               ringsAt: null,
-              ...(arrival.key ? { seenAt: sql`now()` } : { closedAt: sql`now()` }),
+              ...(arrival.key && !TICKET.test(arrival.key)
+                ? { seenAt: sql`now()` }
+                : { closedAt: sql`now()` }),
             })
             .where(eq(a.id, arrival.id));
         });

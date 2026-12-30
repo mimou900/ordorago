@@ -6,8 +6,8 @@
 import { READY_UNDO_WINDOW_MS } from "@ordorago/shared/orders";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
-import type { StaffOrder } from "@/staff/queue";
-import { OrderTile } from "./OrderTile";
+import type { Arrival, StaffOrder } from "@/staff/queue";
+import { ArrivalTile, OrderTile } from "./OrderTile";
 import { outlineButton, primaryButton } from "./parts";
 import { SayLine, type Say } from "./SayLine";
 import { Sheet } from "./Sheet";
@@ -63,7 +63,16 @@ const LESSON: Record<Step, number> = {
   end: 4,
 };
 
-export function Practice({ waiting, onStop }: { waiting: number; onStop(): void }) {
+export function Practice({
+  waiting,
+  first,
+  onStop,
+}: {
+  waiting: number;
+  /** Customers scan first (decision 93): the order comes from the phone they show. */
+  first: boolean;
+  onStop(): void;
+}) {
   const t = useTranslations("staff");
   const [step, setStep] = useState<Step>("add");
   const [now] = useState(() => Date.now());
@@ -113,13 +122,18 @@ export function Practice({ waiting, onStop }: { waiting: number; onStop(): void 
     </li>
   );
 
+  const atCounter: Arrival = {
+    id: `practice-phone-${NEW}`,
+    number: NEW,
+    createdAt: new Date(now).toISOString(),
+  };
   const b = (chunks: React.ReactNode) => <b>{chunks}</b>;
   const line: Say = {
     key: step,
     tone: "done",
     text:
       step === "add"
-        ? t("practice.add", { number: NEW })
+        ? t(first ? "practice.show" : "practice.add", { number: NEW })
         : step === "ready"
           ? t("practice.ready", { number: MINE })
           : step === "wait"
@@ -159,6 +173,25 @@ export function Practice({ waiting, onStop }: { waiting: number; onStop(): void 
       </TopBar>
       <main id="main" tabIndex={-1} className="staff-main">
         <StaffLists
+          arrivals={
+            first
+              ? {
+                  count: step === "add" ? 1 : 0,
+                  places: 1,
+                  tiles:
+                    step === "add" ? (
+                      <li>
+                        <ArrivalTile
+                          arrival={atCounter}
+                          busy={false}
+                          aim
+                          onAccept={() => setStep("ready")}
+                        />
+                      </li>
+                    ) : null,
+                }
+              : undefined
+          }
           waiting={{ count: preparing.length, places: 3, tiles: preparing.map(tile) }}
           ready={{ count: mineReady ? 1 : 0, places: 1, tiles: mineReady ? tile(mine) : null }}
         >
@@ -181,7 +214,8 @@ export function Practice({ waiting, onStop }: { waiting: number; onStop(): void 
         />
         <StaffBar
           next={NEW}
-          practice={{ add: step === "add" }}
+          first={first}
+          practice={{ add: step === "add" && !first }}
           onAdd={() => setStep("ready")}
           onOther={onStop}
           onProblem={onStop}

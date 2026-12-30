@@ -30,6 +30,8 @@ export default async function TestOrderPage({
       branchId={branch.id}
       counterCode={branch.counterCode}
       number={previewNumber(branch.settings.numberFormat) ?? "1"}
+      first={branch.settings.counter === "first"}
+      receipts={branch.settings.orderQr === "staff"}
       look={draw(org.look)}
       name={org.name}
     />

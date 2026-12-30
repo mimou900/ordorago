@@ -82,9 +82,23 @@ beforeEach(() => {
   window.localStorage.setItem("ordorago:device-key", "k".repeat(43));
   window.matchMedia ??= (() => ({ matches: false })) as unknown as typeof window.matchMedia;
 });
+beforeEach(() => window.localStorage.setItem("ordorago:staff-practice", "1"));
 afterEach(() => vi.unstubAllGlobals());
 
 describe("staff screen, customers scan first", () => {
+  it("the first time, the practice shows this way: their number first, and nothing is sent", async () => {
+    window.localStorage.removeItem("ordorago:staff-practice");
+    const { calls } = await open({ receipts: false, waiting: [phone("043")] }, [order("012")]);
+    fireEvent.click(await screen.findByRole("button", { name: "Start practice" }));
+    // Seen, and read aloud
+    expect(screen.getAllByText(/A customer scanned. Their phone shows 043/)).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: /New order/ })).toBeNull();
+    press("Number 043 at the counter. Accept");
+    press(/^Order 041/);
+    expect(screen.queryByRole("button", { name: /at the counter. Accept/ })).toBeNull();
+    expect(calls).toEqual([]);
+  });
+
   it("shows the phones to accept in their own list and says what to ask", async () => {
     const { container } = await open({ receipts: false, waiting: [phone("043"), phone("044")] }, [
       order("041"),
@@ -94,7 +108,7 @@ describe("staff screen, customers scan first", () => {
     ).toBeTruthy();
     expect(region(/^Preparing 1/).getByRole("button", { name: /^Order 041/ })).toBeTruthy();
     expect(screen.getByText("Ask: “What number is on your phone?”")).toBeTruthy();
-    // The practice shows the other way of working, and any number is on a tile here
+    // Any number is on a tile here
     expect(screen.queryByRole("button", { name: "Other number" })).toBeNull();
     expect(screen.queryByRole("dialog")).toBeNull();
     expect((await axe(container)).violations).toEqual([]);

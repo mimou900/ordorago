@@ -805,8 +805,14 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
   const first =
     arrivals === undefined ? info?.branch.settings.counter === "first" : arrivals !== null;
 
-  if (practice === "on" && !first) {
-    return <Practice waiting={waiting.length} onStop={() => setPractice(null)} />;
+  if (practice === "on") {
+    return (
+      <Practice
+        first={first}
+        waiting={waiting.length + atCounter.length}
+        onStop={() => setPractice(null)}
+      />
+    );
   }
 
   const late = lateOrders(waiting, now);
@@ -927,7 +933,7 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
           <StaffTools
             muted={muted}
             locales={locales}
-            onHow={first ? undefined : () => setPractice("intro")}
+            onHow={() => setPractice("intro")}
             onHistory={() => setShowHistory(true)}
             onSound={() => {
               setMuted(!muted);
@@ -1089,7 +1095,7 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
           onCancel={(pin, reason) => cancel(cancelFor, pin, reason)}
         />
       ) : null}
-      {practice === "intro" && !first ? (
+      {practice === "intro" ? (
         <PracticeIntro
           onStart={() => {
             rememberPractice();

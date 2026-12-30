@@ -24,19 +24,17 @@ export function SetupForm({
   locations,
   noLook,
   locales,
-  orderQr,
   own = false,
   first,
   thenOwner = false,
 }: {
   email: string;
   allowed: boolean;
-  locations: { id: string; name: string; look: Drawn }[];
+  /** `orderQr`: this location can use the order QR screen (decision 56; not where they scan first). */
+  locations: { id: string; name: string; look: Drawn; orderQr: boolean }[];
   /** The shop to show when there is no location to choose. */
   noLook: Drawn;
   locales: readonly Locale[];
-  /** Whether the server knows the order QR screen (decision 56). */
-  orderQr: boolean;
   /** They came from their own pages, maybe on the shared tablet: ask, assume nothing. */
   own?: boolean;
   /** The location they came from. */
@@ -49,7 +47,11 @@ export function SetupForm({
     (locations.find((l) => l.id === first) ?? locations[0])?.id ?? "",
   );
   const [name, setName] = useState(() => t("defaultName"));
-  const [mode, setMode] = useState<DeviceMode>("queue");
+  const [chosen, setMode] = useState<DeviceMode>("queue");
+  const here = locations.find((l) => l.id === branchId);
+  const orderQr = here?.orderQr ?? false;
+  // Another location may not have the screen chosen a moment ago
+  const mode = chosen === "order_qr" && !orderQr ? "queue" : chosen;
   const [problem, setProblem] = useState<Problem | null>(null);
   const [pending, setPending] = useState(false);
   /** The owner's own device: they stay signed in. A shared tablet must not. Null: not said. */
@@ -105,8 +107,6 @@ export function SetupForm({
   }
 
   const blocked = !allowed ? "notAllowed" : locations.length === 0 ? "noLocations" : null;
-
-  const here = locations.find((l) => l.id === branchId);
 
   return (
     <ShopPage

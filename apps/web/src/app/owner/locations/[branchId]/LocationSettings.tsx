@@ -6,7 +6,7 @@
 import type { Locale } from "@ordorago/shared/locales";
 import { LINK_KINDS, normalizeLink, type LinkError, type LinkKind } from "@ordorago/shared/links";
 import { UNSURE_MAX_M, type Place } from "@ordorago/shared/place";
-import { COUNTER_MODES, numberFormatSchema } from "@ordorago/shared/schemas";
+import { numberFormatSchema } from "@ordorago/shared/schemas";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { ErrorText, Hint } from "@/components/ui";
@@ -14,10 +14,11 @@ import { NATIVE_NAMES } from "@/i18n/locales";
 import { api } from "@/lib/api";
 import type { Branch } from "@/lib/server-api";
 import { Choice } from "@/owner/Choice";
-import { OneCode, Receipt, ScanFirst, Ticket, TwoCodes } from "@/owner/CounterPictures";
+import { Receipt } from "@/owner/CounterPictures";
 import type { Drawn } from "@/owner/look";
 import { BackButton } from "@/owner/BackButton";
 import { GoButton, ShopPage } from "@/owner/ShopPage";
+import { WayChoices } from "@/owner/WayChoices";
 import { Disc, Fold } from "./Fold";
 import { Managers } from "./Managers";
 
@@ -68,6 +69,8 @@ export function LocationSettings({
   const [main, setMain] = useState(branch.defaultLocale);
   const [orderQr, setOrderQr] = useState(branch.settings.orderQr);
   const [counter, setCounter] = useState(branch.settings.counter);
+  /** The way it works until this page is opened again. */
+  const [wayBefore] = useState(branch.settings.counter);
   const [guard, setGuard] = useState(branch.settings.guard);
   const [place, setPlace] = useState(branch.settings.place);
   const [format, setFormat] = useState<Format>(branch.settings.numberFormat);
@@ -230,13 +233,6 @@ export function LocationSettings({
   const languageName = (l: string) => NATIVE_NAMES[l as Locale] ?? l;
   const hoursNow = Number(hours);
   const links30 = branch.ratings?.average ?? null;
-  const ways = {
-    one: <OneCode scanMe={tc("scanMe")} />,
-    two: <TwoCodes />,
-    tickets: <Ticket />,
-    first: <ScanFirst />,
-  };
-
   // Where they scan first there is no such screen: the same choice is about the till (decision 91)
   const numbers =
     counter === "first"
@@ -370,22 +366,10 @@ export function LocationSettings({
                 ) : null}
               </Fold>
 
-              {counter ? (
-                <Fold icon="crowd" colours="cafe" title={tc("busy")} now={tc(`${counter}.when`)}>
-                  <fieldset className="set-ways">
-                    <legend className="sr-only">{tc("busy")}</legend>
-                    {COUNTER_MODES.map((way) => (
-                      <Choice
-                        key={way}
-                        name="counter"
-                        checked={counter === way}
-                        label={tc(`${way}.when`)}
-                        hint={tc(`${way}.what`)}
-                        picture={ways[way]}
-                        onChoose={() => setCounter(way)}
-                      />
-                    ))}
-                  </fieldset>
+              {/* Scan first is the way (decision 93): only a location from before has a choice */}
+              {counter && wayBefore !== "first" && wayBefore ? (
+                <Fold icon="crowd" colours="cafe" title={tc("way")} now={tc(`${counter}.what`)}>
+                  <WayChoices before={wayBefore} way={counter} onChoose={setCounter} />
                 </Fold>
               ) : null}
 
@@ -397,9 +381,11 @@ export function LocationSettings({
                   now={t(
                     place
                       ? "guard.nowInside"
-                      : guard === "added" || counter === "first"
-                        ? "guard.nowAdded"
-                        : "guard.nowOpen",
+                      : counter === "first"
+                        ? "guard.nowAccepted"
+                        : guard === "added"
+                          ? "guard.nowAdded"
+                          : "guard.nowOpen",
                   )}
                   lede={t("guard.lede")}
                 >

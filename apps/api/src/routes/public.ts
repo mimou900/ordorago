@@ -110,7 +110,7 @@ const scanBody = z.discriminatedUnion("action", [
 /**
  * `here`: where the phone is, only when the restaurant asks for it; compared once, never kept.
  * `direct`: the web page opens an order that can only be theirs without asking (decision 86).
- * The iPhone app and the App Clip don't send it, and get the same answers as before.
+ * The iPhone app and the App Clip don't send it: they get the answers they know (decision 93).
  */
 const startBody = z
   .strictObject({ here: hereSchema.optional(), direct: z.literal(true).optional() })
@@ -476,8 +476,9 @@ export function publicRoutes(
         if (!here) throw new ApiError(403, "place_needed", "Only inside the restaurant.");
         if (!isInside(place, here)) throw new ApiError(403, "too_far", "Not in the restaurant.");
       }
-      // The iPhone app and the App Clip can't show a number yet: they get their usual answers
-      if (request.body?.direct && scansFirst(branch.settings)) return arrive(request, branch);
+      if (scansFirst(branch.settings)) {
+        return request.body?.direct ? arrive(request, branch) : arriveInApp(request, branch);
+      }
       const { scan, result } = await scans.start(branch, reserveScanned(request.ip), {
         inside: !!place,
         direct: request.body?.direct === true,
@@ -488,11 +489,28 @@ export function publicRoutes(
 
   /** A phone scanned first: its number, at once (decision 91). */
   async function arrive(request: FastifyRequest, branch: typeof schema.branches.$inferSelect) {
-    // Counts the places this address holds now, not everyone it brought today: a restaurant's
-    // own Wi-Fi is one address
-    const address = counters.hashed(`arrived:${branch.id}:${addressGroup(request.ip)}`);
-    const { key, number } = await arrivals.start(branch, address);
+    const { key, number } = await arrivals.start(branch, arrivedFrom(request, branch.id));
     return { arrival: key, state: "show", number };
+  }
+
+  /** Counts the places it holds now, not everyone it brought today: one Wi-Fi is one address. */
+  const arrivedFrom = (request: FastifyRequest, branchId: string) =>
+    counters.hashed(`arrived:${branchId}:${addressGroup(request.ip)}`);
+
+  /**
+   * The iPhone app and the App Clip of 2026-12 don't know this way (decision 93). Their screen
+   * "Is 43 yours?" shows the number big and asks again every 3 seconds, so they get their new
+   * number there, and the order opens by itself once the counter accepts it.
+   */
+  async function arriveInApp(request: FastifyRequest, branch: typeof schema.branches.$inferSelect) {
+    const { key, number } = await arrivals.start(branch, arrivedFrom(request, branch.id), true);
+    return { scan: key, state: "order", number };
+  }
+
+  /** What that screen shows next. Null: this scan is no phone at a scan-first counter. */
+  async function appAnswer(scan: string) {
+    const answer = await arrivals.look(scan).then((state) => state && arrivalAnswer(state));
+    return answer && "number" in answer ? { state: "order", number: answer.number } : answer;
   }
 
   /** The number to show at the counter; once accepted, the order and its token. */
@@ -532,8 +550,12 @@ export function publicRoutes(
       schema: { params: scanParams },
       config: { rateLimit: { max: 600, timeWindow: "1 minute" } },
     },
-    async (request) =>
-      scanAnswer(await scans.look(request.params.scan, reserveScanned(request.ip))),
+    async (request) => {
+      const { scan } = request.params;
+      return (
+        (await appAnswer(scan)) ?? scanAnswer(await scans.look(scan, reserveScanned(request.ip)))
+      );
+    },
   );
 
   r.post(
@@ -545,6 +567,12 @@ export function publicRoutes(
     async (request) => {
       const { scan } = request.params;
       const { action, number } = request.body;
+      const atCounter = await appAnswer(scan);
+      if (atCounter) {
+        // Whatever they tap, only the counter can take the order. A tap says nothing about the
+        // app's alerts, so staff still call the number.
+        return atCounter;
+      }
       if (action === "type") return typeInto(request, scan, number);
       if (action !== "no") mustBeInside(await scans.typing(scan));
       const answer = { yes: scans.confirm, no: scans.refuse, pick: scans.pick }[action];

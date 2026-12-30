@@ -273,6 +273,10 @@ test("the numbers on their receipts, also with the keyboard open", async ({ page
   await expect
     .poll(() => sent)
     .toMatchObject({
-      settings: { counter: "one", numberFormat: { kind: "prefix", prefix: "B", digits: 3 } },
+      settings: {
+        counter: "first",
+        orderQr: "staff",
+        numberFormat: { kind: "prefix", prefix: "B", digits: 3 },
+      },
     });
 });

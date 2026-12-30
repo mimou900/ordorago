@@ -81,13 +81,13 @@ test("four designs, five sizes: the preview follows, nothing sticks out", async 
   await page.screenshot({ path: info.outputPath("studio.png"), fullPage: true });
 });
 
-test("how busy the counter is: long lines get tickets to print", async ({ page }) => {
+test("a location from before can switch to scan first, next to its code", async ({ page }) => {
   await open(page);
   await drawn(page);
   const kept = page.waitForRequest((r) => r.method() === "PATCH");
-  await page.locator("summary", { hasText: "How busy is your counter?" }).click();
-  await page.getByRole("radio", { name: /A long line all day/ }).check();
-  expect((await kept).postDataJSON()).toEqual({ settings: { counter: "tickets" } });
+  await page.locator("summary", { hasText: "How customers get their number" }).click();
+  await page.getByRole("radio", { name: /They scan first/ }).check();
+  expect((await kept).postDataJSON()).toEqual({ settings: { counter: "first" } });
 });
 
 test("a phone without Arial still gets its paper", async ({ page }) => {

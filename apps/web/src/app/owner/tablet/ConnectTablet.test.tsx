@@ -82,9 +82,16 @@ describe("connect your tablet", () => {
     expect(screen.getByText("905 512")).toBeTruthy();
   });
 
+  it("their first screen where customers scan first: nothing to ask, the code is there", async () => {
+    mockApi(devices(), code("724186"));
+    renderWithIntl(<FirstTablet {...page} scansFirst />);
+    expect(await screen.findByText("724 186")).toBeTruthy();
+    expect(screen.queryByRole("radio", { name: /with a letter/ })).toBeNull();
+  });
+
   it("their first screen: asks about the receipt, keeps the answer, then connects", async () => {
     const fetchMock = mockApi({ status: 200, body: {} }, devices(), code("724186"));
-    renderWithIntl(<FirstTablet {...page} />);
+    renderWithIntl(<FirstTablet {...page} scansFirst={false} />);
     fireEvent.click(screen.getByRole("radio", { name: /with a letter/ }));
     fireEvent.change(screen.getByLabelText("Number on your last receipt"), {
       target: { value: "A120" },

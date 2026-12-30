@@ -179,7 +179,8 @@ Roadmap and gates: `docs/blueprint.md` §14.
   - [x] Plan and card while signing up (decision 71), off until the Stripe keys are set on the new server
   - [x] Real customers only (decision 72): only orders the counter added, and only phones inside if the owner wants; needs the new server
   - [x] The restaurant's own logo on Personalised (decision 73); needs the new server and Stripe
-  - [x] The customer scans first (2026-12-30, decision 91): a way of working the owner can choose; the iPhone app needs an update before restaurants switch
+  - [x] The customer scans first (2026-12-30, decisions 91 and 93): the way every new restaurant works, also with the iPhone app of today; its own words for it come with its next update
+  - [x] The customer pages are the restaurant's own drawn shop (2026-12-30, decision 92)
 - [ ] Gate "pilot-ready": full flow works on every device in the test matrix
 - [ ] Phase 2 Pilot (weeks 9–12): 3–5 restaurants in LT and FR, before/after data, Stripe
 - [ ] Gate "real usage": 3 restaurants use it every service for 2 weeks
