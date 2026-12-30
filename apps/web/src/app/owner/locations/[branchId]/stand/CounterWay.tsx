@@ -9,7 +9,7 @@ import { useState } from "react";
 import { ErrorText } from "@/components/ui";
 import { api } from "@/lib/api";
 import { Choice } from "@/owner/Choice";
-import { OneCode, Ticket, TwoCodes } from "@/owner/CounterPictures";
+import { OneCode, ScanFirst, Ticket, TwoCodes } from "@/owner/CounterPictures";
 import { Fold } from "../Fold";
 
 export function CounterWay({ branchId, counter }: { branchId: string; counter: CounterMode }) {
@@ -22,6 +22,7 @@ export function CounterWay({ branchId, counter }: { branchId: string; counter: C
     one: <OneCode scanMe={t("scanMe")} />,
     two: <TwoCodes />,
     tickets: <Ticket />,
+    first: <ScanFirst />,
   };
 
   async function choose(next: CounterMode) {

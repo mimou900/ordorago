@@ -8,13 +8,14 @@ export const ARRIVAL_MAX_MS = 30 * 60_000;
 /** An accept can be taken back this long: 44 was tapped instead of 43. */
 export const ACCEPT_UNDO_MS = 15_000;
 /** Phones that may wait at one counter at the same moment. */
-export const ARRIVALS_MAX = 80;
+export const ARRIVALS_MAX = 120;
 /**
  * Numbers one address may take at one counter: a full room on one Wi-Fi, but not a stranger at
- * home filling the screen: half the places at most, counted for as long as a number can wait.
+ * home filling the screen. A quarter of the places, counted for as long as a number can wait, so
+ * even two such windows in a row never hold more than half of them.
  * Past it, staff add the customer themselves.
  */
-export const ARRIVALS_PER_ADDRESS = ARRIVALS_MAX / 2;
+export const ARRIVALS_PER_ADDRESS = ARRIVALS_MAX / 4;
 export const ARRIVALS_WINDOW_MS = ARRIVAL_MAX_MS;
 /** What a phone gets when receipts have their own numbers: it must not look like one. */
 const LETTERS = ["K", "R", "Z"] as const;

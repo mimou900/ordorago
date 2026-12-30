@@ -20,6 +20,8 @@ export interface StaffOrder {
   recalled: boolean;
   /** Whether a phone follows it (decision 63); absent from an older API. */
   scan?: "waiting" | "scanned" | "skipped" | "confirmed";
+  /** Its phone follows it, but nobody touched it: browsers keep such a page quiet. */
+  silent?: boolean;
   /** When it was collected, cancelled or expired (history). */
   closedAt: string | null;
 }
@@ -41,6 +43,21 @@ export const waitingForScan = (orders: readonly StaffOrder[], now: number): Staf
 
 /** No phone follows it: its number has to be called. */
 export const withoutPhone = (o: StaffOrder) => o.scan !== undefined && o.scan !== "confirmed";
+
+/** Nothing will ring: no phone, or one that nobody touched (decision 91). */
+export const callOut = (o: StaffOrder) => withoutPhone(o) || o.silent === true;
+
+/** A phone that scanned first and waits at the counter. */
+export interface Arrival {
+  id: string;
+  number: string;
+  createdAt: string;
+}
+/** `receipts`: the till prints its own numbers, typed when a phone is accepted. */
+export interface Arrivals {
+  receipts: boolean;
+  waiting: Arrival[];
+}
 
 /** Collected can be undone for 2 minutes (COLLECTED_UNDO_WINDOW_MS). */
 export const COLLECTED_UNDO_MS = 120_000;

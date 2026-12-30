@@ -87,6 +87,22 @@ export function TwoCodes() {
   );
 }
 
+/** The number is on their phone, and the counter taps it. */
+export function ScanFirst() {
+  return (
+    <svg viewBox="0 0 150 120" aria-hidden="true">
+      <rect x="22" y="8" width="58" height="104" rx="12" {...paper} />
+      <Word x={51} y={72} size={34}>
+        43
+      </Word>
+      <rect x="94" y="38" width="48" height="44" rx="10" {...paper} />
+      <Word x={118} y={68} size={22}>
+        43
+      </Word>
+    </svg>
+  );
+}
+
 export function Ticket() {
   return (
     <svg viewBox="0 0 150 120" aria-hidden="true">

@@ -376,15 +376,16 @@ export function LocationSettings({
                   now={t(
                     place
                       ? "guard.nowInside"
-                      : guard === "added"
+                      : guard === "added" || counter === "first"
                         ? "guard.nowAdded"
                         : "guard.nowOpen",
                   )}
                   lede={t("guard.lede")}
                 >
                   <div className="set-ways">
-                    {/* Numbered tickets are orders the customer opens */}
-                    {counter !== "tickets" ? (
+                    {/* Numbered tickets are orders the customer opens; where they scan first, the
+                        counter accepts every one */}
+                    {counter !== "tickets" && counter !== "first" ? (
                       <Choice
                         many
                         name="guard"

@@ -8,7 +8,7 @@ import { existsSync } from "node:fs";
 import { eq } from "drizzle-orm";
 import { connect } from "../client.ts";
 import { DEV_SEED, resetDatabase } from "../reset.ts";
-import { branches, devices, staffPins } from "../schema.ts";
+import { branches, devices, qrCodes, staffPins } from "../schema.ts";
 
 /** Shared with apps/web/e2e-stack/flow.spec.ts. */
 export const E2E_SEED = {
@@ -16,6 +16,9 @@ export const E2E_SEED = {
   counterKey: "e2eCounterScreenKeyForLocalTestsOnly0000000",
   orderQrKey: "e2eOrderQrScreenKeyForLocalTestsOnly0000000",
   pin: "4821",
+  /** A second location, where customers scan first (decision 91). */
+  firstKey: "e2eScanFirstTabletKeyForLocalTestsOnly00000",
+  firstCode: "demfr234",
 } as const;
 
 const envFile = new URL("../../../../.env", import.meta.url);
@@ -63,6 +66,28 @@ try {
         keyHash: keyHash(E2E_SEED.orderQrKey),
       },
     ]);
+    const [first] = await db
+      .insert(branches)
+      .values({
+        orgId: branch.orgId,
+        name: "Scan first",
+        slug: "scan-first",
+        timezone: branch.timezone,
+        defaultLocale: "en",
+        pickupText: "Collect it at the counter",
+        settings: { ...branch.settings, languages: ["en"], counter: "first", orderQr: "auto" },
+      })
+      .returning();
+    if (!first) throw new Error("the scan-first location could not be made");
+    await db
+      .insert(qrCodes)
+      .values({ branchId: first.id, kind: "counter", shortCode: E2E_SEED.firstCode });
+    await db.insert(devices).values({
+      branchId: first.id,
+      name: "E2E scan first",
+      mode: "queue",
+      keyHash: keyHash(E2E_SEED.firstKey),
+    });
     await db.insert(staffPins).values({
       branchId: branch.id,
       displayName: "E2E",

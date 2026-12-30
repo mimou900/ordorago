@@ -75,6 +75,8 @@ export interface DeviceInfo {
         | { kind: "range"; min: number; max: number }
         | { kind: "prefix"; prefix: string; digits: number };
       languages: string[];
+      /** "first": customers scan first and the counter accepts them (decision 91). */
+      counter?: string;
     };
   };
 }

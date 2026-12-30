@@ -420,7 +420,9 @@
       "ready": "Ready",
       "readyHint": "Customer has it? Tap its number",
       "none": "No orders",
-      "noneHint": "A customer orders? Tap “+ New order”."
+      "noneHint": "A customer orders? Tap “+ New order”.",
+      "new": "New",
+      "newHint": "Tap the number they show you"
     },
     "tile": {
       "minutes": "{minutes} min",
@@ -434,14 +436,18 @@
       "savedShort": "Saved",
       "coming": "Coming",
       "callOut": "Call out loud",
-      "readySince": "Order {number}, ready for {minutes} min. Mark collected"
+      "readySince": "Order {number}, ready for {minutes} min. Mark collected",
+      "new": "Number {number} at the counter. Accept",
+      "accept": "Accept",
+      "readySilent": "{number} is ready. Their phone is silent: call the number. Press when collected"
     },
     "bar": {
       "newOrder": "+ New order",
       "newOrderNumber": "+ New order {number}",
       "other": "Other number",
       "cancel": "Cancel an order",
-      "problem": "Problem?"
+      "problem": "Problem?",
+      "noPhone": "+ Customer without a phone"
     },
     "actions": {
       "ready": "READY",
@@ -461,7 +467,10 @@
       "foodReady": "Food is ready",
       "given": "Given to customer",
       "cancel": "Cancel this order",
-      "needsInternet": "Cancelling needs the internet."
+      "needsInternet": "Cancelling needs the internet.",
+      "receipt": "Number on {number}’s receipt",
+      "accept": "Accept {number}",
+      "taken": "{number} is already open. Check the receipt."
     },
     "sound": {
       "on": "Sound: on",
@@ -471,7 +480,10 @@
       "generic": "Not sent. Tap again.",
       "alreadySent": "{number}: too late to undo, the phone already rang.",
       "changed": "{number} changed on another screen.",
-      "paused": "Paused by ORDORAGO: no new orders. Finish the open ones."
+      "paused": "Paused by ORDORAGO: no new orders. Finish the open ones.",
+      "arrivalGone": "{number} left. Ask them to scan again.",
+      "numberTaken": "That number is already open. Check it.",
+      "tooLate": "{number}: too late to undo."
     },
     "loading": "Loading the queue",
     "notSetUp": {
@@ -602,7 +614,13 @@
       "onScreen": "<b>{number}</b> On the customer’s screen",
       "ok": "OK",
       "early": "<b>{number}</b> Back to preparing. The customer’s phone says sorry.",
-      "never": "<b>{number}</b> Closed. The customer never came."
+      "never": "<b>{number}</b> Closed. The customer never came.",
+      "ask": "Ask: “What number is on your phone?”",
+      "scanFirst": "Ask the customer to scan the code",
+      "quiet": "<b>{number}</b> Their phone is silent. Call the number out loud",
+      "accepted": "<b>{number}</b> Being prepared",
+      "noPhone": "<b>{number}</b> Tell the customer this number",
+      "unaccepted": "<b>{number}</b> Undone"
     },
     "practice": {
       "title": "How it works",
@@ -1568,7 +1586,11 @@
     "like": "Like {number}",
     "onReceipt": "Your receipt",
     "onPhone": "Customer’s phone",
-    "onStaff": "Your screen"
+    "onStaff": "Your screen",
+    "first": {
+      "when": "People scan before they order",
+      "what": "They show a number, you tap it"
+    }
   },
   "plan": {
     "count": "Orders scanned by customers",

@@ -1154,8 +1154,7 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
   }
 
   function showArrival(number: string) {
-    const same =
-      screen.kind === "show" && screen.number === number && screen.rings === touchedOnce;
+    const same = screen.kind === "show" && screen.number === number && screen.rings === touchedOnce;
     if (!same) show({ kind: "show", number, rings: touchedOnce });
     if (touchedOnce) tellRings();
     scanTimer = clear(scanTimer);
@@ -1163,8 +1162,7 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
   }
 
   type ArrivalAnswer =
-    | { state: "show"; number: string }
-    | { state: "following"; token: string; order: OrderView };
+    { state: "show"; number: string } | { state: "following"; token: string; order: OrderView };
 
   /** What the counter did with this phone; "gone": it waited too long, null: no answer. */
   async function lookArrival(key: string): Promise<ArrivalAnswer | "gone" | null> {

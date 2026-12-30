@@ -658,7 +658,8 @@ function preparingScreen(ctx: RenderContext, o: OrderView, recalled: boolean) {
   const dim = ctx.reconnectingSince !== null;
   const queue = recalled ? "" : queueText(t, o);
   // It is their first screen when it opened by itself: the language is chosen here
-  const language = (ctx.mayBeWrong || ctx.accepted) && !ctx.others?.length ? languagePicker(ctx, true) : "";
+  const language =
+    (ctx.mayBeWrong || ctx.accepted) && !ctx.others?.length ? languagePicker(ctx, true) : "";
   // One message per screen: a recall says its own thing, without the alert card
   const alert = recalled ? { card: "", action: "" } : alertCard(ctx);
   const message = recalled

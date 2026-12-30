@@ -14,6 +14,8 @@ const SEED = {
   orderQrKey: "e2eOrderQrScreenKeyForLocalTestsOnly0000000",
   pin: "4821",
   counterCode: "demqr234",
+  firstKey: "e2eScanFirstTabletKeyForLocalTestsOnly00000",
+  firstCode: "demfr234",
 } as const;
 
 let next = 100 + Math.floor(Math.random() * 400);
@@ -316,4 +318,34 @@ test("one printed code: staff add the order, the scan opens it, one yes, then RE
       timeout: 20_000,
     });
   }
+});
+
+test("scan first: the phone shows a number, the counter accepts it, undoes it, then READY", async ({
+  browser,
+}) => {
+  const phone = await (
+    await browser.newContext({ viewport: { width: 390, height: 844 } })
+  ).newPage();
+  await phone.goto(`/r/${SEED.firstCode}`);
+  const heading = phone.getByRole("heading", { name: /Show this number at the counter/ });
+  await expect(heading).toBeVisible();
+  const number = /^\d+/.exec((await heading.textContent()) ?? "")?.[0] ?? "";
+  await phone.locator("body").click({ position: { x: 60, y: 600 } });
+  await expect(phone.getByText("Your phone will ring")).toBeVisible();
+
+  const staff = await device(browser, SEED.firstKey, { width: 1180, height: 820 });
+  await staff.goto("/staff");
+  const waiting = staff.getByRole("button", { name: `Number ${number} at the counter. Accept` });
+  await waiting.click();
+  await expect(phone.getByText("Being prepared").first()).toBeVisible();
+  await staff.getByRole("button", { name: "Undo" }).click();
+  await expect(heading).toBeVisible();
+  await waiting.click();
+  await card(staff, number).click();
+  await expect(phone.getByRole("heading", { name: "Your order is ready!" })).toBeVisible({
+    timeout: 20_000,
+  });
+
+  await staff.getByRole("button", { name: "+ Customer without a phone" }).click();
+  await expect(staff.getByText("Tell the customer this number")).toBeVisible();
 });

@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { arrivalFormat, nextArrivalNumber } from "./arrivals.ts";
+import {
+  ARRIVAL_MAX_MS,
+  ARRIVALS_MAX,
+  ARRIVALS_PER_ADDRESS,
+  ARRIVALS_WINDOW_MS,
+  arrivalFormat,
+  nextArrivalNumber,
+} from "./arrivals.ts";
+
+it("one address never holds more than half the places, also over two counting windows", () => {
+  expect(ARRIVALS_WINDOW_MS).toBeGreaterThanOrEqual(ARRIVAL_MAX_MS);
+  expect(ARRIVALS_PER_ADDRESS * 2).toBeLessThanOrEqual(ARRIVALS_MAX / 2);
+});
 
 describe("numbers for phones where receipts have their own", () => {
   const format = arrivalFormat(null);

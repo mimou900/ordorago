@@ -13,6 +13,7 @@
 // `e2e-shop=first` has one without a location.
 import { randomBytes } from "node:crypto";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import { firstRoute } from "./fake-first.ts";
 
 const PORT = Number(process.env.FAKE_API_PORT ?? 4199);
 export const BRANCH_CODE = "e2etest1";
@@ -106,6 +107,21 @@ const server = createServer(async (req, res) => {
     res.end();
     return;
   }
+
+  const customerOrder = (number: string) => {
+    const answer = scannedOrder(number);
+    const order = orders.get(answer.token) as Order;
+    return {
+      get answer() {
+        return { ...answer, order: view(order) };
+      },
+      set(status: Order["status"]) {
+        order.status = status;
+        push(order);
+      },
+    };
+  };
+  if (await firstRoute(req, res, path, { send, body, openStream, customerOrder })) return;
 
   const code = /^\/v1\/public\/branches\/([a-z0-9]{8})(\/scan|\/connect)?$/.exec(path);
   const scanCounter = SCAN_COUNTERS[code?.[1] ?? ""];
