@@ -56,7 +56,9 @@ test("scan, accept, ready, collected: the phone needs no button until the food i
   await page.screenshot({ path: info.outputPath("phone-number.png") });
   // One touch, anywhere
   await page.locator("body").click({ position: { x: 100, y: 500 } });
-  await expect(page.locator(".sound-line")).toHaveText("Your phone will ring");
+  await expect(page.locator(".sound-line")).toHaveText(
+    "Your phone will ring. Keep this page open.",
+  );
   // The same number after a reload
   await page.reload();
   await expect(shows(page, "43")).toBeVisible();
