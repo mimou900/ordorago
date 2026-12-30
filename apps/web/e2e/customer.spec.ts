@@ -274,6 +274,8 @@ for (const lang of ["en", "lt", "fr"]) {
         [430, 740],
       ] as const) {
         await page.setViewportSize({ width, height });
+        // A letter new to the page (ė, š) loads one more font file: measure with it
+        await page.evaluate(() => document.fonts.ready);
         const over = await page.evaluate(() => [
           document.documentElement.scrollWidth - window.innerWidth,
           document.documentElement.scrollHeight - window.innerHeight,
@@ -283,7 +285,6 @@ for (const lang of ["en", "lt", "fr"]) {
     };
     const number = String(100 + Math.floor(Math.random() * 800));
     await page.goto(`${PAGE}?lang=${lang}`);
-    await page.evaluate(() => document.fonts.ready);
     await fits("the number to type");
     await page.locator("input[name=number], .number-input").first().fill(number);
     await page.locator(".primary").first().click();

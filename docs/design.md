@@ -99,7 +99,7 @@ Decision 92, mockup `docs/design/customer-shop.html`. Two parts on every screen 
 
 - **The shop** fills the top, under the phone's clock: the drawing of `apps/web/src/owner/shop-art.ts`
   (street, sign with the restaurant's name, awning, window with the dish) on the restaurant's colour.
-  It takes the room the words leave, 170 px at least. White
+  It takes the room the words leave, 150 px at least. White
   round buttons on it: language, mute, the way back to other orders, and the logo if there is one.
   The dish moves only while they wait for the kitchen, and is still with reduced motion.
 - **The panel** (corners 32 px, padding 24 px) says one thing, centred. Title Outfit 32/700. The main

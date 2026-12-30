@@ -86,7 +86,7 @@ h1:focus-visible{outline:3px solid currentColor;outline-offset:3px}
    thing. The shop takes what the words leave, never less than a third of the room. */
 #app,.screen{min-height:100dvh}
 .screen{max-width:480px;margin-inline:auto;display:flex;flex-direction:column}
-.stage{position:relative;flex:1 0 calc(170*var(--s));background:var(--shop-card,var(--surface))}
+.stage{position:relative;flex:1 0 calc(150*var(--s));background:var(--shop-card,var(--surface))}
 .art{position:absolute;inset:0;overflow:hidden}
 .art>svg{position:absolute;display:block}
 .street{inset:0;width:100%;height:100%}
