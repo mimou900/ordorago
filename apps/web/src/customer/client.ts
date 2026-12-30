@@ -120,8 +120,6 @@ const RECONNECTING_AFTER_MS = 2_000;
 const TOKEN = /^[A-Za-z0-9_-]{22}$/;
 /** docs/ux.md §8: pager-style, buzz-buzz … buzz. */
 const READY_VIBRATION = [200, 100, 200, 400, 500];
-/** Signal Lime (packages/shared/src/tokens.ts; the page's test checks it). */
-const READY_LIME = "#C8F031";
 /** Decision 35: the READY alarm repeats, like a pager, until "I'm coming" or mute. */
 const ALARM_EVERY_MS = 3_000;
 /** The server sends a snapshot at once: nothing after this means the stream is held back. */
@@ -346,6 +344,10 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
     return hintShown;
   }
 
+  /** The one lime, as the page's own styles have it (CLAUDE.md rule 8). */
+  const lime = () =>
+    getComputedStyle(document.documentElement).getPropertyValue("--signal-lime").trim();
+
   function render() {
     const hadFocus = root.contains(doc.activeElement) && doc.activeElement !== root;
     root.innerHTML = renderScreen(screen, {
@@ -366,8 +368,7 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
     doc.title = screenTitle(screen, t, branch);
     // Around the browser's own bars: the shop's colour, and lime with the READY screen
     const ready = root.querySelector(".screen.ready") !== null;
-    for (const [i, meta] of bars.entries())
-      meta.content = ready ? READY_LIME : (shopColours[i] ?? "");
+    for (const [i, meta] of bars.entries()) meta.content = ready ? lime() : (shopColours[i] ?? "");
     if (animateCard) {
       animateCard = false;
       cardIn();

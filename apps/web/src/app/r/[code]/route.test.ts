@@ -129,8 +129,15 @@ describe("GET /r/{code}", () => {
     expect(html).toMatch(/class="shop".+>Mori Sushi<\/text>/);
     expect(html).not.toContain("Kepykla");
     expect(html.match(/<meta name="theme-color"[^>]+content="#12604A">/g)).toHaveLength(2);
-    // An API of before decision 92 sends no look; a restaurant may not have chosen one
-    for (const none of [{}, { restaurant: { name: "Kepykla", look: null } }]) {
+    // An API of before decision 92 sends no look; a restaurant may not have chosen one; and a
+    // newer API may know foods and colours this page doesn't
+    const odd = [
+      null,
+      { ...look, foodKind: "future" },
+      { ...look, also: ["future"] },
+      { ...look, foodKind: "other", tint: "future" },
+    ];
+    for (const none of [{}, ...odd.map((l) => ({ restaurant: { name: "Kepykla", look: l } }))]) {
       apiAnswers(200, { ...BRANCH, ...none });
       expect(await (await get("/r/demqr234")).text()).toContain('class="shop"');
     }

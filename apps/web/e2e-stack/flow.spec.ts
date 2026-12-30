@@ -51,7 +51,7 @@ async function customer(browser: Browser, number: string) {
   const page = await context.newPage();
   await page.goto(`/r/${SEED.counterCode}`);
   await typeNumber(page, number);
-  await expect(page.getByText(`#${padded(number)}`)).toBeVisible();
+  await expect(page.locator(".big").filter({ hasText: padded(number) })).toBeVisible();
   await expect(page.getByText("Being prepared").first()).toBeVisible();
   return page;
 }
@@ -266,7 +266,7 @@ test("the order QR screen: staff type the number, one scan opens the order, then
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const phone = await context.newPage();
   await phone.goto(link);
-  await expect(phone.getByText(`#${padded(number)}`)).toBeVisible();
+  await expect(phone.locator(".big").filter({ hasText: padded(number) })).toBeVisible();
   await expect(phone.getByText("Being prepared").first()).toBeVisible();
   expect(new URL(phone.url()).search).toBe("");
 
@@ -310,7 +310,7 @@ test("one printed code: staff add the order, the scan opens it, one yes, then RE
   const ticket = new URL(src ?? "", phone.url()).searchParams.get("s");
   const friend = await browser.newPage();
   await friend.goto(`/r/${SEED.counterCode}?s=${ticket}`);
-  await expect(friend.getByText(`#${padded(number)}`)).toBeVisible();
+  await expect(friend.locator(".big").filter({ hasText: padded(number) })).toBeVisible();
 
   await card(staff, number).click();
   for (const page of [phone, friend]) {

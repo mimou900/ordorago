@@ -408,9 +408,43 @@
     "show": {
       "title": "Parodykite šį numerį prie prekystalio",
       "hint": "Restoranas priima jūsų užsakymą",
-      "touch": "Vieną kartą palieskite ekraną, ir telefonas skambės",
+      "touch": "Palieskite ekraną, ir telefonas skambės",
       "rings": "Telefonas suskambės. Palikite šį puslapį atidarytą."
-    }
+    },
+    "queue": "{count, plural, one {Prieš jus # užsakymas} few {Prieš jus # užsakymai} other {Prieš jus # užsakymų}}",
+    "steps": {
+      "received": "Gautas",
+      "preparing": "Ruošiamas",
+      "ready": "Paruoštas"
+    },
+    "alert": {
+      "push": {
+        "title": "Galite atsisėsti",
+        "body": "Pranešime, kai bus paruošta.",
+        "action": "Įjungti pranešimus"
+      },
+      "pager": {
+        "title": "Neuždarykite puslapio",
+        "body": "Kai bus paruošta, telefonas suskambės.",
+        "action": "Naudoti kaip pranešiklį"
+      },
+      "on": {
+        "title": "Pranešimai įjungti",
+        "body": "Pranešime, net jei telefonas užrakintas."
+      },
+      "ringing": {
+        "title": "Pranešiklis įjungtas",
+        "body": "Neuždarykite puslapio, telefonas suskambės.",
+        "off": "Išjungti pranešiklį"
+      }
+    },
+    "share": "Dalintis",
+    "another": "Pridėti",
+    "readyTitle": "Užsakymas paruoštas!",
+    "rate": "Kaip patiko?",
+    "review": "Įvertinti „Google Maps“",
+    "follow": "Sekite mus",
+    "change": "Keisti numerį"
   },
   "staff": {
     "live": "Tiesiogiai",

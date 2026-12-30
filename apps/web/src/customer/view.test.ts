@@ -399,7 +399,7 @@ describe("Task 16: the alert card, one option by what the phone can do", () => {
   it("pagerOn: says so, with a quiet Turn off link instead of a button", () => {
     const container = card("pagerOn");
     expect(container.querySelector(".card.alert b")?.textContent).toBe("Pager mode is on");
-    expect(container.textContent).toContain("Leave this page open on the table");
+    expect(container.textContent).toContain("Leave this page open. It will ring.");
     expect(container.querySelector(".foot .primary")).toBeNull();
     const off = container.querySelector('[data-action="pager-off"]');
     expect(off?.textContent).toBe("Turn off pager mode");
@@ -421,8 +421,12 @@ describe("Task 16: the alert card, one option by what the phone can do", () => {
     },
   );
 
-  it("the live note says the page updates live", () => {
-    expect(card("alertsOn").querySelector(".live")?.textContent).toBe("This page updates live.");
+  it("under the card only the quiet links, short to read and whole to hear", () => {
+    const links = [...card("alertsOn").querySelectorAll(".foot button")];
+    expect(links.map((b) => [b.textContent, b.getAttribute("aria-label")])).toEqual([
+      ["Add another", "Add another order"],
+      ["Change number", null],
+    ]);
   });
 });
 

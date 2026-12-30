@@ -398,9 +398,9 @@ const page = (ctx: RenderContext, end: string, panel: string, cls = "", start = 
 
 function steps(t: Translate, dim: boolean) {
   return `<ol class="steps${dim ? " dim" : ""}" aria-label="${escapeHtml(t("steps.label"))}">
-<li class="done">${escapeHtml(t("steps.received"))}</li>
-<li class="now" aria-current="step">${escapeHtml(t("steps.preparing"))}</li>
-<li>${escapeHtml(t("steps.ready"))}</li>
+<li class="done">${escapeHtml(t("web.steps.received"))}</li>
+<li class="now" aria-current="step">${escapeHtml(t("web.steps.preparing"))}</li>
+<li>${escapeHtml(t("web.steps.ready"))}</li>
 </ol>`;
 }
 
@@ -409,7 +409,7 @@ export function queueText(t: Translate, order: OrderView): string {
   const ahead = order.queuePosition;
   if (ahead === null || ahead <= 0) return "";
   // "You're next" when exactly one order is still ahead of this one (docs/design.md)
-  return ahead === 1 ? t("preparing.next") : t("preparing.queue", { count: ahead });
+  return ahead === 1 ? t("preparing.next") : t("web.queue", { count: ahead });
 }
 
 /**
@@ -484,34 +484,34 @@ function alertCard(ctx: RenderContext): { card: string; action: string } {
   switch (ctx.alerts ?? "none") {
     case "offerPush":
       return {
-        card: card(
-          "offerPush",
-          ICONS.bell,
-          t("alerts.offerPush.title"),
-          t("alerts.offerPush.body"),
-        ),
-        action: primary("alerts", t("alerts.offerPush.action")),
+        card: card("offerPush", ICONS.bell, t("web.alert.push.title"), t("web.alert.push.body")),
+        action: primary("alerts", t("web.alert.push.action")),
       };
     case "offerPager":
       return {
         card: card(
           "offerPager",
           ICONS.phone,
-          t("alerts.offerPager.title"),
-          t("alerts.offerPager.body"),
+          t("web.alert.pager.title"),
+          t("web.alert.pager.body"),
         ),
-        action: primary("pager", t("alerts.offerPager.action")),
+        action: primary("pager", t("web.alert.pager.action")),
       };
     case "alertsOn":
       return {
-        card: card("alertsOn", ICONS.bell, t("alerts.on.title"), t("alerts.on.body")),
+        card: card("alertsOn", ICONS.bell, t("web.alert.on.title"), t("web.alert.on.body")),
         action: "",
       };
     case "pagerOn":
       return {
-        card: card("pagerOn", ICONS.phone, t("alerts.pager.title"), t("alerts.pager.body")),
+        card: card(
+          "pagerOn",
+          ICONS.phone,
+          t("web.alert.ringing.title"),
+          t("web.alert.ringing.body"),
+        ),
         // A quiet text button: the job is done, turning it off is the rare case
-        action: `<button class="link quiet" type="button" data-action="pager-off">${escapeHtml(t("alerts.pager.off"))}</button>`,
+        action: `<button class="link quiet" type="button" data-action="pager-off">${escapeHtml(t("web.alert.ringing.off"))}</button>`,
       };
     default:
       return { card: "", action: "" };
@@ -520,20 +520,21 @@ function alertCard(ctx: RenderContext): { card: string; action: string } {
 
 // ---------------------------------------------------------------- the one printed code
 
-const textLink = (action: string, label: string) =>
-  `<button class="link" type="button" data-action="${action}">${escapeHtml(label)}</button>`;
+/** `short`: what the eye reads where there is little room; it is part of the whole `label`. */
+const textLink = (action: string, label: string, short = label) =>
+  `<button class="link" type="button" data-action="${action}"${short === label ? "" : ` aria-label="${escapeHtml(label)}"`}>${escapeHtml(short)}</button>`;
 
 /** Quiet, side by side: a friend follows this order, or this phone follows one more. */
 const moreActions = (ctx: RenderContext) => {
   const { t } = ctx;
   // Only where the server can make a friend's code (decision 63)
-  const share = ctx.branch.scan ? textLink("share", t("scan.share")) : "";
+  const share = ctx.branch.scan ? textLink("share", t("scan.share"), t("web.share")) : "";
   const wrong = ctx.accepted
     ? ""
     : ctx.mayBeWrong
       ? textLink("not-mine", t("scan.notMine"))
-      : textLink("change", t("order.changeNumber"));
-  return `<div class="links">${share}${textLink("add", t("web.add"))}${wrong}</div>`;
+      : textLink("change", t("order.changeNumber"), t("web.change"));
+  return `<div class="links">${share}${textLink("add", t("web.add"), t("web.another"))}${wrong}</div>`;
 };
 
 /** Not sure it is theirs: one tap says so and lets the phone ring. Else it opens at once. */
@@ -630,7 +631,7 @@ function preparingScreen(ctx: RenderContext, o: OrderView, recalled: boolean) {
 <div class="${dim ? "dim" : ""}">${statusLine(t)}${queue ? `<p class="queue">${escapeHtml(queue)}</p>` : ""}</div>
 ${message}${steps(t, dim)}${alert.card}
 <div class="extras" data-slot="waiting-extras" hidden></div>
-<div class="foot">${alert.action || `<p class="live">${escapeHtml(t("preparing.live"))}</p>`}${recalled ? "" : moreActions(ctx)}</div>`,
+<div class="foot">${alert.action}${recalled ? "" : moreActions(ctx)}</div>`,
     " going",
     // One on each side of the shop: on a small phone two together would cover its sign
     languagePicker(ctx),
@@ -648,7 +649,7 @@ ${top(ctx, muteButton(ctx))}
 ${reconnectBanner(ctx)}${soundBanner(ctx)}
 <div class="body">
 <div class="plate" aria-hidden="true">${ctx.branch.dish ?? ""}</div>
-${heading(t("ready.title"), "ready-title")}
+${heading(t("web.readyTitle"), "ready-title")}
 ${bigNumber(t, o.number, "ready-number")}
 <p class="pickup">${ICONS.pin}<span>${escapeHtml(ctx.branch.pickupText)}</span></p>
 </div>
@@ -678,7 +679,7 @@ function socialRow(ctx: RenderContext) {
     return [`<li>${outLink(t, href, "tile", `${ICONS[icon]}<span>${label}</span>`)}</li>`];
   });
   if (tiles.length === 0) return "";
-  return `<p class="follow" id="follow">${escapeHtml(t("thanks.follow", { name: ctx.branch.name }))}</p><ul class="social" aria-labelledby="follow">${tiles.join("")}</ul>`;
+  return `<p class="follow" id="follow">${escapeHtml(t("web.follow", { name: ctx.branch.name }))}</p><ul class="social" aria-labelledby="follow">${tiles.join("")}</ul>`;
 }
 
 /** The one question after collecting, private to the restaurant. */
@@ -698,7 +699,7 @@ function stars(ctx: RenderContext, o: OrderView) {
       : state === "saved" || (state === "idle" && value > 0)
         ? `<p class="saved">${escapeHtml(t("thanks.rated", { name: ctx.branch.name }))}</p>`
         : `<p class="scale" aria-hidden="true"><span>${escapeHtml(t("thanks.scaleLow"))}</span><span>${escapeHtml(t("thanks.scaleHigh"))}</span></p>`;
-  return `<fieldset class="stars"><legend>${escapeHtml(t("thanks.rateTitle"))}</legend><div class="row">${inputs}</div>${status}</fieldset>`;
+  return `<fieldset class="stars"><legend>${escapeHtml(t("web.rate"))}</legend><div class="row">${inputs}</div>${status}</fieldset>`;
 }
 
 const laterLink = (ctx: RenderContext) =>
@@ -725,12 +726,7 @@ function afterScreen(ctx: RenderContext) {
   const rated = ctx.rating === "saved";
   const review = rated ? safeLinkUrl(ctx.branch.links?.review) : null;
   const button = review
-    ? outLink(
-        t,
-        review,
-        "primary",
-        `${ICONS.star}<span>${escapeHtml(t("thanks.reviewAction"))}</span>`,
-      )
+    ? outLink(t, review, "primary", `${ICONS.star}<span>${escapeHtml(t("web.review"))}</span>`)
     : "";
   const next = ctx.others?.length
     ? mainButton("home", t("web.backToOrders"))

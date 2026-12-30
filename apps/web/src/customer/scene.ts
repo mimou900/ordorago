@@ -1,6 +1,6 @@
 // Server side: the restaurant's own shop for the customer page (docs/design/customer-shop.html,
 // decision 92). The phone gets the finished drawing of this one restaurant, never all of them.
-import type { Look } from "@ordorago/shared/looks";
+import { lookSchema } from "@ordorago/shared/looks";
 import { draw } from "@/owner/look";
 import { shopArt, streetArt } from "@/owner/shop-art";
 
@@ -15,8 +15,10 @@ export interface Scene {
   css: string;
 }
 
-export function sceneOf(look: Look | null | undefined, name: string): Scene {
-  const drawn = draw(look);
+/** `look`: as the API sent it. One this build doesn't know yet must not cost anyone the page. */
+export function sceneOf(look: unknown, name: string): Scene {
+  const known = lookSchema.safeParse(look);
+  const drawn = draw(known.success ? known.data : null);
   return {
     shop: `<svg class="street" viewBox="0 0 600 480" preserveAspectRatio="xMidYMax slice" focusable="false">${streetArt(drawn)}</svg><svg class="shop" viewBox="0 0 400 300" preserveAspectRatio="xMidYMax meet" focusable="false">${shopArt(drawn, name)}</svg>`,
     dish: `<svg class="dish" viewBox="0 0 190 170" focusable="false">${drawn.art}</svg>`,

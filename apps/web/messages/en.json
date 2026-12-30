@@ -410,7 +410,41 @@
       "hint": "The restaurant is taking your order",
       "touch": "Touch the screen once and it will ring",
       "rings": "Your phone will ring. Keep this page open."
-    }
+    },
+    "queue": "{count, plural, one {# order before yours} other {# orders before yours}}",
+    "steps": {
+      "received": "Received",
+      "preparing": "Preparing",
+      "ready": "Ready"
+    },
+    "alert": {
+      "push": {
+        "title": "Go sit down",
+        "body": "We'll buzz you the moment it's ready.",
+        "action": "Turn on alerts"
+      },
+      "pager": {
+        "title": "Keep this page open",
+        "body": "Your screen stays on and we'll ring when it's ready.",
+        "action": "Keep my phone as pager"
+      },
+      "on": {
+        "title": "Alerts are on",
+        "body": "We'll buzz you, even with your phone locked."
+      },
+      "ringing": {
+        "title": "Pager mode is on",
+        "body": "Leave this page open. It will ring.",
+        "off": "Turn off pager mode"
+      }
+    },
+    "share": "Share",
+    "another": "Add another",
+    "readyTitle": "Your order is ready!",
+    "rate": "How was your experience?",
+    "review": "Review on Google Maps",
+    "follow": "Follow {name}",
+    "change": "Change number"
   },
   "staff": {
     "live": "Live",

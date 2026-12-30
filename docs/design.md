@@ -99,11 +99,16 @@ Decision 92, mockup `docs/design/customer-shop.html`. Two parts on every screen 
 
 - **The shop** fills the top, under the phone's clock: the drawing of `apps/web/src/owner/shop-art.ts`
   (street, sign with the restaurant's name, awning, window with the dish) on the restaurant's colour.
-  It takes the room the words leave, 212 px at least (182 on short phones, 160 on the smallest). White
+  It takes the room the words leave, 170 px at least. White
   round buttons on it: language, mute, the way back to other orders, and the logo if there is one.
   The dish moves only while they wait for the kitchen, and is still with reduced motion.
 - **The panel** (corners 32 px, padding 24 px) says one thing, centred. Title Outfit 32/700. The main
   button is Pearl on Ink (Ink on Pearl in light mode), 58 px, full width. Other ways are quiet links.
+
+Every phone gets the same drawing (founder, 2026-12-30). Sizes are written for 393 x 660, and one
+number, `--s`, scales them all by width and height (0.8 to 1.2). Nothing scrolls from 320 x 568 up, in
+any live language: words that were longer than the English ones have shorter web texts
+(`customerWeb`). Text stays 13 px or more (social names 12) and what people touch 44 px or more.
 
 On its side, the shop stands beside the panel. The server draws the shop, so the phone gets one
 restaurant's drawing and no more script.
@@ -117,7 +122,8 @@ restaurant's drawing and no more script.
    - push available: **Turn on alerts**
    - no push: **Keep my phone as pager** (no SMS option: decision 34)
    - alerts already on: no button
-   Quiet links: share with a friend, add another order, change number or "Not my number".
+   Quiet links in one row: "Share", "Add another", "Change number" or "Not my number". A phone that
+   scanned first has no third one: its number is always its own.
 4. **READY:** the whole screen lime, Ink text: the dish on a plate, "Your order is ready!"
    (`aria-live="assertive"`), the number, where to collect it, and the Ink "I'm coming" button (64 px,
    lime text), which turns into "You're on your way!".

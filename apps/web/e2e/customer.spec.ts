@@ -261,3 +261,34 @@ test("two orders at once: the ready one takes the screen, and its end leads back
   await expect(page.getByRole("button", { name: "Back to your orders" })).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+// The founder, 2026-12-30: the same on every Android and iPhone, in every language
+for (const lang of ["en", "lt", "fr"]) {
+  test(`${lang}: the whole screen fits every phone, without scrolling`, async ({ page }) => {
+    const fits = async (what: string) => {
+      for (const [width, height] of [
+        [320, 568],
+        [360, 560],
+        [375, 553],
+        [393, 660],
+        [430, 740],
+      ] as const) {
+        await page.setViewportSize({ width, height });
+        const over = await page.evaluate(() => [
+          document.documentElement.scrollWidth - window.innerWidth,
+          document.documentElement.scrollHeight - window.innerHeight,
+        ]);
+        expect(over, `${what} at ${width} x ${height}`).toEqual([0, 0]);
+      }
+    };
+    const number = String(100 + Math.floor(Math.random() * 800));
+    await page.goto(`${PAGE}?lang=${lang}`);
+    await page.evaluate(() => document.fonts.ready);
+    await fits("the number to type");
+    await page.locator("input[name=number], .number-input").first().fill(number);
+    await page.locator(".primary").first().click();
+    await expect(page.locator(".big")).toContainText(number);
+    await expect(page.locator(".card.alert")).toBeVisible();
+    await fits("being prepared");
+  });
+}
