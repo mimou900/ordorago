@@ -18,11 +18,11 @@ import {
   ACCEPT_UNDO_MS,
   ARRIVAL_IDLE_MS,
   ARRIVAL_MAX_MS,
-  ARRIVALS_MAX,
   arrivalFormat,
+  arrivalRoom,
   nextArrivalNumber,
 } from "@ordorago/shared/arrivals";
-import { nextOrderNumber, parseOrderNumber } from "@ordorago/shared/number-format";
+import { nextOrderNumber, numbersIn, parseOrderNumber } from "@ordorago/shared/number-format";
 import { cancel, type Actor } from "@ordorago/shared/orders";
 import { branchSettingsSchema } from "@ordorago/shared/schemas";
 import { serviceDateFor } from "@ordorago/shared/service-date";
@@ -65,36 +65,61 @@ export function createArrivals(deps: { db: Database; live: Live }) {
       gt(a.createdAt, ago(ARRIVAL_MAX_MS)),
     );
 
-  /** Frees the numbers of phones that left. */
-  const closeOld = (branchId: string) =>
-    db
-      .update(a)
-      .set({ closedAt: sql`now()` })
-      .where(
-        and(
-          eq(a.branchId, branchId),
-          isNull(a.orderId),
-          isNull(a.closedAt),
-          sql`(${a.seenAt} <= ${ago(ARRIVAL_IDLE_MS)} or ${a.createdAt} <= ${ago(ARRIVAL_MAX_MS)})`,
-        ),
-      );
+  /** Its number is free again, and the hash of its address goes. */
+  const closed = { closedAt: sql`now()`, address: null };
+  const openPhones = (branchId: string) =>
+    and(eq(a.branchId, branchId), isNull(a.orderId), isNull(a.closedAt));
 
-  /** The next free number, held by this row. `key` null: a customer without a phone. */
-  async function give(branch: Branch, key: string | null) {
+  /** What the counter's numbers look like, and how many there are. */
+  function numbersOf(settings: unknown) {
+    const { numberFormat, orderQr } = branchSettingsSchema.parse(settings);
+    const own = arrivalFormat(numberFormat.kind === "prefix" ? numberFormat.prefix : null);
+    return orderQr === "staff"
+      ? {
+          room: arrivalRoom(own.max),
+          next: (last: string | null, taken: ReadonlySet<string>) =>
+            nextArrivalNumber(own, last, taken),
+        }
+      : {
+          room: arrivalRoom(numbersIn(numberFormat)),
+          next: (last: string | null, taken: ReadonlySet<string>) =>
+            nextOrderNumber(numberFormat, last, taken),
+        };
+  }
+
+  /**
+   * The next free number, held by this row. `phone` null: a customer without one, whom staff can
+   * always add: with every number waiting on a phone, the oldest phone gives up its place.
+   */
+  async function give(branch: Branch, phone: { key: string; address: string } | null) {
     if (await isPaused(db, branch.id)) throw paused();
-    const { numberFormat, orderQr } = branchSettingsSchema.parse(branch.settings);
-    const receipts = orderQr === "staff";
-    const letters = arrivalFormat(numberFormat.kind === "prefix" ? numberFormat.prefix : null);
+    const { room, next } = numbersOf(branch.settings);
     const serviceDate = serviceDateFor(branch.timezone, new Date());
-    await closeOld(branch.id);
-    // Two phones at the same moment want the same number: the second one looks again
-    for (let attempt = 0; attempt < 12; attempt += 1) {
-      const waiting = await db
-        .select({ number: a.number, key: a.key })
+    return db.transaction(async (tx) => {
+      // One at a time for each counter: two phones never want the same number, and nobody
+      // slips past the limits
+      await tx.execute(
+        sql`select pg_advisory_xact_lock(hashtextextended(${`arrivals:${branch.id}`}, 0))`,
+      );
+      await tx
+        .update(a)
+        .set(closed)
+        .where(
+          and(
+            openPhones(branch.id),
+            sql`(${a.seenAt} <= ${ago(ARRIVAL_IDLE_MS)} or ${a.createdAt} <= ${ago(ARRIVAL_MAX_MS)})`,
+          ),
+        );
+      const waiting = await tx
+        .select({ id: a.id, number: a.number, address: a.address })
         .from(a)
-        .where(and(eq(a.branchId, branch.id), isNull(a.orderId), isNull(a.closedAt)));
-      if (key !== null && waiting.length >= ARRIVALS_MAX) throw busy();
-      const open = await db
+        .where(openPhones(branch.id))
+        .orderBy(a.createdAt, a.number);
+      if (phone) {
+        const mine = waiting.filter((w) => w.address === phone.address).length;
+        if (waiting.length >= room.places || mine >= room.perAddress) throw busy();
+      }
+      const openOrders = await tx
         .select({ number: schema.orders.number })
         .from(schema.orders)
         .where(
@@ -104,39 +129,50 @@ export function createArrivals(deps: { db: Database; live: Live }) {
             inArray(schema.orders.status, ["WAITING", "READY"]),
           ),
         );
-      const taken = new Set([...waiting, ...open].map((o) => o.number));
-      const [last] = await db
+      const taken = new Set([...waiting, ...openOrders].map((o) => o.number));
+      const [last] = await tx
         .select({ number: a.number })
         .from(a)
         .where(and(eq(a.branchId, branch.id), eq(a.serviceDate, serviceDate)))
         .orderBy(desc(a.createdAt), desc(a.number))
         .limit(1);
-      const [lastOrder] =
-        last || receipts
-          ? []
-          : await db
-              .select({ number: schema.orders.number })
-              .from(schema.orders)
-              .where(
-                and(
-                  eq(schema.orders.branchId, branch.id),
-                  eq(schema.orders.serviceDate, serviceDate),
-                ),
-              )
-              .orderBy(desc(schema.orders.createdAt))
-              .limit(1);
-      const number = receipts
-        ? nextArrivalNumber(letters, last?.number ?? null, taken)
-        : nextOrderNumber(numberFormat, last?.number ?? lastOrder?.number ?? null, taken);
+      const [lastOrder] = last
+        ? []
+        : await tx
+            .select({ number: schema.orders.number })
+            .from(schema.orders)
+            .where(
+              and(
+                eq(schema.orders.branchId, branch.id),
+                eq(schema.orders.serviceDate, serviceDate),
+              ),
+            )
+            .orderBy(desc(schema.orders.createdAt))
+            .limit(1);
+      let number = next(last?.number ?? lastOrder?.number ?? null, taken);
+      if (!number && !phone) {
+        const oldest = waiting.find((w) => !openOrders.some((o) => o.number === w.number));
+        if (oldest) {
+          await tx.update(a).set(closed).where(eq(a.id, oldest.id));
+          number = oldest.number;
+        }
+      }
       if (!number) throw busy();
-      const [row] = await db
+      const [row] = await tx
         .insert(a)
-        .values({ branchId: branch.id, serviceDate, number, key })
+        .values({
+          branchId: branch.id,
+          serviceDate,
+          number,
+          key: phone?.key ?? null,
+          address: phone?.address ?? null,
+        })
+        // An undo gave this number back at this very moment
         .onConflictDoNothing()
         .returning();
-      if (row) return row;
-    }
-    throw busy();
+      if (!row) throw busy();
+      return row;
+    });
   }
 
   async function look(key: string): Promise<ArrivalState | null> {
@@ -170,10 +206,10 @@ export function createArrivals(deps: { db: Database; live: Live }) {
   return {
     look,
 
-    /** A phone scanned: its key and its number. */
-    async start(branch: Branch): Promise<{ key: string; number: string }> {
+    /** A phone scanned: its key and its number. `address`: a keyed hash of where it is. */
+    async start(branch: Branch, address: string): Promise<{ key: string; number: string }> {
       const key = generatePublicToken();
-      const { number } = await give(branch, key);
+      const { number } = await give(branch, { key, address });
       await live.publishArrivals(branch.id);
       return { key, number };
     },
@@ -193,16 +229,26 @@ export function createArrivals(deps: { db: Database; live: Live }) {
     /** Somebody touched the page: the browser lets it ring now. */
     async rings(key: string): Promise<boolean> {
       if (!KEY.test(key)) return false;
-      const [row] = await db
+      const [news] = await db
         .update(a)
-        .set({ ringsAt: sql`coalesce(${a.ringsAt}, now())` })
-        .where(eq(a.key, key))
+        .set({ ringsAt: sql`now()` })
+        .where(and(eq(a.key, key), isNull(a.ringsAt)))
         .returning();
-      // One that still waits says so when it is accepted
-      if (row?.orderId) {
-        await live.publishStaff({ id: row.orderId, branchId: row.branchId }, "rings");
+      if (!news) {
+        // Said before, which is fine, but no news for the staff screens
+        const [known] = await db.select({ id: a.id }).from(a).where(eq(a.key, key));
+        return Boolean(known);
       }
-      return Boolean(row);
+      // One that still waits says so when it is accepted
+      if (news.orderId) {
+        await live.publishStaff({ id: news.orderId, branchId: news.branchId }, "rings");
+      }
+      return true;
+    },
+
+    /** The location works another way from now on: nobody would see these phones any more. */
+    async closeAll(branchId: string) {
+      await db.update(a).set(closed).where(openPhones(branchId));
     },
 
     /** Of these orders, those whose phone nobody touched: it can't ring, so staff call out. */
@@ -275,7 +321,7 @@ export function createArrivals(deps: { db: Database; live: Live }) {
           .returning();
         await tx
           .update(a)
-          .set({ orderId: order.id, acceptedAt: sql`now()` })
+          .set({ orderId: order.id, acceptedAt: sql`now()`, address: null })
           .where(eq(a.id, id));
         return { order: saved as Order, created: true };
       });
@@ -323,6 +369,8 @@ export function createArrivals(deps: { db: Database; live: Live }) {
             .set({
               orderId: null,
               acceptedAt: null,
+              // The next order needs this phone's word again: its alerts went with this one
+              ringsAt: null,
               ...(arrival.key ? { seenAt: sql`now()` } : { closedAt: sql`now()` }),
             })
             .where(eq(a.id, arrival.id));

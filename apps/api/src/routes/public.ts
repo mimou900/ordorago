@@ -28,7 +28,6 @@ import { acknowledge, type Actor } from "@ordorago/shared/orders";
 import { ratingSchema } from "@ordorago/shared/links";
 import { hereSchema, isInside } from "@ordorago/shared/place";
 import { branchSettingsSchema } from "@ordorago/shared/schemas";
-import { ARRIVALS_PER_ADDRESS, ARRIVALS_WINDOW_MS } from "@ordorago/shared/arrivals";
 import { serviceDateFor } from "@ordorago/shared/service-date";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
@@ -482,18 +481,11 @@ export function publicRoutes(
 
   /** A phone scanned first: its number, at once (decision 91). */
   async function arrive(request: FastifyRequest, branch: typeof schema.branches.$inferSelect) {
-    const key = `arrived:${branch.id}:${addressGroup(request.ip)}`;
-    const mine = await counters.up(key, ARRIVALS_WINDOW_MS);
-    if (mine.hits > ARRIVALS_PER_ADDRESS) {
-      throw new ApiError(429, "rate_limited", "Too many scans. Try again later.");
-    }
-    try {
-      const { key: arrival, number } = await arrivals.start(branch);
-      return { arrival, state: "show", number };
-    } catch (error) {
-      await counters.down(key, mine);
-      throw error;
-    }
+    // Counts the places this address holds now, not everyone it brought today: a restaurant's
+    // own Wi-Fi is one address
+    const address = counters.hashed(`arrived:${branch.id}:${addressGroup(request.ip)}`);
+    const { key, number } = await arrivals.start(branch, address);
+    return { arrival: key, state: "show", number };
   }
 
   /** The number to show at the counter; once accepted, the order and its token. */
@@ -518,7 +510,7 @@ export function publicRoutes(
     "/v1/public/arrivals/:arrival/rings",
     {
       schema: { params: arrivalParams },
-      config: { rateLimit: { max: 60, timeWindow: "1 minute" } },
+      config: { rateLimit: { max: 60, timeWindow: "1 minute", keyGenerator: byGroup } },
     },
     async (request, reply) => {
       if (!(await arrivals.rings(request.params.arrival))) throw scanExpired();

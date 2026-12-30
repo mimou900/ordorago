@@ -350,8 +350,12 @@ export function orderRoutes(
       stream.onClose(() => void stop?.());
       // A revoked device loses its open stream within REVOKE_CHECK_MS, not at the end of it
       const deviceId = request.device?.deviceId;
-      if (deviceId) {
-        const check = setInterval(() => {
+      const check = setInterval(() => {
+        // An old code leaves the customer's screen by itself: say so here too
+        void live.hub.run(branch.id, sendOrderQr);
+        // A phone that left makes no sound
+        void live.hub.run(branch.id, sendArrivals);
+        if (deviceId) {
           void db
             .select({ revokedAt: schema.devices.revokedAt })
             .from(schema.devices)
@@ -359,18 +363,12 @@ export function orderRoutes(
             .then(
               ([row]) => {
                 if (!row || row.revokedAt) stream.close();
-                // An old code leaves the customer's screen by itself: say so here too
-                else {
-                  void live.hub.run(branch.id, sendOrderQr);
-                  // A phone that left makes no sound
-                  void live.hub.run(branch.id, sendArrivals);
-                }
               },
               () => undefined,
             );
-        }, revokeCheckMs);
-        stream.onClose(() => clearInterval(check));
-      }
+        }
+      }, revokeCheckMs);
+      stream.onClose(() => clearInterval(check));
       try {
         const stopWatching = await live.hub.watch(branch.id, onSignal);
         if (stream.closed) await stopWatching();

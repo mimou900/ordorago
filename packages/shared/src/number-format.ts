@@ -52,6 +52,10 @@ export function parseOrderNumber(input: string, format: NumberFormat): ParseResu
   return result.ok ? { ok: true, number: prefix + result.number } : result;
 }
 
+/** How many different numbers a format has. */
+export const numbersIn = (format: NumberFormat): number =>
+  format.kind === "range" ? format.max - Math.max(1, format.min) + 1 : 10 ** format.digits - 1;
+
 /**
  * The number ORDORAGO gives the next order (order QR screen, `orderQr: "auto"`): the one
  * after `last`, skipping numbers in `taken` (still open), and back to the first after the

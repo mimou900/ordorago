@@ -1193,14 +1193,20 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
     } else if (answer.state === "show") {
       showArrival(answer.number);
     } else {
-      if (touchedOnce) tellRings();
-      keepArrival({ ...at, token: answer.token });
-      follow(answer);
-      // Allowed before on this phone: nothing left to tap
-      if (token === answer.token && permissionNow() === "granted") {
-        renewed = token;
-        void enableAlerts(Promise.resolve("granted"));
-      }
+      followAccepted(answer);
+    }
+  }
+
+  /** The counter accepted this phone: its order from now on. */
+  function followAccepted(answer: { token: string; order: OrderView }) {
+    if (!arrival) return;
+    if (touchedOnce) tellRings();
+    keepArrival({ ...arrival, token: answer.token });
+    follow(answer);
+    // Allowed before on this phone: nothing left to tap
+    if (token === answer.token && permissionNow() === "granted") {
+      renewed = token;
+      void enableAlerts(Promise.resolve("granted"));
     }
   }
 
@@ -1210,10 +1216,24 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
     if (!at) return;
     const answer = await lookArrival(at.key);
     if (arrival !== at || at.token !== token) return;
-    if (answer !== null && typeof answer === "object" && answer.state === "show") {
+    if (answer === null) {
+      // No answer is no "cancelled": this key is the only way back to a live order
+      scanTimer = clear(scanTimer);
+      scanTimer = env.setTimeout(() => void backAtCounter(order), CHECK_AFTER_FAILURE_MS);
+      return;
+    }
+    if (answer !== "gone" && answer.state === "show") {
       forget();
-      keepArrival({ ...at, token: null });
+      // Told again: the counter calls this number out until the page says it rings
+      keepArrival({ ...at, token: null, told: false });
       showArrival(answer.number);
+      return;
+    }
+    if (answer !== "gone" && answer.token !== at.token) {
+      // Taken back and accepted again before this phone looked: a new order, a new token
+      forget();
+      keepArrival({ ...at, token: null, told: false });
+      followAccepted(answer);
       return;
     }
     keepArrival(null);

@@ -1,16 +1,17 @@
 import { describe, expect, it } from "vitest";
-import {
-  ARRIVAL_MAX_MS,
-  ARRIVALS_MAX,
-  ARRIVALS_PER_ADDRESS,
-  ARRIVALS_WINDOW_MS,
-  arrivalFormat,
-  nextArrivalNumber,
-} from "./arrivals.ts";
+import { ARRIVALS_MAX, arrivalFormat, arrivalRoom, nextArrivalNumber } from "./arrivals.ts";
 
-it("one address never holds more than half the places, also over two counting windows", () => {
-  expect(ARRIVALS_WINDOW_MS).toBeGreaterThanOrEqual(ARRIVAL_MAX_MS);
-  expect(ARRIVALS_PER_ADDRESS * 2).toBeLessThanOrEqual(ARRIVALS_MAX / 2);
+describe("room at the counter", () => {
+  it.each([1, 2, 9, 10, 30, 99, 999, 100_000])("with %i numbers", (numbers) => {
+    const { places, perAddress } = arrivalRoom(numbers);
+    expect(places).toBeGreaterThanOrEqual(1);
+    expect(places).toBeLessThanOrEqual(ARRIVALS_MAX);
+    expect(perAddress).toBeGreaterThanOrEqual(1);
+    expect(perAddress).toBeLessThanOrEqual(places);
+    // Something is left for staff, and one address can't take everything
+    if (numbers > 1) expect(places).toBeLessThan(numbers);
+    if (numbers >= 30) expect(perAddress * 4).toBeLessThanOrEqual(places);
+  });
 });
 
 describe("numbers for phones where receipts have their own", () => {

@@ -1,5 +1,5 @@
 {
-  "id": "53cfd696-c30d-4e2c-a705-df56d375025e",
+  "id": "c0aa4024-5477-4b4e-b4c2-cd132a98ab25",
   "prevId": "a8992c25-3cd8-406a-b525-fccd6f1e55c2",
   "version": "7",
   "dialect": "postgresql",
@@ -158,6 +158,12 @@
         },
         "key": {
           "name": "key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "address": {
+          "name": "address",
           "type": "text",
           "primaryKey": false,
           "notNull": false

@@ -1537,6 +1537,34 @@ describe("scan first (decision 91)", () => {
     expect(text()).toContain("cancelled");
   });
 
+  it("taken back and accepted again before the phone looked: it follows the new order", async () => {
+    await scanned();
+    answer(RINGS, { status: 204 }, { status: 204 });
+    await touch();
+    const next = "n".repeat(22);
+    answer(LOOK, ok(following), ok({ ...following, token: next }));
+    await wait();
+    lastStream().emit("order", view({ number: "43", status: "CANCELLED" }));
+    await flush();
+    expect(page.screen.kind).toBe("order");
+    expect(text()).not.toContain("cancelled");
+    expect(lastStream().url).toContain(next);
+    // The counter hears again that this phone rings
+    expect(calls.filter((c) => c === RINGS)).toHaveLength(2);
+  });
+
+  it("no signal when the counter took it back: asks again instead of saying cancelled", async () => {
+    await scanned();
+    answer(LOOK, ok(following), { status: 500 }, ok(show));
+    await wait();
+    lastStream().emit("order", view({ number: "43", status: "CANCELLED" }));
+    await flush();
+    expect(text()).not.toContain("cancelled");
+    await vi.advanceTimersByTimeAsync(15_000);
+    await flush();
+    expect(page.screen).toMatchObject({ kind: "show", number: "43" });
+  });
+
   it("the receipt's number takes the place of the one they waited with", async () => {
     await scanned();
     answer(LOOK, ok({ ...following, order: view({ number: "088" }) }));

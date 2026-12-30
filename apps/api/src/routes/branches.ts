@@ -22,6 +22,7 @@ import { z } from "zod";
 import { canEditBranch, canEditOrganization, canSeeBranch } from "../authz.ts";
 import { stillThere } from "../delete-restaurant.ts";
 import { ApiError, forbidden, isUniqueViolation, notFound } from "../errors.ts";
+import { scansFirst, type Arrivals } from "../arrivals.ts";
 import type { Live } from "../live/index.ts";
 import type { OrderQr } from "../order-qr.ts";
 import { requireApprovedOrganization, reviewStatusOfBranch } from "../review.ts";
@@ -78,9 +79,15 @@ const OPEN_ON_HOME = 3;
 
 export function branchRoutes(
   app: FastifyInstance,
-  deps: { db: Database; signedIn: onRequestHookHandler; orderQr: OrderQr; live: Live },
+  deps: {
+    db: Database;
+    signedIn: onRequestHookHandler;
+    orderQr: OrderQr;
+    live: Live;
+    arrivals: Arrivals;
+  },
 ) {
-  const { db, signedIn, orderQr, live } = deps;
+  const { db, signedIn, orderQr, live, arrivals } = deps;
   const r = app.withTypeProvider<ZodTypeProvider>();
 
   const loadBranch = async (branchId: string) =>
@@ -173,6 +180,8 @@ export function branchRoutes(
         }
         // Staff screens show their list of phones, or not any more (decision 91)
         if (settingsUpdate?.orderQr || settingsUpdate?.counter) {
+          // Their page then scans again by itself, the new way
+          if (!scansFirst(updated.settings)) await arrivals.closeAll(updated.id);
           await live.publishArrivals(updated.id);
         }
         return toBranchDto(updated);

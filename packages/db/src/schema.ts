@@ -438,6 +438,8 @@ export const arrivals = pgTable(
     number: text("number").notNull(),
     /** Random 128-bit value, known only to the phone. Null for a customer without one. */
     key: text("key").unique(),
+    /** Keyed hash of the address, only while it waits: how many places one address holds. */
+    address: text("address"),
     createdAt: createdAt(),
     /** The phone's page last asked: one that was closed leaves the staff screen by itself. */
     seenAt: at("seen_at").notNull().defaultNow(),

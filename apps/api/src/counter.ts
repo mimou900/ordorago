@@ -78,6 +78,8 @@ export function createCounters(deps: {
 
   return {
     up,
+    /** A key as it is stored: nobody can read an address or an email out of it. */
+    hashed,
 
     /**
      * The same for a plain limit that is never taken back: once a key is over `max`, further

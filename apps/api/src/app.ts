@@ -332,7 +332,7 @@ export async function buildApp(options: {
     admins: env.ADMIN_EMAILS,
     billing,
   });
-  branchRoutes(app, { db, signedIn, orderQr, live });
+  branchRoutes(app, { db, signedIn, orderQr, live, arrivals });
   invitationRoutes(app, { db, signedIn, mailer, webUrl: env.WEB_URL });
   const pins = createStaffPins({
     db,

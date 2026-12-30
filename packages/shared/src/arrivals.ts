@@ -7,16 +7,19 @@ export const ARRIVAL_IDLE_MS = 10 * 60_000;
 export const ARRIVAL_MAX_MS = 30 * 60_000;
 /** An accept can be taken back this long: 44 was tapped instead of 43. */
 export const ACCEPT_UNDO_MS = 15_000;
-/** Phones that may wait at one counter at the same moment. */
+/** Phones that may wait at one counter at the same moment, whatever its numbers allow. */
 export const ARRIVALS_MAX = 120;
+/** One Wi-Fi shares one address, so even a counter with few numbers lets this many wait. */
+const ADDRESS_MIN = 5;
 /**
- * Numbers one address may take at one counter: a full room on one Wi-Fi, but not a stranger at
- * home filling the screen. A quarter of the places, counted for as long as a number can wait, so
- * even two such windows in a row never hold more than half of them.
- * Past it, staff add the customer themselves.
+ * How many phones may wait where there are `numbers` different numbers, and how many of them from
+ * one address: a full room on one Wi-Fi, but not a stranger at home filling the screen. A tenth
+ * of the numbers stays for the customers staff add themselves.
  */
-export const ARRIVALS_PER_ADDRESS = ARRIVALS_MAX / 4;
-export const ARRIVALS_WINDOW_MS = ARRIVAL_MAX_MS;
+export function arrivalRoom(numbers: number): { places: number; perAddress: number } {
+  const places = Math.min(ARRIVALS_MAX, Math.max(1, numbers - Math.ceil(numbers / 10)));
+  return { places, perAddress: Math.min(places, Math.max(ADDRESS_MIN, Math.floor(places / 4))) };
+}
 /** What a phone gets when receipts have their own numbers: it must not look like one. */
 const LETTERS = ["K", "R", "Z"] as const;
 

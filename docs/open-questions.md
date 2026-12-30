@@ -771,6 +771,8 @@ Decisions needed before or during the build. When one is answered, move it to
     Browsers allow sound only after a touch, so the page asks for one touch anywhere, with no
     button. A phone that was not touched is marked "Call out loud" for staff.
     Waiting scans have their own table, `arrivals` (a number, a random key, times; deleted after
-    24 hours). One address can hold a quarter of the places at most.
+    24 hours). One address can hold about a quarter of the places at the same time; a keyed hash of
+    it is kept only while the phone waits. A tenth of the numbers stays free for staff, who can
+    always add a customer: with none left, the phone that waited longest scans again.
     Not yet: the iPhone app and App Clip 1.1 do not know this way and show "Almost there", so a
     location should switch only after the app's next update. There is no practice for it either.

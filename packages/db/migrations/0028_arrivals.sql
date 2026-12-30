@@ -4,6 +4,7 @@ CREATE TABLE "arrivals" (
 	"service_date" date NOT NULL,
 	"number" text NOT NULL,
 	"key" text,
+	"address" text,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"seen_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"rings_at" timestamp with time zone,

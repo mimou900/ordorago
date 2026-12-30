@@ -1,7 +1,7 @@
 // Scan first (decision 91), played like docs/design/scan-first.html: the phone shows a number,
 // the counter accepts it, and only then is there an order.
 import { eq, schema, sql } from "@ordorago/db";
-import { ARRIVALS_PER_ADDRESS } from "@ordorago/shared/arrivals";
+import { arrivalRoom } from "@ordorago/shared/arrivals";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
@@ -152,8 +152,8 @@ describe("scan first", () => {
 
   it("gives every phone its own number, also at the same moment", async () => {
     const c = await counter();
-    const numbers = await Promise.all(Array.from({ length: 6 }, () => c.scan()));
-    expect(new Set(numbers.map((n) => n.first.number)).size).toBe(6);
+    const numbers = await Promise.all(Array.from({ length: 20 }, () => c.scan()));
+    expect(new Set(numbers.map((n) => n.first.number)).size).toBe(20);
   });
 
   it("two taps on the same number are one order", async () => {
@@ -252,15 +252,63 @@ describe("scan first", () => {
     expect(await c.orders()).toEqual([]);
   });
 
-  it("one address can't fill the counter's screen", async () => {
+  it("a second accept after an undo is a new order, and its phone must speak up again", async () => {
+    const c = await counter();
+    const anna = await c.scan();
+    await anna.touch();
+    const first = (await c.accept("001")).json();
+    const { token } = (await anna.look()) as { token: string };
+    await c.act(first.id, "unaccept");
+    await c.accept("001");
+    // Its alerts went with the first order, so staff call out until the page is awake
+    expect(await c.orders()).toMatchObject([{ number: "001", silent: true }]);
+    const now = (await anna.look()) as { token: string };
+    expect(now).toMatchObject({ state: "following", order: { status: "WAITING" } });
+    expect(now.token).not.toBe(token);
+    await anna.touch();
+    expect((await c.orders())[0]).not.toHaveProperty("silent");
+  });
+
+  it("one address can't take every number, and staff can always add a customer", async () => {
+    const c = await counter();
+    await c.set({ numberFormat: { kind: "range", min: 1, max: 10 } });
+    const { places, perAddress } = arrivalRoom(10);
+    const from = async (ip: string) => {
+      const got: string[] = [];
+      for (let i = 0; i <= perAddress; i += 1) {
+        const res = await c.scan(ip);
+        if (res.status === 200) got.push(res.first.number);
+        else expect(res.status).toBe(429);
+      }
+      return got;
+    };
+    const one = freshIp();
+    expect(await from(one)).toHaveLength(perAddress);
+    expect((await from(freshIp())).length + perAddress).toBe(places);
+
+    // Places held now, not scans of the day: accepted, there is room for the next one
+    const [first] = await c.waiting();
+    expect((await c.accept(first?.number ?? "")).statusCode).toBe(201);
+    expect((await c.scan(one)).status).toBe(200);
+
+    // More customers without a phone than free numbers: the phones that wait longest make room
+    for (let i = 0; i < 3; i += 1) expect((await c.noPhone()).statusCode).toBe(201);
+    expect(await c.orders()).toHaveLength(4);
+    expect((await c.waiting()).length).toBeLessThan(places);
+  });
+
+  it("keeps the address only while the phone waits, and never as it is", async () => {
     const c = await counter();
     const ip = freshIp();
-    const answers: number[] = [];
-    for (let i = 0; i < ARRIVALS_PER_ADDRESS; i += 1) answers.push((await c.scan(ip)).status);
-    expect(new Set(answers.filter((s) => s !== 429))).toEqual(new Set([200]));
-    expect((await c.scan(ip)).status).toBe(429);
-    expect((await c.waiting()).length).toBeLessThanOrEqual(ARRIVALS_PER_ADDRESS);
-    expect((await c.scan()).status).toBe(200);
+    await c.scan(ip);
+    const [row] = await c.waiting();
+    expect(row?.address).toMatch(/^[\w-]{43}$/);
+    await c.accept("001");
+    const [after] = await ctx.db
+      .select({ address: schema.arrivals.address })
+      .from(schema.arrivals)
+      .where(eq(schema.arrivals.branchId, c.id));
+    expect(after?.address).toBeNull();
   });
 
   it("another restaurant's tablet can't accept or undo, and made-up keys find nothing", async () => {
@@ -312,8 +360,18 @@ describe("scan first", () => {
       await c.accept("001");
       expect(await s.next()).toMatchObject({ event: "order", data: { number: "001" } });
       expect(await s.next()).toMatchObject({ event: "arrivals", data: { waiting: [] } });
+      // Said once, however often the page repeats it
+      expect((await anna.touch()).statusCode).toBe(204);
+      expect((await anna.touch()).statusCode).toBe(204);
+      const spoke = await s.next();
+      expect(spoke).toMatchObject({ event: "order", data: { number: "001" } });
+      expect(spoke?.data).not.toHaveProperty("silent");
+      const ben = await c.scan();
+      expect(await s.next()).toMatchObject({ event: "arrivals", data: { waiting: [{}] } });
+      // Nobody would see the phones that still wait: their page scans again by itself
       await c.set({ counter: "one" });
       expect(await s.next()).toEqual({ event: "arrivals", data: null });
+      expect(await ben.look()).toMatchObject({ code: "scan_expired" });
     } finally {
       s.close();
     }
