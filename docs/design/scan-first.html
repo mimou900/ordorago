@@ -18,7 +18,7 @@
 .ph{height:570px;border-radius:40px;background:var(--bg);border:9px solid #14161F;box-shadow:0 0 0 2px var(--line);padding:26px 18px 18px;display:flex;flex-direction:column;text-align:center}
 .ph .top{font-weight:600}.ph b{font:700 132px/.95 var(--d);letter-spacing:-.04em;display:block;margin:14px 0 10px}.ph .say{font:700 27px/1.15 var(--d);text-wrap:balance}.ph .sub{margin-top:10px;color:var(--t2)}.ph .end{margin-top:auto;display:grid;gap:10px}
 .ph .st{color:var(--amber);font:700 27px/1.15 var(--d)}.ph.rdy{background:#C8F031;color:#14161F}.ph.rdy .sub{color:#14161F}
-.go{min-height:60px;border-radius:99px;background:var(--fg);color:var(--bg);font-weight:700;width:100%}.rdy .go{background:#14161F;color:#F6F4EE}.ok{min-height:60px;display:grid;place-items:center;font-weight:600}
+.go{min-height:60px;border-radius:99px;background:var(--fg);color:var(--bg);font-weight:700;width:100%}.rdy .go{background:#14161F;color:#F6F4EE}.hint{background:none;width:100%;color:var(--t2)}.ok{min-height:60px;display:grid;place-items:center;font-weight:600}
 .tabs{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;justify-content:center}.tabs button{min-width:52px;min-height:48px;border-radius:14px;background:var(--tile);font:700 20px var(--d)}.tabs [aria-pressed=true]{background:var(--fg);color:var(--bg)}
 /* Staff tablet */
 .tab{background:var(--bg);border-radius:28px;border:9px solid #14161F;box-shadow:0 0 0 2px var(--line);padding:18px;min-height:570px;display:flex;flex-direction:column;gap:16px}
@@ -32,7 +32,7 @@ dialog{border:0;border-radius:28px;background:var(--bg);color:var(--fg);padding:
 </head>
 <body><div class="wrap">
 <h1>Scan first, then the counter accepts</h1>
-<p class="lede">Try it: a customer scans, says their number, the counter taps it. Mockup only, nothing is live.</p>
+<p class="lede">The customer only scans. Their number appears, the counter taps it. If they never touch their phone, the staff screen says to call the number. Mockup only, nothing is live.</p>
 <div class="bar"><button class="main" id="scan">A customer scans</button><label><input type="checkbox" id="till"> The till prints its own number</label></div>
 <div class="stage">
 <div><p class="cap">The customer’s phone</p><div id="ph" class="ph" aria-live="polite"></div><div class="tabs" id="tabs" aria-label="Which phone"></div></div>
@@ -48,15 +48,17 @@ function scan(){const o={id:next,num:String(next++),s:"new",phone:true,alert:fal
 function move(o,to){last={id:o.id,from:o.s,num:o.num};o.s=to;if(o.phone)me=o.id;draw()}
 function tap(id){const o=find(id);if(o.s==="new"){if($("till").checked){asking=o;$("dt").textContent=`Number on ${o.num}’s receipt`;$("dn").value="";$("dlg").showModal()}else move(o,"pre")}else move(o,o.s==="pre"?"rdy":"done")}
 $("dlg").addEventListener("close",()=>{const v=$("dn").value.trim();if(asking&&v){const o=asking,was=o.num;move(o,"pre");last.num=was;o.num=v;draw()}asking=null});
-function line(){const w=all.filter(o=>o.s==="new").length;if(last){const o=find(last.id),t={pre:`${o.num} is being prepared`,rdy:o.phone?`${o.num} is ready. Their phone rings`:`${o.num} is ready. Call the number`,done:`${o.num} is collected`}[o.s];return `<span>${t}</span><button id="undo">Undo</button>`}return w?"<span>Ask: “What number is on your phone?”</span>":"<span>Ask the customer to scan the code</span>"}
+function line(){const w=all.filter(o=>o.s==="new").length;if(last){const o=find(last.id),t={pre:`${o.num} is being prepared`,rdy:o.alert?`${o.num} is ready. Their phone rings`:`${o.num} is ready. Call the number`,done:`${o.num} is collected`}[o.s];return `<span>${t}</span><button id="undo">Undo</button>`}return w?"<span>Ask: “What number is on your phone?”</span>":"<span>Ask the customer to scan the code</span>"}
 function phone(){const o=find(me),p=$("ph");p.className="ph"+(o?.s==="rdy"?" rdy":"");if(!o){p.innerHTML='<div class="top">Kebab House</div><div style="margin:auto 0"><p class="say">Scan the code at the counter</p><p class="sub">Tap “A customer scans” to try</p></div>';return}
-const alert=o.alert?'<div class="ok">✓ Your phone will ring</div>':'<button class="go" id="al">Ring when it’s ready</button>';
+const alert=o.alert?'<div class="ok">✓ Your phone will ring</div>':'<button class="ok hint" id="al">Touch the screen once and it will ring</button>';
 p.innerHTML='<div class="top">Kebab House</div>'+({new:`<b>${o.num}</b><p class="say">Show this number at the counter</p><p class="sub">The restaurant is taking your order</p><div class="end">${alert}</div>`,pre:`<b>${o.num}</b><p class="st">Being prepared</p><p class="sub">The restaurant has your order</p><div class="end">${alert}</div>`,rdy:`<b>${o.num}</b><p class="say">Your order is ready!</p><div class="end"><button class="go">I’m coming</button></div>`,done:`<div style="margin:auto 0"><p class="say">Enjoy your meal!</p><p class="sub">Order ${o.num} is collected</p></div>`})[o.s];
-$("al")?.addEventListener("click",()=>{o.alert=true;phone()})}
-function draw(){for(const[id,s,w]of[["n","new","Accept"],["p","pre","Ready"],["r","rdy","Collected"]]){const l=all.filter(o=>o.s===s);$(id).innerHTML=l.length?l.map(o=>`<li style="margin-bottom:10px"><button class="o" data-id="${o.id}"><i>${o.num}</i><span>${w}</span></button></li>`).join(""):'<li class="none">None</li>'}
+}
+function draw(){for(const[id,s,w]of[["n","new","Accept"],["p","pre","Ready"],["r","rdy","Collected"]]){const l=all.filter(o=>o.s===s);$(id).innerHTML=l.length?l.map(o=>`<li style="margin-bottom:10px"><button class="o" data-id="${o.id}"><i>${o.num}</i><span>${s==="rdy"&&!o.alert?"Call it out":w}</span></button></li>`).join(""):'<li class="none">None</li>'}
 $("line").innerHTML=line();$("undo")?.addEventListener("click",()=>{const o=find(last.id);o.s=last.from;o.num=last.num;last=null;draw()});
 $("tabs").innerHTML=all.filter(o=>o.phone).slice(-5).map(o=>`<button data-me="${o.id}" aria-pressed="${o.id===me}">${o.num}</button>`).join("");phone()}
 document.addEventListener("click",e=>{const a=e.target.closest("[data-id]"),b=e.target.closest("[data-me]");if(a)tap(+a.dataset.id);if(b){me=+b.dataset.me;draw()}});
+// The whole screen counts as the touch, not one button
+$("ph").onclick=()=>{const o=find(me);if(o&&(o.s==="new"||o.s==="pre")&&!o.alert){o.alert=true;draw()}};
 $("scan").onclick=scan;$("nophone").onclick=()=>{const o={id:next,num:String(next++),s:"new",phone:false};all.push(o);move(o,"pre")};
 draw();
 </script></body></html>
