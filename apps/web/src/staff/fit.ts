@@ -3,6 +3,8 @@
 
 export const WAITING_STEPS = [9, 20, 42, 80] as const;
 export const READY_STEPS = [8, 12, 20] as const;
+/** Phones at the counter: a few at a time. */
+export const ARRIVAL_STEPS = [6, 12, 20, 40] as const;
 
 /** Between two numbers, in px (staff.css). */
 const GAP = 10;
@@ -33,7 +35,8 @@ export function fitTiles(
 ): TileFit | null {
   if (width <= 0 || height <= 0) return null;
   let best: (TileFit & { score: number }) | null = null;
-  for (let columns = 2; columns <= 14; columns += 1) {
+  // One wide column reads best while only a few people stand there
+  for (let columns = places <= 1 ? 1 : 2; columns <= 14; columns += 1) {
     const tile = (width - (columns - 1) * GAP) / columns;
     if (tile < narrowest && best) break;
     const rows = Math.ceil(places / columns);

@@ -40,6 +40,7 @@ import type {
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { canSeeBranch } from "../authz.ts";
+import { scansFirst, type Arrivals } from "../arrivals.ts";
 import { ApiError, notFound } from "../errors.ts";
 import { requireApprovedBranch, requireMayOpen, requireOpenBranch } from "../review.ts";
 import type { LiveSignal } from "../live/hub.ts";
@@ -64,7 +65,7 @@ const scanOf = (o: OrderRow) =>
  * What staff screens get. Never the public token: it is the customer's only credential,
  * and staff have no use for it.
  */
-export const toStaffOrderDto = (o: OrderRow) => ({
+const toStaffOrderDto = (o: OrderRow, silent: boolean) => ({
   id: o.id,
   number: o.number,
   serviceDate: o.serviceDate,
@@ -80,10 +81,15 @@ export const toStaffOrderDto = (o: OrderRow) => ({
   closedAt: o.closedAt,
   recalled: o.recalledAt !== null,
   scan: scanOf(o),
+  /** Its phone was accepted, but nobody touched it: browsers keep it quiet, so call out. */
+  ...(silent ? { silent } : {}),
 });
 
 const branchParams = z.object({ branchId: z.uuid() });
 const orderParams = z.object({ orderId: z.uuid() });
+const arrivalParams = z.object({ branchId: z.uuid(), arrivalId: z.uuid() });
+/** The receipt's number, where the till prints one; the phone shows it from then on. */
+const acceptBody = z.strictObject({ number: z.string().max(64).optional() }).nullish();
 const createBody = z.strictObject({
   number: z.string().max(64),
   /** Staff typed a number nobody connected to and pressed READY: same 3-second window. */
@@ -144,13 +150,24 @@ export function orderRoutes(
     live: Live;
     pins: StaffPins;
     orderQr: OrderQr;
+    arrivals: Arrivals;
     /** How often an open device stream checks the device was not revoked. */
     revokeCheckMs?: number;
   },
 ) {
-  const { db, staff, live, pins, orderQr } = deps;
+  const { db, staff, live, pins, orderQr, arrivals } = deps;
   const revokeCheckMs = deps.revokeCheckMs ?? REVOKE_CHECK_MS;
   const r = app.withTypeProvider<ZodTypeProvider>();
+
+  /** The orders as staff screens get them, with whether each phone can ring. */
+  async function forStaff(rows: OrderRow[]) {
+    const open = rows.filter(
+      (o) => o.confirmedAt && (o.status === "WAITING" || o.status === "READY"),
+    );
+    const silent = await arrivals.silent(open.map((o) => o.id));
+    return rows.map((o) => toStaffOrderDto(o, silent.has(o.id)));
+  }
+  const one = async (row: OrderRow) => (await forStaff([row]))[0];
 
   async function visibleBranch(caller: StaffCaller, branchId: string) {
     const [branch] = await db
@@ -230,7 +247,7 @@ export function orderRoutes(
         sql`${schema.orders.branchId} = ${branchId} and ${inArray(schema.orders.status, ["WAITING", "READY"])}`,
       )
       .orderBy(schema.orders.createdAt, schema.orders.id);
-    return rows.map(toStaffOrderDto);
+    return forStaff(rows);
   }
 
   r.get(
@@ -254,7 +271,7 @@ export function orderRoutes(
         )
         .orderBy(desc(schema.orders.closedAt), desc(schema.orders.id))
         .limit(100);
-      return rows.map(toStaffOrderDto);
+      return forStaff(rows);
     },
   );
 
@@ -263,7 +280,8 @@ export function orderRoutes(
    * of the branch's orders (`order`), the pending READY and closed orders included, so a
    * tablet can show the countdown and drop finished cards. The stream ends after its
    * maximum lifetime; the reconnect checks sign-in and branch access again. `order-qr` says
-   * what the customer's order QR screen shows, when the location has one.
+   * what the customer's order QR screen shows, when the location has one; `arrivals` the phones
+   * that scanned first and wait to be accepted (decision 91).
    */
   r.get(
     "/v1/branches/:branchId/stream",
@@ -291,12 +309,33 @@ export function orderRoutes(
         lastOrderQr = text;
         stream.send("order-qr", state);
       };
+      let lastArrivals = "null";
+      const sendArrivals = async () => {
+        const [current] = await db
+          .select({ settings: schema.branches.settings })
+          .from(schema.branches)
+          .where(eq(schema.branches.id, branch.id));
+        if (!current || stream.closed) return;
+        // Null: this location does not scan first (any more)
+        const state = scansFirst(current.settings)
+          ? {
+              receipts: branchSettingsSchema.parse(current.settings).orderQr === "staff",
+              waiting: await arrivals.waiting(branch.id),
+            }
+          : null;
+        const text = JSON.stringify(state);
+        if (stream.closed || text === lastArrivals) return;
+        lastArrivals = text;
+        stream.send("arrivals", state);
+      };
       const onSignal = async (signal: LiveSignal) => {
         if (stream.closed) return;
         if ("resync" in signal) {
           await sendQueue();
+          await sendArrivals();
           return sendOrderQr();
         }
+        if (signal.audience === "arrivals") return sendArrivals();
         if (signal.audience === "order_qr") return sendOrderQr();
         const [row] = await db
           .select()
@@ -304,15 +343,19 @@ export function orderRoutes(
           .where(
             sql`${schema.orders.id} = ${signal.orderId} and ${schema.orders.branchId} = ${branch.id}`,
           );
-        if (row && !stream.closed) stream.send("order", toStaffOrderDto(row));
+        if (row && !stream.closed) stream.send("order", await one(row));
       };
 
       let stop: (() => Promise<void>) | undefined;
       stream.onClose(() => void stop?.());
       // A revoked device loses its open stream within REVOKE_CHECK_MS, not at the end of it
       const deviceId = request.device?.deviceId;
-      if (deviceId) {
-        const check = setInterval(() => {
+      const check = setInterval(() => {
+        // An old code leaves the customer's screen by itself: say so here too
+        void live.hub.run(branch.id, sendOrderQr);
+        // A phone that left makes no sound
+        void live.hub.run(branch.id, sendArrivals);
+        if (deviceId) {
           void db
             .select({ revokedAt: schema.devices.revokedAt })
             .from(schema.devices)
@@ -320,19 +363,19 @@ export function orderRoutes(
             .then(
               ([row]) => {
                 if (!row || row.revokedAt) stream.close();
-                // An old code leaves the customer's screen by itself: say so here too
-                else void live.hub.run(branch.id, sendOrderQr);
               },
               () => undefined,
             );
-        }, revokeCheckMs);
-        stream.onClose(() => clearInterval(check));
-      }
+        }
+      }, revokeCheckMs);
+      stream.onClose(() => clearInterval(check));
       try {
         const stopWatching = await live.hub.watch(branch.id, onSignal);
         if (stream.closed) await stopWatching();
         else stop = stopWatching;
         // Through the branch's queue, so no change handled before it can arrive after it
+        // Who waits first: the screen then knows how it works before it shows the orders
+        await live.hub.run(branch.id, sendArrivals);
         await live.hub.run(branch.id, sendQueue);
         await live.hub.run(branch.id, sendOrderQr);
       } catch (error) {
@@ -395,7 +438,56 @@ export function orderRoutes(
         request.body.ready && order.status === "WAITING" && !order.readyPendingUntil
           ? await startReady(caller, order.id, request.log)
           : order;
-      return reply.status(created ? 201 : 200).send(toStaffOrderDto(result));
+      return reply.status(created ? 201 : 200).send(await one(result));
+    },
+  );
+
+  /** The counter accepts the number on a customer's phone (decision 91). */
+  r.post(
+    "/v1/branches/:branchId/arrivals/:arrivalId/accept",
+    { onRequest: staff, schema: { params: arrivalParams, body: acceptBody } },
+    async (request, reply) => {
+      const caller = staffOf(request);
+      const branch = await visibleBranch(caller, request.params.branchId);
+      const { arrivalId } = request.params;
+      const { order, created } = await arrivals.accept(
+        branch,
+        arrivalId,
+        request.body?.number,
+        caller.actor,
+      );
+      return reply.status(created ? 201 : 200).send(await one(order));
+    },
+  );
+
+  /** A customer without a phone, where ORDORAGO gives the numbers: the next one, at once. */
+  r.post(
+    "/v1/branches/:branchId/arrivals",
+    { onRequest: staff, schema: { params: branchParams } },
+    async (request, reply) => {
+      const caller = staffOf(request);
+      const branch = await visibleBranch(caller, request.params.branchId);
+      const settings = branchSettingsSchema.parse(branch.settings);
+      if (settings.counter !== "first" || settings.orderQr === "staff") {
+        throw new ApiError(409, "not_scan_first", "Type this order's number instead.");
+      }
+      const { order } = await arrivals.withoutPhone(branch, caller.actor);
+      return reply.status(201).send(await one(order));
+    },
+  );
+
+  /**
+   * "Undo" just after accepting: the phone waits at the counter again. No PIN, unlike a cancel:
+   * it is a slip of the last seconds, and the customer keeps their number.
+   */
+  r.post(
+    "/v1/orders/:orderId/unaccept",
+    { onRequest: staff, schema: { params: orderParams } },
+    async (request) => {
+      const caller = staffOf(request);
+      const order = await visibleOrder(caller, request.params.orderId);
+      await arrivals.undo(order, caller.actor);
+      return one(await loadOrder(order.id));
     },
   );
 
@@ -478,7 +570,7 @@ export function orderRoutes(
     { onRequest: staff, schema: { params: orderParams } },
     async (request, reply) => {
       const order = await startReady(staffOf(request), request.params.orderId, request.log);
-      return reply.status(202).send(toStaffOrderDto(order));
+      return reply.status(202).send(await one(order));
     },
   );
 
@@ -499,23 +591,21 @@ export function orderRoutes(
       // A reopened COLLECTED order reaches everyone through the outbox; the undone
       // pending READY only ever showed on staff screens
       if (undidPending) await live.publishStaff(order, "ready_undone");
-      return toStaffOrderDto(order);
+      return one(order);
     },
   );
 
   r.post(
     "/v1/orders/:orderId/collected",
     { onRequest: staff, schema: { params: orderParams } },
-    async (request) =>
-      toStaffOrderDto(await transition(staffOf(request), request.params.orderId, collect)),
+    async (request) => one(await transition(staffOf(request), request.params.orderId, collect)),
   );
 
   /** "Not ready yet": READY back to WAITING, no dialog (decision 28). */
   r.post(
     "/v1/orders/:orderId/recall",
     { onRequest: staff, schema: { params: orderParams } },
-    async (request) =>
-      toStaffOrderDto(await transition(staffOf(request), request.params.orderId, recall)),
+    async (request) => one(await transition(staffOf(request), request.params.orderId, recall)),
   );
 
   /** "The customer never came": closes a READY order as not collected (decision 87). */
@@ -523,7 +613,7 @@ export function orderRoutes(
     "/v1/orders/:orderId/not-collected",
     { onRequest: staff, schema: { params: orderParams } },
     async (request) =>
-      toStaffOrderDto(await transition(staffOf(request), request.params.orderId, notCollected)),
+      one(await transition(staffOf(request), request.params.orderId, notCollected)),
   );
 
   r.post(
@@ -544,7 +634,7 @@ export function orderRoutes(
           actor: { kind: "staff", deviceId: device.deviceId, staffPinId: holder.id },
         };
       }
-      return toStaffOrderDto(
+      return one(
         await transition(caller, request.params.orderId, (state, now, actor) =>
           cancel(state, now, actor, { confirmed: true, reason }),
         ),

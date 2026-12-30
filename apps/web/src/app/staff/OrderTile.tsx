@@ -5,7 +5,14 @@
 // server's 3 seconds, Collected once it is ready.
 import { READY_UNDO_WINDOW_MS } from "@ordorago/shared/orders";
 import { useTranslations } from "next-intl";
-import { minutesSince, readyMinutes, withoutPhone, type StaffOrder } from "@/staff/queue";
+import {
+  callOut,
+  minutesSince,
+  readyMinutes,
+  withoutPhone,
+  type Arrival,
+  type StaffOrder,
+} from "@/staff/queue";
 import type { SavedTap } from "@/staff/taps";
 import { TimeLeft } from "./SayLine";
 
@@ -80,7 +87,7 @@ export function OrderTile({
     );
   }
 
-  const alone = !order.onTheWay && withoutPhone(order);
+  const alone = !order.onTheWay && callOut(order);
   const since = order.onTheWay || alone ? null : readyMinutes(order, now);
   return (
     <button
@@ -90,7 +97,7 @@ export function OrderTile({
         order.onTheWay
           ? t("tile.onTheWay", { number })
           : alone
-            ? t("tile.readyNoPhone", { number })
+            ? t(withoutPhone(order) ? "tile.readyNoPhone" : "tile.readySilent", { number })
             : since !== null
               ? t("tile.readySince", { number, minutes: since })
               : t("tile.ready", { number })
@@ -101,6 +108,33 @@ export function OrderTile({
       {order.onTheWay ? <small>{t("tile.coming")}</small> : null}
       {alone ? <small>{t("tile.callOut")}</small> : null}
       {since !== null ? <small>{t("tile.minutes", { minutes: since })}</small> : null}
+    </button>
+  );
+}
+
+/** The number on a phone at the counter: one tap takes the order. */
+export function ArrivalTile({
+  arrival,
+  busy,
+  onAccept,
+}: {
+  arrival: Arrival;
+  busy: boolean;
+  onAccept(arrival: Arrival): void;
+}) {
+  const t = useTranslations("staff.tile");
+  const { number } = arrival;
+  return (
+    <button
+      type="button"
+      data-order-id={arrival.id}
+      data-state="new"
+      disabled={busy}
+      aria-label={t("new", { number })}
+      onClick={() => onAccept(arrival)}
+    >
+      {number}
+      <small>{t("accept")}</small>
     </button>
   );
 }

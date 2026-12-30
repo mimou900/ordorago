@@ -11,6 +11,7 @@ const DOUBLE_TAP_MS = 700;
 export function StaffBar({
   next,
   adds = true,
+  first = false,
   busy,
   practice,
   onAdd,
@@ -21,6 +22,8 @@ export function StaffBar({
   next: string | null;
   /** ORDORAGO gives the numbers itself at some tills (decision 56): nothing to add. */
   adds?: boolean;
+  /** Customers scan first: only somebody without a phone is added here (decision 91). */
+  first?: boolean;
   busy?: boolean;
   /** Practice: only the first button works, and only when it is its turn. */
   practice?: { add: boolean };
@@ -31,7 +34,7 @@ export function StaffBar({
   const t = useTranslations("staff.bar");
   const last = useRef(0);
   return (
-    <div className="staff-bar" data-alone={adds ? undefined : true}>
+    <div className="staff-bar" data-alone={adds && !first ? undefined : true}>
       {adds ? (
         <button
           type="button"
@@ -45,17 +48,23 @@ export function StaffBar({
             else onAdd(next);
           }}
         >
-          {next === null ? t("newOrder") : t("newOrderNumber", { number: next })}
+          {first
+            ? t("noPhone")
+            : next === null
+              ? t("newOrder")
+              : t("newOrderNumber", { number: next })}
         </button>
       ) : null}
-      <button
-        type="button"
-        data-aim={practice ? false : undefined}
-        disabled={practice !== undefined}
-        onClick={onOther}
-      >
-        {t("other")}
-      </button>
+      {first ? null : (
+        <button
+          type="button"
+          data-aim={practice ? false : undefined}
+          disabled={practice !== undefined}
+          onClick={onOther}
+        >
+          {t("other")}
+        </button>
+      )}
       <button
         type="button"
         className="staff-problem"

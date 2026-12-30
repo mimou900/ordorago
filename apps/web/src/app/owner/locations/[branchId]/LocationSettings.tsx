@@ -6,7 +6,7 @@
 import type { Locale } from "@ordorago/shared/locales";
 import { LINK_KINDS, normalizeLink, type LinkError, type LinkKind } from "@ordorago/shared/links";
 import { UNSURE_MAX_M, type Place } from "@ordorago/shared/place";
-import { numberFormatSchema } from "@ordorago/shared/schemas";
+import { COUNTER_MODES, numberFormatSchema } from "@ordorago/shared/schemas";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { ErrorText, Hint } from "@/components/ui";
@@ -14,7 +14,7 @@ import { NATIVE_NAMES } from "@/i18n/locales";
 import { api } from "@/lib/api";
 import type { Branch } from "@/lib/server-api";
 import { Choice } from "@/owner/Choice";
-import { OneCode, Receipt, Ticket, TwoCodes } from "@/owner/CounterPictures";
+import { OneCode, Receipt, ScanFirst, Ticket, TwoCodes } from "@/owner/CounterPictures";
 import type { Drawn } from "@/owner/look";
 import { BackButton } from "@/owner/BackButton";
 import { GoButton, ShopPage } from "@/owner/ShopPage";
@@ -234,7 +234,28 @@ export function LocationSettings({
     one: <OneCode scanMe={tc("scanMe")} />,
     two: <TwoCodes />,
     tickets: <Ticket />,
+    first: <ScanFirst />,
   };
+
+  // Where they scan first there is no such screen: the same choice is about the till (decision 91)
+  const numbers =
+    counter === "first"
+      ? ({
+          title: "firstNumbers.title",
+          lede: "firstNumbers.lede",
+          staff: "firstNumbers.staff",
+          staffHint: "firstNumbers.staffHint",
+          auto: "firstNumbers.auto",
+          autoHint: "firstNumbers.autoHint",
+        } as const)
+      : ({
+          title: "orderQr",
+          lede: "orderQrLede",
+          staff: "orderQrStaff",
+          staffHint: "orderQrStaffHint",
+          auto: "orderQrAuto",
+          autoHint: "orderQrAutoHint",
+        } as const);
 
   return (
     <div className="set-page contents">
@@ -353,7 +374,7 @@ export function LocationSettings({
                 <Fold icon="crowd" colours="cafe" title={tc("busy")} now={tc(`${counter}.when`)}>
                   <fieldset className="set-ways">
                     <legend className="sr-only">{tc("busy")}</legend>
-                    {(["one", "two", "tickets"] as const).map((way) => (
+                    {COUNTER_MODES.map((way) => (
                       <Choice
                         key={way}
                         name="counter"
@@ -376,15 +397,16 @@ export function LocationSettings({
                   now={t(
                     place
                       ? "guard.nowInside"
-                      : guard === "added"
+                      : guard === "added" || counter === "first"
                         ? "guard.nowAdded"
                         : "guard.nowOpen",
                   )}
                   lede={t("guard.lede")}
                 >
                   <div className="set-ways">
-                    {/* Numbered tickets are orders the customer opens */}
-                    {counter !== "tickets" ? (
+                    {/* Numbered tickets are orders the customer opens; where they scan first, the
+                        counter accepts every one */}
+                    {counter !== "tickets" && counter !== "first" ? (
                       <Choice
                         many
                         name="guard"
@@ -405,29 +427,29 @@ export function LocationSettings({
                 <Fold
                   icon="qr"
                   colours="noodles"
-                  title={t("orderQr")}
-                  now={t(orderQr === "staff" ? "orderQrStaff" : "orderQrAuto")}
-                  lede={t("orderQrLede")}
+                  title={t(numbers.title)}
+                  now={t(orderQr === "staff" ? numbers.staff : numbers.auto)}
+                  lede={t(numbers.lede)}
                 >
                   <fieldset className="set-ways">
-                    <legend className="sr-only">{t("orderQr")}</legend>
+                    <legend className="sr-only">{t(numbers.title)}</legend>
                     <Choice
                       name="order-qr"
                       checked={orderQr === "staff"}
-                      label={t("orderQrStaff")}
-                      hint={t("orderQrStaffHint")}
+                      label={t(numbers.staff)}
+                      hint={t(numbers.staffHint)}
                       badge={t("recommended")}
                       onChoose={() => setOrderQr("staff")}
                     />
                     <Choice
                       name="order-qr"
                       checked={orderQr === "auto"}
-                      label={t("orderQrAuto")}
-                      hint={t("orderQrAutoHint")}
+                      label={t(numbers.auto)}
+                      hint={t(numbers.autoHint)}
                       onChoose={() => setOrderQr("auto")}
                     />
                   </fieldset>
-                  <Hint>{t("orderQrDevices")}</Hint>
+                  {counter === "first" ? null : <Hint>{t("orderQrDevices")}</Hint>}
                 </Fold>
               ) : null}
 

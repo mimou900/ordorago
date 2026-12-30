@@ -57,7 +57,8 @@ export function StaffTools({
 }: {
   muted: boolean;
   locales: readonly Locale[];
-  onHow(): void;
+  /** Absent where the practice shows another way of working. */
+  onHow?: (() => void) | undefined;
   onHistory(): void;
   onSound(): void;
 }) {
@@ -65,7 +66,7 @@ export function StaffTools({
   const full = useFullScreen();
   const [menu, setMenu] = useState(false);
   const tools: { label: string; run(): void; className?: string }[] = [
-    { label: t("header.how"), run: onHow, className: "staff-how" },
+    ...(onHow ? [{ label: t("header.how"), run: onHow, className: "staff-how" }] : []),
     { label: t("phone.history"), run: onHistory },
     { label: t(muted ? "sound.off" : "sound.on"), run: onSound },
     ...(full.can

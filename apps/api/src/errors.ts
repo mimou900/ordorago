@@ -54,6 +54,11 @@ export type ErrorCode =
   | "payments_unavailable"
   | "already_paying"
   | "not_added"
+  // Scan first (decision 91)
+  | "arrival_gone"
+  | "number_taken"
+  | "undo_window_over"
+  | "not_scan_first"
   | "place_needed"
   | "too_far"
   | "terms_changed"

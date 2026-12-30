@@ -35,6 +35,7 @@ import { z } from "zod";
 import { logoUrlFor } from "../logo.ts";
 import { loadCustomerView, type CustomerViewResult } from "../customer-view.ts";
 import type { Counters } from "../counter.ts";
+import { scansFirst, type Arrivals, type ArrivalState } from "../arrivals.ts";
 import { ApiError, notFound } from "../errors.ts";
 import { requireMayOpen, reviewStatusOfBranch } from "../review.ts";
 import { linksOf } from "./branches.ts";
@@ -97,6 +98,7 @@ const connectBody = z.union([
 ]);
 
 const scanParams = z.object({ scan: z.string().max(64) });
+const arrivalParams = z.object({ arrival: z.string().max(64) });
 const scanBody = z.discriminatedUnion("action", [
   // The number they answered about, so a late answer never means another order
   z.strictObject({ action: z.literal("yes"), number: z.string().max(64) }),
@@ -148,6 +150,7 @@ export function publicRoutes(
     live: Live;
     orderQr: OrderQr;
     scans: Scans;
+    arrivals: Arrivals;
     pushKey: KeyObject | null;
     /** Defaults to NEW_ORDERS_PER_MINUTE. */
     newOrdersPerMinute?: number;
@@ -155,7 +158,7 @@ export function publicRoutes(
     counters: Counters;
   },
 ) {
-  const { db, live, orderQr, scans, pushKey, counters } = deps;
+  const { db, live, orderQr, scans, arrivals, pushKey, counters } = deps;
   const newOrdersPerMinute = deps.newOrdersPerMinute ?? NEW_ORDERS_PER_MINUTE;
   const r = app.withTypeProvider<ZodTypeProvider>();
 
@@ -282,10 +285,11 @@ export function publicRoutes(
 
   /**
    * Decision 72: where the counter adds every order, a typed number nobody added opens
-   * nothing. Numbered tickets are orders the customer opens, so they stay as they are.
+   * nothing. Numbered tickets are orders the customer opens, so they stay as they are. Where
+   * customers scan first, only the counter makes orders (decision 91).
    */
   const onlyAdded = (settings: Settings) =>
-    settings.guard === "added" && settings.counter !== "tickets";
+    settings.counter === "first" || (settings.guard === "added" && settings.counter !== "tickets");
 
   /**
    * Its answer says whether a number is in use, so misses are counted before anything is
@@ -465,11 +469,52 @@ export function publicRoutes(
         if (!here) throw new ApiError(403, "place_needed", "Only inside the restaurant.");
         if (!isInside(place, here)) throw new ApiError(403, "too_far", "Not in the restaurant.");
       }
+      // The iPhone app and the App Clip can't show a number yet: they get their usual answers
+      if (request.body?.direct && scansFirst(branch.settings)) return arrive(request, branch);
       const { scan, result } = await scans.start(branch, reserveScanned(request.ip), {
         inside: !!place,
         direct: request.body?.direct === true,
       });
       return { scan, ...(await scanAnswer(result)) };
+    },
+  );
+
+  /** A phone scanned first: its number, at once (decision 91). */
+  async function arrive(request: FastifyRequest, branch: typeof schema.branches.$inferSelect) {
+    // Counts the places this address holds now, not everyone it brought today: a restaurant's
+    // own Wi-Fi is one address
+    const address = counters.hashed(`arrived:${branch.id}:${addressGroup(request.ip)}`);
+    const { key, number } = await arrivals.start(branch, address);
+    return { arrival: key, state: "show", number };
+  }
+
+  /** The number to show at the counter; once accepted, the order and its token. */
+  async function arrivalAnswer(state: ArrivalState | null) {
+    if (!state) throw scanExpired();
+    if (!("order" in state)) return { state: "show", number: state.number };
+    const { order } = state;
+    return { state: "following", token: order.publicToken, order: await viewOf(order.id) };
+  }
+
+  r.get(
+    "/v1/public/arrivals/:arrival",
+    {
+      schema: { params: arrivalParams },
+      config: { rateLimit: { max: 600, timeWindow: "1 minute" } },
+    },
+    async (request) => arrivalAnswer(await arrivals.look(request.params.arrival)),
+  );
+
+  /** Somebody touched the page, so it will ring: staff need not call this number out. */
+  r.post(
+    "/v1/public/arrivals/:arrival/rings",
+    {
+      schema: { params: arrivalParams },
+      config: { rateLimit: { max: 60, timeWindow: "1 minute", keyGenerator: byGroup } },
+    },
+    async (request, reply) => {
+      if (!(await arrivals.rings(request.params.arrival))) throw scanExpired();
+      return reply.status(204).send();
     },
   );
 

@@ -151,7 +151,9 @@ export function createOrderQr(deps: { db: Database; live: Live; store: ShortLive
 
   /** The automatic offer after `state`: `keep` renews the same number's code. */
   async function autoOffer(branch: Branch, state: State, now: Date, keep: boolean) {
-    const { numberFormat } = branchSettingsSchema.parse(branch.settings);
+    const { numberFormat, counter } = branchSettingsSchema.parse(branch.settings);
+    // They scan the printed code and get a number there (decision 91): never two for one order
+    if (counter === "first") return null;
     const serviceDate = serviceDateFor(branch.timezone, now);
     const taken = await openNumbers(branch.id, serviceDate);
     const current = state.offer?.serviceDate === serviceDate ? state.offer.number : null;
@@ -193,7 +195,7 @@ export function createOrderQr(deps: { db: Database; live: Live; store: ShortLive
    */
   async function refresh(branch: Branch): Promise<void> {
     const mode = modeOf(branch);
-    const { numberFormat } = branchSettingsSchema.parse(branch.settings);
+    const { numberFormat, counter } = branchSettingsSchema.parse(branch.settings);
     const changed = await update(branch.id, async (state) => {
       const now = new Date();
       const { offer } = state;
@@ -201,6 +203,7 @@ export function createOrderQr(deps: { db: Database; live: Live; store: ShortLive
       const good =
         offer !== null &&
         offer.mode === mode &&
+        !(mode === "auto" && counter === "first") &&
         offer.serviceDate === today &&
         isFresh(offer, now) &&
         parseOrderNumber(offer.number, numberFormat).ok;

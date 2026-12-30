@@ -10,6 +10,7 @@
 // when the connection is back (docs/ux.md §3 rule 6).
 import type { Locale } from "@ordorago/shared/locales";
 import { READY_UNDO_WINDOW_MS, type CancelReason } from "@ordorago/shared/orders";
+import { ACCEPT_UNDO_MS } from "@ordorago/shared/arrivals";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { LanguagePicker } from "@/components/LanguagePicker";
@@ -36,6 +37,9 @@ import {
   waitingForScan,
   withoutPhone,
   type StaffOrder,
+  callOut,
+  type Arrival,
+  type Arrivals,
 } from "@/staff/queue";
 import { confirmClick, saveMuted, savedMuted } from "@/staff/sound";
 import { readStream, StreamRefused, RETURN_MS } from "@/staff/sse";
@@ -52,7 +56,7 @@ import { CancelDialog } from "./CancelDialog";
 import { CodeDialog } from "./CodeDialog";
 import { HistoryList } from "./History";
 import { Keypad } from "./Keypad";
-import { LeftTile, OrderTile, SavedTile } from "./OrderTile";
+import { ArrivalTile, LeftTile, OrderTile, SavedTile } from "./OrderTile";
 import { ProblemSheet, type Problem } from "./ProblemSheet";
 import { Practice, PracticeIntro, practiceSeen, rememberPractice } from "./Practice";
 import { SayLine, type Say } from "./SayLine";
@@ -75,7 +79,11 @@ interface Notice {
     | "reopened"
     | "gone"
     | "saved"
-    | "sent";
+    | "sent"
+    | "quiet"
+    | "accepted"
+    | "noPhone"
+    | "unaccepted";
   number: string;
   undo?: StaffOrder;
   ms: number;
@@ -83,6 +91,8 @@ interface Notice {
 const NOTICE_MS = 5_000;
 /** Given can be undone for 2 minutes in History; the line needs its place back sooner. */
 const GIVEN_MS = 10_000;
+/** Shown shorter than the server allows, so a tap at the last moment still counts. */
+const ACCEPTED_MS = ACCEPT_UNDO_MS - 5_000;
 
 type Phase = "loading" | "notSetUp" | "signedOut" | "queue";
 
@@ -132,6 +142,8 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
   const [info, setInfo] = useState<DeviceInfo | null>(null);
   const [orders, setOrders] = useState<StaffOrder[]>([]);
   const [orderQr, setOrderQr] = useState<OrderQrState | null>(null);
+  /** The phones to accept, where customers scan first; null elsewhere, undefined until known. */
+  const [arrivals, setArrivals] = useState<Arrivals | null | undefined>();
   const [live, setLive] = useState(false);
   const [offline, setOffline] = useState(false);
   const [taps, setTapsState] = useState<SavedTap[]>([]);
@@ -145,7 +157,7 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
   const [cancelFor, setCancelFor] = useState<StaffOrder | null>(null);
   const [showHistory, setShowHistory] = useState(false);
   /** The keypad, opened for any number or to cancel one. */
-  const [pad, setPad] = useState<"any" | "cancel" | null>(null);
+  const [pad, setPad] = useState<"any" | "cancel" | Arrival | null>(null);
   const [problems, setProblems] = useState(false);
   const [practice, setPractice] = useState<"intro" | "on" | null>(null);
   const [lastNumber, setLastNumber] = useState<string | null>(null);
@@ -282,6 +294,8 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
           } else if (event.event === "order") {
             const order = JSON.parse(event.data) as StaffOrder;
             setOrders((previous) => applyOrder(previous, order));
+          } else if (event.event === "arrivals") {
+            setArrivals(JSON.parse(event.data) as Arrivals | null);
           } else if (event.event === "order-qr") {
             clearTimeout(noQr);
             setOrderQr(JSON.parse(event.data) as OrderQrState);
@@ -448,6 +462,12 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
           return "saved";
         }
         if (e instanceof ApiError && e.status === 401) signOut();
+        else if (e instanceof ApiError && e.code === "arrival_gone")
+          setError(t("errors.arrivalGone", { number: order.number }));
+        else if (e instanceof ApiError && e.code === "number_taken")
+          setError(t("errors.numberTaken"));
+        else if (e instanceof ApiError && e.code === "undo_window_over")
+          setError(t("errors.tooLate", { number: order.number }));
         else if (e instanceof ApiError && e.code === "already_sent")
           setError(t("errors.alreadySent", { number: order.number }));
         else if (e instanceof ApiError && e.status === 409)
@@ -471,7 +491,7 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
       const result = await act("ready", order, `/v1/orders/${order.id}/ready`);
       if (result && result !== "saved")
         tell(
-          withoutPhone(result) ? "callOut" : "calling",
+          withoutPhone(result) ? "callOut" : callOut(result) ? "quiet" : "calling",
           order.number,
           result,
           READY_UNDO_WINDOW_MS,
@@ -594,7 +614,7 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
     if (codeDone) setCode(null);
   }, [codeDone]);
 
-  const openPad = (kind: "any" | "cancel") => {
+  const openPad = (kind: "any" | "cancel" | Arrival) => {
     padOpener.current = document.activeElement as HTMLElement | null;
     setDigits("");
     setError(null);
@@ -622,6 +642,34 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
     },
     [act, branchId, muted, skipIds, tell],
   );
+  /** One tap on a phone's number takes the order; `receipt`: the number the till printed. */
+  const accept = async (arrival: Arrival, receipt?: string) => {
+    if (!branchId) return;
+    const order = await act(
+      null,
+      arrival,
+      `/v1/branches/${branchId}/arrivals/${arrival.id}/accept`,
+      receipt === undefined ? {} : { number: receipt },
+    );
+    if (!order || order === "saved") return;
+    setPad(null);
+    // The stream says so too, a moment later
+    setArrivals((a) => a && { ...a, waiting: a.waiting.filter((x) => x.id !== arrival.id) });
+    tell("accepted", order.number, order, ACCEPTED_MS);
+    keepFocus(order.id, () => lineButton.current);
+  };
+  /** Somebody without a phone: the next number at once, for staff to say and to call. */
+  const addWithoutPhone = async () => {
+    if (!branchId) return;
+    const order = await act(null, { id: null, number: "" }, `/v1/branches/${branchId}/arrivals`);
+    if (order && order !== "saved") tell("noPhone", order.number, order, ACCEPTED_MS);
+  };
+  const unaccept = async (order: StaffOrder) => {
+    const result = await act(null, order, `/v1/orders/${order.id}/unaccept`);
+    if (result) tell("unaccepted", order.number);
+    keepFocus(order.id, () => document.getElementById("main"));
+  };
+
   /** The keypad's action on the order that was typed. */
   const onTyped = (act: (order: StaffOrder) => Promise<void>) => {
     if (!("order" in action) || !action.order) return;
@@ -712,11 +760,16 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
     readyOrders.map((o) => o.id),
     lastTouch,
   );
+  const atCounter = arrivals?.waiting ?? [];
+  const arrivalPlaces = usePlaces(
+    atCounter.map((a) => a.id),
+    lastTouch,
+  );
   /** What each number last looked like, for the moment it leaves its list. */
   const lastSeen = useRef(new Map<string, string>());
   useEffect(() => {
-    for (const o of orders) lastSeen.current.set(o.id, o.number);
-  }, [orders]);
+    for (const o of [...orders, ...(arrivals?.waiting ?? [])]) lastSeen.current.set(o.id, o.number);
+  }, [arrivals, orders]);
 
   if (phase === "loading") {
     return (
@@ -748,7 +801,11 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
     );
   }
 
-  if (practice === "on") {
+  // Known from the settings before the live updates say who waits
+  const first =
+    arrivals === undefined ? info?.branch.settings.counter === "first" : arrivals !== null;
+
+  if (practice === "on" && !first) {
     return <Practice waiting={waiting.length} onStop={() => setPractice(null)} />;
   }
 
@@ -781,9 +838,11 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
   // New orders that wait for the internet have no place in the queue yet
   const savedNew = taps.filter((tap) => tap.kind === "create");
   const nothing = waitingPlaces.length + readyPlaces.length + savedNew.length === 0;
-  const adds = orderQr?.mode !== "auto";
+  const adds = first || orderQr?.mode !== "auto";
   const next =
-    format && adds ? numberToAdd(format, savedNew.at(-1)?.number ?? lastNumber, orders) : null;
+    format && adds && !first
+      ? numberToAdd(format, savedNew.at(-1)?.number ?? lastNumber, orders)
+      : null;
 
   const b = (chunks: ReactNode) => <b>{chunks}</b>;
   const aboutOrder = (what: "notScanned" | "onScreen", number: string) => ({
@@ -813,11 +872,20 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
               label: t("actions.undo"),
               disabled: busy.has(order.id),
               ms: notice.ms,
-              run: () => void (notice.what === "given" ? undoCollected(order) : undo(order)),
+              run: () =>
+                void (notice.what === "given"
+                  ? undoCollected(order)
+                  : notice.what === "accepted" || notice.what === "noPhone"
+                    ? unaccept(order)
+                    : undo(order)),
             },
           }
         : {}),
     };
+  } else if (first) {
+    say = atCounter.length
+      ? { key: "ask", text: t("line.ask") }
+      : { key: "scanFirst", text: t("line.scanFirst") };
   } else if (orderQr?.screen && orderQr.number !== null) {
     const { mode, number } = orderQr;
     say = {
@@ -859,7 +927,7 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
           <StaffTools
             muted={muted}
             locales={locales}
-            onHow={() => setPractice("intro")}
+            onHow={first ? undefined : () => setPractice("intro")}
             onHistory={() => setShowHistory(true)}
             onSound={() => {
               setMuted(!muted);
@@ -883,7 +951,29 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
         ) : (
           <>
             <StaffLists
-              characters={Math.max(3, ...orders.map((o) => o.number.length))}
+              characters={Math.max(3, ...[...orders, ...atCounter].map((o) => o.number.length))}
+              arrivals={
+                first
+                  ? {
+                      count: atCounter.length,
+                      places: arrivalPlaces.length,
+                      tiles: arrivalPlaces.map((id) => {
+                        const arrival = atCounter.find((a) => a.id === id);
+                        const gone = lastSeen.current.get(id) ?? "";
+                        if (!arrival) return <LeftTile key={id} number={gone} state="pending" />;
+                        return (
+                          <li key={id}>
+                            <ArrivalTile
+                              arrival={arrival}
+                              busy={busy.has(id)}
+                              onAccept={(a) => (arrivals?.receipts ? openPad(a) : void accept(a))}
+                            />
+                          </li>
+                        );
+                      }),
+                    }
+                  : undefined
+              }
               waiting={{
                 count: waiting.length + savedNew.length,
                 places: waitingPlaces.length + savedNew.length,
@@ -902,7 +992,7 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
                 tiles: tiles(readyOrders, readyPlaces, "ready"),
               }}
               empty={
-                nothing ? (
+                nothing && !first ? (
                   <div className="staff-none">
                     <b>{t("lists.none")}</b>
                     {adds ? t("lists.noneHint") : null}
@@ -914,9 +1004,13 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
             <StaffBar
               next={next}
               adds={adds}
+              first={first}
               busy={busy.has("bar")}
               onAdd={(number) => void add(number, false)}
-              onOther={() => openPad("any")}
+              onOther={() => {
+                if (first && arrivals?.receipts === false) void addWithoutPhone();
+                else openPad("any");
+              }}
               onProblem={() => {
                 setError(null);
                 setProblems(true);
@@ -949,11 +1043,12 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
           format={format ?? { kind: "range", min: 1, max: 999 }}
           action={action}
           cancelling={pad === "cancel"}
+          accepting={typeof pad === "object" ? pad.number : undefined}
           now={now}
-          busy={busy.has("bar")}
+          busy={busy.has("bar") || (typeof pad === "object" && busy.has(pad.id))}
           offline={offline}
           error={error}
-          qr={showQr}
+          qr={first ? undefined : showQr}
           onShowCode={
             action.kind === "ready" && action.order && withoutPhone(action.order)
               ? () => void showCode(action.order as StaffOrder)
@@ -963,7 +1058,9 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
             setError(null);
             setDigits(typed);
           }}
-          onAdd={(number) => void add(number, false)}
+          onAdd={(number) =>
+            void (typeof pad === "object" ? accept(pad, number) : add(number, false))
+          }
           onReady={() => {
             if (action.kind === "ready" && !action.order) void add(action.number, true);
             else onTyped(ready);
@@ -992,7 +1089,7 @@ export function StaffQueue({ locales }: { locales: readonly Locale[] }) {
           onCancel={(pin, reason) => cancel(cancelFor, pin, reason)}
         />
       ) : null}
-      {practice === "intro" ? (
+      {practice === "intro" && !first ? (
         <PracticeIntro
           onStart={() => {
             rememberPractice();

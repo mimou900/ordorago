@@ -118,6 +118,10 @@
   gap: 14px;
   min-block-size: 0;
 }
+/* Customers scan first (decision 91): the phones to accept come first */
+.staff-lists[data-first] {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr);
+}
 .staff-lists section {
   position: relative;
   display: flex;
@@ -181,6 +185,10 @@
 }
 .staff-lists [data-state="waiting"] {
   background: var(--color-raised);
+}
+.staff-lists [data-state="new"] {
+  background: var(--color-pearl);
+  color: var(--color-ink);
 }
 .staff-lists [data-state="late"] {
   background: var(--color-amber);
@@ -656,25 +664,29 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 8px;
   }
+  .staff-lists[data-first] {
+    grid-template-rows: minmax(0, 0.8fr) minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
+  }
   /* Ready orders slide sideways in one row, so the ones being prepared keep the room */
-  .staff-lists section + section ul {
+  .staff-lists section:last-child ul {
     display: flex;
     flex: none;
     overflow-x: auto;
     overflow-y: hidden;
   }
-  .staff-screen[data-practice] .staff-lists section + section ul {
+  .staff-screen[data-practice] .staff-lists section:last-child ul {
     min-block-size: 78px;
   }
-  .staff-lists section + section li {
+  .staff-lists section:last-child li {
     flex: none;
     inline-size: 116px;
     block-size: 78px;
   }
-  .staff-lists section + section li > * {
+  .staff-lists section:last-child li > * {
     font-size: 32px;
   }
-  .staff-lists section + section li small {
+  .staff-lists section:last-child li small {
     font-size: 15px;
   }
   .staff-phone {

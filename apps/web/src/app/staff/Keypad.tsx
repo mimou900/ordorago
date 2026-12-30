@@ -22,6 +22,7 @@ export function Keypad({
   format,
   action,
   cancelling,
+  accepting,
   now,
   busy,
   offline,
@@ -42,6 +43,8 @@ export function Keypad({
   action: KeypadAction;
   /** Opened with "Cancel an order": only that is offered. */
   cancelling: boolean;
+  /** The number on a phone at the counter: the receipt's number is typed for it (decision 91). */
+  accepting?: string | undefined;
   now: number;
   busy: boolean;
   offline: boolean;
@@ -84,29 +87,42 @@ export function Keypad({
         run: () => onCancel(order),
       }
     : null;
-  const all: (Step | null)[] = cancelling
-    ? [cancel, notReady]
-    : action.kind === "collect"
-      ? [{ label: t("keypad.given"), run: onCollected }, notReady]
-      : action.kind === "pending"
-        ? [{ label: t("actions.undo"), run: onUndo }]
-        : action.kind === "ready"
-          ? order
-            ? [ready, code ?? show, cancel]
-            : [
-                show ?? {
-                  label: t("bar.newOrderNumber", { number: action.number }),
-                  run: () => onAdd(action.number),
-                },
-                ready,
-              ]
-          : [];
+  const all: (Step | null)[] =
+    accepting !== undefined
+      ? "number" in action && order === null
+        ? [
+            {
+              label: t("keypad.accept", { number: action.number }),
+              disabled: offline,
+              run: () => onAdd(action.number),
+            },
+          ]
+        : []
+      : cancelling
+        ? [cancel, notReady]
+        : action.kind === "collect"
+          ? [{ label: t("keypad.given"), run: onCollected }, notReady]
+          : action.kind === "pending"
+            ? [{ label: t("actions.undo"), run: onUndo }]
+            : action.kind === "ready"
+              ? order
+                ? [ready, code ?? show, cancel]
+                : [
+                    show ?? {
+                      label: t("bar.newOrderNumber", { number: action.number }),
+                      run: () => onAdd(action.number),
+                    },
+                    ready,
+                  ]
+              : [];
   const steps = all.filter((s): s is Step => s !== null);
 
   const invalid = action.kind === "invalid";
   const words =
     action.kind === "empty"
-      ? t(cancelling ? "keypad.which" : "keypad.empty")
+      ? accepting !== undefined
+        ? t("keypad.receipt", { number: accepting })
+        : t(cancelling ? "keypad.which" : "keypad.empty")
       : invalid
         ? format.kind === "range"
           ? t("keypad.outOfRange", { min: format.min, max: format.max })
@@ -114,10 +130,14 @@ export function Keypad({
               example: displayNumber("34".padStart(format.digits, "0"), format),
             })
         : order === null
-          ? t(cancelling ? "keypad.none" : "keypad.isNew")
-          : action.kind === "collect"
-            ? t("lists.ready")
-            : t("keypad.preparing", { minutes: minutesSince(order.createdAt, now) });
+          ? accepting !== undefined
+            ? t("keypad.receipt", { number: accepting })
+            : t(cancelling ? "keypad.none" : "keypad.isNew")
+          : accepting !== undefined
+            ? t("keypad.taken", { number: order.number })
+            : action.kind === "collect"
+              ? t("lists.ready")
+              : t("keypad.preparing", { minutes: minutesSince(order.createdAt, now) });
 
   const press = (digit: string) => {
     if (digits.length < maxDigits(format)) onDigits(digits + digit);
@@ -148,7 +168,15 @@ export function Keypad({
   }, []);
 
   return (
-    <Sheet label={t(cancelling ? "bar.cancel" : "bar.other")} wide onClose={onClose}>
+    <Sheet
+      label={
+        accepting !== undefined
+          ? t("keypad.receipt", { number: accepting })
+          : t(cancelling ? "bar.cancel" : "bar.other")
+      }
+      wide
+      onClose={onClose}
+    >
       <div className="staff-keys">
         {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((d) => (
           <button key={d} type="button" onClick={() => press(d)}>

@@ -55,6 +55,8 @@ export type Screen =
   | { kind: "pick"; numbers: string[] }
   /** `long`: waited a while, so typing the number is offered as a button. */
   | { kind: "early"; long: boolean; number?: string }
+  /** Scan first (decision 91): the number the counter accepts. `rings`: somebody touched it. */
+  | { kind: "show"; number: string; rings: boolean }
   /** Only inside the restaurant: says why before the phone asks, or what went wrong. */
   | { kind: "place"; problem: "denied" | "far" | null; sending: boolean }
   | { kind: "share"; order: OrderView; ticket: string }
@@ -77,6 +79,7 @@ export type ScreenKey =
   | "confirm"
   | "pick"
   | "early"
+  | "show"
   | "place"
   | "share"
   | "orders"
@@ -339,6 +342,8 @@ export interface RenderContext {
   rating?: RatingState;
   /** It opened without a question (decision 86): a quiet way to say it is not theirs. */
   mayBeWrong?: boolean;
+  /** The counter accepted this phone: its number is not theirs to change (decision 91). */
+  accepted?: boolean;
   /** The other orders this phone follows here (all of them on the "orders" screen). */
   others?: readonly OtherOrder[];
 }
@@ -607,6 +612,19 @@ ${waitingArt("pan")}
 </div>`;
 }
 
+/** Nothing to press: they say or show the number, and the counter does the rest. */
+function showScreen(ctx: RenderContext, s: Extract<Screen, { kind: "show" }>) {
+  const { t } = ctx;
+  return `<div class="screen">
+${topWithLanguages(ctx)}
+<div class="body center">
+<h1 class="mine show" tabindex="-1" data-focus><span class="big" dir="ltr">${escapeHtml(s.number)}</span> <span class="title">${escapeHtml(t("web.show.title"))}</span></h1>
+<p class="lede">${escapeHtml(t("web.show.hint"))}</p>
+</div>
+<div class="foot"><p class="sound-line">${s.rings ? ICONS.check : ICONS.bell}<span>${escapeHtml(t(s.rings ? "web.show.rings" : "web.show.touch"))}</span></p></div>
+</div>`;
+}
+
 function placeScreen(ctx: RenderContext, s: Extract<Screen, { kind: "place" }>) {
   const { t } = ctx;
   const words = s.problem ?? "ask";
@@ -640,7 +658,8 @@ function preparingScreen(ctx: RenderContext, o: OrderView, recalled: boolean) {
   const dim = ctx.reconnectingSince !== null;
   const queue = recalled ? "" : queueText(t, o);
   // It is their first screen when it opened by itself: the language is chosen here
-  const language = ctx.mayBeWrong && !ctx.others?.length ? languagePicker(ctx, true) : "";
+  const language =
+    (ctx.mayBeWrong || ctx.accepted) && !ctx.others?.length ? languagePicker(ctx, true) : "";
   // One message per screen: a recall says its own thing, without the alert card
   const alert = recalled ? { card: "", action: "" } : alertCard(ctx);
   const message = recalled
@@ -650,7 +669,7 @@ function preparingScreen(ctx: RenderContext, o: OrderView, recalled: boolean) {
 ${top(ctx, language ? `<div class="ends">${language}${muteButton(ctx)}</div>` : muteButton(ctx))}
 ${reconnectBanner(ctx)}${soundBanner(ctx)}
 <div class="body spread">
-${numberBlock(t, o.number, recalled ? null : ctx.mayBeWrong ? "not-mine" : "change")}
+${numberBlock(t, o.number, recalled || ctx.accepted ? null : ctx.mayBeWrong ? "not-mine" : "change")}
 ${waitingArt(waitingScene(ctx.branch.code, o.number))}
 <div class="${dim ? "dim" : ""}">
 ${statusLine(t)}
@@ -878,6 +897,8 @@ export function renderScreen(screen: Screen, ctx: RenderContext): string {
       return pickScreen(ctx, screen);
     case "early":
       return earlyScreen(ctx, screen);
+    case "show":
+      return showScreen(ctx, screen);
     case "place":
       return placeScreen(ctx, screen);
     case "share":

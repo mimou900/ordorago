@@ -30,7 +30,7 @@ export async function purgeClosedOrderEndpoints(db: Database): Promise<number> {
 
 /**
  * Deletes limits whose window ended, short-lived values past their time, and sign-in codes an
- * hour after they expired. Run hourly.
+ * hour after they expired, and scans of the day before. Run hourly.
  */
 export async function purgeExpiredHelpers(db: Database): Promise<number> {
   const limits = await db.execute(sql`delete from rate_limits where resets_at <= now()`);
@@ -38,7 +38,11 @@ export async function purgeExpiredHelpers(db: Database): Promise<number> {
   const codes = await db.execute(
     sql`delete from verification where expires_at < now() - interval '1 hour'`,
   );
-  return limits.count + values.count + codes.count;
+  // Phones that scanned first (decision 91): of no use once their day is over
+  const arrivals = await db.execute(
+    sql`delete from arrivals where created_at < now() - interval '24 hours'`,
+  );
+  return limits.count + values.count + codes.count + arrivals.count;
 }
 
 export async function purgeExpiredOrderEvents(db: Database) {

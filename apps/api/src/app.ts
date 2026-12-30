@@ -43,6 +43,7 @@ import { logoRoutes } from "./routes/logos.ts";
 import { organizationRoutes } from "./routes/organizations.ts";
 import { requireDevice, requireSignIn, requireStaff } from "./session.ts";
 import { createCounters, rateLimitStore, type Count } from "./counter.ts";
+import { createArrivals } from "./arrivals.ts";
 import { createScans } from "./scans.ts";
 import { createShortLived } from "./short-lived.ts";
 import { createStaffPins } from "./staff-pins.ts";
@@ -313,6 +314,7 @@ export async function buildApp(options: {
   const store = createShortLived({ db, prefix: livePrefix });
   const orderQr = createOrderQr({ db, live, store });
   const scans = createScans({ db, live, store });
+  const arrivals = createArrivals({ db, live });
   organizationRoutes(app, { db, signedIn, mailer });
   logoRoutes(app, { db, signedIn, apiUrl: env.BETTER_AUTH_URL });
   const billing = createBilling({ env, db, log: app.log });
@@ -330,7 +332,7 @@ export async function buildApp(options: {
     admins: env.ADMIN_EMAILS,
     billing,
   });
-  branchRoutes(app, { db, signedIn, orderQr });
+  branchRoutes(app, { db, signedIn, orderQr, live, arrivals });
   invitationRoutes(app, { db, signedIn, mailer, webUrl: env.WEB_URL });
   const pins = createStaffPins({
     db,
@@ -367,6 +369,7 @@ export async function buildApp(options: {
     live,
     pins,
     orderQr,
+    arrivals,
     // Tests check revoked devices at their fast heartbeat; production every 30 s
     ...(options.live?.heartbeatMs ? { revokeCheckMs: options.live.heartbeatMs } : {}),
   });
@@ -375,6 +378,7 @@ export async function buildApp(options: {
     live,
     orderQr,
     scans,
+    arrivals,
     pushKey: env.PUSH_ENCRYPTION_KEY ? secretKey(env.PUSH_ENCRYPTION_KEY) : null,
     counters,
     ...(options.newOrdersPerMinute ? { newOrdersPerMinute: options.newOrdersPerMinute } : {}),

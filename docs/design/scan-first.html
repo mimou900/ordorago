@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ORDORAGO: scan first, then the counter accepts</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=Outfit:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#F6F4EE,#14161F);--fg:light-dark(#14161F,#F6F4EE);--card:light-dark(#FFFFFF,#1E2130);--tile:light-dark(#E6E2D8,#2B2F40);--line:light-dark(#8A8679,#737889);--t2:light-dark(#5A5D6B,#A3A6B4);--amber:light-dark(#8A5300,#F2B64D);--board:light-dark(#DEDACF,#0C0D13);--d:Outfit,system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--board);color:var(--fg);font:500 17px/1.45 Inter,system-ui,sans-serif}h1,h2,h3,p,ul{margin:0;padding:0}ul{list-style:none}button{font:inherit;color:inherit;border:0;cursor:pointer}button:focus-visible,input:focus-visible{outline:3px solid var(--fg);outline-offset:3px}
+.wrap{max-width:1180px;margin:auto;padding:24px 16px 60px}h1{font:700 34px/1.1 var(--d);letter-spacing:-.02em}.lede{margin-top:8px;color:var(--t2);max-width:62ch}
+.bar{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin:20px 0}.bar label{display:flex;gap:10px;align-items:center;min-height:48px;font-weight:600}.bar input{width:24px;height:24px;accent-color:var(--fg)}
+.main{background:var(--fg);color:var(--bg);min-height:56px;padding:0 26px;border-radius:99px;font-weight:700}
+.stage{display:grid;grid-template-columns:300px minmax(0,1fr);gap:28px;align-items:start}
+.cap{font:700 20px/1.2 var(--d);margin-bottom:12px}
+/* Phone */
+.ph{height:570px;border-radius:40px;background:var(--bg);border:9px solid #14161F;box-shadow:0 0 0 2px var(--line);padding:26px 18px 18px;display:flex;flex-direction:column;text-align:center}
+.ph .top{font-weight:600}.ph b{font:700 132px/.95 var(--d);letter-spacing:-.04em;display:block;margin:14px 0 10px}.ph .say{font:700 27px/1.15 var(--d);text-wrap:balance}.ph .sub{margin-top:10px;color:var(--t2)}.ph .end{margin-top:auto;display:grid;gap:10px}
+.ph .st{color:var(--amber);font:700 27px/1.15 var(--d)}.ph.rdy{background:#C8F031;color:#14161F}.ph.rdy .sub{color:#14161F}
+.go{min-height:60px;border-radius:99px;background:var(--fg);color:var(--bg);font-weight:700;width:100%}.rdy .go{background:#14161F;color:#F6F4EE}.hint{background:none;width:100%;color:var(--t2)}.ok{min-height:60px;display:grid;place-items:center;font-weight:600}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;justify-content:center}.tabs button{min-width:52px;min-height:48px;border-radius:14px;background:var(--tile);font:700 20px var(--d)}.tabs [aria-pressed=true]{background:var(--fg);color:var(--bg)}
+/* Staff tablet */
+.tab{background:var(--bg);border-radius:28px;border:9px solid #14161F;box-shadow:0 0 0 2px var(--line);padding:18px;min-height:570px;display:flex;flex-direction:column;gap:16px}
+.line{font:700 23px/1.2 var(--d);min-height:58px;display:flex;align-items:center;justify-content:space-between;gap:12px}.line button{background:var(--tile);border-radius:99px;min-height:56px;padding:0 24px;font:700 18px Inter}
+.cols{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:14px;flex:1}.cols section{background:var(--card);border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:10px}.cols h3{font:700 19px/1.2 var(--d)}.cols h3 small{display:block;font:500 15px/1.35 Inter;color:var(--t2)}.pre h3{color:var(--amber)}
+.o{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:12px;width:100%;min-height:76px;padding:0 16px;border-radius:18px;background:var(--tile);text-align:start}.o i{font:700 42px/1 var(--d);letter-spacing:-.03em}.o span{justify-self:end;font-weight:700}.new .o{background:var(--fg);color:var(--bg);min-height:88px}.new .o i{font-size:52px}.rd .o{background:#C8F031;color:#14161F}
+.none{color:var(--t2);margin:auto;text-align:center}.foot{min-height:64px;border-radius:99px;background:var(--tile);font-weight:700}
+dialog{border:0;border-radius:28px;background:var(--bg);color:var(--fg);padding:24px;width:min(400px,94vw)}dialog::backdrop{background:#0C0D13cc}dialog h2{font:700 25px/1.15 var(--d)}dialog input{width:100%;margin:16px 0;height:76px;border-radius:18px;border:2px solid var(--line);background:var(--card);color:inherit;text-align:center;font:700 42px var(--d)}
+@media(max-width:860px){.stage{grid-template-columns:1fr}.ph{max-width:320px;margin:auto}.cols{grid-template-columns:1fr}.tab{padding:12px}}
+</style>
+</head>
+<body><div class="wrap">
+<h1>Scan first, then the counter accepts</h1>
+<p class="lede">The customer only scans. Their number appears, the counter taps it. If they never touch their phone, the staff screen says to call the number. Mockup only, nothing is live.</p>
+<div class="bar"><button class="main" id="scan">A customer scans</button><label><input type="checkbox" id="till"> The till prints its own number</label></div>
+<div class="stage">
+<div><p class="cap">The customer’s phone</p><div id="ph" class="ph" aria-live="polite"></div><div class="tabs" id="tabs" aria-label="Which phone"></div></div>
+<div><p class="cap">The staff screen</p><div class="tab"><div class="line" id="line" aria-live="polite"></div>
+<div class="cols"><section class="new"><h3>New<small>Tap the number they show you</small></h3><ul id="n"></ul></section><section class="pre"><h3>Preparing<small>Tap when the food is ready</small></h3><ul id="p"></ul></section><section class="rd"><h3>Ready<small>Tap when they have it</small></h3><ul id="r"></ul></section></div>
+<button class="foot" id="nophone">+ Customer without a phone</button></div></div>
+</div></div>
+<dialog id="dlg"><form method="dialog"><h2 id="dt"></h2><input id="dn" inputmode="numeric" maxlength="4" aria-labelledby="dt" autocomplete="off"><button class="go">Start preparing</button></form></dialog>
+<script>
+const $=i=>document.getElementById(i);let next=41,all=[],me=null,last=null,asking=null;
+const find=id=>all.find(o=>o.id===id);
+function scan(){const o={id:next,num:String(next++),s:"new",phone:true,alert:false};all.push(o);me=o.id;last=null;draw()}
+function move(o,to){last={id:o.id,from:o.s,num:o.num};o.s=to;if(o.phone)me=o.id;draw()}
+function tap(id){const o=find(id);if(o.s==="new"){if($("till").checked){asking=o;$("dt").textContent=`Number on ${o.num}’s receipt`;$("dn").value="";$("dlg").showModal()}else move(o,"pre")}else move(o,o.s==="pre"?"rdy":"done")}
+$("dlg").addEventListener("close",()=>{const v=$("dn").value.trim();if(asking&&v){const o=asking,was=o.num;move(o,"pre");last.num=was;o.num=v;draw()}asking=null});
+function line(){const w=all.filter(o=>o.s==="new").length;if(last){const o=find(last.id),t={pre:`${o.num} is being prepared`,rdy:o.alert?`${o.num} is ready. Their phone rings`:`${o.num} is ready. Call the number`,done:`${o.num} is collected`}[o.s];return `<span>${t}</span><button id="undo">Undo</button>`}return w?"<span>Ask: “What number is on your phone?”</span>":"<span>Ask the customer to scan the code</span>"}
+function phone(){const o=find(me),p=$("ph");p.className="ph"+(o?.s==="rdy"?" rdy":"");if(!o){p.innerHTML='<div class="top">Kebab House</div><div style="margin:auto 0"><p class="say">Scan the code at the counter</p><p class="sub">Tap “A customer scans” to try</p></div>';return}
+const alert=o.alert?'<div class="ok">✓ Your phone will ring</div>':'<button class="ok hint" id="al">Touch the screen once and it will ring</button>';
+p.innerHTML='<div class="top">Kebab House</div>'+({new:`<b>${o.num}</b><p class="say">Show this number at the counter</p><p class="sub">The restaurant is taking your order</p><div class="end">${alert}</div>`,pre:`<b>${o.num}</b><p class="st">Being prepared</p><p class="sub">The restaurant has your order</p><div class="end">${alert}</div>`,rdy:`<b>${o.num}</b><p class="say">Your order is ready!</p><div class="end"><button class="go">I’m coming</button></div>`,done:`<div style="margin:auto 0"><p class="say">Enjoy your meal!</p><p class="sub">Order ${o.num} is collected</p></div>`})[o.s];
+}
+function draw(){for(const[id,s,w]of[["n","new","Accept"],["p","pre","Ready"],["r","rdy","Collected"]]){const l=all.filter(o=>o.s===s);$(id).innerHTML=l.length?l.map(o=>`<li style="margin-bottom:10px"><button class="o" data-id="${o.id}"><i>${o.num}</i><span>${s==="rdy"&&!o.alert?"Call it out":w}</span></button></li>`).join(""):'<li class="none">None</li>'}
+$("line").innerHTML=line();$("undo")?.addEventListener("click",()=>{const o=find(last.id);o.s=last.from;o.num=last.num;last=null;draw()});
+$("tabs").innerHTML=all.filter(o=>o.phone).slice(-5).map(o=>`<button data-me="${o.id}" aria-pressed="${o.id===me}">${o.num}</button>`).join("");phone()}
+document.addEventListener("click",e=>{const a=e.target.closest("[data-id]"),b=e.target.closest("[data-me]");if(a)tap(+a.dataset.id);if(b){me=+b.dataset.me;draw()}});
+// The whole screen counts as the touch, not one button
+$("ph").onclick=()=>{const o=find(me);if(o&&(o.s==="new"||o.s==="pre")&&!o.alert){o.alert=true;draw()}};
+$("scan").onclick=scan;$("nophone").onclick=()=>{const o={id:next,num:String(next++),s:"new",phone:false};all.push(o);move(o,"pre")};
+draw();
+</script></body></html>

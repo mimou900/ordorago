@@ -28,7 +28,17 @@ const orderMessageSchema = z.strictObject({
  */
 const orderQrMessageSchema = z.strictObject({ audience: z.literal("order_qr") });
 
-export const liveMessageSchema = z.union([orderMessageSchema, orderQrMessageSchema]);
+/**
+ * A phone scanned first, came back or was accepted (decision 91). It names nothing: staff screens
+ * read who waits now from the API.
+ */
+const arrivalsMessageSchema = z.strictObject({ audience: z.literal("arrivals") });
+
+export const liveMessageSchema = z.union([
+  orderMessageSchema,
+  orderQrMessageSchema,
+  arrivalsMessageSchema,
+]);
 export type OrderLiveMessage = z.infer<typeof orderMessageSchema>;
 export type LiveMessage = z.infer<typeof liveMessageSchema>;
 

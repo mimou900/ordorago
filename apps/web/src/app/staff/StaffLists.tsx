@@ -4,7 +4,7 @@
 // as big as the space allows (staff/fit.ts).
 import { useTranslations } from "next-intl";
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
-import { fitTiles, READY_STEPS, stepFor, WAITING_STEPS } from "@/staff/fit";
+import { ARRIVAL_STEPS, fitTiles, READY_STEPS, stepFor, WAITING_STEPS } from "@/staff/fit";
 
 export interface TileList {
   /** Orders in it, for the heading. */
@@ -54,12 +54,15 @@ function Tiles({
 }
 
 export function StaffLists({
+  arrivals,
   waiting,
   ready,
   characters = 3,
   empty,
   children,
 }: {
+  /** Where customers scan first: the phones to accept (decision 91). */
+  arrivals?: TileList | undefined;
   waiting: TileList;
   ready: TileList;
   /** The longest number shown. */
@@ -71,7 +74,23 @@ export function StaffLists({
 }) {
   const t = useTranslations("staff.lists");
   return (
-    <div className="staff-lists">
+    <div className="staff-lists" data-first={arrivals ? "" : undefined}>
+      {arrivals ? (
+        <section aria-labelledby="col-new">
+          <h2 id="col-new">
+            {t("new")} <span>{arrivals.count}</span>
+          </h2>
+          <p>{t("newHint")}</p>
+          <Tiles
+            places={arrivals.places}
+            steps={ARRIVAL_STEPS}
+            narrowest={96}
+            characters={characters}
+          >
+            {arrivals.tiles}
+          </Tiles>
+        </section>
+      ) : null}
       <section aria-labelledby="col-waiting">
         <h2 id="col-waiting">
           {t("preparing")} <span>{waiting.count}</span>

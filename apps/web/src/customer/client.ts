@@ -136,12 +136,15 @@ const SCAN_CHECK_MS = 3_000;
 /** After about 20 seconds without an order: typing its number becomes the main button. */
 const EARLY_LONG_ANSWERS = 7;
 const SCAN_ID = /^[a-z2-9]{12}$/;
+/** Scan first (decision 91): the phone's key while it waits at the counter. */
+const ARRIVAL_KEY = TOKEN;
 
 /** Waits between tries to open a scanned order when the network fails. */
 const TICKET_RETRY_MS = [1_000, 2_000];
 
 const storageKey = (code: string) => `ordorago:order:${code}`;
 /** The other orders at the same counter: only their tokens, kept no longer than the first. */
+const arrivalKey = (code: string) => `ordorago:arrival:${code}`;
 const othersKey = (code: string) => `ordorago:others:${code}`;
 /** More than any table orders; the oldest one goes. */
 const MAX_OTHERS = 9;
@@ -168,6 +171,14 @@ export function readSavedToken(env: Pick<Env, "storage" | "now">, code: string):
   } catch {
     return null;
   }
+}
+
+/** Scan first: `token` once the counter accepted it, `told` when staff know it can ring. */
+interface Arrival {
+  key: string;
+  at: number;
+  token: string | null;
+  told: boolean;
 }
 
 /** An order this phone follows that is not on the screen now. */
@@ -267,6 +278,10 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
   /** The order that opened without a question, and its scan: "Not my number" gives it back. */
   let opened: { scan: string; token: string } | null = token ? savedScan(token) : null;
   let givingBack = false;
+  /** This phone's place at a counter where people scan first, then its order until it is ready. */
+  let arrival: Arrival | null = readArrival();
+  /** Somebody touched this page: from then on the browser lets it ring. */
+  let touchedOnce = false;
   /** This page subscribed the phone to this order already. */
   let renewed: string | null = null;
   /** Typed, and not added by the counter yet. */
@@ -337,6 +352,7 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
       alerts: alertState(),
       soundAsleep: soundAsleep(),
       mayBeWrong: opened !== null && opened.token === token,
+      accepted: arrival !== null && arrival.token === token,
       rating,
       others: shownOthers().map((o) => o.order),
     });
@@ -384,6 +400,7 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
       before === "preparing" ||
       before === "recalled" ||
       before === "confirm" ||
+      before === "show" ||
       before === "share";
     ringNext = false;
     if (after === "ready" && order) {
@@ -402,6 +419,13 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
       render();
       fadeIn();
       return;
+    } else if (after === "show" && screen.kind === "show") {
+      announce(`${screen.number}. ${t("web.show.title")}`, "polite");
+    } else if (after === "preparing" && before === "show" && order) {
+      announce(
+        `${t("order.number", { number: order.number })}. ${t("preparing.status")}`,
+        "assertive",
+      );
     } else if (after === "cancelled" && order) {
       announce(t("cancelled.title", { number: order.number }), "assertive");
     } else if (after === "collected" && order) {
@@ -468,6 +492,14 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
       incoming.rating == null && chosenRating !== null
         ? { ...incoming, rating: chosenRating }
         : incoming;
+    if (arrival?.token && arrival.token === token) {
+      if (order.status === "CANCELLED") {
+        // Taken back by the counter a moment after accepting it, or really cancelled
+        void backAtCounter(order);
+        return;
+      }
+      if (order.status !== "WAITING") keepArrival(null);
+    }
     latest = order;
     lastUpdate = env.now();
     setReconnecting(false);
@@ -645,6 +677,7 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
       const shelved = others.find((o) => o.token === mine);
       if (shelved) shelved.alertsOn = true;
       else if (token === mine) alertsOn = true;
+      if (arrival?.token === mine) tellRings();
       changed = true;
     } catch {
       // No alerts on this phone: the page offers pager mode instead
@@ -788,6 +821,7 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
   function addOrder() {
     shelve();
     lastScan = wanted = null;
+    keepArrival(null);
     if (branch.scan) void startScan();
     else {
       connectForm();
@@ -1102,9 +1136,115 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
     openStream();
   }
 
+  // ------------------------------------------------------------ scan first (91)
+
+  /** Tells the counter this phone will ring, so nobody has to call its number out. */
+  function tellRings() {
+    const at = arrival;
+    if (!at || at.told) return;
+    at.told = true;
+    void request(`/v1/public/arrivals/${at.key}/rings`, { method: "POST" }).then(
+      (res) => {
+        if (!res.ok && res.status !== 410) at.told = false;
+      },
+      () => {
+        at.told = false;
+      },
+    );
+  }
+
+  function showArrival(number: string) {
+    const same = screen.kind === "show" && screen.number === number && screen.rings === touchedOnce;
+    if (!same) show({ kind: "show", number, rings: touchedOnce });
+    if (touchedOnce) tellRings();
+    scanTimer = clear(scanTimer);
+    scanTimer = env.setTimeout(() => void askArrival(), SCAN_CHECK_MS);
+  }
+
+  type ArrivalAnswer =
+    { state: "show"; number: string } | { state: "following"; token: string; order: OrderView };
+
+  /** What the counter did with this phone; "gone": it waited too long, null: no answer. */
+  async function lookArrival(key: string): Promise<ArrivalAnswer | "gone" | null> {
+    try {
+      const res = await request(`/v1/public/arrivals/${key}`);
+      if (res.status === 410) return "gone";
+      return res.ok ? ((await res.json()) as ArrivalAnswer) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  async function askArrival() {
+    const at = arrival;
+    if (!at) return;
+    stopScan();
+    const generation = scanGeneration;
+    const answer = await lookArrival(at.key);
+    if (generation !== scanGeneration || arrival !== at) return;
+    if (answer === null) {
+      scanTimer = env.setTimeout(
+        () => void askArrival(),
+        screen.kind === "show" ? CHECK_AFTER_FAILURE_MS : SCAN_CHECK_MS,
+      );
+    } else if (answer === "gone") {
+      keepArrival(null);
+      await startScan();
+    } else if (answer.state === "show") {
+      showArrival(answer.number);
+    } else {
+      followAccepted(answer);
+    }
+  }
+
+  /** The counter accepted this phone: its order from now on. */
+  function followAccepted(answer: { token: string; order: OrderView }) {
+    if (!arrival) return;
+    // Said again even if it was before: an undo this page never saw made the counter forget it
+    keepArrival({ ...arrival, token: answer.token, told: false });
+    if (touchedOnce) tellRings();
+    follow(answer);
+    // Allowed before on this phone: nothing left to tap
+    if (token === answer.token && permissionNow() === "granted") {
+      renewed = token;
+      void enableAlerts(Promise.resolve("granted"));
+    }
+  }
+
+  /** The order was cancelled: by a slip at the counter their number is simply shown again. */
+  async function backAtCounter(order: OrderView) {
+    const at = arrival;
+    if (!at) return;
+    const answer = await lookArrival(at.key);
+    if (arrival !== at || at.token !== token) return;
+    if (answer === null) {
+      // No answer is no "cancelled": this key is the only way back to a live order
+      scanTimer = clear(scanTimer);
+      scanTimer = env.setTimeout(() => void backAtCounter(order), CHECK_AFTER_FAILURE_MS);
+      return;
+    }
+    if (answer !== "gone" && answer.state === "show") {
+      forget();
+      // Told again: the counter calls this number out until the page says it rings
+      keepArrival({ ...at, token: null, told: false });
+      showArrival(answer.number);
+      return;
+    }
+    if (answer !== "gone" && answer.token !== at.token) {
+      // Taken back and accepted again before this phone looked: a new order, a new token
+      forget();
+      keepArrival({ ...at, token: null, told: false });
+      followAccepted(answer);
+      return;
+    }
+    keepArrival(null);
+    apply(order);
+  }
+
   // ------------------------------------------------------------ the one printed code (63)
 
   type ScanAnswer =
+    | { state: "show"; number: string; arrival: string }
     | { state: "order"; number: string }
     | { state: "pick"; numbers: string[] }
     | { state: "early" | "type" }
@@ -1134,7 +1274,8 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
       }
       return;
     }
-    if (typing()) return;
+    // Only the first answer to a scan can be this one (startScan)
+    if (typing() || answer.state === "show") return;
     if (answer.state === "order") {
       const same = screen.kind === "confirm" && screen.number === answer.number;
       if (!same) show({ kind: "confirm", number: answer.number, sending: false });
@@ -1215,6 +1356,12 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
       if (typeof answer !== "number" || [403, 404, 429].includes(answer)) break;
     }
     if (generation !== scanGeneration) return;
+    if (typeof answer === "object" && answer.state === "show" && ARRIVAL_KEY.test(answer.arrival)) {
+      lastScan = wanted = null;
+      keepArrival({ key: answer.arrival, at: env.now(), token: null, told: false });
+      showArrival(answer.number);
+      return;
+    }
     if (answer === 403) {
       askPlace(here ? "far" : null);
       return;
@@ -1602,6 +1749,27 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
     safeSet(storageKey(branch.code), JSON.stringify({ ...saved, over: overSince ?? undefined }));
   }
 
+  function readArrival(): Arrival | null {
+    try {
+      const saved = JSON.parse(safeGet(arrivalKey(branch.code)) ?? "null") as Arrival | null;
+      const good =
+        saved !== null &&
+        ARRIVAL_KEY.test(saved.key) &&
+        env.now() - saved.at < KEEP_MS &&
+        (saved.token === null || TOKEN.test(saved.token));
+      return good ? { key: saved.key, at: saved.at, token: saved.token, told: false } : null;
+    } catch {
+      return null;
+    }
+  }
+  function keepArrival(next: Arrival | null) {
+    arrival = next;
+    safeSet(
+      arrivalKey(branch.code),
+      next && JSON.stringify({ key: next.key, at: next.at, token: next.token }),
+    );
+  }
+
   // `readSavedToken` read the same entry: it is JSON
   function savedEntry() {
     return JSON.parse(safeGet(storageKey(branch.code)) ?? "{}") as {
@@ -1635,6 +1803,12 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
   async function newVisit() {
     forget();
     lastScan = wanted = null;
+    if (arrival && !arrival.token) {
+      // Already waiting at the counter: the same number, also after a reload
+      await askArrival();
+      return;
+    }
+    keepArrival(null);
     if (shownOthers().length) home();
     else if (branch.scan) await startScan();
     else show({ kind: "connect", number: "", error: null, sending: false });
@@ -1762,6 +1936,7 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
     releaseScreen = null;
     void holdScreen();
     if (scan) void askScan();
+    if (arrival && !arrival.token) void askArrival();
     if (longOver()) void newVisit();
     else void resume();
     void checkOthers();
@@ -1772,6 +1947,9 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
   // the saved order (no Connect tap this time) can still ring when READY comes.
   const unlockSound = () => {
     const woke = env.chime.unlock();
+    touchedOnce = true;
+    tellRings();
+    if (screen.kind === "show" && !screen.rings) show({ ...screen, rings: true });
     // The tap woke the sound: take the hint away once it has
     if (hintShown) void Promise.resolve(woke).then(() => hintShown && render());
   };

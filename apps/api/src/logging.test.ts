@@ -24,6 +24,8 @@ describe("redactUrl", () => {
     ["/v1/public/orders/AbCdEfGhIjKlMnOpQrStUv/stream", "/v1/public/orders/[redacted]/stream"],
     ["/v1/public/orders/AbCd?x=1", "/v1/public/orders/[redacted]?x=1"],
     ["/v1/public/scans/23456789abcd", "/v1/public/scans/[redacted]"],
+    ["/v1/public/arrivals/AAAAAAAAAAAAAAAAAAAAAA", "/v1/public/arrivals/[redacted]"],
+    ["/v1/public/arrivals/AAAAAAAAAAAAAAAAAAAAAA/rings", "/v1/public/arrivals/[redacted]/rings"],
     ["/v1/orders/0f9c/ready", "/v1/orders/0f9c/ready"],
     // Invitation links (Task 18c), in the API's paths and in a sign-in link's callbackURL
     [

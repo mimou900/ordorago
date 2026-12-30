@@ -34,8 +34,11 @@ export const numberFormatSchema = z.discriminatedUnion("kind", [
 export const ORDER_QR_MODES = ["staff", "auto"] as const;
 export type OrderQrMode = (typeof ORDER_QR_MODES)[number];
 
-/** How customers join at the counter (decision 63), by how busy it is. */
-export const COUNTER_MODES = ["one", "two", "tickets"] as const;
+/**
+ * How customers join at the counter (decision 63), by how busy it is. "first": they scan before
+ * anything else, and the counter accepts the number on their phone (decision 91).
+ */
+export const COUNTER_MODES = ["one", "two", "tickets", "first"] as const;
 export type CounterMode = (typeof COUNTER_MODES)[number];
 
 /** Who puts an order on the staff's list: anybody typing a number, or only the counter. */
@@ -60,7 +63,7 @@ const settingsFields = {
    * receipt's number, or ORDORAGO gives the next one.
    */
   orderQr: z.enum(ORDER_QR_MODES),
-  /** One printed code, two of them, or a numbered ticket for each customer. */
+  /** One printed code, two of them, a numbered ticket each, or scan first. */
   counter: z.enum(COUNTER_MODES),
   /** "added": a number the counter never added opens nothing (decision 72). */
   guard: z.enum(ORDER_GUARDS),

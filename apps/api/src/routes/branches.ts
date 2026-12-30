@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import {
   and,
   count,
@@ -22,6 +23,8 @@ import { z } from "zod";
 import { canEditBranch, canEditOrganization, canSeeBranch } from "../authz.ts";
 import { stillThere } from "../delete-restaurant.ts";
 import { ApiError, forbidden, isUniqueViolation, notFound } from "../errors.ts";
+import type { Arrivals } from "../arrivals.ts";
+import type { Live } from "../live/index.ts";
 import type { OrderQr } from "../order-qr.ts";
 import { requireApprovedOrganization, reviewStatusOfBranch } from "../review.ts";
 import { callerOf } from "../session.ts";
@@ -77,9 +80,15 @@ const OPEN_ON_HOME = 3;
 
 export function branchRoutes(
   app: FastifyInstance,
-  deps: { db: Database; signedIn: onRequestHookHandler; orderQr: OrderQr },
+  deps: {
+    db: Database;
+    signedIn: onRequestHookHandler;
+    orderQr: OrderQr;
+    live: Live;
+    arrivals: Arrivals;
+  },
 ) {
-  const { db, signedIn, orderQr } = deps;
+  const { db, signedIn, orderQr, live, arrivals } = deps;
   const r = app.withTypeProvider<ZodTypeProvider>();
 
   const loadBranch = async (branchId: string) =>
@@ -163,12 +172,22 @@ export function branchRoutes(
         });
         // A code on the order QR screen may no longer fit the new settings. The settings are
         // saved either way: the screen also puts itself right within its next check
-        if (settingsUpdate?.orderQr || settingsUpdate?.numberFormat) {
+        if (settingsUpdate?.orderQr || settingsUpdate?.numberFormat || settingsUpdate?.counter) {
           await orderQr
             .settingsChanged(updated)
             .catch((error: unknown) =>
               request.log.error({ err: error }, "could not refresh the order QR screen"),
             );
+        }
+        // Staff screens show their list of phones, or not any more (decision 91)
+        if (settingsUpdate?.orderQr || settingsUpdate?.counter || settingsUpdate?.numberFormat) {
+          // The numbers on waiting phones no longer fit: their page scans again by itself
+          const before = branchSettingsSchema.parse(branch.settings);
+          const same = (["counter", "orderQr", "numberFormat"] as const).every((key) =>
+            isDeepStrictEqual(before[key], settings[key]),
+          );
+          if (!same) await arrivals.closeAll(updated.id);
+          await live.publishArrivals(updated.id);
         }
         return toBranchDto(updated);
       } catch (error) {

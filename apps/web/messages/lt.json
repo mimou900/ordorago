@@ -403,6 +403,12 @@
     "recalled": {
       "title": "Atsiprašome, dar neparuošta",
       "body": "Jūsų užsakymui reikia šiek tiek daugiau laiko. Pranešime dar kartą, kai jis bus paruoštas."
+    },
+    "show": {
+      "title": "Parodykite šį numerį prie prekystalio",
+      "hint": "Restoranas priima jūsų užsakymą",
+      "touch": "Vieną kartą palieskite ekraną, ir telefonas skambės",
+      "rings": "Telefonas suskambės. Palikite šį puslapį atidarytą."
     }
   },
   "staff": {
@@ -414,7 +420,9 @@
       "ready": "Paruošta",
       "readyHint": "Klientas pasiėmė? Palieskite numerį",
       "none": "Užsakymų nėra",
-      "noneHint": "Kai klientas užsako, palieskite „+ Naujas užsakymas“."
+      "noneHint": "Kai klientas užsako, palieskite „+ Naujas užsakymas“.",
+      "new": "Nauji",
+      "newHint": "Palieskite numerį, kurį jums rodo"
     },
     "tile": {
       "minutes": "{minutes} min.",
@@ -428,14 +436,18 @@
       "savedShort": "Išsaugota",
       "coming": "Ateina",
       "callOut": "Pašaukite",
-      "readySince": "Užsakymas {number}, paruoštas prieš {minutes} min. Pažymėti atsiimtu"
+      "readySince": "Užsakymas {number}, paruoštas prieš {minutes} min. Pažymėti atsiimtu",
+      "new": "Numeris {number} prie prekystalio. Priimti",
+      "accept": "Priimti",
+      "readySilent": "{number} paruoštas. Telefonas tylus: garsiai pašaukite numerį. Paspauskite, kai atsiims"
     },
     "bar": {
       "newOrder": "+ Naujas užsakymas",
       "newOrderNumber": "+ Naujas užsakymas {number}",
       "other": "Kitas numeris",
       "cancel": "Panaikinti užsakymą",
-      "problem": "Problema?"
+      "problem": "Problema?",
+      "noPhone": "+ Klientas be telefono"
     },
     "actions": {
       "ready": "PARUOŠTA",
@@ -455,7 +467,10 @@
       "foodReady": "Paruošta",
       "given": "Atiduota klientui",
       "cancel": "Panaikinti užsakymą",
-      "needsInternet": "Norint panaikinti, reikia interneto."
+      "needsInternet": "Norint panaikinti, reikia interneto.",
+      "receipt": "Numeris ant {number} kvito",
+      "accept": "Priimti {number}",
+      "taken": "{number} jau atidarytas. Patikrinkite kvitą."
     },
     "sound": {
       "on": "Garsas: taip",
@@ -465,7 +480,10 @@
       "generic": "Neišsiųsta. Palieskite dar kartą.",
       "alreadySent": "{number}: per vėlu, telefonas jau suskambo.",
       "changed": "{number} pakeista kitame ekrane.",
-      "paused": "ORDORAGO pristabdė: naujų užsakymų nėra. Užbaikite esamus."
+      "paused": "ORDORAGO pristabdė: naujų užsakymų nėra. Užbaikite esamus.",
+      "arrivalGone": "{number} išėjo. Paprašykite nuskaityti dar kartą.",
+      "numberTaken": "Šis numeris jau atidarytas. Patikrinkite.",
+      "tooLate": "{number}: atšaukti jau per vėlu."
     },
     "loading": "Įkeliama eilė",
     "notSetUp": {
@@ -596,7 +614,13 @@
       "onScreen": "<b>{number}</b> Rodoma kliento ekrane",
       "ok": "Gerai",
       "early": "<b>{number}</b> Vėl gaminama. Kliento telefonas atsiprašo.",
-      "never": "<b>{number}</b> Uždaryta. Klientas neatėjo."
+      "never": "<b>{number}</b> Uždaryta. Klientas neatėjo.",
+      "ask": "Paklauskite: „Koks numeris jūsų telefone?“",
+      "scanFirst": "Paprašykite kliento nuskaityti kodą",
+      "quiet": "<b>{number}</b> Telefonas tylus. Garsiai pašaukite numerį",
+      "accepted": "<b>{number}</b> Ruošiamas",
+      "noPhone": "<b>{number}</b> Pasakykite šį numerį klientui",
+      "unaccepted": "<b>{number}</b> Atšaukta"
     },
     "practice": {
       "title": "Kaip tai veikia",
@@ -808,7 +832,15 @@
     "orderQrAutoHint": "Kai ant čekio numerio nėra. Po kiekvieno nuskenavimo kitas numeris atsiranda savaime. Jei klientas nenuskenuoja, darbuotojas spaudžia „Kitas numeris“.",
     "orderQrDevices": "Dar neturite ekrano klientams? Restorano pradžioje palieskite „Ekranai“. Spausdintas QR kodas veikia kaip anksčiau.",
     "orderQrScreen": "Užsakymo QR ekranas",
-    "recommended": "Rekomenduojama"
+    "recommended": "Rekomenduojama",
+    "firstNumbers": {
+      "title": "Užsakymų numeriai",
+      "lede": "Kurį numerį klientas turės, kai priimsite užsakymą.",
+      "staff": "Kasa spausdina numerį",
+      "staffHint": "Priimdami įvedate kvito numerį. Jį rodo ir telefonas.",
+      "auto": "Numerį suteikia ORDORAGO",
+      "autoHint": "Priimate vienu palietimu. Numeris telefone nesikeičia."
+    }
   },
   "stand": {
     "print": "Spausdinti",
@@ -1562,7 +1594,11 @@
     "like": "Pavyzdžiui, {number}",
     "onReceipt": "Jūsų kvitas",
     "onPhone": "Kliento telefonas",
-    "onStaff": "Jūsų ekranas"
+    "onStaff": "Jūsų ekranas",
+    "first": {
+      "when": "Klientai nuskaito prieš užsakydami",
+      "what": "Jie parodo numerį, jūs jį paliečiate"
+    }
   },
   "plan": {
     "count": "Klientų nuskaityti užsakymai",

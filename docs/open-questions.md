@@ -758,3 +758,21 @@ Decisions needed before or during the build. When one is answered, move it to
     it costs after the free days, and how to cancel or get money back. The privacy policy names what
     was missing: the restaurant's address, phone, website and company number, and what we see of
     its card. The terms are unchanged: a lawyer reads the new ones first.
+91. **The customer scans first** (2026-12-30, founder: "the client [...] scan the qr code first and
+    show the number showed to him to the counter", "They won't click anything"; approved mockup
+    `docs/design/scan-first.html`). A fourth way of working for a location, `counter: "first"`,
+    chosen by the owner; the three others stay as they are. The scan shows a number, and no order
+    exists yet. The number appears under "New" on the staff screen; one tap accepts it and the
+    order starts (undo for 15 seconds). So staff match a number they can read on the phone, and
+    nobody chooses an order from a list.
+    A scan nobody accepts goes 10 minutes after its page was last open, 30 at most. Where the till
+    prints its own numbers, phones wait as K1, K2... and staff type the receipt's number while
+    accepting. A customer without a phone gets the next number, said aloud.
+    Browsers allow sound only after a touch, so the page asks for one touch anywhere, with no
+    button. A phone that was not touched is marked "Call out loud" for staff.
+    Waiting scans have their own table, `arrivals` (a number, a random key, times; deleted after
+    24 hours). One address can hold about a quarter of the places at the same time; a keyed hash of
+    it is kept only while the phone waits. A tenth of the numbers stays free for staff, who can
+    always add a customer: with none left, the phone that waited longest scans again.
+    Not yet: the iPhone app and App Clip 1.1 do not know this way and show "Almost there", so a
+    location should switch only after the app's next update. There is no practice for it either.

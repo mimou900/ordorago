@@ -403,6 +403,12 @@
     "recalled": {
       "title": "Désolé, ce n'est pas encore prêt",
       "body": "Votre commande a besoin d'un peu plus de temps. Nous vous préviendrons à nouveau dès qu'elle sera prête."
+    },
+    "show": {
+      "title": "Montrez ce numéro au comptoir",
+      "hint": "Le restaurant prend votre commande",
+      "touch": "Touchez l’écran une fois et il sonnera",
+      "rings": "Votre téléphone sonnera. Gardez cette page ouverte."
     }
   },
   "staff": {
@@ -414,7 +420,9 @@
       "ready": "Prêtes",
       "readyHint": "Le client l’a ? Touchez le numéro",
       "none": "Aucune commande",
-      "noneHint": "Un client commande ? Touchez « + Nouvelle commande »."
+      "noneHint": "Un client commande ? Touchez « + Nouvelle commande ».",
+      "new": "Nouveaux",
+      "newHint": "Touchez le numéro qu’on vous montre"
     },
     "tile": {
       "minutes": "{minutes} min",
@@ -428,14 +436,18 @@
       "savedShort": "Enregistré",
       "coming": "Arrive",
       "callOut": "À appeler",
-      "readySince": "Commande {number}, prête depuis {minutes} min. Marquer récupérée"
+      "readySince": "Commande {number}, prête depuis {minutes} min. Marquer récupérée",
+      "new": "Numéro {number} au comptoir. Accepter",
+      "accept": "Accepter",
+      "readySilent": "La commande {number} est prête. Le téléphone est muet : appelez le numéro. Appuyez une fois remise"
     },
     "bar": {
       "newOrder": "+ Nouvelle commande",
       "newOrderNumber": "+ Nouvelle commande {number}",
       "other": "Autre numéro",
       "cancel": "Supprimer une commande",
-      "problem": "Problème ?"
+      "problem": "Problème ?",
+      "noPhone": "+ Client sans téléphone"
     },
     "actions": {
       "ready": "PRÊTE",
@@ -455,7 +467,10 @@
       "foodReady": "C’est prêt",
       "given": "Remise au client",
       "cancel": "Supprimer cette commande",
-      "needsInternet": "Il faut internet pour supprimer."
+      "needsInternet": "Il faut internet pour supprimer.",
+      "receipt": "Numéro sur le ticket de {number}",
+      "accept": "Accepter {number}",
+      "taken": "{number} est déjà ouvert. Vérifiez le ticket."
     },
     "sound": {
       "on": "Son : oui",
@@ -465,7 +480,10 @@
       "generic": "Pas envoyé. Touchez encore.",
       "alreadySent": "{number} : trop tard, le téléphone a déjà sonné.",
       "changed": "{number} a été modifiée sur un autre écran.",
-      "paused": "En pause par ORDORAGO : pas de nouvelle commande. Terminez celles en cours."
+      "paused": "En pause par ORDORAGO : pas de nouvelle commande. Terminez celles en cours.",
+      "arrivalGone": "{number} est parti. Demandez de scanner à nouveau.",
+      "numberTaken": "Ce numéro est déjà ouvert. Vérifiez-le.",
+      "tooLate": "{number} : trop tard pour annuler."
     },
     "loading": "Chargement de la file",
     "notSetUp": {
@@ -596,7 +614,13 @@
       "onScreen": "<b>{number}</b> Sur l’écran du client",
       "ok": "OK",
       "early": "<b>{number}</b> De nouveau en préparation. Le téléphone du client s’excuse.",
-      "never": "<b>{number}</b> Fermée. Le client n’est jamais venu."
+      "never": "<b>{number}</b> Fermée. Le client n’est jamais venu.",
+      "ask": "Demandez : « Quel numéro est sur votre téléphone ? »",
+      "scanFirst": "Demandez au client de scanner le code",
+      "quiet": "<b>{number}</b> Téléphone muet. Appelez le numéro à voix haute",
+      "accepted": "<b>{number}</b> En préparation",
+      "noPhone": "<b>{number}</b> Dites ce numéro au client",
+      "unaccepted": "<b>{number}</b> Annulé"
     },
     "practice": {
       "title": "Comment ça marche",
@@ -808,7 +832,15 @@
     "orderQrAutoHint": "Pour les tickets sans numéro. Le numéro suivant s'affiche tout seul après chaque scan. Si un client ne scanne pas, l'équipe appuie sur « Numéro suivant ».",
     "orderQrDevices": "Pas encore d’écran pour vos clients ? Touchez Écrans sur la page d’accueil de votre restaurant. Votre code QR imprimé continue de fonctionner.",
     "orderQrScreen": "Écran QR de commande",
-    "recommended": "Recommandé"
+    "recommended": "Recommandé",
+    "firstNumbers": {
+      "title": "Numéros de commande",
+      "lede": "Le numéro que le client garde après votre accord.",
+      "staff": "La caisse imprime un numéro",
+      "staffHint": "Vous tapez le numéro du ticket en acceptant. Le téléphone l’affiche aussi.",
+      "auto": "ORDORAGO donne le numéro",
+      "autoHint": "Un seul geste pour accepter. Le numéro sur le téléphone ne change pas."
+    }
   },
   "stand": {
     "print": "Imprimer",
@@ -1562,7 +1594,11 @@
     "like": "Comme {number}",
     "onReceipt": "Votre ticket",
     "onPhone": "Téléphone du client",
-    "onStaff": "Votre écran"
+    "onStaff": "Votre écran",
+    "first": {
+      "when": "Les clients scannent avant de commander",
+      "what": "Ils montrent un numéro, vous le touchez"
+    }
   },
   "plan": {
     "count": "Commandes scannées par les clients",
