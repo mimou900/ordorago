@@ -54,6 +54,8 @@ export default async function StandPage({
   const shortLink = link.replace("https://", "");
 
   const { counter } = branch.settings;
+  // What the sign asks for: a number, or where the counter gives it, that number's order
+  const sign = counter === "first" ? "first" : "scan";
   const from = Number((await searchParams).from);
   const tickets =
     counter === "tickets"
@@ -61,7 +63,7 @@ export default async function StandPage({
       : null;
   // Whoever may change it: the owner and the location's manager
   const way =
-    counter && org && org.role !== "staff" ? (
+    counter && counter !== "first" && org && org.role !== "staff" ? (
       <CounterWay branchId={branch.id} counter={counter} />
     ) : null;
   if (!tickets) {
@@ -75,8 +77,8 @@ export default async function StandPage({
         qrLabel={t("qr", { url: shortLink })}
         text={{
           name: branch.name,
-          scan: main("scan"),
-          scan2: second ? second("scan") : null,
+          scan: main(sign),
+          scan2: second ? second(sign) : null,
           rings: main("rings"),
           rings2: second ? second("rings") : null,
           noApp: main("noApp"),

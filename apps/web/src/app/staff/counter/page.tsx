@@ -19,6 +19,7 @@ export default async function CounterPage() {
       empty: t("empty"),
       emptyLede: t("emptyLede"),
       scan: t("scan"),
+      first: t("first"),
       noApp: t("noApp"),
     };
   }

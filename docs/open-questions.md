@@ -768,14 +768,13 @@ Decisions needed before or during the build. When one is answered, move it to
     A scan nobody accepts goes 10 minutes after its page was last open, 30 at most. Where the till
     prints its own numbers, phones wait as K1, K2... and staff type the receipt's number while
     accepting. A customer without a phone gets the next number, said aloud.
-    Browsers allow sound only after a touch, so the page asks for one touch anywhere, with no
-    button. A phone that was not touched is marked "Call out loud" for staff.
+    Browsers allow sound only after a touch, so the page asks for one (a bell to touch since decision
+    93; a touch anywhere counts). A phone that was not touched is marked "Call out loud" for staff.
     Waiting scans have their own table, `arrivals` (a number, a random key, times; deleted after
     24 hours). One address can hold about a quarter of the places at the same time; a keyed hash of
     it is kept only while the phone waits. A tenth of the numbers stays free for staff, who can
     always add a customer: with none left, the phone that waited longest scans again.
-    Not yet: the iPhone app and App Clip 1.1 do not know this way and show "Almost there", so a
-    location should switch only after the app's next update. There is no practice for it either.
+    The iPhone app and its practice came with decision 93.
 92. **The customer's page is the restaurant's own shop** (2026-12-30, founder: "use new design direction
     for the customer"; mockup `docs/design/customer-shop.html`, drawn again after their corrections).
     Every screen shows the drawn shop of decision 62: the restaurant's name on the sign (its name, not
@@ -791,3 +790,20 @@ Decisions needed before or during the build. When one is answered, move it to
     review ("review gating") and may remove a restaurant's reviews for it, so the button does not
     depend on how many stars it was. Without stars there is no Google button. This replaces "never
     both" in decision 75.
+93. **Scan first is the way** (2026-12-30, founder: "You should update everything to this new way",
+    "each one who scan, he will got a number"). Every new restaurant works like decision 91, and
+    nobody is asked how busy the counter is or, before the first tablet, about receipts. A till that
+    prints its own numbers is a choice in the settings. The test order, the staff practice, the
+    printed sign ("Scan to get your number"), the counter screen, the website, the help and the
+    privacy page say the same. A location from before keeps its way and sees one choice: scan first,
+    or what it uses now. Nobody can newly choose the older ways.
+    The iPhone app and App Clip 1.1 cannot be changed while Apple reviews them, so the server speaks
+    their language: they get a key shaped like a scan's and their number on the screen that asks
+    "Is 43 yours?". Whatever is tapped there, only the counter can accept it, and the order then
+    opens by itself. The server can't know whether that phone may make a sound, so staff are always
+    told to call its number out loud as well. Its words are for the older way until the app's next update.
+    **The touch.** Android lets a page ring only after a touch, and people who are not asked do not
+    touch. So a large bell sits right under the number, and again on the next screen if it was not
+    used: it says what they win and what they could lose, swings for under five seconds, and answers
+    at once with two beeps, a buzz and a tick. The number never waits for it. One tap on the second
+    screen also asks for alerts on a locked phone.

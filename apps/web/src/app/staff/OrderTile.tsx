@@ -116,10 +116,13 @@ export function OrderTile({
 export function ArrivalTile({
   arrival,
   busy,
+  aim,
   onAccept,
 }: {
   arrival: Arrival;
   busy: boolean;
+  /** Practice only: the number to press now. */
+  aim?: boolean;
   onAccept(arrival: Arrival): void;
 }) {
   const t = useTranslations("staff.tile");
@@ -129,6 +132,7 @@ export function ArrivalTile({
       type="button"
       data-order-id={arrival.id}
       data-state="new"
+      data-aim={aim}
       disabled={busy}
       aria-label={t("new", { number })}
       onClick={() => onAccept(arrival)}

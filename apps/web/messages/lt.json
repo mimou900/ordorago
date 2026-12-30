@@ -146,8 +146,8 @@
     "filmHint": "Vienas užsakymas nuo pradžios iki pabaigos. Apie minutę, be garso: žodžiai rodomi ekrane.",
     "read": "Verčiau paskaityti",
     "steps": {
-      "add": "Komanda įveda užsakymo numerį darbuotojų ekrane.",
-      "scan": "Klientas prie prekystalio nuskaito QR kodą ir telefone mato tą užsakymą. Be programėlės.",
+      "add": "Užsakydamas jį parodo. Komanda paliečia tą numerį darbuotojų ekrane.",
+      "scan": "Klientas prie prekystalio nuskenuoja QR kodą ir telefone gauna numerį. Be programėlės.",
       "ready": "Maistas paruoštas: komanda paspaudžia PARUOŠTA ir telefonas suskamba.",
       "collect": "Klientas paspaudžia „Jau einu“, atsiima, ir užsakymas baigtas.",
       "early": "PARUOŠTA paspausta per anksti? Atšaukiama vienu palietimu, o telefonas atsiprašo.",
@@ -693,13 +693,14 @@
         },
         "callOut": {
           "title": "„Pašaukite“?",
-          "text": "Klientas neturi telefono. Pašaukite numerį."
+          "text": "Šis telefonas negali skambėti. Pašaukite numerį."
         },
         "orange": {
           "title": "Oranžinis numeris?",
           "text": "Šis klientas laukia ilgiausiai."
         }
-      }
+      },
+      "show": "Klientas nuskenavo kodą. Jo telefone rodoma {number}. Palieskite {number}."
     },
     "problem": {
       "title": "Kas nutiko?",
@@ -733,7 +734,8 @@
     "muted": "Garsas išjungtas. Įjungti",
     "unmuted": "Garsas įjungtas. Išjungti",
     "qr": "QR kodas užsakymui sekti",
-    "reconnecting": "Jungiamasi iš naujo"
+    "reconnecting": "Jungiamasi iš naujo",
+    "first": "Nuskenuokite ir gaukite numerį"
   },
   "orderQr": {
     "yourOrder": "Jūsų užsakymas",
@@ -790,7 +792,8 @@
       "finding": "Ieškome jūsų kasos…",
       "found": "Jūsų kasos vieta nustatyta.",
       "failed": "Nepavyko nustatyti jūsų vietos. Leiskite ją matyti ir bandykite dar kartą.",
-      "unsure": "Vieta nustatyta netiksliai. Naudokite telefoną prie lango."
+      "unsure": "Vieta nustatyta netiksliai. Naudokite telefoną prie lango.",
+      "nowAccepted": "Jūsų priimti užsakymai"
     },
     "links": "Atsiliepimai ir socialiniai tinklai",
     "linksLede": "Atsiėmę užsakymą, klientai kviečiami palikti atsiliepimą „Google Maps“ ir sekti jus. Palikite lauką tuščią, kad jo nerodytume.",
@@ -923,7 +926,8 @@
     "failed": "Nepavyko sukurti failo. Pabandykite mažesnį dydį.",
     "downloadHint": "PDF failas: atsispausdinkite, kada norite, arba išsiųskite el. paštu",
     "otherWays": "Kiti būdai",
-    "printNow": "Spausdinti dabar"
+    "printNow": "Spausdinti dabar",
+    "first": "Nuskenuokite ir gaukite numerį"
   },
   "invite": {
     "title": "Valdyti {branch}",
@@ -1118,7 +1122,7 @@
         },
         "pos": {
           "q": "Ar reikia keisti kasą?",
-          "a": "Ne. Tai veikia šalia jūsų kasos. Jei neturite ekrano kodui rodyti, klientai įveda ant čekio atspausdintą numerį."
+          "a": "Ne. Tai veikia šalia jūsų kasos. ORDORAGO kiekvienam klientui suteikia numerį. Jei numerį spausdina kasa, komanda gali įvesti jį."
         },
         "languages": {
           "q": "Kokiomis kalbomis tai veikia?",
@@ -1243,7 +1247,7 @@
         "title": "Vienas užsakymas: nuo kodo iki atsiėmimo",
         "preparing": {
           "title": "Nuskenuoja.",
-          "body": "Be programėlės."
+          "body": "Gauna numerį. Be programėlės."
         },
         "ready": {
           "title": "Paspaudžiate PARUOŠTA.",
@@ -1262,7 +1266,7 @@
         },
         "stick": {
           "title": "Pastatykite ant prekystalio",
-          "body": "Klientai nuskenuoja užsisakę."
+          "body": "Klientai nuskenuoja ir gauna numerį."
         },
         "tablet": {
           "title": "Atidarykite ORDORAGO planšetėje",
@@ -1314,7 +1318,7 @@
       },
       "phone": {
         "title": "Kaip veikia pultelis kliento telefone",
-        "body": "Klientas prie prekystalio nuskenuoja QR kodą, ir užsakymas atsidaro jo telefone. Programėlės diegti nereikia. Kai darbuotojai bakstelėja PARUOŠTA, telefonas suskamba. Jums reikia planšetės arba telefono su naršykle ir interneto ryšio."
+        "body": "Klientas prie prekystalio nuskenuoja QR kodą ir telefone gauna numerį. Programėlės diegti nereikia. Darbuotojai paliečia tą numerį ir taip priima užsakymą. Kai bakstelėja PARUOŠTA, telefonas suskamba. Jums reikia planšetės arba telefono su naršykle ir interneto ryšio."
       },
       "compareTitle": "Palyginimas",
       "compareTopic": "Ką lyginate",
@@ -1424,7 +1428,7 @@
         },
         "data": {
           "q": "Ką apie mane saugote ir kiek laiko?",
-          "a": "Tik jūsų įvestą užsakymo numerį, užsakymo būseną ir laikus, kalbą ir, jei įvertinate, žvaigždučių įvertinimą. Jei įjungėte pranešimus, adresas, kurį jiems pateikia jūsų telefonas, užšifruojamas ir ištrinamas praėjus 24 valandoms po užsakymo uždarymo. Daugiau – privatumo politikoje."
+          "a": "Tik jūsų užsakymo numerį, užsakymo būseną ir laikus, kalbą ir, jei įvertinate, žvaigždučių įvertinimą. Jei įjungėte pranešimus, adresas, kurį jiems pateikia jūsų telefonas, užšifruojamas ir ištrinamas praėjus 24 valandoms po užsakymo uždarymo. Daugiau – privatumo politikoje."
         },
         "restaurant": {
           "q": "Turiu restoraną. Kaip pradėti?",
@@ -1452,7 +1456,7 @@
         "customers": {
           "title": "Jei sekate užsakymą",
           "p1": "Paskyros nereikia. Niekada neklausiame jūsų vardo, el. pašto adreso ar telefono numerio. Kai kurie restoranai priima užsakymus tik viduje: tada telefonas paprašo jūsų vietos, vieną kartą ją palyginame su restorano vieta ir jos nesaugome.",
-          "p2": "Saugome jūsų įvestą užsakymo numerį, restorano vietą, užsakymo būsenų pokyčius ir jų laikus, puslapio kalbą ir, jei jį paliekate, jūsų įvertinimą žvaigždutėmis.",
+          "p2": "Saugome jūsų užsakymo numerį, restorano vietą, užsakymo būsenų pokyčius ir jų laikus, puslapio kalbą ir, jei jį paliekate, jūsų įvertinimą žvaigždutėmis. Kol prekystalis nepriėmė užsakymo, taip pat saugome užkoduotą jūsų interneto adreso formą, kad vienas žmogus nepaimtų visų numerių.",
           "p3": "Jei įjungiate pranešimus, saugome adresą, kurį pranešimams pateikia jūsų telefonas ar naršyklė (žiniatinklio pranešimų adresą arba „Apple“ pranešimų raktą). Jis užšifruojamas ir ištrinamas praėjus 24 valandoms po užsakymo uždarymo.",
           "p4": "Jūsų telefonas 24 valandas saugo nuorodą į užsakymą, kad galėtumėte prie jo grįžti. ORDORAGO programėlė „iPhone“ telefonui naujausių užsakymų sąrašą saugo tik telefone.",
           "p5": "Užsakymų įrašai be jokių asmens duomenų (numeris, laikai, būsena, įvertinimas žvaigždutėmis) saugomi iki 24 mėnesių, kad restoranai matytų, kaip vyksta jų aptarnavimas, o tada ištrinami."
@@ -1588,6 +1592,7 @@
     "ready": "Jūsų užsakymas paruoštas!",
     "steps": {
       "scan": "Nuskaityti",
+      "accept": "Priimti",
       "press": "PARUOŠTA",
       "ring": "Skamba"
     },
@@ -1597,20 +1602,21 @@
     "press": "Taip daro komanda, kai maistas paruoštas. Klausykitės telefono.",
     "pressHere": "Taip daro komanda, kai maistas paruoštas. Tada grįžkite į užsakymo puslapį ir klausykitės.",
     "rang": "Tai gauna jūsų klientai.",
-    "rangHere": "Grįžkite į užsakymo puslapį ir pamatysite. Tai gauna jūsų klientai."
+    "rangHere": "Grįžkite į užsakymo puslapį ir pamatysite. Tai gauna jūsų klientai.",
+    "scanIt": "Nuskenuokite kodą telefonu. Gausite numerį, kaip ir jūsų klientai.",
+    "accept": "Dabar priimkite užsakymą",
+    "tapIt": "Klientas užsakydamas parodo šį numerį. Komanda jį paliečia darbuotojų ekrane.",
+    "atCounter": "Parodykite šį numerį",
+    "take": "Priimti {number}"
   },
   "counterSetup": {
-    "busy": "Ar daug užsakymų prie prekystalio?",
     "one": {
-      "when": "Po kelis žmones",
       "what": "Vienas spausdintas QR kodas"
     },
     "two": {
-      "when": "Eilė piko metu",
       "what": "Du spausdinti QR kodai greta"
     },
     "tickets": {
-      "when": "Ilga eilė visą dieną",
       "what": "Bilietėlis su numeriu kiekvienam klientui"
     },
     "scanMe": "Nuskaitykite",
@@ -1634,9 +1640,11 @@
     "onPhone": "Kliento telefonas",
     "onStaff": "Jūsų ekranas",
     "first": {
-      "when": "Klientai nuskaito prieš užsakydami",
-      "what": "Jie parodo numerį, jūs jį paliečiate"
-    }
+      "when": "Pirmiausia nuskenuoja",
+      "what": "Telefonas rodo numerį, jūs jį paliečiate"
+    },
+    "way": "Kaip klientai gauna numerį",
+    "old": "Ką naudojate dabar"
   },
   "plan": {
     "count": "Klientų nuskaityti užsakymai",

@@ -10,17 +10,19 @@ afterEach(() => {
   localStorage.clear();
   assign.mockClear();
 });
-const render = (props: { orderQr?: boolean; own?: boolean; thenOwner?: boolean } = {}) => {
+const render = ({
+  orderQr,
+  ...props
+}: { orderQr?: boolean; own?: boolean; thenOwner?: boolean } = {}) => {
   vi.stubGlobal("location", { assign });
   return renderWithIntl(
     <SetupForm
       email="owner@example.com"
       allowed
-      locations={[{ id: "b1", name: "Užupis", look: draw(null) }]}
+      locations={[{ id: "b1", name: "Užupis", look: draw(null), orderQr: orderQr ?? true }]}
       noLook={draw(null)}
       locales={["en"]}
       {...props}
-      orderQr={props.orderQr ?? true}
     />,
   );
 };
@@ -71,7 +73,7 @@ describe("setting up a tablet by signing in on it", () => {
     expect(paths(calls)).toEqual(["/v1/devices"]);
   });
 
-  it("offers the order QR screen only when the server knows it", () => {
+  it("offers the order QR screen only where this location can use it", () => {
     render({ orderQr: false });
     expect(document.querySelectorAll("input[name=setup-use]")).toHaveLength(2);
   });

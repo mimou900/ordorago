@@ -86,8 +86,8 @@ export const NO_NUMBERS = { kind: "range", min: 1, max: 999 } as const satisfies
 
 /**
  * A new restaurant's first location (decision 88): what fits most restaurants of the country, so
- * nobody is asked anything to sign up. One printed code; how busy it is and whether receipts have
- * a number are asked in the dashboard, where they matter.
+ * nobody is asked anything to sign up. Customers scan the one printed code and get a number, the
+ * counter accepts it (decision 93); a till that prints its own numbers is in the settings.
  */
 export function firstLocation(
   name: string,
@@ -106,8 +106,8 @@ export function firstLocation(
       numberFormat: NO_NUMBERS,
       languages,
       orderQr: "auto",
-      counter: "one",
-      // The counter adds every order: made-up numbers never reach the staff screen
+      counter: "first",
+      // Only the counter makes orders: made-up numbers never reach the staff screen
       guard: "added",
     },
   };

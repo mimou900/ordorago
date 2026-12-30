@@ -24,6 +24,7 @@ const texts: Record<string, CounterTexts> = {
     empty: "Numeriai pasirodys čia",
     emptyLede: "Nuskenuokite kodą.",
     scan: "Nuskenuokite ir sekite užsakymą",
+    first: "Scan to get your number",
     noApp: "Be programėlės",
   },
   en: {
@@ -32,6 +33,7 @@ const texts: Record<string, CounterTexts> = {
     empty: "Numbers appear here when orders are ready",
     emptyLede: "Scan the code to follow your order on your phone.",
     scan: "Scan to follow your order",
+    first: "Scan to get your number",
     noApp: "No app",
   },
 };

@@ -15,10 +15,16 @@ import { ReceiptQuestion, type ReceiptAnswer } from "@/owner/ReceiptQuestion";
 
 const LOOK_EVERY_MS = 3_000;
 
-/** Their first screen: how orders are numbered comes first, it is what the screen will show. */
-export function FirstTablet(props: Omit<Parameters<typeof ConnectTablet>[0], "settingUp">) {
+/**
+ * Their first screen, where the counter types the numbers: how they look comes first. Where
+ * customers scan first, ORDORAGO gives the numbers and nothing is asked (decision 93).
+ */
+export function FirstTablet({
+  scansFirst,
+  ...props
+}: Omit<Parameters<typeof ConnectTablet>[0], "settingUp"> & { scansFirst: boolean }) {
   const { branchId, name, look } = props;
-  const [asked, setAsked] = useState(false);
+  const [asked, setAsked] = useState(scansFirst);
   if (asked) return <ConnectTablet {...props} settingUp />;
   const keep = async (settings: ReceiptAnswer) => {
     await api(`/v1/branches/${branchId}`, { method: "PATCH", body: { settings } });

@@ -228,6 +228,25 @@ describe("scan first", () => {
     expect((await c.orders())[0]).not.toHaveProperty("silent");
   });
 
+  it("a phone with web alerts rings without a touch; the iPhone app's prove no sound", async () => {
+    const c = await counter();
+    await c.scan();
+    const { id } = (await c.accept("001")).json() as { id: string };
+    const alerts = (channel: "appclip" | "webpush", verifiedAt: Date | null) =>
+      ctx.db
+        .insert(schema.subscriptions)
+        .values({ orderId: id, channel, endpointEncrypted: channel, locale: "lt", verifiedAt });
+    await alerts("appclip", new Date());
+    expect((await c.orders())[0]).toMatchObject({ silent: true });
+    const [web] = await alerts("webpush", null).returning();
+    expect((await c.orders())[0]).toMatchObject({ silent: true });
+    await ctx.db
+      .update(schema.subscriptions)
+      .set({ verifiedAt: sql`now()` })
+      .where(eq(schema.subscriptions.id, web?.id ?? ""));
+    expect((await c.orders())[0]).not.toHaveProperty("silent");
+  });
+
   it("a phone that left makes room, and may come back while its number is free", async () => {
     const c = await counter();
     const anna = await c.scan();
@@ -244,12 +263,102 @@ describe("scan first", () => {
     expect((await c.waiting()).map((a) => a.number)).toEqual(["002"]);
   });
 
-  it("only the counter makes orders: typing one, or the older app, opens nothing", async () => {
+  it("only the counter makes orders: typing one opens nothing", async () => {
     const c = await counter();
     await c.scan();
     expect((await c.type("1")).json()).toMatchObject({ code: "not_added" });
-    expect((await c.oldApp()).json()).toMatchObject({ state: "early", scan: expect.any(String) });
     expect(await c.orders()).toEqual([]);
+  });
+
+  it("the iPhone app shows its number, and follows its order once the counter accepts", async () => {
+    const c = await counter();
+    await c.scan();
+    const start = await c.oldApp();
+    expect(start.json()).toEqual({
+      scan: expect.stringMatching(/^[2-9a-z]{12}$/),
+      state: "order",
+      number: "002",
+    });
+    const { scan } = start.json() as { scan: string };
+    const ask = async () => (await call("GET", `/v1/public/scans/${scan}`)).json();
+    const tap = (action: string, number = "002") =>
+      call("POST", `/v1/public/scans/${scan}`, { payload: { action, number } });
+    // Still at the counter, whatever they tap: "002 is mine", "Not my number", another number
+    expect(await ask()).toEqual({ state: "order", number: "002" });
+    for (const action of ["no", "pick", "type", "yes"]) {
+      expect((await tap(action, action === "type" ? "001" : "002")).json()).toEqual({
+        state: "order",
+        number: "002",
+      });
+    }
+    expect(await c.orders()).toEqual([]);
+    expect((await c.waiting()).map((w) => w.number)).toEqual(["001", "002"]);
+
+    await c.accept("002");
+    const open = (await ask()) as { token: string };
+    expect(open).toMatchObject({
+      state: "following",
+      token: expect.stringMatching(/^[A-Za-z0-9_-]{22}$/),
+      order: { number: "002", status: "WAITING" },
+    });
+    expect((await call("GET", `/v1/public/orders/${open.token}`)).statusCode).toBe(200);
+    // A tap in the app proves no sound: staff call the number
+    expect((await c.orders())[0]).toMatchObject({ silent: true });
+  });
+
+  it("undo with the iPhone app: its number goes, as it scans again", async () => {
+    const c = await counter();
+    const { scan } = (await c.oldApp()).json() as { scan: string };
+    const { id } = (await c.accept("001")).json() as { id: string };
+    expect((await c.act(id, "unaccept")).json()).toMatchObject({ status: "CANCELLED" });
+    expect(await c.waiting()).toEqual([]);
+    expect((await call("GET", `/v1/public/scans/${scan}`)).statusCode).toBe(410);
+    expect((await c.oldApp()).json()).toMatchObject({ state: "order" });
+  });
+
+  it("the iPhone app follows the same rules: only inside, and gone when the way changes", async () => {
+    const c = await counter();
+    const { scan } = (await c.oldApp()).json() as { scan: string };
+    await c.set({ counter: "one" });
+    expect((await call("GET", `/v1/public/scans/${scan}`)).statusCode).toBe(410);
+    await c.set({ counter: "first", place: { lat: 54.68916, lng: 25.2798 } });
+    expect((await c.oldApp()).json()).toMatchObject({ code: "place_needed" });
+    expect(await c.waiting()).toEqual([]);
+  });
+
+  it("an app that was gone too long scans again and gets a new number", async () => {
+    const c = await counter();
+    const { scan } = (await c.oldApp()).json() as { scan: string };
+    await ctx.db
+      .update(schema.arrivals)
+      .set({ createdAt: sql`now() - interval '31 minutes'` })
+      .where(eq(schema.arrivals.branchId, c.id));
+    const late = await call("GET", `/v1/public/scans/${scan}`);
+    expect([late.statusCode, late.json().code]).toEqual([410, "scan_expired"]);
+    expect((await c.oldApp()).json()).toMatchObject({ state: "order" });
+  });
+
+  it("the app shows the receipt's number once the counter typed it", async () => {
+    const c = await counter(true);
+    const { scan, number } = (await c.oldApp()).json() as { scan: string; number: string };
+    expect(number).toBe("K1");
+    await c.accept("K1", "57");
+    expect((await call("GET", `/v1/public/scans/${scan}`)).json()).toMatchObject({
+      state: "following",
+      order: { number: "057" },
+    });
+  });
+
+  it("the owner's test page sees who waits, and strangers don't", async () => {
+    const c = await counter();
+    await c.scan();
+    const url = `/v1/branches/${c.id}/arrivals`;
+    expect((await call("GET", url, { cookie })).json()).toEqual([
+      { id: expect.any(String), number: "001", createdAt: expect.any(String) },
+    ]);
+    expect((await call("GET", url)).statusCode).toBe(401);
+    const other = (await signIn(ctx, `other-${unique()}@example.com`)).cookie;
+    expect((await call("GET", url, { cookie: other })).statusCode).toBe(404);
   });
 
   it("a second accept after an undo is a new order, and its phone must speak up again", async () => {

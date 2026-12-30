@@ -72,7 +72,7 @@ describe("your business", () => {
           numberFormat: { kind: "range", min: 1, max: 999 },
           languages: ["lt", "en"],
           orderQr: "auto",
-          counter: "one",
+          counter: "first",
           guard: "added",
         },
       },

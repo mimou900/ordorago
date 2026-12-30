@@ -31,6 +31,8 @@ export interface CounterTexts {
   empty: string;
   emptyLede: string;
   scan: string;
+  /** Where customers scan first: the code gives them their number. */
+  first: string;
   noApp: string;
 }
 
@@ -242,6 +244,7 @@ export function CounterScreen({ texts }: { texts: Record<string, CounterTexts> }
       {place.slice(0, 1).toUpperCase()}
     </span>
   );
+  const sign = branch.settings.counter === "first" ? "first" : "scan";
   const idle = numbers.length === 0 && preparing.length === 0;
 
   return (
@@ -261,8 +264,8 @@ export function CounterScreen({ texts }: { texts: Record<string, CounterTexts> }
             </div>
             <div>
               {code}
-              <h2>{main.scan}</h2>
-              {second ? <p lang={secondLocale}>{second.scan}</p> : null}
+              <h2>{main[sign]}</h2>
+              {second ? <p lang={secondLocale}>{second[sign]}</p> : null}
             </div>
           </div>
         ) : (
@@ -335,14 +338,14 @@ export function CounterScreen({ texts }: { texts: Record<string, CounterTexts> }
       <footer className="counter-foot">
         {idle ? null : code}
         <p>
-          {idle ? null : main.scan}
+          {idle ? null : main[sign]}
           {live ? (
             <small>
               {main.noApp}
               {second && !idle ? (
                 <>
                   {" · "}
-                  <span lang={secondLocale}>{second.scan}</span>
+                  <span lang={secondLocale}>{second[sign]}</span>
                 </>
               ) : null}
             </small>

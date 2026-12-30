@@ -12,12 +12,13 @@ const order = (status: "WAITING" | "READY", pending: string | null = null, id = 
   readyPendingUntil: pending,
 });
 const open = (...body: ReturnType<typeof order>[]) => ({ status: 200, body });
-const render = () =>
+const render = (first = false) =>
   renderWithIntl(
     <TestOrder
       branchId="b1"
       counterCode="demqr234"
       number="34"
+      first={first}
       look={draw({ foodKind: "sushi", also: [], dish: null, tint: null })}
       name="Mori Sushi"
     />,
@@ -59,6 +60,36 @@ describe("the test order", () => {
     expect(screen.getByRole("heading", { name: "It rings!" })).toBeTruthy();
     const home = screen.getByRole("link", { name: "Open my restaurant" });
     expect(home.getAttribute("href")).toBe("/owner");
+  });
+
+  it("scan first: the phone shows a number, they accept it, press READY, and it rings", async () => {
+    vi.useFakeTimers();
+    const phone = { id: "a1", number: "1", createdAt: "2026-12-25T10:00:00Z" };
+    const fetchMock = mockApi(
+      open(),
+      { status: 200, body: [] },
+      open(),
+      { status: 200, body: [phone] },
+      { status: 201, body: order("WAITING") },
+      { status: 202, body: order("WAITING", "2026-12-25T10:00:03Z") },
+      open(order("READY")),
+      { status: 200, body: [] },
+    );
+    const { container } = render(true);
+    await pass(1);
+    expect(screen.getByText(/You get a number, like your customers/)).toBeTruthy();
+    expect(document.querySelectorAll(".try-steps li")).toHaveLength(4);
+    await pass(LOOK_EVERY_MS);
+    expect(screen.getByRole("heading", { name: "Now accept the order" })).toBeTruthy();
+    expect(document.querySelector("[aria-current=step]")?.textContent).toBe("Accept");
+    fireEvent.click(screen.getByRole("button", { name: "Accept 1" }));
+    await pass(1);
+    expect(url(fetchMock.mock.calls[4])).toContain("/v1/branches/b1/arrivals/a1/accept");
+    fireEvent.click(screen.getByRole("button", { name: "READY" }));
+    await pass(LOOK_EVERY_MS);
+    expect(screen.getByRole("heading", { name: "It rings!" })).toBeTruthy();
+    vi.useRealTimers();
+    expect((await axe(container)).violations).toEqual([]);
   });
 
   it("follows one order, and keeps it once it rang", () => {

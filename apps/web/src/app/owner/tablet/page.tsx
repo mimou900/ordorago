@@ -40,6 +40,8 @@ export default async function ConnectTabletPage({
     name: org.name,
     address: `${origin}/tablet`,
   };
-  if (setup?.tablets === 0) return <FirstTablet {...page} />;
+  if (setup?.tablets === 0) {
+    return <FirstTablet {...page} scansFirst={branch.settings.counter === "first"} />;
+  }
   return <ConnectTablet {...page} settingUp={settingUp} />;
 }

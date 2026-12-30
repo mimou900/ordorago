@@ -146,8 +146,8 @@
     "filmHint": "Une commande, du début à la fin. Une minute environ, sans le son : les mots sont à l’écran.",
     "read": "Lire plutôt",
     "steps": {
-      "add": "Votre équipe ajoute le numéro de la commande sur l’écran de l’équipe.",
-      "scan": "Le client scanne le QR code au comptoir et voit cette commande sur son téléphone. Sans application.",
+      "add": "Il le montre en commandant. Votre équipe touche ce numéro sur l’écran de l’équipe.",
+      "scan": "Le client scanne le QR code au comptoir et reçoit un numéro sur son téléphone. Sans application.",
       "ready": "Le plat est prêt : votre équipe appuie sur PRÊTE et le téléphone sonne.",
       "collect": "Le client appuie sur « J’arrive », récupère sa commande, et c’est terminé.",
       "early": "PRÊTE trop tôt ? Un geste suffit pour annuler, et le téléphone s’excuse.",
@@ -693,13 +693,14 @@
         },
         "callOut": {
           "title": "« À appeler » ?",
-          "text": "Ce client n’a pas de téléphone. Appelez son numéro."
+          "text": "Ce téléphone ne peut pas sonner. Appelez le numéro."
         },
         "orange": {
           "title": "Numéro orange ?",
           "text": "Ce client attend depuis le plus longtemps."
         }
-      }
+      },
+      "show": "Un client a scanné. Son téléphone montre {number}. Touchez {number}."
     },
     "problem": {
       "title": "Que se passe-t-il ?",
@@ -733,7 +734,8 @@
     "muted": "Son coupé. Activer",
     "unmuted": "Son activé. Couper",
     "qr": "QR code pour suivre votre commande",
-    "reconnecting": "Reconnexion"
+    "reconnecting": "Reconnexion",
+    "first": "Scannez pour avoir votre numéro"
   },
   "orderQr": {
     "yourOrder": "Votre commande",
@@ -790,7 +792,8 @@
       "finding": "Recherche de votre comptoir…",
       "found": "Votre comptoir est enregistré.",
       "failed": "Votre position est introuvable. Autorisez-la, puis réessayez.",
-      "unsure": "Votre position n’est pas sûre. Utilisez un téléphone, près d’une fenêtre."
+      "unsure": "Votre position n’est pas sûre. Utilisez un téléphone, près d’une fenêtre.",
+      "nowAccepted": "Commandes que vous acceptez"
     },
     "links": "Avis et réseaux sociaux",
     "linksLede": "Après avoir récupéré leur commande, les clients sont invités à laisser un avis sur Google Maps et à vous suivre. Laissez un champ vide pour le masquer.",
@@ -923,7 +926,8 @@
     "failed": "Le fichier n’a pas pu être créé. Essayez un format plus petit.",
     "downloadHint": "Un PDF à imprimer quand vous voulez ou à envoyer par e‑mail",
     "otherWays": "Autres possibilités",
-    "printNow": "Imprimer maintenant"
+    "printNow": "Imprimer maintenant",
+    "first": "Scannez pour avoir votre numéro"
   },
   "invite": {
     "title": "Gérer {branch}",
@@ -1118,7 +1122,7 @@
         },
         "pos": {
           "q": "Dois-je changer de caisse ?",
-          "a": "Non. Ça fonctionne à côté de votre caisse. Sans écran pour afficher le code, le client tape le numéro imprimé sur son ticket."
+          "a": "Non. Ça fonctionne à côté de votre caisse. ORDORAGO donne un numéro à chaque client. Si votre caisse en imprime un, votre équipe peut taper celui-là."
         },
         "languages": {
           "q": "Quelles langues sont disponibles ?",
@@ -1243,7 +1247,7 @@
         "title": "Une commande, du scan au retrait",
         "preparing": {
           "title": "Ils scannent.",
-          "body": "Sans appli."
+          "body": "Ils ont un numéro. Sans appli."
         },
         "ready": {
           "title": "Vous touchez PRÊTE.",
@@ -1262,7 +1266,7 @@
         },
         "stick": {
           "title": "Posez-le sur le comptoir",
-          "body": "Les clients le scannent après avoir commandé."
+          "body": "Les clients le scannent et reçoivent un numéro."
         },
         "tablet": {
           "title": "Ouvrez ORDORAGO sur une tablette",
@@ -1314,7 +1318,7 @@
       },
       "phone": {
         "title": "Comment marche le bipeur sur le téléphone du client",
-        "body": "Le client scanne un QR code au comptoir et sa commande s'ouvre sur son téléphone, sans appli à installer. Quand votre équipe appuie sur PRÊTE, le téléphone sonne. Il vous faut une tablette ou un téléphone avec un navigateur, et une connexion internet."
+        "body": "Le client scanne un QR code au comptoir et reçoit un numéro sur son téléphone, sans appli à installer. Votre équipe touche ce numéro pour prendre la commande. Quand elle appuie sur PRÊTE, le téléphone sonne. Il vous faut une tablette ou un téléphone avec un navigateur, et une connexion internet."
       },
       "compareTitle": "Côte à côte",
       "compareTopic": "Ce que vous comparez",
@@ -1424,7 +1428,7 @@
         },
         "data": {
           "q": "Que gardez-vous sur moi, et combien de temps ?",
-          "a": "Seulement le numéro de commande saisi, l’état de la commande et ses horaires, votre langue et, si vous en donnez une, votre note en étoiles. Si vous avez activé les alertes, l’adresse que votre téléphone nous donne pour elles est chiffrée et supprimée 24 heures après la clôture de la commande. La politique de confidentialité donne le détail."
+          "a": "Seulement votre numéro de commande, l’état de la commande et ses horaires, votre langue et, si vous en donnez une, votre note en étoiles. Si vous avez activé les alertes, l’adresse que votre téléphone nous donne pour elles est chiffrée et supprimée 24 heures après la clôture de la commande. La politique de confidentialité donne le détail."
         },
         "restaurant": {
           "q": "Je tiens un restaurant. Comment commencer ?",
@@ -1452,7 +1456,7 @@
         "customers": {
           "title": "Si vous suivez une commande",
           "p1": "Aucun compte n’est nécessaire. Nous ne demandons jamais votre nom, votre adresse e-mail ni votre numéro de téléphone. Certains restaurants n’acceptent que les commandes sur place : votre téléphone demande alors votre position, nous la comparons une fois à celle du restaurant et ne l’enregistrons pas.",
-          "p2": "Nous enregistrons le numéro de commande saisi, l’établissement, les changements d’état de la commande et leurs horaires, la langue de la page et, si vous en donnez une, votre note en étoiles.",
+          "p2": "Nous enregistrons votre numéro de commande, l’établissement, les changements d’état de la commande et leurs horaires, la langue de la page et, si vous en donnez une, votre note en étoiles. Tant que le comptoir n’a pas accepté votre commande, nous gardons aussi une forme brouillée de votre adresse internet, pour qu’une seule personne ne prenne pas tous les numéros.",
           "p3": "Si vous activez les alertes, nous enregistrons l’adresse que votre téléphone ou votre navigateur nous donne pour les notifications (une adresse web push ou un jeton de notification Apple). Elle est chiffrée et supprimée 24 heures après la clôture de la commande.",
           "p4": "Votre téléphone garde un lien vers la commande pendant 24 heures pour que vous puissiez y revenir. L’application ORDORAGO pour iPhone garde la liste de vos commandes récentes uniquement sur le téléphone.",
           "p5": "Les données de commande sans aucune donnée personnelle (numéro, horaires, état, note en étoiles) sont conservées jusqu’à 24 mois pour montrer aux restaurants comment se déroule leur service, puis supprimées."
@@ -1588,6 +1592,7 @@
     "ready": "Votre commande est prête !",
     "steps": {
       "scan": "Scanner",
+      "accept": "Accepter",
       "press": "PRÊTE",
       "ring": "Ça sonne"
     },
@@ -1597,20 +1602,21 @@
     "press": "Votre équipe le fait quand le plat est prêt. Écoutez votre téléphone.",
     "pressHere": "Votre équipe le fait quand le plat est prêt. Revenez ensuite à la page de commande et écoutez.",
     "rang": "C’est ce que reçoivent vos clients.",
-    "rangHere": "Revenez à la page de commande pour le voir. C’est ce que reçoivent vos clients."
+    "rangHere": "Revenez à la page de commande pour le voir. C’est ce que reçoivent vos clients.",
+    "scanIt": "Scannez le code avec votre téléphone. Vous recevez un numéro, comme vos clients.",
+    "accept": "Acceptez la commande",
+    "tapIt": "Votre client montre ce numéro en commandant. Votre équipe le touche sur l’écran de l’équipe.",
+    "atCounter": "Montrez ce numéro",
+    "take": "Accepter {number}"
   },
   "counterSetup": {
-    "busy": "Votre comptoir est-il très occupé ?",
     "one": {
-      "when": "Quelques personnes à la fois",
       "what": "Un code QR imprimé"
     },
     "two": {
-      "when": "La queue aux heures de pointe",
       "what": "Deux codes QR imprimés, côte à côte"
     },
     "tickets": {
-      "when": "Une longue queue toute la journée",
       "what": "Un ticket numéroté par client"
     },
     "scanMe": "Scannez-moi",
@@ -1634,9 +1640,11 @@
     "onPhone": "Téléphone du client",
     "onStaff": "Votre écran",
     "first": {
-      "when": "Les clients scannent avant de commander",
-      "what": "Ils montrent un numéro, vous le touchez"
-    }
+      "when": "Ils scannent d’abord",
+      "what": "Leur téléphone montre un numéro, vous le touchez"
+    },
+    "way": "Comment les clients reçoivent leur numéro",
+    "old": "Ce que vous utilisez maintenant"
   },
   "plan": {
     "count": "Commandes scannées par les clients",
