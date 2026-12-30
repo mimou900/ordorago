@@ -1200,8 +1200,9 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
   /** The counter accepted this phone: its order from now on. */
   function followAccepted(answer: { token: string; order: OrderView }) {
     if (!arrival) return;
+    // Said again even if it was before: an undo this page never saw made the counter forget it
+    keepArrival({ ...arrival, token: answer.token, told: false });
     if (touchedOnce) tellRings();
-    keepArrival({ ...arrival, token: answer.token });
     follow(answer);
     // Allowed before on this phone: nothing left to tap
     if (token === answer.token && permissionNow() === "granted") {

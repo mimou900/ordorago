@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import {
   and,
   count,
@@ -22,7 +23,7 @@ import { z } from "zod";
 import { canEditBranch, canEditOrganization, canSeeBranch } from "../authz.ts";
 import { stillThere } from "../delete-restaurant.ts";
 import { ApiError, forbidden, isUniqueViolation, notFound } from "../errors.ts";
-import { scansFirst, type Arrivals } from "../arrivals.ts";
+import type { Arrivals } from "../arrivals.ts";
 import type { Live } from "../live/index.ts";
 import type { OrderQr } from "../order-qr.ts";
 import { requireApprovedOrganization, reviewStatusOfBranch } from "../review.ts";
@@ -179,9 +180,13 @@ export function branchRoutes(
             );
         }
         // Staff screens show their list of phones, or not any more (decision 91)
-        if (settingsUpdate?.orderQr || settingsUpdate?.counter) {
-          // Their page then scans again by itself, the new way
-          if (!scansFirst(updated.settings)) await arrivals.closeAll(updated.id);
+        if (settingsUpdate?.orderQr || settingsUpdate?.counter || settingsUpdate?.numberFormat) {
+          // The numbers on waiting phones no longer fit: their page scans again by itself
+          const before = branchSettingsSchema.parse(branch.settings);
+          const same = (["counter", "orderQr", "numberFormat"] as const).every((key) =>
+            isDeepStrictEqual(before[key], settings[key]),
+          );
+          if (!same) await arrivals.closeAll(updated.id);
           await live.publishArrivals(updated.id);
         }
         return toBranchDto(updated);

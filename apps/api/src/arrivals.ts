@@ -87,20 +87,28 @@ export function createArrivals(deps: { db: Database; live: Live }) {
         };
   }
 
+  /** One at a time for each counter, until the transaction ends. */
+  const oneAtATime = (tx: Tx, branchId: string) =>
+    tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`arrivals:${branchId}`}, 0))`);
+
   /**
    * The next free number, held by this row. `phone` null: a customer without one, whom staff can
    * always add: with every number waiting on a phone, the oldest phone gives up its place.
    */
   async function give(branch: Branch, phone: { key: string; address: string } | null) {
     if (await isPaused(db, branch.id)) throw paused();
-    const { room, next } = numbersOf(branch.settings);
     const serviceDate = serviceDateFor(branch.timezone, new Date());
     return db.transaction(async (tx) => {
-      // One at a time for each counter: two phones never want the same number, and nobody
-      // slips past the limits
-      await tx.execute(
-        sql`select pg_advisory_xact_lock(hashtextextended(${`arrivals:${branch.id}`}, 0))`,
-      );
+      // Two phones never want the same number, and nobody slips past the limits
+      await oneAtATime(tx, branch.id);
+      // The owner may have changed how the counter works while this phone waited its turn: it
+      // asks again, the new way
+      const [now] = await tx
+        .select({ settings: schema.branches.settings })
+        .from(schema.branches)
+        .where(eq(schema.branches.id, branch.id));
+      if (!now || !scansFirst(now.settings)) throw busy();
+      const { room, next } = numbersOf(now.settings);
       await tx
         .update(a)
         .set(closed)
@@ -151,10 +159,18 @@ export function createArrivals(deps: { db: Database; live: Live }) {
             .limit(1);
       let number = next(last?.number ?? lastOrder?.number ?? null, taken);
       if (!number && !phone) {
-        const oldest = waiting.find((w) => !openOrders.some((o) => o.number === w.number));
-        if (oldest) {
-          await tx.update(a).set(closed).where(eq(a.id, oldest.id));
-          number = oldest.number;
+        for (const phone of waiting) {
+          if (openOrders.some((o) => o.number === phone.number)) continue;
+          const [free] = await tx
+            .update(a)
+            .set(closed)
+            // Not one another tablet accepted at this very moment
+            .where(and(eq(a.id, phone.id), openPhones(branch.id)))
+            .returning({ number: a.number });
+          if (free) {
+            number = free.number;
+            break;
+          }
         }
       }
       if (!number) throw busy();
@@ -248,7 +264,10 @@ export function createArrivals(deps: { db: Database; live: Live }) {
 
     /** The location works another way from now on: nobody would see these phones any more. */
     async closeAll(branchId: string) {
-      await db.update(a).set(closed).where(openPhones(branchId));
+      await db.transaction(async (tx) => {
+        await oneAtATime(tx, branchId);
+        await tx.update(a).set(closed).where(openPhones(branchId));
+      });
     },
 
     /** Of these orders, those whose phone nobody touched: it can't ring, so staff call out. */

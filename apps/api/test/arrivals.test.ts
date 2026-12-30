@@ -311,6 +311,16 @@ describe("scan first", () => {
     expect(after?.address).toBeNull();
   });
 
+  it("new numbers at the counter: phones with an old one scan again, the same ones keep it", async () => {
+    const c = await counter();
+    const anna = await c.scan();
+    await c.set({ counter: "first" });
+    expect(await anna.look()).toMatchObject({ number: "001" });
+    await c.set({ numberFormat: { kind: "range", min: 500, max: 599 } });
+    expect(await anna.look()).toMatchObject({ code: "scan_expired" });
+    expect((await c.scan()).first).toMatchObject({ number: "500" });
+  });
+
   it("another restaurant's tablet can't accept or undo, and made-up keys find nothing", async () => {
     const c = await counter();
     const other = await counter();

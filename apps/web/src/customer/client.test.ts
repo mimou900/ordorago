@@ -1485,6 +1485,15 @@ describe("scan first (decision 91)", () => {
     expect(calls).toContain(RINGS);
   });
 
+  it("accepted: says again that it rings, as an undo it never saw made the counter forget", async () => {
+    await scanned();
+    answer(RINGS, { status: 204 }, { status: 204 });
+    await touch();
+    answer(LOOK, ok(following));
+    await wait();
+    expect(calls.filter((c) => c === RINGS)).toHaveLength(2);
+  });
+
   it("rings when it was ready before the page asked again", async () => {
     await scanned();
     answer(LOOK, ok({ ...following, order: view({ number: "43", status: "READY" }) }));
@@ -1549,8 +1558,8 @@ describe("scan first (decision 91)", () => {
     expect(page.screen.kind).toBe("order");
     expect(text()).not.toContain("cancelled");
     expect(lastStream().url).toContain(next);
-    // The counter hears again that this phone rings
-    expect(calls.filter((c) => c === RINGS)).toHaveLength(2);
+    // The counter hears again that this phone rings, for each time it accepted it
+    expect(calls.filter((c) => c === RINGS)).toHaveLength(3);
   });
 
   it("no signal when the counter took it back: asks again instead of saying cancelled", async () => {

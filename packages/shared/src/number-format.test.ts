@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { nextOrderNumber, parseOrderNumber, type NumberFormat } from "./number-format.ts";
+import {
+  nextOrderNumber,
+  numbersIn,
+  parseOrderNumber,
+  type NumberFormat,
+} from "./number-format.ts";
 
 const range: NumberFormat = { kind: "range", min: 1, max: 999 };
 const prefix: NumberFormat = { kind: "prefix", prefix: "A", digits: 3 };
@@ -117,5 +122,15 @@ describe("the next number ORDORAGO gives", () => {
         expect(parseOrderNumber(last ?? "", format)).toEqual({ ok: true, number: last });
       }
     }
+  });
+});
+
+describe("numbersIn", () => {
+  it.each([
+    [{ kind: "range", min: 1, max: 999 }, 999],
+    [{ kind: "range", min: 5, max: 5 }, 1],
+    [{ kind: "prefix", prefix: "A", digits: 2 }, 99],
+  ] as const)("%j has %i numbers", (format, count) => {
+    expect(numbersIn(format)).toBe(count);
   });
 });
