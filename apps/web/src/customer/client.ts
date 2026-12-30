@@ -358,6 +358,9 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
 
   function render() {
     const hadFocus = root.contains(doc.activeElement) && doc.activeElement !== root;
+    const langs = root.querySelector<HTMLDetailsElement>(".langs");
+    const choosing = langs?.open === true;
+    const inLangs = langs?.contains(doc.activeElement) === true;
     root.innerHTML = renderScreen(screen, {
       t,
       branch,
@@ -383,8 +386,12 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
       animateCard = false;
       cardIn();
     }
+    // Somebody is choosing a language: news about the order must not close it under the finger
+    const again = choosing ? root.querySelector<HTMLDetailsElement>(".langs") : null;
+    if (again) again.open = true;
     // The element that had focus is gone: put it on the new screen's heading
-    if (hadFocus) (root.querySelector("[data-focus]") as HTMLElement | null)?.focus();
+    if (again && inLangs) again.querySelector("summary")?.focus();
+    else if (hadFocus) (root.querySelector("[data-focus]") as HTMLElement | null)?.focus();
   }
 
   // ------------------------------------------------------------ state changes

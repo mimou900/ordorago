@@ -1553,6 +1553,26 @@ describe("scan first (decision 91)", () => {
     expect(calls).not.toContain(RINGS);
   });
 
+  it("the language menu stays open when the screen is drawn again", async () => {
+    answer(START, ok({ arrival: KEY, ...show }));
+    const french = { locale: "fr", name: "Français", current: false };
+    const languages = [...scanning.languages, french];
+    page = startCustomerPage(root, { ...scanning, languages }, { ...env(), fresh: true });
+    pages.push(page);
+    await flush();
+    answer(LOOK, ok(following));
+    await wait();
+    const summary = () => root.querySelector(".langs summary") as HTMLElement;
+    summary().focus();
+    summary().click();
+    (root.querySelector(".langs") as HTMLDetailsElement).open = true;
+    answer(RINGS, { status: 204 });
+    await wait();
+    expect(root.querySelector(".ring")).toBeNull();
+    expect((root.querySelector(".langs") as HTMLDetailsElement).open).toBe(true);
+    expect(document.activeElement).toBe(summary());
+  });
+
   it("a touch only after it was accepted still tells the counter", async () => {
     await scanned();
     answer(LOOK, ok(following));
