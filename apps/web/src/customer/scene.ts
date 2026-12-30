@@ -7,8 +7,6 @@ import { shopArt, streetArt } from "@/owner/shop-art";
 export interface Scene {
   /** The street and the shop, its sign with the restaurant's name. */
   shop: string;
-  /** What they cook, for the plate on READY. */
-  dish: string;
   /** Behind the shop, and around the browser's own bars. */
   card: string;
   /** The page's CSP allows no style attributes: these go in its one style sheet. */
@@ -21,8 +19,7 @@ export function sceneOf(look: unknown, name: string): Scene {
   const drawn = draw(known.success ? known.data : null);
   return {
     shop: `<svg class="street" viewBox="0 0 600 480" preserveAspectRatio="xMidYMax slice" focusable="false">${streetArt(drawn)}</svg><svg class="shop" viewBox="0 0 400 300" preserveAspectRatio="xMidYMax meet" focusable="false">${shopArt(drawn, name)}</svg>`,
-    dish: `<svg class="dish" viewBox="0 0 190 170" focusable="false">${drawn.art}</svg>`,
     card: drawn.card,
-    css: `:root{--shop-card:${drawn.card};--shop-plate:${drawn.plate}}`,
+    css: `:root{--shop-card:${drawn.card}}`,
   };
 }

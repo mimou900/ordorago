@@ -160,7 +160,6 @@ describe("GET /r/{code}", () => {
     ]);
     expect(Object.keys(config.branch).sort()).toEqual([
       "code",
-      "dish",
       "links",
       "logoUrl",
       "name",

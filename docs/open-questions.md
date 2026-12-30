@@ -781,7 +781,8 @@ Decisions needed before or during the build. When one is answered, move it to
     Every screen shows the drawn shop of decision 62: the restaurant's name on the sign (its name, not
     the location's), its colour, and its dish, which moves while the order is made. It fills the phone
     from edge to edge, and the browser's own bars take the shop's colour. Under it one white (or Ink)
-    panel says one thing. READY stays the whole screen in lime, with the dish on a plate. The three
+    panel says one thing. READY stays the whole screen in lime, with a tick and no
+    picture of the food (the founder, the same day). The three
     waiting scenes of the page go; the iPhone app keeps them until its own update. The number has no
     sign in front of it: 43 at the counter is 43 on every screen.
     After pickup everyone is asked for stars, and the restaurant's social pages are there at once.

@@ -408,7 +408,6 @@
     "show": {
       "title": "Show this number at the counter",
       "hint": "The restaurant is taking your order",
-      "touch": "Touch the screen once and it will ring",
       "rings": "Your phone will ring. Keep this page open."
     },
     "queue": "{count, plural, one {# order before yours} other {# orders before yours}}",
@@ -444,7 +443,11 @@
     "rate": "How was your experience?",
     "review": "Review on Google Maps",
     "follow": "Follow {name}",
-    "change": "Change number"
+    "change": "Change number",
+    "ring": {
+      "title": "Tap so your phone rings",
+      "why": "Or you could miss your order"
+    }
   },
   "staff": {
     "live": "Live",

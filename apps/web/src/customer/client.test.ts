@@ -85,6 +85,7 @@ let now: number;
 let chime: {
   unlock: ReturnType<typeof vi.fn>;
   play: ReturnType<typeof vi.fn>;
+  sample: ReturnType<typeof vi.fn>;
   asleep: ReturnType<typeof vi.fn>;
   pageHidden: ReturnType<typeof vi.fn>;
 };
@@ -161,7 +162,13 @@ beforeEach(() => {
   calls = [];
   store = new Map();
   now = Date.parse("2026-11-09T14:05:00Z");
-  chime = { unlock: vi.fn(), play: vi.fn(), asleep: vi.fn(() => false), pageHidden: vi.fn() };
+  chime = {
+    unlock: vi.fn(),
+    play: vi.fn(),
+    sample: vi.fn(),
+    asleep: vi.fn(() => false),
+    pageHidden: vi.fn(),
+  };
   vibrate = vi.fn<(pattern: number[]) => void>();
   document.body.innerHTML = `<div id="announce-assertive" aria-live="assertive"></div><div id="announce-polite" aria-live="polite"></div><main id="app"></main>`;
   root = document.getElementById("app") as HTMLElement;
@@ -853,6 +860,14 @@ describe("webAudioChime: the pager sound in a real browser", () => {
     expect(session.type).toBe("playback");
   });
 
+  it("a first touch is answered with two beeps, not the alarm", async () => {
+    const chimeIn = webAudioChime(fakeWindow());
+    chimeIn.sample();
+    await chimeIn.unlock();
+    chimeIn.sample();
+    expect((FakeAudioContext.made[0] as FakeAudioContext).oscillators).toHaveLength(2);
+  });
+
   it("wakes the sound again before ringing (iOS pauses it in the background)", async () => {
     const chimeIn = webAudioChime(fakeWindow());
     chimeIn.unlock();
@@ -1466,10 +1481,10 @@ describe("scan first (decision 91)", () => {
     await open({ fresh: true });
   };
 
-  it("shows the number at once with nothing to press, then follows the order by itself", async () => {
+  it("shows the number at once with nothing they must press, then follows the order by itself", async () => {
     await scanned();
     expect(root.querySelector("h1")?.textContent).toBe("43 Show this number at the counter");
-    expect(root.querySelectorAll("button")).toHaveLength(0);
+    expect(root.querySelectorAll("button")).toHaveLength(1);
     expect(announced("polite")).toContain("43");
     answer(LOOK, ok(show), ok(following));
     await wait();
@@ -1483,13 +1498,46 @@ describe("scan first (decision 91)", () => {
 
   it("one touch anywhere lets it ring, and the counter hears of it once", async () => {
     await scanned();
-    expect(text()).toContain("Touch the screen once");
+    expect(root.querySelector(".ring")?.textContent).toContain("Tap so your phone rings");
     answer(RINGS, { status: 204 });
     await touch();
     await touch();
     expect(chime.unlock).toHaveBeenCalled();
+    // They hear and feel at once that it works, once
+    expect(chime.sample).toHaveBeenCalledTimes(1);
+    expect(chime.play).not.toHaveBeenCalled();
+    expect(vibrate).toHaveBeenCalledTimes(1);
+    expect(root.querySelector(".ring")).toBeNull();
+    expect(announced("polite")).toContain("Your phone will ring");
     expect(text()).toContain("Your phone will ring");
     expect(calls.filter((c) => c === RINGS)).toHaveLength(1);
+  });
+
+  it("a finger that only scrolled wakes nothing (Android): the bell stays, nobody is told", async () => {
+    await scanned();
+    chime.asleep.mockReturnValue(true);
+    await touch();
+    expect(root.querySelector(".ring")).not.toBeNull();
+    expect(calls).not.toContain(RINGS);
+    chime.asleep.mockReturnValue(false);
+    answer(RINGS, { status: 204 });
+    await touch();
+    expect(root.querySelector(".ring")).toBeNull();
+    expect(calls).toContain(RINGS);
+  });
+
+  it("not touched when it was accepted: the next screen asks again, and one tap does it", async () => {
+    await scanned();
+    answer(LOOK, ok(following));
+    await wait();
+    const ring = root.querySelector(".foot .ring") as HTMLElement;
+    expect(ring.dataset.action).toBe("pager");
+    answer(RINGS, { status: 204 });
+    ring.click();
+    await flush();
+    expect(chime.sample).toHaveBeenCalledTimes(1);
+    expect(calls).toContain(RINGS);
+    expect(text()).toContain("Pager mode is on");
   });
 
   it("a touch only after it was accepted still tells the counter", async () => {

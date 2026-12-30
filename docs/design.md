@@ -113,8 +113,10 @@ any live language: words that were longer than the English ones have shorter web
 On its side, the shop stands beside the panel. The server draws the shop, so the phone gets one
 restaurant's drawing and no more script.
 
-1. **Scan first:** the number as big as the room allows, "Show this number at the counter", and one line
-   about the sound. No button.
+1. **Scan first:** the number as big as the room allows, "Show this number at the counter", then the
+   bell to touch: "Tap so your phone rings", "Or you could miss your order" (76 px). Any touch on the
+   page counts and is answered with two short beeps, a buzz and a tick. The bell swings for under five
+   seconds, then rests. Nothing waits for the tap: the counter can accept without it.
 2. **Type a number:** "Track your order", the field (76 px, numeric keyboard, example in the branch's own
    format), "Track my order". A wrong number says so under the field: Coral, an icon and words.
 3. **Preparing:** the number, "Being prepared" (amber), "2 orders before yours" from real data ("You're
@@ -122,9 +124,11 @@ restaurant's drawing and no more script.
    - push available: **Turn on alerts**
    - no push: **Keep my phone as pager** (no SMS option: decision 34)
    - alerts already on: no button
+   - not touched yet: the bell of the first screen instead of the card; one tap wakes the sound and
+     does the first two
    Quiet links in one row: "Share", "Add another", "Change number" or "Not my number". A phone that
    scanned first has no third one: its number is always its own.
-4. **READY:** the whole screen lime, Ink text: the dish on a plate, "Your order is ready!"
+4. **READY:** the whole screen lime, Ink text: a tick in a circle, "Your order is ready!"
    (`aria-live="assertive"`), the number, where to collect it, and the Ink "I'm coming" button (64 px,
    lime text), which turns into "You're on your way!".
 5. **Collected:** "Enjoy your meal!", five stars for everyone, their social pages, "Not now". Then "Thank

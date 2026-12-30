@@ -31,9 +31,8 @@ export interface BranchInfo {
   pickupText: string;
   /** After collecting: the review once they gave a rating, their pages in any case. */
   links?: BranchLinks;
-  /** Their own shop and dish as SVG, drawn and escaped by the server (scene.ts). */
+  /** Their own shop as SVG, drawn and escaped by the server (scene.ts). */
   shop?: string;
-  dish?: string;
   /** The server opens the order that waits for its scan (decision 63); absent on an older one. */
   scan?: boolean;
   /** Only phones inside the restaurant may open an order here (decision 72). */
@@ -347,6 +346,8 @@ export interface RenderContext {
   mayBeWrong?: boolean;
   /** The counter accepted this phone: its number is not theirs to change (decision 91). */
   accepted?: boolean;
+  /** Nobody touched this page yet, so the browser keeps it silent (Android above all). */
+  untouched?: boolean;
   /** The other orders this phone follows here (all of them on the "orders" screen). */
   others?: readonly OtherOrder[];
 }
@@ -475,6 +476,13 @@ const loadingScreen = (ctx: RenderContext) =>
 const mainButton = (action: string, label: string) =>
   `<button class="primary" type="button" data-action="${action}">${escapeHtml(label)}</button>`;
 
+/**
+ * Asks for the one touch the browser needs before it lets the page ring: what they win, then what
+ * they lose without it. Any touch counts, and it answers at once with a short beep and a buzz.
+ */
+const ringButton = (t: Translate, action: string) =>
+  `<button class="primary ring" type="button" data-action="${action}">${ICONS.bell}<span><b>${escapeHtml(t("web.ring.title"))}</b><small>${escapeHtml(t("web.ring.why"))}</small></span></button>`;
+
 /** The alert card and what goes in the footer with it (one option at a time). */
 function alertCard(ctx: RenderContext): { card: string; action: string } {
   const { t } = ctx;
@@ -483,11 +491,14 @@ function alertCard(ctx: RenderContext): { card: string; action: string } {
   const primary = mainButton;
   switch (ctx.alerts ?? "none") {
     case "offerPush":
+      // One tap: the sound, and the browser's own question about alerts
+      if (ctx.untouched) return { card: "", action: ringButton(t, "alerts") };
       return {
         card: card("offerPush", ICONS.bell, t("web.alert.push.title"), t("web.alert.push.body")),
         action: primary("alerts", t("web.alert.push.action")),
       };
     case "offerPager":
+      if (ctx.untouched) return { card: "", action: ringButton(t, "pager") };
       return {
         card: card(
           "offerPager",
@@ -584,8 +595,12 @@ function showScreen(ctx: RenderContext, s: Extract<Screen, { kind: "show" }>) {
     ctx,
     languagePicker(ctx),
     `<h1 class="mine show" tabindex="-1" data-focus><span class="big" dir="ltr">${escapeHtml(s.number)}</span> <span class="title">${escapeHtml(t("web.show.title"))}</span></h1>
-<p class="lede">${escapeHtml(t("web.show.hint"))}</p>
-<p class="sound-line">${s.rings ? ICONS.tick : ICONS.bell}<span>${escapeHtml(t(s.rings ? "web.show.rings" : "web.show.touch"))}</span></p>`,
+${
+  s.rings
+    ? `<p class="lede">${escapeHtml(t("web.show.hint"))}</p>
+<p class="sound-line">${ICONS.tick}<span>${escapeHtml(t("web.show.rings"))}</span></p>`
+    : ringButton(t, "ring")
+}`,
   );
 }
 
@@ -638,6 +653,7 @@ ${message}${steps(t, dim)}${alert.card}
   );
 }
 
+/** A tick, not the dish (the founder, 2026-12-30): the number is what counts. */
 function readyScreen(ctx: RenderContext, s: Extract<Screen, { kind: "order" }>) {
   const { t } = ctx;
   const o = s.order;
@@ -648,7 +664,7 @@ function readyScreen(ctx: RenderContext, s: Extract<Screen, { kind: "order" }>) 
 ${top(ctx, muteButton(ctx))}
 ${reconnectBanner(ctx)}${soundBanner(ctx)}
 <div class="body">
-<div class="plate" aria-hidden="true">${ctx.branch.dish ?? ""}</div>
+<span class="check-circle" aria-hidden="true">${ICONS.check}</span>
 ${heading(t("web.readyTitle"), "ready-title")}
 ${bigNumber(t, o.number, "ready-number")}
 <p class="pickup">${ICONS.pin}<span>${escapeHtml(ctx.branch.pickupText)}</span></p>

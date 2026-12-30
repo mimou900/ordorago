@@ -408,7 +408,6 @@
     "show": {
       "title": "Parodykite šį numerį prie prekystalio",
       "hint": "Restoranas priima jūsų užsakymą",
-      "touch": "Palieskite ekraną, ir telefonas skambės",
       "rings": "Telefonas suskambės. Palikite šį puslapį atidarytą."
     },
     "queue": "{count, plural, one {Prieš jus # užsakymas} few {Prieš jus # užsakymai} other {Prieš jus # užsakymų}}",
@@ -444,7 +443,11 @@
     "rate": "Kaip patiko?",
     "review": "Įvertinti „Google Maps“",
     "follow": "Sekite: {name}",
-    "change": "Keisti numerį"
+    "change": "Keisti numerį",
+    "ring": {
+      "title": "Palieskite, kad telefonas skambėtų",
+      "why": "Kitaip galite praleisti užsakymą"
+    }
   },
   "staff": {
     "live": "Tiesiogiai",

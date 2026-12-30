@@ -153,7 +153,6 @@ export async function GET(request: NextRequest, { params }: Params) {
     pickupText: branch.pickupText,
     links: branch.links ?? {},
     shop: scene.shop,
-    dish: scene.dish,
     scan: branch.scan === true,
     ...(branch.near === true ? { near: true } : {}),
     numberFormat: branch.numberFormat,

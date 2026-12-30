@@ -112,7 +112,6 @@ describe("helpers", () => {
 const scene = sceneOf({ foodKind: "kebab", dish: null, tint: null }, "Kepykla");
 const branch: BranchInfo = {
   shop: scene.shop,
-  dish: scene.dish,
   code: "demqr234",
   name: "Kepykla",
   logoUrl: null,
@@ -278,9 +277,9 @@ describe("what each screen says", () => {
     const container = mount(renderScreen(of(order({ status: "READY" })), ctx()));
     expect(container.querySelector(".screen.ready")).not.toBeNull();
     expect(container.querySelector(".ready-number")?.textContent).toBe("Your order 034");
-    // What they ordered, on a plate; no other picture beside it
-    expect(container.querySelector(".plate .dish")).not.toBeNull();
-    expect(container.querySelector(".shop")).toBeNull();
+    // A tick and no other picture: the number is what counts
+    expect(container.querySelectorAll(".body .check-circle .check")).toHaveLength(1);
+    expect(container.querySelector(".dish, .shop")).toBeNull();
     expect(container.textContent).toContain("Collect it at the counter");
     expect(container.querySelector('[data-action="coming"]')?.textContent).toBe("I'm coming");
   });
@@ -389,6 +388,19 @@ describe("Task 16: the alert card, one option by what the phone can do", () => {
     expect(primary?.getAttribute("data-action")).toBe(action);
   });
 
+  it.each([
+    ["offerPush", "alerts"],
+    ["offerPager", "pager"],
+  ] as const)("%s, nobody touched it yet: one button asks for the tap", async (alerts, action) => {
+    const container = mount(renderScreen(preparing, ctx({ alerts, untouched: true })));
+    const ring = container.querySelector(".foot .ring");
+    expect(ring?.querySelector("b")?.textContent).toBe("Tap so your phone rings");
+    expect(ring?.getAttribute("data-action")).toBe(action);
+    expect(container.querySelector(".card.alert")).toBeNull();
+    expect(container.querySelectorAll(".primary")).toHaveLength(1);
+    expect((await axe(container)).violations).toEqual([]);
+  });
+
   it("alertsOn: says so, with no button (nothing left to do)", () => {
     const container = card("alertsOn");
     expect(container.querySelector(".card.alert b")?.textContent).toBe("Alerts are on");
@@ -484,7 +496,7 @@ describe("their own shop (docs/design/customer-shop.html)", () => {
     const drawn = sceneOf({ foodKind: "other", dish: hostile, tint: "sushi" }, hostile);
     expect(drawn.shop).not.toContain("<script");
     expect(drawn.shop).toContain("&lt;/text&gt;");
-    expect(drawn.css).toMatch(/^:root\{--shop-card:#\w{6};--shop-plate:#\w{6}\}$/);
+    expect(drawn.css).toMatch(/^:root\{--shop-card:#\w{6}\}$/);
   });
 
   it("a restaurant that has not said what it cooks still has a shop", () => {

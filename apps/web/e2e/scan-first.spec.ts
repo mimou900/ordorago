@@ -39,7 +39,8 @@ test("scan, accept, ready, collected: the phone needs no button until the food i
 
   await page.goto(`/r/${word}`);
   await expect(shows(page, "43")).toBeVisible();
-  await expect(page.getByRole("button")).toHaveCount(0);
+  // The number is there at once; the bell is the only thing to touch
+  await expect(page.getByRole("button")).toHaveCount(1);
   for (const size of [
     { width: 320, height: 568 },
     { width: 844, height: 390 },
@@ -48,7 +49,9 @@ test("scan, accept, ready, collected: the phone needs no button until the food i
   ]) {
     await page.setViewportSize(size);
     await fits(page);
-    await expect(page.getByText("Touch the screen once")).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole("button", { name: "Tap so your phone rings" })).toBeInViewport({
+      ratio: 1,
+    });
   }
   await page.screenshot({ path: info.outputPath("phone-number.png") });
   // One touch, anywhere

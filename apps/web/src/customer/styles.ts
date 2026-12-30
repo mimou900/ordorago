@@ -86,7 +86,7 @@ h1:focus-visible{outline:3px solid currentColor;outline-offset:3px}
    thing. The shop takes what the words leave, never less than a third of the room. */
 #app,.screen{min-height:100dvh}
 .screen{max-width:480px;margin-inline:auto;display:flex;flex-direction:column}
-.stage{position:relative;flex:1 0 calc(150*var(--s));background:var(--shop-card,var(--surface))}
+.stage{position:relative;flex:1 0 calc(138*var(--s));background:var(--shop-card,var(--surface))}
 .art{position:absolute;inset:0;overflow:hidden}
 .art>svg{position:absolute;display:block}
 .street{inset:0;width:100%;height:100%}
@@ -126,6 +126,11 @@ h1:focus-visible{outline:3px solid currentColor;outline-offset:3px}
 .error svg{flex:none;margin-top:2px}
 .primary{width:100%;min-height:calc(58*var(--s));border:0;border-radius:var(--r-pill);background:var(--pearl);color:var(--ink);font-weight:600;font-size:max(14px,calc(18*var(--s)));cursor:pointer}
 .primary:disabled{background:var(--muted);color:var(--text-2);cursor:progress}
+/* The bell to touch: the biggest thing they can press, right under what they just read */
+.ring{display:flex;align-items:center;justify-content:center;gap:calc(14*var(--s));min-height:calc(76*var(--s));padding:calc(10*var(--s)) calc(20*var(--s));border-radius:calc(28*var(--s));text-align:start}
+.ring svg{flex:none;width:calc(30*var(--s));height:calc(30*var(--s));transform-origin:50% 12%}
+.ring b{display:block;font:700 max(15px,calc(20*var(--s)))/1.15 var(--display)}
+.ring small{display:block;margin-top:2px;font-weight:500;font-size:max(14px,calc(15*var(--s)))}
 .link{align-self:center;min-height:44px;border:0;background:none;padding:0 calc(8*var(--s));color:var(--pearl);font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .links{display:flex;flex-wrap:wrap;justify-content:center;gap:0 calc(10*var(--s))}
 .links .link{padding-inline:4px;font-size:max(14px,calc(15*var(--s)))}
@@ -226,8 +231,7 @@ a.primary svg{flex:none}
 .ready .logo{background:rgb(20 22 31/.12);color:var(--ink)}
 .ready .banner{background:var(--ink);color:var(--pearl)}
 .ready .body{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;gap:calc(8*var(--s));text-align:center}
-.plate{flex:none;width:calc(190*var(--s));aspect-ratio:1;border-radius:50%;background:var(--shop-plate);display:grid;place-items:center}
-.plate svg{width:73%;height:auto}
+.check-circle{flex:none;width:calc(112*var(--s));height:calc(112*var(--s));border-radius:50%;background:var(--ink);color:var(--signal-lime);display:grid;place-items:center}
 .ready-title{margin:0;font:700 calc(36*var(--s))/1.04 var(--display);letter-spacing:-.02em;overflow-wrap:anywhere;text-wrap:balance}
 .ready-number{margin:0;font:700 calc(140*var(--s))/.86 var(--display);letter-spacing:-.03em;overflow-wrap:anywhere}
 .ready-number.long{font-size:calc(76*var(--s))}
@@ -263,12 +267,14 @@ a.primary svg{flex:none}
 .panel{flex:1 1 58%;margin:0;margin-inline-start:-28px;border-radius:0;border-start-start-radius:32px;border-end-start-radius:32px;justify-content:center}
 .stage .top{padding-inline-end:44px}
 .pick{min-height:64px;font-size:44px;padding:8px}
-.plate{display:none}
+.check-circle{display:none}
 }
 [data-resume] .when-new,:root:not([data-resume]) .when-resume{display:none}
 @media (prefers-reduced-motion:no-preference){
 button{transition:transform ${motion.micro.durationMs}ms ${motion.micro.easing}}
 button:active:not(:disabled){transform:scale(.97)}
+/* It rings for under five seconds, then keeps still (WCAG 2.2.2); on Preparing the dish moves */
+.screen:not(.going) .ring svg{animation:ring 1.5s ease-in-out 600ms 3}
 /* The kitchen is at work: the dish in the window moves, on every phone alike */
 .going .dish-moving *{animation-delay:calc(var(--wait-phase,0ms) + var(--late,0ms));animation-iteration-count:infinite;animation-timing-function:ease-in-out}
 .dish-d1{--late:150ms}.dish-d2{--late:300ms}.dish-d3{--late:450ms}
@@ -285,6 +291,7 @@ button:active:not(:disabled){transform:scale(.97)}
 @keyframes dish-place{35%{transform:translateY(-22px)}75%{transform:none}}
 @keyframes dish-rise{50%{transform:translateY(-14px);opacity:0}51%{transform:translateY(8px);opacity:0}}
 @keyframes dish-spin{to{transform:rotate(360deg)}}
+@keyframes ring{0%,60%,to{transform:none}10%{transform:rotate(16deg)}20%{transform:rotate(-14deg)}30%{transform:rotate(10deg)}40%{transform:rotate(-7deg)}50%{transform:rotate(3deg)}}
 @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes land{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
 `;

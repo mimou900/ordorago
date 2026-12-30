@@ -408,7 +408,6 @@
     "show": {
       "title": "Montrez ce numéro au comptoir",
       "hint": "Le restaurant prend votre commande",
-      "touch": "Touchez l’écran une fois, il sonnera",
       "rings": "Votre téléphone sonnera. Gardez cette page ouverte."
     },
     "queue": "{count, plural, one {# commande avant vous} other {# commandes avant vous}}",
@@ -444,7 +443,11 @@
     "rate": "C’était comment ?",
     "review": "Avis sur Google Maps",
     "follow": "Suivre {name}",
-    "change": "Changer"
+    "change": "Changer",
+    "ring": {
+      "title": "Activez la sonnerie",
+      "why": "Pour ne pas rater votre commande"
+    }
   },
   "staff": {
     "live": "En direct",
