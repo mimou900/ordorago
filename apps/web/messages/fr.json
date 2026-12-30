@@ -832,7 +832,15 @@
     "orderQrAutoHint": "Pour les tickets sans numéro. Le numéro suivant s'affiche tout seul après chaque scan. Si un client ne scanne pas, l'équipe appuie sur « Numéro suivant ».",
     "orderQrDevices": "Pas encore d’écran pour vos clients ? Touchez Écrans sur la page d’accueil de votre restaurant. Votre code QR imprimé continue de fonctionner.",
     "orderQrScreen": "Écran QR de commande",
-    "recommended": "Recommandé"
+    "recommended": "Recommandé",
+    "firstNumbers": {
+      "title": "Numéros de commande",
+      "lede": "Le numéro que le client garde après votre accord.",
+      "staff": "La caisse imprime un numéro",
+      "staffHint": "Vous tapez le numéro du ticket en acceptant. Le téléphone l’affiche aussi.",
+      "auto": "ORDORAGO donne le numéro",
+      "autoHint": "Un seul geste pour accepter. Le numéro sur le téléphone ne change pas."
+    }
   },
   "stand": {
     "print": "Imprimer",

@@ -832,7 +832,15 @@
     "orderQrAutoHint": "Kai ant čekio numerio nėra. Po kiekvieno nuskenavimo kitas numeris atsiranda savaime. Jei klientas nenuskenuoja, darbuotojas spaudžia „Kitas numeris“.",
     "orderQrDevices": "Dar neturite ekrano klientams? Restorano pradžioje palieskite „Ekranai“. Spausdintas QR kodas veikia kaip anksčiau.",
     "orderQrScreen": "Užsakymo QR ekranas",
-    "recommended": "Rekomenduojama"
+    "recommended": "Rekomenduojama",
+    "firstNumbers": {
+      "title": "Užsakymų numeriai",
+      "lede": "Kurį numerį klientas turės, kai priimsite užsakymą.",
+      "staff": "Kasa spausdina numerį",
+      "staffHint": "Priimdami įvedate kvito numerį. Jį rodo ir telefonas.",
+      "auto": "Numerį suteikia ORDORAGO",
+      "autoHint": "Priimate vienu palietimu. Numeris telefone nesikeičia."
+    }
   },
   "stand": {
     "print": "Spausdinti",

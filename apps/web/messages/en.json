@@ -832,7 +832,15 @@
     "orderQrAutoHint": "For receipts without a number. The next number shows by itself after each scan. If a customer doesn't scan, staff press “Next number”.",
     "orderQrDevices": "No screen for customers yet? Tap Screens on your restaurant’s first page. Your printed QR code keeps working.",
     "orderQrScreen": "Order QR screen",
-    "recommended": "Recommended"
+    "recommended": "Recommended",
+    "firstNumbers": {
+      "title": "Order numbers",
+      "lede": "Which number the customer keeps after you accept their order.",
+      "staff": "The till prints a number",
+      "staffHint": "You type the number on the receipt when you accept. The phone shows it too.",
+      "auto": "ORDORAGO gives the number",
+      "autoHint": "One tap accepts. The number on the phone stays the same."
+    }
   },
   "stand": {
     "print": "Print",

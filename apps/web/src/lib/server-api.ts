@@ -102,7 +102,7 @@ export interface Branch {
     /** How a new order's number reaches the order QR screen; absent on older answers. */
     orderQr?: "staff" | "auto";
     /** How customers join (decision 63); absent on older answers. */
-    counter?: "one" | "two" | "tickets";
+    counter?: "one" | "two" | "tickets" | "first";
     /** Who can open an order (decision 72); absent on older answers. */
     guard?: "open" | "added";
     place?: { lat: number; lng: number } | null;

@@ -347,5 +347,5 @@ test("scan first: the phone shows a number, the counter accepts it, undoes it, t
   });
 
   await staff.getByRole("button", { name: "+ Customer without a phone" }).click();
-  await expect(staff.getByText("Tell the customer this number")).toBeVisible();
+  await expect(staff.locator("#main").getByText("Tell the customer this number")).toBeVisible();
 });

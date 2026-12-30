@@ -85,10 +85,12 @@ test("a phone nobody touched is called out; somebody without a phone gets a numb
   const staff = await tablet(browser, word, { width: 390, height: 844 });
   await fits(staff);
   await staff.getByRole("button", { name: "+ Customer without a phone" }).click();
-  await expect(staff.getByText("Tell the customer this number")).toBeVisible();
+  await expect(staff.locator("#main").getByText("Tell the customer this number")).toBeVisible();
   await staff.getByRole("button", { name: /^Number 43/ }).click();
   await staff.getByRole("button", { name: /^Order 43/ }).click();
-  await expect(staff.getByText("Their phone is silent. Call the number out loud")).toBeVisible();
+  await expect(
+    staff.locator("#main").getByText("Their phone is silent. Call the number out loud"),
+  ).toBeVisible();
   await expect(staff.getByRole("button", { name: /^43 is ready/ })).toBeVisible();
   await fits(staff);
   await staff.screenshot({ path: info.outputPath("staff-phone.png") });

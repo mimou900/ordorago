@@ -212,8 +212,8 @@ details.langs{position:relative;display:block}
 .mine small{display:block}
 .mine .big{display:block;letter-spacing:-.02em;font-size:clamp(76px,31vw,124px)}
 .show{text-align:center}
-.show .big{font-size:clamp(120px,46vw,200px);line-height:1}
-.show .title{display:block;margin-top:16px}
+.show .big{font-size:clamp(72px,min(46vw,26vh),200px);line-height:1}
+.show .title{display:block;margin-top:min(16px,2vh)}
 .show+.lede{text-align:center}
 .sound-line{margin:0;display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;color:var(--text-2);text-align:start}
 .sound-line svg{flex:none;width:22px;height:22px}
