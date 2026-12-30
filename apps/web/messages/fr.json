@@ -399,6 +399,7 @@
     "done": "Terminé",
     "thanks": "Merci !",
     "soon": "À bientôt.",
+    "seen": "{name} verra votre note.",
     "close": "Vous pouvez fermer cette page.",
     "recalled": {
       "title": "Désolé, ce n'est pas encore prêt",
@@ -407,8 +408,45 @@
     "show": {
       "title": "Montrez ce numéro au comptoir",
       "hint": "Le restaurant prend votre commande",
-      "touch": "Touchez l’écran une fois et il sonnera",
       "rings": "Votre téléphone sonnera. Gardez cette page ouverte."
+    },
+    "queue": "{count, plural, one {# commande avant vous} other {# commandes avant vous}}",
+    "steps": {
+      "received": "Reçue",
+      "preparing": "En cours",
+      "ready": "Prête"
+    },
+    "alert": {
+      "push": {
+        "title": "Allez vous asseoir",
+        "body": "On vous prévient dès que c’est prêt.",
+        "action": "Activer les alertes"
+      },
+      "pager": {
+        "title": "Gardez cette page ouverte",
+        "body": "Votre téléphone sonne dès que c’est prêt.",
+        "action": "Utiliser comme bipeur"
+      },
+      "on": {
+        "title": "Alertes activées",
+        "body": "On vous prévient, même téléphone verrouillé."
+      },
+      "ringing": {
+        "title": "Mode bipeur activé",
+        "body": "Gardez cette page ouverte, elle sonnera.",
+        "off": "Désactiver le bipeur"
+      }
+    },
+    "share": "Partager",
+    "another": "Ajouter",
+    "readyTitle": "Votre commande est prête !",
+    "rate": "C’était comment ?",
+    "review": "Avis sur Google Maps",
+    "follow": "Suivre {name}",
+    "change": "Changer",
+    "ring": {
+      "title": "Activez la sonnerie",
+      "why": "Pour ne pas rater votre commande"
     }
   },
   "staff": {

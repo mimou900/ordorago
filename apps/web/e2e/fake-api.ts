@@ -175,6 +175,10 @@ const server = createServer(async (req, res) => {
       ...(scanCounter ? { scan: true } : {}),
       ...(code[1] === "scanqr55" ? { near: true } : {}),
       name: "Test counter",
+      restaurant: {
+        name: "Burger Bros",
+        look: { foodKind: "burger", also: ["pizza"], dish: null, tint: null },
+      },
       logoUrl: null,
       pickupText: "Collect it at the counter",
       defaultLocale: "en",

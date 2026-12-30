@@ -8,6 +8,7 @@ import {
   type PageConfig,
   type PushBridge,
 } from "./client";
+import { darkTheme } from "@ordorago/shared/tokens";
 import { WAIT_CYCLE_MS, type Messages, type OrderView } from "./view";
 
 // ---------------------------------------------------------------- fakes
@@ -84,6 +85,7 @@ let now: number;
 let chime: {
   unlock: ReturnType<typeof vi.fn>;
   play: ReturnType<typeof vi.fn>;
+  sample: ReturnType<typeof vi.fn>;
   asleep: ReturnType<typeof vi.fn>;
   pageHidden: ReturnType<typeof vi.fn>;
 };
@@ -160,7 +162,13 @@ beforeEach(() => {
   calls = [];
   store = new Map();
   now = Date.parse("2026-11-09T14:05:00Z");
-  chime = { unlock: vi.fn(), play: vi.fn(), asleep: vi.fn(() => false), pageHidden: vi.fn() };
+  chime = {
+    unlock: vi.fn(),
+    play: vi.fn(),
+    sample: vi.fn(),
+    asleep: vi.fn(() => false),
+    pageHidden: vi.fn(),
+  };
   vibrate = vi.fn<(pattern: number[]) => void>();
   document.body.innerHTML = `<div id="announce-assertive" aria-live="assertive"></div><div id="announce-polite" aria-live="polite"></div><main id="app"></main>`;
   root = document.getElementById("app") as HTMLElement;
@@ -184,7 +192,7 @@ describe("connect", () => {
     const page = await connected();
     expect(calls).toEqual(["POST /v1/public/branches/demqr234/connect"]);
     expect(page.screen.kind).toBe("order");
-    expect(text()).toContain("#034");
+    expect(text()).toContain("034");
     expect(text()).toContain("2 orders before yours");
     expect(JSON.parse(store.get("ordorago:order:demqr234") ?? "{}")).toEqual({
       token: TOKEN,
@@ -274,15 +282,30 @@ describe("live updates", () => {
     expect(announced("polite")).toBe("You're next");
   });
 
-  it("a re-render never restarts the waiting scene: it picks up the page clock's phase", async () => {
+  it("a re-render never restarts the dish in the window: it picks up the page clock's phase", async () => {
     now = 1_000_000;
     await connected(view({ queuePosition: 3 }));
-    expect(root.querySelector("[data-scene]")).not.toBeNull();
+    expect(root.querySelector(".going .art")).not.toBeNull();
     expect(root.style.getPropertyValue("--wait-phase")).toBe(`${-(1_000_000 % WAIT_CYCLE_MS)}ms`);
     now += 1234;
     lastStream().emit("order", view({ queuePosition: 2 }));
     await flush();
     expect(root.style.getPropertyValue("--wait-phase")).toBe(`${-(1_001_234 % WAIT_CYCLE_MS)}ms`);
+  });
+
+  it("the browser's own bars take the shop's colour, and lime only while READY is up", async () => {
+    document.head.innerHTML = `<meta name="theme-color" content="#C22F1D"><style>.screen.ready{background:${darkTheme.signalLime}}</style>`;
+    const bar = document.head.querySelector("meta") as HTMLMetaElement;
+    await connected();
+    expect(bar.content).toBe("#C22F1D");
+    lastStream().emit("order", view({ status: "READY" }));
+    await flush();
+    await vi.advanceTimersByTimeAsync(700);
+    expect(bar.content).toBe("rgb(200, 240, 49)");
+    lastStream().emit("order", view({ status: "COLLECTED" }));
+    await flush();
+    expect(bar.content).toBe("#C22F1D");
+    document.head.innerHTML = "";
   });
 
   it("recall: back to Preparing with the message, politely, with no sound", async () => {
@@ -837,6 +860,14 @@ describe("webAudioChime: the pager sound in a real browser", () => {
     expect(session.type).toBe("playback");
   });
 
+  it("a first touch is answered with two beeps, not the alarm", async () => {
+    const chimeIn = webAudioChime(fakeWindow());
+    chimeIn.sample();
+    await chimeIn.unlock();
+    chimeIn.sample();
+    expect((FakeAudioContext.made[0] as FakeAudioContext).oscillators).toHaveLength(2);
+  });
+
   it("wakes the sound again before ringing (iOS pauses it in the background)", async () => {
     const chimeIn = webAudioChime(fakeWindow());
     chimeIn.unlock();
@@ -1035,7 +1066,7 @@ describe("web push (Task 15): one Allow tap at Connect", () => {
     await connectWith();
     expect(bridge.subscribe).not.toHaveBeenCalled();
     expect(calls).not.toContain(`POST /v1/public/orders/${TOKEN}/subscriptions`);
-    expect(text()).toContain("#034");
+    expect(text()).toContain("034");
   });
 
   it("never asks where push can't work (iPhone Safari outside the Home Screen)", async () => {
@@ -1058,7 +1089,7 @@ describe("web push (Task 15): one Allow tap at Connect", () => {
   it("a failing subscription never breaks the page", async () => {
     bridge.subscribe.mockRejectedValue(new Error("push service down"));
     await connectWith();
-    expect(text()).toContain("#034");
+    expect(text()).toContain("034");
   });
 
   it("reopening the page with push allowed renews the subscription, without a prompt", async () => {
@@ -1450,10 +1481,10 @@ describe("scan first (decision 91)", () => {
     await open({ fresh: true });
   };
 
-  it("shows the number at once with nothing to press, then follows the order by itself", async () => {
+  it("shows the number at once with nothing they must press, then follows the order by itself", async () => {
     await scanned();
     expect(root.querySelector("h1")?.textContent).toBe("43 Show this number at the counter");
-    expect(root.querySelectorAll("button")).toHaveLength(0);
+    expect(root.querySelectorAll("button")).toHaveLength(1);
     expect(announced("polite")).toContain("43");
     answer(LOOK, ok(show), ok(following));
     await wait();
@@ -1467,13 +1498,79 @@ describe("scan first (decision 91)", () => {
 
   it("one touch anywhere lets it ring, and the counter hears of it once", async () => {
     await scanned();
-    expect(text()).toContain("Touch the screen once");
+    expect(root.querySelector(".ring")?.textContent).toContain("Tap so your phone rings");
     answer(RINGS, { status: 204 });
     await touch();
     await touch();
     expect(chime.unlock).toHaveBeenCalled();
+    // They hear and feel at once that it works, once
+    expect(chime.sample).toHaveBeenCalledTimes(1);
+    expect(chime.play).not.toHaveBeenCalled();
+    expect(vibrate).toHaveBeenCalledTimes(1);
+    expect(root.querySelector(".ring")).toBeNull();
+    expect(announced("polite")).toContain("Your phone will ring");
     expect(text()).toContain("Your phone will ring");
     expect(calls.filter((c) => c === RINGS)).toHaveLength(1);
+  });
+
+  it("a finger that only scrolled wakes nothing (Android): the bell stays, nobody is told", async () => {
+    await scanned();
+    chime.asleep.mockReturnValue(true);
+    await touch();
+    expect(root.querySelector(".ring")).not.toBeNull();
+    expect(calls).not.toContain(RINGS);
+    chime.asleep.mockReturnValue(false);
+    answer(RINGS, { status: 204 });
+    await touch();
+    expect(root.querySelector(".ring")).toBeNull();
+    expect(calls).toContain(RINGS);
+  });
+
+  it("not touched when it was accepted: the next screen asks again, and one tap does it", async () => {
+    await scanned();
+    answer(LOOK, ok(following));
+    await wait();
+    const ring = root.querySelector(".foot .ring") as HTMLElement;
+    expect(ring.dataset.action).toBe("pager");
+    answer(RINGS, { status: 204 });
+    ring.click();
+    await flush();
+    expect(chime.sample).toHaveBeenCalledTimes(1);
+    expect(calls).toContain(RINGS);
+    expect(text()).toContain("Pager mode is on");
+  });
+
+  it("a tap where the sound can't start still offers alerts, and claims no sound", async () => {
+    await scanned();
+    answer(LOOK, ok(following));
+    await wait();
+    chime.asleep.mockReturnValue(true);
+    document.body.click();
+    await wait();
+    expect(root.querySelector(".ring")).toBeNull();
+    expect(root.querySelector(".card.alert")).not.toBeNull();
+    expect(chime.sample).not.toHaveBeenCalled();
+    expect(calls).not.toContain(RINGS);
+  });
+
+  it("the language menu stays open when the screen is drawn again", async () => {
+    answer(START, ok({ arrival: KEY, ...show }));
+    const french = { locale: "fr", name: "Français", current: false };
+    const languages = [...scanning.languages, french];
+    page = startCustomerPage(root, { ...scanning, languages }, { ...env(), fresh: true });
+    pages.push(page);
+    await flush();
+    answer(LOOK, ok(following));
+    await wait();
+    const summary = () => root.querySelector(".langs summary") as HTMLElement;
+    summary().focus();
+    summary().click();
+    (root.querySelector(".langs") as HTMLDetailsElement).open = true;
+    answer(RINGS, { status: 204 });
+    await wait();
+    expect(root.querySelector(".ring")).toBeNull();
+    expect((root.querySelector(".langs") as HTMLDetailsElement).open).toBe(true);
+    expect(document.activeElement).toBe(summary());
   });
 
   it("a touch only after it was accepted still tells the counter", async () => {
@@ -1578,7 +1675,7 @@ describe("scan first (decision 91)", () => {
     await scanned();
     answer(LOOK, ok({ ...following, order: view({ number: "088" }) }));
     await wait();
-    expect(text()).toContain("#088");
+    expect(text()).toContain("088");
     expect(text()).not.toContain("43");
   });
 });
@@ -1608,7 +1705,7 @@ describe("the one printed code (decision 63)", () => {
     answer(LOOK, ok({ state: "order", number: "034" }));
     answer(SAY, ok(following));
     await open();
-    expect(heading()).toContain("#034");
+    expect(heading()).toContain("034");
     expect(store.size).toBe(0);
     await tap("mine");
     expect(page.screen.kind).toBe("order");
@@ -1625,7 +1722,7 @@ describe("the one printed code (decision 63)", () => {
     await open();
     expect(heading()).toBe("Almost there");
     await vi.advanceTimersByTimeAsync(6_100);
-    expect(heading()).toContain("#034");
+    expect(heading()).toContain("034");
   });
 
   it("still nothing after a while: typing the number becomes the button", async () => {
@@ -1646,7 +1743,7 @@ describe("the one printed code (decision 63)", () => {
     await tap("not-mine");
     expect(root.querySelector(".pick")?.textContent).toBe("034");
     await tap("pick");
-    expect(heading()).toContain("#034");
+    expect(heading()).toContain("034");
   });
 
   describe("without a question (decision 86)", () => {
@@ -1888,14 +1985,14 @@ describe("a photo of the code, at home (decision 72)", () => {
     expect(place.here).not.toHaveBeenCalled();
     expect(calls).not.toContain(START);
     await tap("here");
-    expect(heading()).toContain("#034");
+    expect(heading()).toContain("034");
   });
 
   it("allowed before: no question at all", async () => {
     answer(START, ok({ scan: SCAN, state: "early" }));
     answer(LOOK, ok({ state: "order", number: "034" }));
     await open(true, { place: phone(true) });
-    expect(heading()).toContain("#034");
+    expect(heading()).toContain("034");
   });
 
   it("too far, or a phone that says no: what to do, and another try", async () => {
@@ -1912,7 +2009,7 @@ describe("a photo of the code, at home (decision 72)", () => {
     expect(place.here).toHaveBeenLastCalledWith(true);
     expect(heading()).toBe("We couldn’t see where you are");
     await tap("here");
-    expect(heading()).toContain("#034");
+    expect(heading()).toContain("034");
   });
 
   it("no location on this phone: it says what to do", async () => {

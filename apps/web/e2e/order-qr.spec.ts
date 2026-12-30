@@ -44,11 +44,11 @@ for (const [what, width, height] of [
 
 test("a scan opens the order with nothing to type, and a reload keeps it", async ({ page }) => {
   await page.goto("/r/e2etest1?s=e2eticket234");
-  await expect(page.getByText("#034")).toBeVisible();
+  await expect(page.locator(".big")).toContainText("034");
   await expect(page.getByLabel("Order number")).toHaveCount(0);
   await expect(page).toHaveURL(/\/r\/e2etest1$/);
   await page.reload();
-  await expect(page.getByText("#034")).toBeVisible();
+  await expect(page.locator(".big")).toContainText("034");
 });
 
 test("an old code asks for the number, in words", async ({ page }) => {
@@ -58,7 +58,7 @@ test("an old code asks for the number, in words", async ({ page }) => {
   ).toBeVisible();
   await page.getByLabel("Order number").fill("35");
   await page.getByRole("button", { name: "Track my order" }).click();
-  await expect(page.getByText("#035")).toBeVisible();
+  await expect(page.locator(".big")).toContainText("035");
 });
 
 for (const [what, width, height] of [

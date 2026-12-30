@@ -29,7 +29,7 @@ test("the scan opens the order without a question, and a friend can follow", asy
 }, info) => {
   await page.goto("/r/scanqr22");
   await expect(prepared(page)).toBeVisible();
-  await expect(page.getByText("#034")).toBeVisible();
+  await expect(page.locator(".big")).toContainText("034");
   await fitsEverywhere(page);
   await expect(page.getByRole("button", { name: "Not my number" })).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: info.outputPath("opened.png") });
@@ -59,7 +59,7 @@ test("the scan opens the order without a question, and a friend can follow", asy
 
 test("not sure it is theirs: one question, one tap", async ({ page }, info) => {
   await page.goto("/r/scanqr66");
-  await expect(page.getByRole("heading", { name: /Is this your order\? #034/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Is this your order\? 034/ })).toBeVisible();
   await fitsEverywhere(page);
   const yes = page.getByRole("button", { name: "Yes, 034 is mine. Alert me" });
   await expect(yes).toBeInViewport({ ratio: 1 });
@@ -80,7 +80,7 @@ test("not my number offers the newest three, and the tap on theirs is the last o
   await page.screenshot({ path: info.outputPath("pick.png") });
   await page.getByRole("button", { name: "033", exact: true }).click();
   await expect(prepared(page)).toBeVisible();
-  await expect(page.getByText("#033")).toBeVisible();
+  await expect(page.locator(".big")).toContainText("033");
 });
 
 test("too early: it says so, and the number can be typed", async ({ page }, info) => {
@@ -154,5 +154,5 @@ test("only inside: at home it opens nothing, at the counter it does (decision 72
   await context.setGeolocation({ latitude: 54.69, longitude: 25.28, accuracy: 20 });
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(prepared(page)).toBeVisible();
-  await expect(page.getByText("#034")).toBeVisible();
+  await expect(page.locator(".big")).toContainText("034");
 });

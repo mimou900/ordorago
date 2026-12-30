@@ -39,6 +39,7 @@ import { scansFirst, type Arrivals, type ArrivalState } from "../arrivals.ts";
 import { ApiError, notFound } from "../errors.ts";
 import { requireMayOpen, reviewStatusOfBranch } from "../review.ts";
 import { linksOf } from "./branches.ts";
+import { toLookDto } from "./organizations.ts";
 import type { Live } from "../live/index.ts";
 import type { OrderQr, Ticket } from "../order-qr.ts";
 import { confirmOrder, type ScanResult, type Scans } from "../scans.ts";
@@ -193,9 +194,15 @@ export function publicRoutes(
   r.get("/v1/public/branches/:code", { schema: { params: codeParams } }, async (request) => {
     const { branch, code } = await branchByCode(request.params.code);
     const settings = branchSettingsSchema.parse(branch.settings);
+    const [org] = await db
+      .select()
+      .from(schema.organizations)
+      .where(eq(schema.organizations.id, branch.orgId));
     return {
       code,
       name: branch.name,
+      // The page draws their own shop: the name on its sign, and what they cook (decision 92)
+      restaurant: { name: org?.name ?? branch.name, look: org ? toLookDto(org) : null },
       logoUrl: await logoUrlFor(db, branch.id),
       pickupText: branch.pickupText,
       // Shown after collecting; checked when the owner saved them (packages/shared/links)

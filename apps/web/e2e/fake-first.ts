@@ -80,6 +80,10 @@ export async function firstRoute(
         code: page[1],
         scan: true,
         name: "Kebab House",
+        restaurant: {
+          name: "Kebab House",
+          look: { foodKind: "kebab", also: [], dish: null, tint: null },
+        },
         logoUrl: null,
         pickupText: "Collect it at the counter",
         defaultLocale: "en",

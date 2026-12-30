@@ -66,6 +66,8 @@ export interface Chime {
    */
   unlock(): void | Promise<void>;
   play(): void;
+  /** Two short beeps: what a touch gives back, so they know the phone will be heard. */
+  sample(): void;
   /**
    * True when sound was on but the phone has stopped it (iOS after a lock), so nothing
    * rings until the next tap. False before the first tap.
@@ -120,6 +122,8 @@ const RECONNECTING_AFTER_MS = 2_000;
 const TOKEN = /^[A-Za-z0-9_-]{22}$/;
 /** docs/ux.md §8: pager-style, buzz-buzz … buzz. */
 const READY_VIBRATION = [200, 100, 200, 400, 500];
+/** What a first touch gives back: short, nothing like READY. */
+const TOUCH_BUZZ_MS = 80;
 /** Decision 35: the READY alarm repeats, like a pager, until "I'm coming" or mute. */
 const ALARM_EVERY_MS = 3_000;
 /** The server sends a snapshot at once: nothing after this means the stream is held back. */
@@ -230,6 +234,9 @@ function readOthers(env: Pick<Env, "storage" | "now">, code: string): Other[] {
 export function startCustomerPage(root: HTMLElement, config: PageConfig, env: Env) {
   const doc = root.ownerDocument;
   const t = createTranslate(config.locale, config.messages);
+  /** What colours the browser's own bars, light and dark, and the shop's colour in them. */
+  const bars = [...doc.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')];
+  const shopColours = bars.map((meta) => meta.content);
   const { branch } = config;
   const api = config.apiUrl.replace(/\/$/, "");
 
@@ -282,6 +289,8 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
   let arrival: Arrival | null = readArrival();
   /** Somebody touched this page: from then on the browser lets it ring. */
   let touchedOnce = false;
+  /** A real tap, even if this phone's sound can't start (a call, no speaker): alerts still can. */
+  let pressed = false;
   /** This page subscribed the phone to this order already. */
   let renewed: string | null = null;
   /** Typed, and not added by the counter yet. */
@@ -341,8 +350,17 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
     return hintShown;
   }
 
+  /** The READY screen's own colour, read from it: that colour is written in one place only. */
+  const readyColour = () => {
+    const ready = root.querySelector(".screen.ready");
+    return ready ? getComputedStyle(ready).backgroundColor : "";
+  };
+
   function render() {
     const hadFocus = root.contains(doc.activeElement) && doc.activeElement !== root;
+    const langs = root.querySelector<HTMLDetailsElement>(".langs");
+    const choosing = langs?.open === true;
+    const inLangs = langs?.contains(doc.activeElement) === true;
     root.innerHTML = renderScreen(screen, {
       t,
       branch,
@@ -353,18 +371,27 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
       soundAsleep: soundAsleep(),
       mayBeWrong: opened !== null && opened.token === token,
       accepted: arrival !== null && arrival.token === token,
+      untouched: !touchedOnce && !pressed,
       rating,
       others: shownOthers().map((o) => o.order),
     });
-    // innerHTML draws the waiting scene anew: start it where the old one was (WAIT_CYCLE_MS)
+    // innerHTML draws the shop anew: start it where the old one was (WAIT_CYCLE_MS)
     root.style.setProperty("--wait-phase", `${-(env.now() % WAIT_CYCLE_MS)}ms`);
     doc.title = screenTitle(screen, t, branch);
+    // Around the browser's own bars: the shop's colour, and lime with the READY screen
+    const ready = root.querySelector(".screen.ready") !== null;
+    for (const [i, meta] of bars.entries())
+      meta.content = ready ? readyColour() : (shopColours[i] ?? "");
     if (animateCard) {
       animateCard = false;
       cardIn();
     }
+    // Somebody is choosing a language: news about the order must not close it under the finger
+    const again = choosing ? root.querySelector<HTMLDetailsElement>(".langs") : null;
+    if (again) again.open = true;
     // The element that had focus is gone: put it on the new screen's heading
-    if (hadFocus) (root.querySelector("[data-focus]") as HTMLElement | null)?.focus();
+    if (again && inLangs) again.querySelector("summary")?.focus();
+    else if (hadFocus) (root.querySelector("[data-focus]") as HTMLElement | null)?.focus();
   }
 
   // ------------------------------------------------------------ state changes
@@ -1829,7 +1856,8 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
   root.addEventListener("submit", (event) => {
     event.preventDefault();
     const input = root.querySelector("#number") as HTMLInputElement | null;
-    env.chime.unlock();
+    pressed = true;
+    unlockSound();
     // Inside the tap, before anything is awaited: browsers show the prompt only here
     const permission = askForAlerts();
     void connect(input?.value ?? "").then(() => enableAlerts(permission));
@@ -1890,10 +1918,6 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
       case "later":
         finish();
         break;
-      case "review":
-        // The review opens in its own tab; this one is done when they come back
-        env.setTimeout(finish, RATED_PAUSE_MS);
-        break;
       case "mine":
         void mine();
         break;
@@ -1945,13 +1969,29 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
 
   // Browsers allow sound only after a tap. Any tap anywhere counts, so a page reopened from
   // the saved order (no Connect tap this time) can still ring when READY comes.
-  const unlockSound = () => {
-    const woke = env.chime.unlock();
-    touchedOnce = true;
-    tellRings();
-    if (screen.kind === "show" && !screen.rings) show({ ...screen, rings: true });
-    // The tap woke the sound: take the hint away once it has
-    if (hintShown) void Promise.resolve(woke).then(() => hintShown && render());
+  const unlockSound = (event?: Event) => {
+    // Looked at now: the tap itself may draw another screen before the sound is awake
+    const asked = root.querySelector(".ring") !== null;
+    // Not a touchend: it may be the end of a scroll, and drawing now would lose its click
+    if (!pressed && (event?.type === "click" || event?.type === "keydown")) {
+      pressed = true;
+      if (asked && screen.kind !== "show") setTimeout(render);
+    }
+    void Promise.resolve(env.chime.unlock()).then(() => {
+      // A finger that only scrolled wakes nothing on Android: the bell stays until one does
+      if (env.chime.asleep()) return;
+      const first = !touchedOnce;
+      touchedOnce = true;
+      tellRings();
+      if (first && asked) {
+        if (!muted) env.chime.sample();
+        env.vibrate([TOUCH_BUZZ_MS]);
+        announce(t("web.show.rings"), "polite");
+      }
+      if (screen.kind === "show" && !screen.rings) show({ ...screen, rings: true });
+      // The tap woke the sound: take the hint away once it has
+      if (hintShown) render();
+    });
   };
   const UNLOCK_EVENTS = ["click", "touchend", "keydown"] as const;
   for (const type of UNLOCK_EVENTS) doc.addEventListener(type, unlockSound, true);
@@ -2049,10 +2089,10 @@ export function webAudioChime(win: Window): Chime {
     /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && (nav?.maxTouchPoints ?? 0) > 1);
   let distrusted = false;
 
-  function beeps(ctx: AudioContext) {
+  function beeps(ctx: AudioContext, bursts = 2, count = 4) {
     const start = ctx.currentTime + 0.02;
-    for (let burst = 0; burst < 2; burst += 1) {
-      for (let beep = 0; beep < 4; beep += 1) {
+    for (let burst = 0; burst < bursts; burst += 1) {
+      for (let beep = 0; beep < count; beep += 1) {
         const at =
           start + burst * (4 * (BEEP_S + BEEP_GAP_S) + BURST_GAP_S) + beep * (BEEP_S + BEEP_GAP_S);
         const osc = ctx.createOscillator();
@@ -2107,6 +2147,9 @@ export function webAudioChime(win: Window): Chime {
     },
     pageHidden() {
       if (apple && context) distrusted = true;
+    },
+    sample() {
+      if (context?.state === "running") beeps(context, 1, 2);
     },
     play() {
       const ctx = context;

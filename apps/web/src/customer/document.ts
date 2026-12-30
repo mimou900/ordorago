@@ -8,6 +8,7 @@ import { CLIENT_SCRIPT } from "./client-script.generated";
 import { CUSTOMER_CSS, PRELOAD_FONTS } from "./styles";
 import { escapeHtml } from "./view";
 import type { PageConfig } from "./client";
+import type { Scene } from "./scene";
 
 const sha256 = (text: string) => `'sha256-${createHash("sha256").update(text).digest("base64")}'`;
 
@@ -48,17 +49,20 @@ export function customerDocument(options: {
   body: string;
   /** Present when the page runs the live script; absent for "not found". */
   config?: PageConfig;
+  /** The restaurant's own colours (scene.ts); absent for "not found". */
+  scene?: Pick<Scene, "card" | "css">;
   production: boolean;
 }): CustomerDocument {
   const { config } = options;
   const head = config ? resumeScript(config.branch.code, config.branch.scan === true) : "";
+  const css = CUSTOMER_CSS + (options.scene?.css ?? "");
   const scripts = config ? [head, CLIENT_SCRIPT] : [];
   const apiOrigin = config ? new URL(config.apiUrl).origin : null;
 
   const csp = [
     "default-src 'none'",
     `script-src ${scripts.length ? scripts.map(sha256).join(" ") : "'none'"}`,
-    `style-src ${sha256(CUSTOMER_CSS)}`,
+    `style-src ${sha256(css)}`,
     "font-src 'self'",
     // The push service worker, /sw.js (Task 15)
     "worker-src 'self'",
@@ -75,13 +79,13 @@ export function customerDocument(options: {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="${lightTheme.ink}">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="${darkTheme.ink}">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="${options.scene?.card ?? lightTheme.ink}">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="${options.scene?.card ?? darkTheme.ink}">
 <meta name="color-scheme" content="light dark">
 ${config ? APP_CLIP_BANNER : ""}
 <title>${escapeHtml(options.title)}</title>
 ${PRELOAD_FONTS.map((href) => `<link rel="preload" href="${href}" as="font" type="font/woff2" crossorigin>`).join("\n")}
-<style>${CUSTOMER_CSS}</style>
+<style>${css}</style>
 ${head ? `<script>${head}</script>` : ""}
 </head>
 <body>

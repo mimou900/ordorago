@@ -1,5 +1,5 @@
 // The customer page's screens as HTML strings (docs/design.md "Customer screens",
-// docs/design/customer-states.html). Pure functions with no DOM and no imports: the server
+// docs/design/customer-shop.html). Pure functions with no DOM and no imports: the server
 // renders the first paint with them, and the browser script (client.ts) re-renders with the
 // same functions on every change, so each screen exists once.
 //
@@ -29,8 +29,10 @@ export interface BranchInfo {
   name: string;
   logoUrl: string | null;
   pickupText: string;
-  /** Shown on the collected screen; none set means the private star rating instead. */
+  /** After collecting: the review once they gave a rating, their pages in any case. */
   links?: BranchLinks;
+  /** Their own shop as SVG, drawn and escaped by the server (scene.ts). */
+  shop?: string;
   /** The server opens the order that waits for its scan (decision 63); absent on an older one. */
   scan?: boolean;
   /** Only phones inside the restaurant may open an order here (decision 72). */
@@ -344,6 +346,8 @@ export interface RenderContext {
   mayBeWrong?: boolean;
   /** The counter accepted this phone: its number is not theirs to change (decision 91). */
   accepted?: boolean;
+  /** Nobody touched this page yet, so the browser keeps it silent (Android above all). */
+  untouched?: boolean;
   /** The other orders this phone follows here (all of them on the "orders" screen). */
   others?: readonly OtherOrder[];
 }
@@ -364,47 +368,40 @@ function muteButton(ctx: RenderContext) {
   return `<button class="icon-btn" type="button" data-action="mute" aria-label="${escapeHtml(label)}">${ctx.muted ? ICONS.soundOff : ICONS.soundOn}</button>`;
 }
 
-const LANGUAGES_IN_A_ROW = 4;
-
-function languagePicker(ctx: RenderContext, small = false) {
-  if (ctx.languages.length < 2) return "";
-  // More than fit side by side on a phone: a menu, which opens without a script
-  if (small || ctx.languages.length > LANGUAGES_IN_A_ROW) {
-    const now = ctx.languages.find((l) => l.current)?.locale ?? "";
-    const rows = ctx.languages
-      .map(
-        (l) =>
-          `<a href="?lang=${encodeURIComponent(l.locale)}" lang="${escapeHtml(l.locale)}" hreflang="${escapeHtml(l.locale)}"${l.current ? ' aria-current="true"' : ""}>${escapeHtml(l.name)}</a>`,
-      )
-      .join("");
-    return `<details class="langs"><summary aria-label="${escapeHtml(ctx.t("languages"))}">${ICONS.globe}${escapeHtml(now.toUpperCase())}</summary><nav class="langs-menu" aria-label="${escapeHtml(ctx.t("languages"))}">${rows}</nav></details>`;
-  }
-  const links = ctx.languages
+/** A menu, which opens without a script. */
+function languagePicker(ctx: RenderContext) {
+  // With other orders they chose it long ago; the space goes to the way back
+  if (ctx.languages.length < 2 || ctx.others?.length) return "";
+  const now = ctx.languages.find((l) => l.current)?.locale ?? "";
+  const rows = ctx.languages
     .map(
       (l) =>
-        `<a class="lang" href="?lang=${encodeURIComponent(l.locale)}" lang="${escapeHtml(l.locale)}" hreflang="${escapeHtml(l.locale)}"${l.current ? ' aria-current="true"' : ""}>${escapeHtml(l.locale.toUpperCase())}<span class="sr-only"> ${escapeHtml(l.name)}</span></a>`,
+        `<a href="?lang=${encodeURIComponent(l.locale)}" lang="${escapeHtml(l.locale)}" hreflang="${escapeHtml(l.locale)}"${l.current ? ' aria-current="true"' : ""}>${escapeHtml(l.name)}</a>`,
     )
     .join("");
-  return `<nav class="langs" aria-label="${escapeHtml(ctx.t("languages"))}">${ICONS.globe}${links}</nav>`;
+  return `<details class="langs"><summary aria-label="${escapeHtml(ctx.t("languages"))}: ${escapeHtml(now.toUpperCase())}">${ICONS.globe}${escapeHtml(now.toUpperCase())}</summary><nav class="langs-menu" aria-label="${escapeHtml(ctx.t("languages"))}">${rows}</nav></details>`;
 }
 
 /** With other orders waiting, every screen has the same way back to them, in the same corner. */
-const top = (ctx: RenderContext, end: string) => {
+const top = (ctx: RenderContext, end: string, start = "") => {
   const back = ctx.others?.length
     ? `<button class="icon-btn" type="button" data-action="home" aria-label="${escapeHtml(ctx.t("web.backToOrders"))}">${ICONS.back}</button>`
     : "";
-  return `<div class="top${back ? " has-back" : ""}">${back}${restaurant(ctx.branch)}${end}</div>`;
+  return `<div class="top">${back}${restaurant(ctx.branch)}${start}<div class="ends">${end}</div></div>`;
 };
 
-/** They chose a language before their first order; the space goes to the way back. */
-const topWithLanguages = (ctx: RenderContext) =>
-  top(ctx, ctx.others?.length ? "" : languagePicker(ctx));
+/** Every screen but READY: their shop fills the top, the panel under it says one thing. */
+const page = (ctx: RenderContext, end: string, panel: string, cls = "", start = "") =>
+  `<div class="screen${cls}">
+<div class="stage">${top(ctx, end, start)}<div class="art" aria-hidden="true">${ctx.branch.shop ?? ""}</div></div>
+<div class="panel">${panel}</div>
+</div>`;
 
 function steps(t: Translate, dim: boolean) {
   return `<ol class="steps${dim ? " dim" : ""}" aria-label="${escapeHtml(t("steps.label"))}">
-<li class="done"><i aria-hidden="true"></i>${escapeHtml(t("steps.received"))}</li>
-<li class="now" aria-current="step"><i aria-hidden="true"></i>${escapeHtml(t("steps.preparing"))}<em>${escapeHtml(t("steps.now"))}</em></li>
-<li><i aria-hidden="true"></i>${escapeHtml(t("steps.ready"))}</li>
+<li class="done">${escapeHtml(t("web.steps.received"))}</li>
+<li class="now" aria-current="step">${escapeHtml(t("web.steps.preparing"))}</li>
+<li>${escapeHtml(t("web.steps.ready"))}</li>
 </ol>`;
 }
 
@@ -413,42 +410,14 @@ export function queueText(t: Translate, order: OrderView): string {
   const ahead = order.queuePosition;
   if (ahead === null || ahead <= 0) return "";
   // "You're next" when exactly one order is still ahead of this one (docs/design.md)
-  return ahead === 1 ? t("preparing.next") : t("preparing.queue", { count: ahead });
-}
-
-/** The three waiting scenes (docs/design/waiting-animation.html): one per order, never swapped mid-wait. */
-export type WaitingScene = "pan" | "bounce" | "pot";
-const SCENES: readonly WaitingScene[] = ["pan", "bounce", "pot"];
-
-/**
- * The order's scene, from FNV-1a over "branch:number" in UTF-8. Every phone following the
- * shared order sees the same one, and it survives a reload. OrdoragoKit's WaitingScene
- * does the same sum, so the iPhone app agrees.
- */
-export function waitingScene(branchCode: string, number: string): WaitingScene {
-  let hash = 0x811c9dc5;
-  for (const byte of new TextEncoder().encode(`${branchCode}:${number}`)) {
-    hash = Math.imul(hash ^ byte, 0x01000193) >>> 0;
-  }
-  return SCENES[hash % SCENES.length] as WaitingScene;
+  return ahead === 1 ? t("preparing.next") : t("web.queue", { count: ahead });
 }
 
 /**
- * A common multiple of the three scene loops (waitingLoopsMs; tokens test checks it). The page
- * sets --wait-phase to minus the clock modulo this, so a scene drawn anew carries on mid-loop.
+ * A common multiple of the loops of the dishes (styles.ts; its test checks it). The page sets
+ * --wait-phase to minus the clock modulo this, so a shop drawn anew carries on mid-loop.
  */
-export const WAIT_CYCLE_MS = 62_400;
-
-// Drawn on a 240 x 190 grid. Classes: .ln stroke, .am amber, .so solid, .rg ring, .sh shadow.
-const SCENE_ART: Record<WaitingScene, string> = {
-  pan: `<ellipse class="sh" cx="120" cy="178" rx="78" ry="7"/><g class="pan"><g class="t1"><circle class="so" cx="84" cy="120" r="15"/></g><g class="t2"><circle class="am" cx="120" cy="114" r="20"/></g><g class="t3"><circle class="rg" cx="157" cy="122" r="12"/></g><path class="ln" d="M44 132h152q-6 30-38 30h-76q-32 0-38-30z"/><path class="ln" d="M196 138l40-10"/></g>`,
-  bounce: `<circle class="so" cx="40" cy="152" r="22"/><ellipse class="sh bs" cx="120" cy="176" rx="30" ry="6"/><g class="ball"><circle class="am" cx="120" cy="146" r="28"/></g><circle class="rg" cx="200" cy="152" r="19"/>`,
-  pot: `<g class="st"><path d="M92 58q-10-12 0-24q10-12 0-24"/></g><g class="st s2"><path d="M120 54q-10-12 0-24q10-12 0-24"/></g><g class="st s3"><path d="M148 58q-10-12 0-24q10-12 0-24"/></g><ellipse class="sh" cx="120" cy="180" rx="72" ry="7"/><path class="ln" d="M58 104h124v44q0 26-26 26h-72q-26 0-26-26z"/><path class="ln" d="M58 116h-16M182 116h16"/><g class="lid"><path class="ln" d="M52 96q68-34 136 0z"/><circle class="am" cx="120" cy="70" r="9"/></g>`,
-};
-
-/** Decoration only: "Being prepared" right under it says the same in words. */
-const waitingArt = (scene: WaitingScene) =>
-  `<div class="scene" data-scene="${scene}" aria-hidden="true"><svg viewBox="0 0 240 190" focusable="false">${SCENE_ART[scene]}</svg></div>`;
+export const WAIT_CYCLE_MS = 252_000;
 
 function reconnectBanner(ctx: RenderContext) {
   if (!ctx.reconnectingSince) return "";
@@ -461,18 +430,15 @@ function soundBanner(ctx: RenderContext) {
   return `<div class="banner" role="status">${ICONS.soundOff}<div>${escapeHtml(ctx.t("sound.asleep"))}</div></div>`;
 }
 
-const numberBlock = (
-  t: Translate,
-  number: string,
-  link: "change" | "not-mine" | null,
-  cls = "big",
-) =>
-  `<div class="numblock"><small>${escapeHtml(t("order.yourOrder"))}</small><div class="${cls}">${escapeHtml(t("order.number", { number }))}</div>${
-    link ? textLink(link, t(link === "change" ? "order.changeNumber" : "scan.notMine")) : ""
-  }</div>`;
+/** The number as it was on the last screen and at the counter, with no sign in front of it. */
+const bigNumber = (t: Translate, number: string, cls = "big") =>
+  `<p class="${cls}${number.length > 4 ? " long" : ""}"><span class="sr-only">${escapeHtml(t("order.yourOrder"))} </span><span dir="ltr">${escapeHtml(number)}</span></p>`;
 
 /** "Being prepared" in amber: the screen's heading. */
 const statusLine = (t: Translate) => heading(t("preparing.status"), "status");
+
+/** "Nr. 034" stays on one line. */
+const whole = (text: string, number: string) => text.replace(` ${number}`, `\u00a0${number}`);
 
 const heading = (text: string, cls = "") =>
   `<h1 class="${cls}" tabindex="-1" data-focus>${escapeHtml(text)}</h1>`;
@@ -485,10 +451,10 @@ function connectScreen(ctx: RenderContext, s: Extract<Screen, { kind: "connect" 
   const error = s.error
     ? `<p class="error" id="${errorId}">${ICONS.error}<span>${escapeHtml(t(`connect.errors.${s.error}`))}</span></p>`
     : "";
-  return `<div class="screen">
-${topWithLanguages(ctx)}
-<div class="body">
-${heading(t("connect.title"), "title")}
+  return page(
+    ctx,
+    languagePicker(ctx),
+    `${heading(t("connect.title"), "title")}
 <p class="lede">${escapeHtml(t("connect.lede"))}</p>
 <form class="connect" data-action="connect" novalidate>
 <label for="number">${escapeHtml(t("connect.label"))}</label>
@@ -496,21 +462,26 @@ ${heading(t("connect.title"), "title")}
 ${error}
 <button class="primary" type="submit"${s.sending ? " disabled" : ""}>${escapeHtml(t(s.sending ? "connect.sending" : "connect.submit"))}</button>
 </form>
-</div>
-<div class="foot">${poweredBy(t)}</div>
-</div>`;
+${poweredBy(t)}`,
+  );
 }
 
-function loadingScreen(ctx: RenderContext) {
-  return `<div class="screen">
-${top(ctx, "")}
-<div class="body center" role="status"><h1 class="loading" tabindex="-1" data-focus><span class="dot" aria-hidden="true"></span>${escapeHtml(ctx.t("loading"))}</h1></div>
-<div class="foot">${poweredBy(ctx.t)}</div>
-</div>`;
-}
+const loadingScreen = (ctx: RenderContext) =>
+  page(
+    ctx,
+    "",
+    `<div role="status"><h1 class="loading" tabindex="-1" data-focus><span class="dot" aria-hidden="true"></span>${escapeHtml(ctx.t("loading"))}</h1></div>`,
+  );
 
 const mainButton = (action: string, label: string) =>
   `<button class="primary" type="button" data-action="${action}">${escapeHtml(label)}</button>`;
+
+/**
+ * Asks for the one touch the browser needs before it lets the page ring: what they win, then what
+ * they lose without it. Any touch counts, and it answers at once with a short beep and a buzz.
+ */
+const ringButton = (t: Translate, action: string) =>
+  `<button class="primary ring" type="button" data-action="${action}">${ICONS.bell}<span><b>${escapeHtml(t("web.ring.title"))}</b><small>${escapeHtml(t("web.ring.why"))}</small></span></button>`;
 
 /** The alert card and what goes in the footer with it (one option at a time). */
 function alertCard(ctx: RenderContext): { card: string; action: string } {
@@ -520,35 +491,38 @@ function alertCard(ctx: RenderContext): { card: string; action: string } {
   const primary = mainButton;
   switch (ctx.alerts ?? "none") {
     case "offerPush":
+      // One tap: the sound, and the browser's own question about alerts
+      if (ctx.untouched) return { card: "", action: ringButton(t, "alerts") };
       return {
-        card: card(
-          "offerPush",
-          ICONS.bell,
-          t("alerts.offerPush.title"),
-          t("alerts.offerPush.body"),
-        ),
-        action: primary("alerts", t("alerts.offerPush.action")),
+        card: card("offerPush", ICONS.bell, t("web.alert.push.title"), t("web.alert.push.body")),
+        action: primary("alerts", t("web.alert.push.action")),
       };
     case "offerPager":
+      if (ctx.untouched) return { card: "", action: ringButton(t, "pager") };
       return {
         card: card(
           "offerPager",
           ICONS.phone,
-          t("alerts.offerPager.title"),
-          t("alerts.offerPager.body"),
+          t("web.alert.pager.title"),
+          t("web.alert.pager.body"),
         ),
-        action: primary("pager", t("alerts.offerPager.action")),
+        action: primary("pager", t("web.alert.pager.action")),
       };
     case "alertsOn":
       return {
-        card: card("alertsOn", ICONS.bell, t("alerts.on.title"), t("alerts.on.body")),
+        card: card("alertsOn", ICONS.bell, t("web.alert.on.title"), t("web.alert.on.body")),
         action: "",
       };
     case "pagerOn":
       return {
-        card: card("pagerOn", ICONS.phone, t("alerts.pager.title"), t("alerts.pager.body")),
+        card: card(
+          "pagerOn",
+          ICONS.phone,
+          t("web.alert.ringing.title"),
+          t("web.alert.ringing.body"),
+        ),
         // A quiet text button: the job is done, turning it off is the rare case
-        action: `<button class="link quiet" type="button" data-action="pager-off">${escapeHtml(t("alerts.pager.off"))}</button>`,
+        action: `<button class="link quiet" type="button" data-action="pager-off">${escapeHtml(t("web.alert.ringing.off"))}</button>`,
       };
     default:
       return { card: "", action: "" };
@@ -557,29 +531,33 @@ function alertCard(ctx: RenderContext): { card: string; action: string } {
 
 // ---------------------------------------------------------------- the one printed code
 
-const textLink = (action: string, label: string) =>
-  `<button class="link" type="button" data-action="${action}">${escapeHtml(label)}</button>`;
+/** `short`: what the eye reads where there is little room; it is part of the whole `label`. */
+const textLink = (action: string, label: string, short = label) =>
+  `<button class="link" type="button" data-action="${action}"${short === label ? "" : ` aria-label="${escapeHtml(label)}"`}>${escapeHtml(short)}</button>`;
 
-/** Side by side: a friend follows this order, or this phone follows one more. */
+/** Quiet, side by side: a friend follows this order, or this phone follows one more. */
 const moreActions = (ctx: RenderContext) => {
-  const tile = (action: string, icon: string, label: string) =>
-    `<button class="tile" type="button" data-action="${action}">${icon}<span>${escapeHtml(label)}</span></button>`;
+  const { t } = ctx;
   // Only where the server can make a friend's code (decision 63)
-  const share = ctx.branch.scan ? tile("share", ICONS.friend, ctx.t("scan.share")) : "";
-  return `<div class="duo">${share}${tile("add", ICONS.plus, ctx.t("web.add"))}</div>`;
+  const share = ctx.branch.scan ? textLink("share", t("scan.share"), t("web.share")) : "";
+  const wrong = ctx.accepted
+    ? ""
+    : ctx.mayBeWrong
+      ? textLink("not-mine", t("scan.notMine"))
+      : textLink("change", t("order.changeNumber"), t("web.change"));
+  return `<div class="links">${share}${textLink("add", t("web.add"), t("web.another"))}${wrong}</div>`;
 };
 
 /** Not sure it is theirs: one tap says so and lets the phone ring. Else it opens at once. */
 function confirmScreen(ctx: RenderContext, s: Extract<Screen, { kind: "confirm" }>) {
   const { t } = ctx;
-  return `<div class="screen">
-${topWithLanguages(ctx)}
-<div class="body center">
-<div class="numblock"><h1 class="mine" tabindex="-1" data-focus><small>${escapeHtml(t("web.ask"))}</small> <span class="big">${escapeHtml(t("order.number", { number: s.number }))}</span></h1></div>
+  return page(
+    ctx,
+    languagePicker(ctx),
+    `<h1 class="mine" tabindex="-1" data-focus><small>${escapeHtml(t("web.ask"))}</small> <span class="big" dir="ltr">${escapeHtml(s.number)}</span></h1>
 <p class="lede">${escapeHtml(t("scan.whichHint"))}</p>
-</div>
-<div class="foot"><button class="primary" type="button" data-action="mine"${s.sending ? " disabled" : ""}>${escapeHtml(t("scan.mine", { number: s.number }))}</button>${textLink("not-mine", t("scan.notMine"))}</div>
-</div>`;
+<div class="foot"><button class="primary" type="button" data-action="mine"${s.sending ? " disabled" : ""}>${escapeHtml(t("scan.mine", { number: s.number }))}</button>${textLink("not-mine", t("scan.notMine"))}</div>`,
+  );
 }
 
 function pickScreen(ctx: RenderContext, s: Extract<Screen, { kind: "pick" }>) {
@@ -590,116 +568,105 @@ function pickScreen(ctx: RenderContext, s: Extract<Screen, { kind: "pick" }>) {
         `<li><button class="pick" type="button" data-action="pick" data-number="${escapeHtml(n)}">${escapeHtml(n)}</button></li>`,
     )
     .join("");
-  return `<div class="screen">
-${topWithLanguages(ctx)}
-<div class="body">
-<div>${heading(t("scan.which"), "title")}<p class="lede">${escapeHtml(t("scan.whichHint"))}</p></div>
+  return page(
+    ctx,
+    languagePicker(ctx),
+    `${heading(t("scan.which"), "title")}<p class="lede">${escapeHtml(t("scan.whichHint"))}</p>
 <ul class="picks">${numbers}</ul>
-</div>
-<div class="foot">${textLink("type", t("scan.type"))}</div>
-</div>`;
+<div class="foot">${textLink("type", t("scan.type"))}</div>`,
+  );
 }
 
 function earlyScreen(ctx: RenderContext, s: Extract<Screen, { kind: "early" }>) {
   const { t } = ctx;
-  return `<div class="screen">
-${topWithLanguages(ctx)}
-<div class="body center">
-${waitingArt("pan")}
-<div>${heading(s.number ? t("scan.notAdded", { number: s.number }) : t("scan.early"), "title")}<p class="lede">${escapeHtml(t(s.number ? "scan.notAddedHint" : "scan.earlyHint"))}</p></div>
-</div>
-<div class="foot">${s.long ? mainButton("type", t("scan.type")) : textLink("type", t("scan.type"))}</div>
-</div>`;
+  return page(
+    ctx,
+    languagePicker(ctx),
+    `${heading(s.number ? t("scan.notAdded", { number: s.number }) : t("scan.early"), "title")}<p class="lede">${escapeHtml(t(s.number ? "scan.notAddedHint" : "scan.earlyHint"))}</p>
+<div class="foot">${s.long ? mainButton("type", t("scan.type")) : textLink("type", t("scan.type"))}</div>`,
+    " going",
+  );
 }
 
 /** Nothing to press: they say or show the number, and the counter does the rest. */
 function showScreen(ctx: RenderContext, s: Extract<Screen, { kind: "show" }>) {
   const { t } = ctx;
-  return `<div class="screen">
-${topWithLanguages(ctx)}
-<div class="body center">
-<h1 class="mine show" tabindex="-1" data-focus><span class="big" dir="ltr">${escapeHtml(s.number)}</span> <span class="title">${escapeHtml(t("web.show.title"))}</span></h1>
-<p class="lede">${escapeHtml(t("web.show.hint"))}</p>
-</div>
-<div class="foot"><p class="sound-line">${s.rings ? ICONS.check : ICONS.bell}<span>${escapeHtml(t(s.rings ? "web.show.rings" : "web.show.touch"))}</span></p></div>
-</div>`;
+  return page(
+    ctx,
+    languagePicker(ctx),
+    `<h1 class="mine show" tabindex="-1" data-focus><span class="big" dir="ltr">${escapeHtml(s.number)}</span> <span class="title">${escapeHtml(t("web.show.title"))}</span></h1>
+${
+  s.rings
+    ? `<p class="lede">${escapeHtml(t("web.show.hint"))}</p>
+<p class="sound-line">${ICONS.tick}<span>${escapeHtml(t("web.show.rings"))}</span></p>`
+    : ringButton(t, "ring")
+}`,
+  );
 }
 
 function placeScreen(ctx: RenderContext, s: Extract<Screen, { kind: "place" }>) {
   const { t } = ctx;
   const words = s.problem ?? "ask";
-  return `<div class="screen">
-${topWithLanguages(ctx)}
-<div class="body center">
-<span class="badge" aria-hidden="true">${ICONS.place}</span>
-<div>${heading(t(`scan.place.${words}`), "title")}<p class="lede">${escapeHtml(t(`scan.place.${words}Hint`))}</p></div>
-</div>
-<div class="foot"><button class="primary" type="button" data-action="here"${s.sending ? " disabled" : ""}>${escapeHtml(t(s.problem ? "scan.place.again" : "scan.place.here"))}</button></div>
-</div>`;
+  return page(
+    ctx,
+    languagePicker(ctx),
+    `<span class="badge" aria-hidden="true">${ICONS.place}</span>
+${heading(t(`scan.place.${words}`), "title")}<p class="lede">${escapeHtml(t(`scan.place.${words}Hint`))}</p>
+<div class="foot"><button class="primary" type="button" data-action="here"${s.sending ? " disabled" : ""}>${escapeHtml(t(s.problem ? "scan.place.again" : "scan.place.here"))}</button></div>`,
+  );
 }
 
 /** A friend scans this phone, or gets the link: the same order, never its private token. */
 function shareScreen(ctx: RenderContext, s: Extract<Screen, { kind: "share" }>) {
   const { t } = ctx;
   const src = `/qr/${encodeURIComponent(ctx.branch.code)}?s=${encodeURIComponent(s.ticket)}`;
-  return `<div class="screen">
-${top(ctx, "")}
-<div class="body center">
-${heading(t("scan.shareTitle"), "title")}
+  return page(
+    ctx,
+    "",
+    `${heading(t("scan.shareTitle"), "title")}
 <img class="share-code" src="${escapeHtml(src)}" width="240" height="240" alt="${escapeHtml(t("scan.shareCode", { number: s.order.number }))}">
 <p class="lede">${escapeHtml(t("scan.shareHint"))}</p>
-</div>
-<div class="foot"><button class="primary" type="button" data-action="send">${escapeHtml(t("scan.send"))}</button>${textLink("back", t("scan.back", { number: s.order.number }))}</div>
-</div>`;
+<div class="foot"><button class="primary" type="button" data-action="send">${escapeHtml(t("scan.send"))}</button>${textLink("back", t("scan.back", { number: s.order.number }))}</div>`,
+  );
 }
 
 function preparingScreen(ctx: RenderContext, o: OrderView, recalled: boolean) {
   const { t } = ctx;
   const dim = ctx.reconnectingSince !== null;
   const queue = recalled ? "" : queueText(t, o);
-  // It is their first screen when it opened by itself: the language is chosen here
-  const language =
-    (ctx.mayBeWrong || ctx.accepted) && !ctx.others?.length ? languagePicker(ctx, true) : "";
   // One message per screen: a recall says its own thing, without the alert card
   const alert = recalled ? { card: "", action: "" } : alertCard(ctx);
   const message = recalled
     ? `<div class="card recalled">${`<span class="ic amber" aria-hidden="true">${ICONS.clockSmall}</span>`}<p><b>${escapeHtml(t("web.recalled.title"))}</b><span>${escapeHtml(t("web.recalled.body"))}</span></p></div>`
     : "";
-  return `<div class="screen">
-${top(ctx, language ? `<div class="ends">${language}${muteButton(ctx)}</div>` : muteButton(ctx))}
-${reconnectBanner(ctx)}${soundBanner(ctx)}
-<div class="body spread">
-${numberBlock(t, o.number, recalled || ctx.accepted ? null : ctx.mayBeWrong ? "not-mine" : "change")}
-${waitingArt(waitingScene(ctx.branch.code, o.number))}
-<div class="${dim ? "dim" : ""}">
-${statusLine(t)}
-${queue ? `<p class="queue">${escapeHtml(queue)}</p>` : ""}
-</div>
-${message}
-${steps(t, dim)}
-${alert.card}
+  return page(
+    ctx,
+    muteButton(ctx),
+    `${reconnectBanner(ctx)}${soundBanner(ctx)}${bigNumber(t, o.number)}
+<div class="${dim ? "dim" : ""}">${statusLine(t)}${queue ? `<p class="queue">${escapeHtml(queue)}</p>` : ""}</div>
+${message}${steps(t, dim)}${alert.card}
 <div class="extras" data-slot="waiting-extras" hidden></div>
-</div>
-<div class="foot"><p class="live">${escapeHtml(t("preparing.live"))}</p>${alert.action}${recalled ? "" : moreActions(ctx)}</div>
-</div>`;
+<div class="foot">${alert.action}${recalled ? "" : moreActions(ctx)}</div>`,
+    " going",
+    // One on each side of the shop: on a small phone two together would cover its sign
+    languagePicker(ctx),
+  );
 }
 
+/** A tick, not the dish (the founder, 2026-12-30): the number is what counts. */
 function readyScreen(ctx: RenderContext, s: Extract<Screen, { kind: "order" }>) {
   const { t } = ctx;
   const o = s.order;
   const action = o.acknowledged
     ? `<div class="ink-card" role="status">${ICONS.walk}<p><b>${escapeHtml(t("ready.onTheWayTitle"))}</b><span>${escapeHtml(t("ready.onTheWayBody"))}</span></p></div>`
     : `${s.comingError ? `<p class="error on-lime">${ICONS.error}<span>${escapeHtml(t("ready.comingError"))}</span></p>` : ""}<button class="coming" type="button" data-action="coming"${s.sending ? " disabled" : ""}>${escapeHtml(t("ready.coming"))}</button>`;
-  const number = t("order.number", { number: o.number });
-  // "Nr. 034" is wider than "#034": set smaller, it stays on one line and the button stays in place
-  const numberClass = number.length > 6 ? "ready-number long" : "ready-number";
   return `<div class="screen ready">
 ${top(ctx, muteButton(ctx))}
 ${reconnectBanner(ctx)}${soundBanner(ctx)}
-<div class="body center">
+<div class="body">
 <span class="check-circle" aria-hidden="true">${ICONS.check}</span>
-${heading(t("ready.title"), "ready-title")}
-<div class="${numberClass}">${escapeHtml(number)}</div>
+${heading(t("web.readyTitle"), "ready-title")}
+${bigNumber(t, o.number, "ready-number")}
 <p class="pickup">${ICONS.pin}<span>${escapeHtml(ctx.branch.pickupText)}</span></p>
 </div>
 <div class="foot">${action}</div>
@@ -728,13 +695,10 @@ function socialRow(ctx: RenderContext) {
     return [`<li>${outLink(t, href, "tile", `${ICONS[icon]}<span>${label}</span>`)}</li>`];
   });
   if (tiles.length === 0) return "";
-  return `<p class="follow" id="follow">${escapeHtml(t("thanks.follow", { name: ctx.branch.name }))}</p><ul class="social" aria-labelledby="follow">${tiles.join("")}</ul>`;
+  return `<p class="follow" id="follow">${escapeHtml(t("web.follow", { name: ctx.branch.name }))}</p><ul class="social" aria-labelledby="follow">${tiles.join("")}</ul>`;
 }
 
-/**
- * Private 1-5 stars, only when there is no Google review link: asking for stars and then
- * sending only happy customers to Google is "review gating", which Google forbids.
- */
+/** The one question after collecting, private to the restaurant. */
 function stars(ctx: RenderContext, o: OrderView) {
   const { t } = ctx;
   const value = o.rating ?? 0;
@@ -751,56 +715,45 @@ function stars(ctx: RenderContext, o: OrderView) {
       : state === "saved" || (state === "idle" && value > 0)
         ? `<p class="saved">${escapeHtml(t("thanks.rated", { name: ctx.branch.name }))}</p>`
         : `<p class="scale" aria-hidden="true"><span>${escapeHtml(t("thanks.scaleLow"))}</span><span>${escapeHtml(t("thanks.scaleHigh"))}</span></p>`;
-  return `<fieldset class="stars"><legend>${escapeHtml(t("thanks.rateTitle"))}</legend><div class="row">${inputs}</div>${status}</fieldset>`;
+  return `<fieldset class="stars"><legend>${escapeHtml(t("web.rate"))}</legend><div class="row">${inputs}</div>${status}</fieldset>`;
 }
 
-/** After collecting, one question: a Google review, or the private stars. "Not now" is as easy. */
-function thanks(ctx: RenderContext, o: OrderView): string {
-  const { t } = ctx;
-  const review = safeLinkUrl(ctx.branch.links?.review);
-  const later = `<button class="link quiet" type="button" data-action="later">${escapeHtml(t(ctx.rating === "saved" ? "web.done" : "web.later"))}</button>`;
-  if (review) {
-    const button = outLink(
-      t,
-      review,
-      "primary",
-      `${ICONS.star}<span>${escapeHtml(t("thanks.reviewAction"))}</span>`,
-      "review",
-    );
-    return `<section class="thanks" aria-labelledby="thanks-title"><h2 id="thanks-title">${escapeHtml(t("thanks.reviewTitle"))}</h2><p>${escapeHtml(t("thanks.reviewBody", { name: ctx.branch.name }))}</p>${button}${later}</section>`;
-  }
-  return `<section class="thanks">${stars(ctx, o)}${later}</section>`;
-}
+const laterLink = (ctx: RenderContext) =>
+  textLink("later", ctx.t(ctx.rating === "saved" ? "web.done" : "web.later"));
 
 function collectedScreen(ctx: RenderContext, o: OrderView) {
   const { t } = ctx;
-  return `<div class="screen past">
-<div class="photo" aria-hidden="true"></div>
-${top(ctx, "")}
-<div class="body">
-<p class="got"><i aria-hidden="true">${ICONS.tick}</i>${escapeHtml(t("web.got", { number: o.number }))}</p>
-${heading(t("collected.subtitle"), "end-title")}
-${thanks(ctx, o)}
-${otherOrders(ctx)}
-</div>
-</div>`;
+  return page(
+    ctx,
+    "",
+    `<p class="got">${ICONS.tick}${escapeHtml(t("web.got", { number: o.number }))}</p>
+${heading(t("collected.subtitle"), "title")}
+<section class="thanks">${stars(ctx, o)}</section>
+${socialRow(ctx)}${otherOrders(ctx)}${laterLink(ctx)}`,
+  );
 }
 
-/** The end of the visit: nothing left to answer. */
+/**
+ * The end of the visit. The Google button is for everyone who gave a rating, whatever it was:
+ * sending only the happy ones there is "review gating", which Google forbids (decision 92).
+ */
 function afterScreen(ctx: RenderContext) {
   const { t } = ctx;
+  const rated = ctx.rating === "saved";
+  const review = rated ? safeLinkUrl(ctx.branch.links?.review) : null;
+  const button = review
+    ? outLink(t, review, "primary", `${ICONS.star}<span>${escapeHtml(t("web.review"))}</span>`)
+    : "";
   const next = ctx.others?.length
     ? mainButton("home", t("web.backToOrders"))
     : `<p class="live">${escapeHtml(t("web.close"))}</p>${poweredBy(t)}`;
-  return `<div class="screen past after">
-<div class="photo" aria-hidden="true"></div>
-${top(ctx, "")}
-<div class="body">
-<div>${heading(t("web.thanks"), "end-title")}<p class="lede">${escapeHtml(t("web.soon"))}</p></div>
-${socialRow(ctx)}
-</div>
-<div class="foot">${next}</div>
-</div>`;
+  return page(
+    ctx,
+    "",
+    `${heading(t("web.thanks"), "title")}<p class="lede">${escapeHtml(rated ? t("web.seen", { name: ctx.branch.name }) : t("web.soon"))}</p>
+${button}${socialRow(ctx)}
+<div class="foot">${next}</div>`,
+  );
 }
 
 const onlyNumber = (o: OtherOrder) =>
@@ -829,10 +782,11 @@ function ordersScreen(ctx: RenderContext) {
       : "";
   const ready = all.filter((o) => o.status === "READY");
   const rest = all.filter((o) => o.status !== "READY");
-  return `<div class="screen">
-${top({ ...ctx, others: [] }, muteButton(ctx))}
-${soundBanner(ctx)}
-<div class="body list">
+  return page(
+    { ...ctx, others: [] },
+    muteButton(ctx),
+    `${soundBanner(ctx)}
+<div class="list">
 ${heading(t("web.orders"), "title")}
 ${group(t("web.ready"), "ready-tiles", ready, (o) =>
   open(
@@ -849,8 +803,8 @@ ${group(t("web.waiting"), "rows", rest, (o) =>
   ),
 )}
 </div>
-<div class="foot">${mainButton("add", t("web.add"))}</div>
-</div>`;
+<div class="foot">${mainButton("add", t("web.add"))}</div>`,
+  );
 }
 
 const KNOWN_REASONS = new Set(["out_of_stock", "kitchen_closed", "order_problem"]);
@@ -862,27 +816,25 @@ function cancelledScreen(ctx: RenderContext, o: OrderView) {
     o.cancelReason && KNOWN_REASONS.has(o.cancelReason)
       ? `<div class="reason"><small>${escapeHtml(t("cancelled.reasonLabel"))}</small><b>${escapeHtml(t(`cancelled.reasons.${o.cancelReason}`))}</b></div>`
       : "";
-  return `<div class="screen">
-${top(ctx, "")}
-<div class="body end">
-<span class="badge" aria-hidden="true">${ICONS.cross}</span>
-<div>${heading(t("cancelled.title", { number: o.number }), "end-title")}<p class="lede">${escapeHtml(t("cancelled.lede"))}</p></div>
+  return page(
+    ctx,
+    "",
+    `<span class="badge" aria-hidden="true">${ICONS.cross}</span>
+${heading(whole(t("cancelled.title", { number: o.number }), o.number), "title")}<p class="lede">${escapeHtml(t("cancelled.lede"))}</p>
 ${reason}
-</div>
-<div class="foot">${otherOrders(ctx)}${poweredBy(t)}</div>
-</div>`;
+<div class="foot">${otherOrders(ctx)}${poweredBy(t)}</div>`,
+  );
 }
 
 function expiredScreen(ctx: RenderContext, o: OrderView) {
   const { t } = ctx;
-  return `<div class="screen">
-${top(ctx, "")}
-<div class="body end">
-<span class="badge" aria-hidden="true">${ICONS.clock}</span>
-<div>${heading(t("expired.title", { number: o.number }), "end-title")}<p class="lede">${escapeHtml(t("expired.lede"))}</p></div>
-</div>
-<div class="foot">${otherOrders(ctx)}${poweredBy(t)}</div>
-</div>`;
+  return page(
+    ctx,
+    "",
+    `<span class="badge" aria-hidden="true">${ICONS.clock}</span>
+${heading(whole(t("expired.title", { number: o.number }), o.number), "title")}<p class="lede">${escapeHtml(t("expired.lede"))}</p>
+<div class="foot">${otherOrders(ctx)}${poweredBy(t)}</div>`,
+  );
 }
 
 export function renderScreen(screen: Screen, ctx: RenderContext): string {
