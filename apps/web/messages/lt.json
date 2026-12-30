@@ -443,7 +443,7 @@
     "readyTitle": "Užsakymas paruoštas!",
     "rate": "Kaip patiko?",
     "review": "Įvertinti „Google Maps“",
-    "follow": "Sekite mus",
+    "follow": "Sekite: {name}",
     "change": "Keisti numerį"
   },
   "staff": {

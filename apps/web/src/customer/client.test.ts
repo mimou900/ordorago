@@ -287,21 +287,18 @@ describe("live updates", () => {
   });
 
   it("the browser's own bars take the shop's colour, and lime only while READY is up", async () => {
-    document.head.innerHTML = `<meta name="theme-color" content="#C22F1D">`;
-    // The page's own style sheet has it
-    document.documentElement.style.setProperty("--signal-lime", darkTheme.signalLime);
+    document.head.innerHTML = `<meta name="theme-color" content="#C22F1D"><style>.screen.ready{background:${darkTheme.signalLime}}</style>`;
     const bar = document.head.querySelector("meta") as HTMLMetaElement;
     await connected();
     expect(bar.content).toBe("#C22F1D");
     lastStream().emit("order", view({ status: "READY" }));
     await flush();
     await vi.advanceTimersByTimeAsync(700);
-    expect(bar.content).toBe(darkTheme.signalLime);
+    expect(bar.content).toBe("rgb(200, 240, 49)");
     lastStream().emit("order", view({ status: "COLLECTED" }));
     await flush();
     expect(bar.content).toBe("#C22F1D");
     document.head.innerHTML = "";
-    document.documentElement.removeAttribute("style");
   });
 
   it("recall: back to Preparing with the message, politely, with no sound", async () => {

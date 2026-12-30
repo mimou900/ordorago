@@ -344,9 +344,11 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
     return hintShown;
   }
 
-  /** The one lime, as the page's own styles have it (CLAUDE.md rule 8). */
-  const lime = () =>
-    getComputedStyle(document.documentElement).getPropertyValue("--signal-lime").trim();
+  /** The READY screen's own colour, read from it: that colour is written in one place only. */
+  const readyColour = () => {
+    const ready = root.querySelector(".screen.ready");
+    return ready ? getComputedStyle(ready).backgroundColor : "";
+  };
 
   function render() {
     const hadFocus = root.contains(doc.activeElement) && doc.activeElement !== root;
@@ -368,7 +370,8 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
     doc.title = screenTitle(screen, t, branch);
     // Around the browser's own bars: the shop's colour, and lime with the READY screen
     const ready = root.querySelector(".screen.ready") !== null;
-    for (const [i, meta] of bars.entries()) meta.content = ready ? lime() : (shopColours[i] ?? "");
+    for (const [i, meta] of bars.entries())
+      meta.content = ready ? readyColour() : (shopColours[i] ?? "");
     if (animateCard) {
       animateCard = false;
       cardIn();
