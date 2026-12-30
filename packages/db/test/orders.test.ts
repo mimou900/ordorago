@@ -134,6 +134,7 @@ describe("migrations", () => {
     );
     expect(tables.map((t) => t.table_name)).toEqual([
       "account",
+      "arrivals",
       "billing",
       "branches",
       "devices",
