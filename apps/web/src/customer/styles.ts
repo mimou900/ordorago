@@ -132,6 +132,9 @@ h1:focus-visible{outline:3px solid currentColor;outline-offset:3px}
 .ring b{display:block;font:700 max(15px,calc(20*var(--s)))/1.15 var(--display)}
 .ring small{display:block;margin-top:2px;font-weight:500;font-size:max(14px,calc(15*var(--s)))}
 .link{align-self:center;min-height:44px;border:0;background:none;padding:0 calc(8*var(--s));color:var(--pearl);font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.pair{display:flex;flex-wrap:wrap;gap:calc(8*var(--s))}
+.second{flex:1 1 40%;min-height:max(48px,calc(50*var(--s)));display:flex;align-items:center;justify-content:center;gap:calc(8*var(--s));padding:calc(6*var(--s)) calc(12*var(--s));border:1.5px solid var(--control);border-radius:var(--r-pill);background:none;color:var(--pearl);font-weight:600;font-size:max(14px,calc(16*var(--s)));cursor:pointer}
+.second svg{flex:none;width:20px;height:20px}
 .links{display:flex;flex-wrap:wrap;justify-content:center;gap:0 calc(10*var(--s))}
 .links .link{padding-inline:4px;font-size:max(14px,calc(15*var(--s)))}
 .big{margin:0;font:700 calc(88*var(--s))/.9 var(--display);letter-spacing:-.03em;overflow-wrap:anywhere}

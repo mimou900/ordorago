@@ -81,6 +81,98 @@ test("scan, accept, ready, collected: the phone needs no button until the food i
   await staff.context().close();
 });
 
+// Decision 95: the phone that scanned is remembered, and only a yes makes a new order
+test("rated, refreshed, scanned again: the same last page; a new number only after a yes", async ({
+  page,
+  browser,
+}, info) => {
+  const word = `first${letters()}`;
+  const scans: string[] = [];
+  page.on("request", (r) => {
+    if (r.method() === "POST" && r.url().endsWith("/scan")) scans.push(r.url());
+  });
+  const staff = await tablet(browser, word, { width: 1180, height: 820 });
+  await page.setViewportSize({ width: 393, height: 659 });
+  await page.goto(`/r/${word}`);
+  await expect(shows(page, "43")).toBeVisible();
+  // The bell stays until the sound is really awake: some browsers need a second tap
+  const bell = page.getByRole("button", { name: "Tap so your phone rings" });
+  await expect(async () => {
+    if (await bell.isVisible()) await bell.click();
+    await expect(page.locator(".sound-line")).toBeVisible({ timeout: 2_000 });
+  }).toPass();
+  await staff.getByRole("button", { name: /^Number 43/ }).click();
+  await expect(page.getByRole("heading", { name: "Being prepared" })).toBeVisible();
+
+  // Sharing is a button they can't miss, on every phone
+  const share = page.getByRole("button", { name: "Share with a friend" });
+  for (const size of [
+    { width: 320, height: 568 },
+    { width: 844, height: 390 },
+    { width: 393, height: 659 },
+  ]) {
+    await page.setViewportSize(size);
+    await fits(page);
+    expect((await share.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  }
+  await expect(share).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: info.outputPath("preparing-share.png") });
+  await share.click();
+  await expect(page.getByRole("img", { name: /QR code to follow order/ })).toBeVisible();
+  await page.screenshot({ path: info.outputPath("share.png") });
+  await page.getByRole("button", { name: "Back to 43" }).click();
+
+  // One more order while the first is prepared: asked first, and No changes nothing
+  await page.getByRole("button", { name: "Add another order" }).click();
+  await expect(page.getByRole("heading", { name: "Start a new order?" })).toBeVisible();
+  await page.getByRole("button", { name: "No, go back" }).click();
+  await expect(page.getByRole("heading", { name: "Being prepared" })).toBeVisible();
+
+  await staff.getByRole("button", { name: /^Order 43/ }).click();
+  await expect(page.getByRole("heading", { name: "Your order is ready!" })).toBeVisible();
+  await staff.getByRole("button", { name: "Order 43, ready. Mark collected" }).click();
+  await expect(page.getByRole("heading", { name: "Enjoy your meal!" })).toBeVisible();
+  await page.screenshot({ path: info.outputPath("collected.png") });
+  await page.locator(".stars label").nth(4).click();
+  const thanks = page.getByRole("heading", { name: "Thank you!" });
+  await expect(thanks).toBeVisible();
+
+  await page.reload();
+  await expect(thanks).toBeVisible();
+  await page.goto(`/r/${word}`);
+  await expect(thanks).toBeVisible();
+  await expect(page.getByText("Kebab House will see your rating.")).toBeVisible();
+  await fits(page);
+  await page.screenshot({ path: info.outputPath("last-page.png") });
+  // The same phone, a second tab
+  const tab = await page.context().newPage();
+  await tab.goto(`/r/${word}`);
+  await expect(tab.getByRole("heading", { name: "Thank you!" })).toBeVisible();
+  await tab.close();
+
+  await page.getByRole("button", { name: "Order again" }).click();
+  await expect(page.getByRole("heading", { name: "Start a new order?" })).toBeVisible();
+  await page.screenshot({ path: info.outputPath("order-again.png") });
+  await page.getByRole("button", { name: "No, go back" }).click();
+  await expect(thanks).toBeVisible();
+  expect(scans).toHaveLength(1);
+  await page.getByRole("button", { name: "Order again" }).click();
+  await page.getByRole("button", { name: "Yes, new order" }).click();
+  await expect(shows(page, "44")).toBeVisible();
+  // And that one is remembered in turn
+  await page.reload();
+  await expect(shows(page, "44")).toBeVisible();
+  expect(scans).toHaveLength(2);
+
+  // Another phone (or browser) is somebody else: its own number, and nothing until staff accept
+  const other = await browser.newPage();
+  await other.goto(`/r/${word}`);
+  await expect(shows(other, "45")).toBeVisible();
+  await expect(staff.getByRole("button", { name: /^Number 45/ })).toBeVisible();
+  await other.close();
+  await staff.context().close();
+});
+
 test("the practice shows this way: accept, READY, undo, collected; nothing is sent", async ({
   browser,
 }, info) => {

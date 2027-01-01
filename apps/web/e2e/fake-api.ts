@@ -35,9 +35,10 @@ const ORDER_QR_TICKET = "e2eticket234";
 
 interface Order {
   number: string;
-  status: "WAITING" | "READY" | "COLLECTED";
+  status: "WAITING" | "READY" | "COLLECTED" | "CANCELLED";
   acknowledged: boolean;
   held: boolean;
+  rating?: number;
   streams: Set<ServerResponse>;
 }
 const orders = new Map<string, Order>();
@@ -50,6 +51,7 @@ const view = (o: Order) => ({
   recalled: false,
   queuePosition: o.status === "WAITING" ? 0 : null,
   cancelReason: null,
+  rating: o.rating ?? null,
 });
 
 function send(res: ServerResponse, status: number, body?: unknown) {
@@ -220,9 +222,10 @@ const server = createServer(async (req, res) => {
     return;
   }
 
-  const match = /^\/v1\/public\/orders\/([A-Za-z0-9_-]{22})(\/stream|\/acknowledge|\/share)?$/.exec(
-    path,
-  );
+  const match =
+    /^\/v1\/public\/orders\/([A-Za-z0-9_-]{22})(\/stream|\/acknowledge|\/share|\/rating)?$/.exec(
+      path,
+    );
   const order = match ? orders.get(match[1] as string) : undefined;
   if (match && !order) {
     send(res, 404, { code: "not_found" });
@@ -230,6 +233,11 @@ const server = createServer(async (req, res) => {
   }
   if (order && req.method === "POST" && match?.[2] === "/share") {
     send(res, 200, { ticket: ORDER_QR_TICKET.replace("i", "j") });
+    return;
+  }
+  if (order && req.method === "POST" && match?.[2] === "/rating") {
+    order.rating = Number((await body(req)).rating);
+    send(res, 204);
     return;
   }
   if (order && req.method === "GET" && !match?.[2]) {

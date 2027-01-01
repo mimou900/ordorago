@@ -66,6 +66,8 @@ export type Screen =
   | { kind: "orders" }
   /** After the end screen's one question: thank you, and the restaurant's own pages. */
   | { kind: "after" }
+  /** One more order is never started by a slip: asked first. `from`: where "No" leads back to. */
+  | { kind: "again"; from: "order" | "orders" | "after" }
   | { kind: "order"; order: OrderView; comingError: boolean; sending: boolean };
 
 export type ConnectError =
@@ -86,6 +88,7 @@ export type ScreenKey =
   | "share"
   | "orders"
   | "after"
+  | "again"
   | "preparing"
   | "recalled"
   | "ready"
@@ -278,6 +281,9 @@ const ICONS = {
   back: svg('<path d="M15 5l-7 7 7 7"/>', 22, ' class="flip"'),
   go: svg('<path d="M9 5l7 7-7 7"/>', 20, ' class="flip"'),
   plus: svg('<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>', 24),
+  share: svg(
+    '<circle cx="6" cy="12" r="2.6"/><circle cx="17.5" cy="5.5" r="2.6"/><circle cx="17.5" cy="18.5" r="2.6"/><path d="M8.3 10.7l6.9-3.9M8.3 13.3l6.9 3.9"/>',
+  ),
   tick: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 16),
   cross: svg('<path d="M7 7l10 10M17 7 7 17"/>', 30),
   check: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 56, ' class="check"'),
@@ -535,17 +541,23 @@ function alertCard(ctx: RenderContext): { card: string; action: string } {
 const textLink = (action: string, label: string, short = label) =>
   `<button class="link" type="button" data-action="${action}"${short === label ? "" : ` aria-label="${escapeHtml(label)}"`}>${escapeHtml(short)}</button>`;
 
-/** Quiet, side by side: a friend follows this order, or this phone follows one more. */
+/** Outlined, with a picture: clearly a button, and never louder than the main one. */
+const secondButton = (action: string, icon: keyof typeof ICONS, label: string, short = label) =>
+  `<button class="second" type="button" data-action="${action}"${short === label ? "" : ` aria-label="${escapeHtml(label)}"`}>${ICONS[icon]}<span>${escapeHtml(short)}</span></button>`;
+
+/** Side by side: a friend follows this order, or this phone follows one more. */
 const moreActions = (ctx: RenderContext) => {
   const { t } = ctx;
   // Only where the server can make a friend's code (decision 63)
-  const share = ctx.branch.scan ? textLink("share", t("scan.share"), t("web.share")) : "";
+  const share = ctx.branch.scan
+    ? secondButton("share", "share", t("scan.share"), t("web.share"))
+    : "";
   const wrong = ctx.accepted
     ? ""
     : ctx.mayBeWrong
       ? textLink("not-mine", t("scan.notMine"))
       : textLink("change", t("order.changeNumber"), t("web.change"));
-  return `<div class="links">${share}${textLink("add", t("web.add"), t("web.another"))}${wrong}</div>`;
+  return `<div class="pair">${share}${secondButton("add", "plus", t("web.add"), t("web.another"))}</div>${wrong}`;
 };
 
 /** Not sure it is theirs: one tap says so and lets the phone ring. Else it opens at once. */
@@ -718,6 +730,19 @@ function stars(ctx: RenderContext, o: OrderView) {
   return `<fieldset class="stars"><legend>${escapeHtml(t("web.rate"))}</legend><div class="row">${inputs}</div>${status}</fieldset>`;
 }
 
+const againButton = (t: Translate) => secondButton("add", "plus", t("web.again.button"));
+
+/** One more order on this phone: only after a yes, so a slip or a refresh never makes one. */
+function againScreen(ctx: RenderContext) {
+  const { t } = ctx;
+  return page(
+    ctx,
+    "",
+    `${heading(t("web.again.title"), "title")}<p class="lede">${escapeHtml(t("web.again.body"))}</p>
+<div class="foot">${mainButton("new", t("web.again.yes"))}${textLink("back", t("web.again.no"))}</div>`,
+  );
+}
+
 const laterLink = (ctx: RenderContext) =>
   textLink("later", ctx.t(ctx.rating === "saved" ? "web.done" : "web.later"));
 
@@ -729,7 +754,7 @@ function collectedScreen(ctx: RenderContext, o: OrderView) {
     `<p class="got">${ICONS.tick}${escapeHtml(t("web.got", { number: o.number }))}</p>
 ${heading(t("collected.subtitle"), "title")}
 <section class="thanks">${stars(ctx, o)}</section>
-${socialRow(ctx)}${otherOrders(ctx)}${laterLink(ctx)}`,
+${socialRow(ctx)}${otherOrders(ctx)}<div class="links">${laterLink(ctx)}${textLink("add", t("web.again.button"))}</div>`,
   );
 }
 
@@ -746,7 +771,7 @@ function afterScreen(ctx: RenderContext) {
     : "";
   const next = ctx.others?.length
     ? mainButton("home", t("web.backToOrders"))
-    : `<p class="live">${escapeHtml(t("web.close"))}</p>${poweredBy(t)}`;
+    : `${againButton(t)}<p class="live">${escapeHtml(t("web.close"))}</p>${poweredBy(t)}`;
   return page(
     ctx,
     "",
@@ -822,7 +847,7 @@ function cancelledScreen(ctx: RenderContext, o: OrderView) {
     `<span class="badge" aria-hidden="true">${ICONS.cross}</span>
 ${heading(whole(t("cancelled.title", { number: o.number }), o.number), "title")}<p class="lede">${escapeHtml(t("cancelled.lede"))}</p>
 ${reason}
-<div class="foot">${otherOrders(ctx)}${poweredBy(t)}</div>`,
+<div class="foot">${otherOrders(ctx)}${againButton(t)}${poweredBy(t)}</div>`,
   );
 }
 
@@ -833,7 +858,7 @@ function expiredScreen(ctx: RenderContext, o: OrderView) {
     "",
     `<span class="badge" aria-hidden="true">${ICONS.clock}</span>
 ${heading(whole(t("expired.title", { number: o.number }), o.number), "title")}<p class="lede">${escapeHtml(t("expired.lede"))}</p>
-<div class="foot">${otherOrders(ctx)}${poweredBy(t)}</div>`,
+<div class="foot">${otherOrders(ctx)}${againButton(t)}${poweredBy(t)}</div>`,
   );
 }
 
@@ -859,6 +884,8 @@ export function renderScreen(screen: Screen, ctx: RenderContext): string {
       return ordersScreen(ctx);
     case "after":
       return afterScreen(ctx);
+    case "again":
+      return againScreen(ctx);
     case "order": {
       const o = screen.order;
       switch (screenKey(screen)) {

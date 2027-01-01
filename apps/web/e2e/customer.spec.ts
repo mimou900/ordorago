@@ -232,6 +232,7 @@ test("two orders at once: the ready one takes the screen, and its end leads back
   await page.setViewportSize({ width: 375, height: 667 });
   const first = await connect(page, "71");
   await page.getByRole("button", { name: "Add another order" }).click();
+  await page.getByRole("button", { name: "Yes, new order" }).click();
   await page.getByLabel("Order number").fill("72");
   await page.getByRole("button", { name: "Track my order" }).click();
   await expect(page.locator(".big")).toContainText("072");

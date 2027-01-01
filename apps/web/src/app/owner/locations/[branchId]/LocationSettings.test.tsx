@@ -190,7 +190,8 @@ describe("location settings (O1, O2)", () => {
           .map((c) => (c.body as { settings: { counter: string } }).settings.counter),
       ).toEqual(["one", "first"]),
     );
-  });
+    // It waits those 3 seconds: the usual limit of 5 is too close on a slow machine
+  }, 20_000);
 
   it("a location from before keeps its older way as the other choice", () => {
     base();

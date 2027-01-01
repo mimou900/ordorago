@@ -385,6 +385,13 @@
     }
   },
   "customerWeb": {
+    "again": {
+      "button": "Order again",
+      "title": "Start a new order?",
+      "body": "Only if you are ordering something new.",
+      "yes": "Yes, new order",
+      "no": "No, go back"
+    },
     "orders": "Your orders",
     "ready": "Ready",
     "waiting": "Being prepared",
