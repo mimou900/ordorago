@@ -1,4 +1,5 @@
-// Scan first, or what this location has used until now (decision 93).
+// Scan first, or the counter takes the order first (decisions 93, 94). A location from before keeps
+// its own older way as the other choice.
 import type { CounterMode } from "@ordorago/shared/schemas";
 import { useTranslations } from "next-intl";
 import { Choice } from "./Choice";
@@ -9,7 +10,7 @@ export function WayChoices({
   way,
   onChoose,
 }: {
-  /** Saved for this location: not scan first. */
+  /** What is saved for this location. */
   before: CounterMode;
   way: CounterMode;
   onChoose(way: CounterMode): void;
@@ -20,8 +21,8 @@ export function WayChoices({
     one: <OneCode scanMe={t("scanMe")} />,
     two: <TwoCodes />,
     tickets: <Ticket />,
-    first: null,
   };
+  const other = before === "first" ? "one" : before;
   return (
     <fieldset className="set-ways">
       <legend className="sr-only">{t("way")}</legend>
@@ -36,11 +37,11 @@ export function WayChoices({
       />
       <Choice
         name="counter"
-        checked={way === before}
-        label={t("old")}
-        hint={t(`${before}.what`)}
-        picture={old[before]}
-        onChoose={() => onChoose(before)}
+        checked={way === other}
+        label={before === "first" ? t("orderFirst.when") : t("old")}
+        hint={before === "first" ? t("orderFirst.what") : t(`${other}.what`)}
+        picture={old[other]}
+        onChoose={() => onChoose(other)}
       />
     </fieldset>
   );

@@ -170,6 +170,36 @@ describe("location settings (O1, O2)", () => {
     });
   });
 
+  it("starts with scan first, and the owner can change it and change it back (decision 94)", async () => {
+    const calls = base({ [`PATCH /v1/branches/${BRANCH.id}`]: () => Response.json(BRANCH) });
+    render(true, { counter: "first", guard: "added", orderQr: "auto" });
+    const first = screen.getByRole("radio", { name: /They scan first.*Recommended/ });
+    expect((first as HTMLInputElement).checked).toBe(true);
+    fireEvent.click(screen.getByRole("radio", { name: /You take the order first/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(await screen.findByText("Saved")).toBeTruthy();
+    fireEvent.click(screen.getByRole("radio", { name: /They scan first/ }));
+    // "Saved" takes its place for 3 seconds
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Save changes" }, { timeout: 5_000 }),
+    );
+    await waitFor(() =>
+      expect(
+        calls
+          .filter((c) => c.method === "PATCH")
+          .map((c) => (c.body as { settings: { counter: string } }).settings.counter),
+      ).toEqual(["one", "first"]),
+    );
+  });
+
+  it("a location from before keeps its older way as the other choice", () => {
+    base();
+    render(true, { counter: "tickets", guard: "added", orderQr: "auto" });
+    const old = screen.getByRole("radio", { name: /What you use now.*numbered ticket/ });
+    expect((old as HTMLInputElement).checked).toBe(true);
+    expect(screen.queryByRole("radio", { name: /You take the order first/ })).toBeNull();
+  });
+
   it("saves the review and social links tidied, and empties remove them", async () => {
     const calls = base({ [`PATCH /v1/branches/${BRANCH.id}`]: () => Response.json(BRANCH) });
     renderWithIntl(

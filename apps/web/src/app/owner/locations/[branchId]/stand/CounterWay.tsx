@@ -1,7 +1,7 @@
 "use client";
 
 // The way every new restaurant works, for a location from before (decision 93): next to the code
-// it changes. Once they scan first there is nothing left to choose, so this goes away.
+// it changes. Once they scan first this goes away; the settings keep the choice (decision 94).
 import type { CounterMode } from "@ordorago/shared/schemas";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";

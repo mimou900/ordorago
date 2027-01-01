@@ -1644,7 +1644,11 @@
       "what": "Leur téléphone montre un numéro, vous le touchez"
     },
     "way": "Comment les clients reçoivent leur numéro",
-    "old": "Ce que vous utilisez maintenant"
+    "old": "Ce que vous utilisez maintenant",
+    "orderFirst": {
+      "when": "Vous prenez la commande d’abord",
+      "what": "Puis ils scannent, et leur téléphone reçoit son numéro"
+    }
   },
   "plan": {
     "count": "Commandes scannées par les clients",
