@@ -548,16 +548,15 @@ const secondButton = (action: string, icon: keyof typeof ICONS, label: string, s
 /** Side by side: a friend follows this order, or this phone follows one more. */
 const moreActions = (ctx: RenderContext) => {
   const { t } = ctx;
-  // Only where the server can make a friend's code (decision 63)
-  const share = ctx.branch.scan
-    ? secondButton("share", "share", t("scan.share"), t("web.share"))
-    : "";
   const wrong = ctx.accepted
     ? ""
     : ctx.mayBeWrong
       ? textLink("not-mine", t("scan.notMine"))
       : textLink("change", t("order.changeNumber"), t("web.change"));
-  return `<div class="pair">${share}${secondButton("add", "plus", t("web.add"), t("web.another"))}</div>${wrong}`;
+  // Only where the server can make a friend's code (decision 63); else one line of quiet links
+  return ctx.branch.scan
+    ? `<div class="pair">${secondButton("share", "share", t("scan.share"), t("web.share"))}${secondButton("add", "plus", t("web.add"), t("web.another"))}</div>${wrong}`
+    : `<div class="links">${textLink("add", t("web.add"), t("web.another"))}${wrong}</div>`;
 };
 
 /** Not sure it is theirs: one tap says so and lets the phone ring. Else it opens at once. */

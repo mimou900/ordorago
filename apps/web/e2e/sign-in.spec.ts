@@ -51,8 +51,11 @@ for (const lang of ["en", "fr", "lt"]) {
         expect(await places(page), `${width}x${height} ${field}`).toEqual(before);
         await page.locator(field).scrollIntoViewIfNeeded();
         await expect(page.locator(field)).toBeInViewport({ ratio: 1 });
-        await page.locator(".night-go").scrollIntoViewIfNeeded();
-        await expect(page.locator(".night-go")).toBeInViewport({ ratio: 1 });
+        // WebKit may still move the page for the focused field after one scroll: try again
+        await expect(async () => {
+          await page.locator(".night-go").scrollIntoViewIfNeeded();
+          await expect(page.locator(".night-go")).toBeInViewport({ ratio: 1, timeout: 1_000 });
+        }).toPass({ timeout: 15_000 });
         await page.setViewportSize({ width, height });
         expect(await places(page)).toEqual(before);
         expect(await sideways(page)).toBeLessThanOrEqual(0);

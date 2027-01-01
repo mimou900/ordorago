@@ -114,6 +114,11 @@ test("rated, refreshed, scanned again: the same last page; a new number only aft
     await page.setViewportSize(size);
     await fits(page);
     expect((await share.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    if (size.height > size.width)
+      expect(
+        await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight),
+        `${size.width} x ${size.height}`,
+      ).toBeLessThanOrEqual(0);
   }
   await expect(share).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: info.outputPath("preparing-share.png") });
@@ -172,6 +177,54 @@ test("rated, refreshed, scanned again: the same last page; a new number only aft
   await other.close();
   await staff.context().close();
 });
+
+for (const lang of ["en", "lt", "fr"]) {
+  test(`${lang}: sharing, the last page and "order again" fit every phone`, async ({
+    page,
+    browser,
+  }, info) => {
+    const word = `first${letters()}`;
+    const everywhere = async (what: string) => {
+      for (const [width, height] of [
+        [320, 568],
+        [360, 560],
+        [375, 553],
+        [393, 660],
+        [430, 740],
+      ] as const) {
+        await page.setViewportSize({ width, height });
+        await page.evaluate(() => document.fonts.ready);
+        const over = await page.evaluate(() => [
+          document.documentElement.scrollWidth - window.innerWidth,
+          document.documentElement.scrollHeight - window.innerHeight,
+        ]);
+        expect(over, `${what} at ${width} x ${height}`).toEqual([0, 0]);
+      }
+      await page.setViewportSize({ width: 320, height: 568 });
+      await page.screenshot({ path: info.outputPath(`${what}.png`) });
+    };
+    await page.goto(`/r/${word}?lang=${lang}`);
+    await expect(page.locator(".show .big")).toHaveText("43");
+    const staff = await tablet(browser, word, { width: 1180, height: 820 });
+    await staff.getByRole("button", { name: /^Number 43/ }).click();
+    await expect(page.locator('[data-action="share"]')).toBeVisible();
+    await everywhere("preparing, untouched");
+    await page.locator("h1").click();
+    await expect(page.locator(".card.alert")).toBeVisible();
+    await everywhere("preparing");
+    await staff.getByRole("button", { name: /^Order 43/ }).click();
+    await expect(page.locator(".screen.ready")).toBeVisible();
+    // Nobody had touched the phone when it was accepted: the counter calls it out as well
+    await staff.getByRole("button", { name: /^43 is ready/ }).click();
+    await expect(page.locator(".stars")).toBeVisible();
+    await everywhere("collected");
+    await page.locator('[data-action="later"]').click();
+    await everywhere("last page");
+    await page.locator('[data-action="add"]').click();
+    await everywhere("order again");
+    await staff.context().close();
+  });
+}
 
 test("the practice shows this way: accept, READY, undo, collected; nothing is sent", async ({
   browser,

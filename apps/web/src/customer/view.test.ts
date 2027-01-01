@@ -434,7 +434,7 @@ describe("Task 16: the alert card, one option by what the phone can do", () => {
     },
   );
 
-  it("under the card only the second buttons, short to read and whole to hear", () => {
+  it("under the card only the quiet links, short to read and whole to hear", () => {
     const links = [...card("alertsOn").querySelectorAll(".foot button")];
     expect(links.map((b) => [b.textContent, b.getAttribute("aria-label")])).toEqual([
       ["Add another", "Add another order"],
