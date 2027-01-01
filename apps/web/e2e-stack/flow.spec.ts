@@ -346,6 +346,18 @@ test("scan first: the phone shows a number, the counter accepts it, undoes it, t
     timeout: 20_000,
   });
 
+  // Over and rated: a refresh stays there, and a new number needs a yes (decision 95)
+  await staff.getByRole("button", { name: `Order ${number}, ready. Mark collected` }).click();
+  await phone.locator(".stars label").nth(4).click();
+  const thanks = phone.getByRole("heading", { name: "Thank you!" });
+  await expect(thanks).toBeVisible();
+  await phone.goto(`/r/${SEED.firstCode}`);
+  await expect(thanks).toBeVisible();
+  await phone.getByRole("button", { name: "Order again" }).click();
+  await phone.getByRole("button", { name: "Yes, new order" }).click();
+  await expect(heading).toBeVisible();
+  expect(await heading.textContent()).not.toMatch(new RegExp(`^${number}\\b`));
+
   await staff.getByRole("button", { name: "+ Customer without a phone" }).click();
   await expect(staff.locator("#main").getByText("Tell the customer this number")).toBeVisible();
 });

@@ -385,6 +385,13 @@
     }
   },
   "customerWeb": {
+    "again": {
+      "button": "Commander à nouveau",
+      "title": "Commencer une nouvelle commande ?",
+      "body": "Seulement si vous commandez autre chose.",
+      "yes": "Oui, nouvelle commande",
+      "no": "Non, retour"
+    },
     "orders": "Vos commandes",
     "ready": "Prêtes",
     "waiting": "En préparation",

@@ -9,7 +9,10 @@ interface Tools {
   body(req: IncomingMessage): Promise<Record<string, unknown>>;
   openStream(req: IncomingMessage, res: ServerResponse, streams: Set<ServerResponse>): void;
   /** The customer's side of an order, and a way to change it. */
-  customerOrder(number: string): { answer: object; set(status: "READY" | "COLLECTED"): void };
+  customerOrder(number: string): {
+    answer: object;
+    set(status: "READY" | "COLLECTED" | "CANCELLED"): void;
+  };
 }
 interface Phone {
   id: string;
@@ -186,7 +189,12 @@ export async function firstRoute(
     const closed = act[2] === "collected" ? "COLLECTED" : "CANCELLED";
     Object.assign(order, { status: closed, closedAt: new Date().toISOString() });
     if (closed === "COLLECTED") owner?.order?.set("COLLECTED");
-    else if (owner) owner.order = null;
+    else if (owner) {
+      // A phone that already followed the order hears of it, as from the real server
+      const taken = owner.order;
+      owner.order = null;
+      taken?.set("CANCELLED");
+    }
   }
   tell(c, "order", order);
   tell(c, "arrivals", waiting(c));

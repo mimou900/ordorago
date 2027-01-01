@@ -98,8 +98,6 @@ export interface Env {
   ticket?: string | null;
   /** The number on a numbered paper ticket (`?n=`): each ticket has its own code. */
   number?: string | null;
-  /** Opened just now, by a scan or a link; not a reload or a page brought back. */
-  fresh?: boolean;
   /** Where the phone is (decision 72), asked only by a restaurant that needs it. */
   place?: {
     /** Allowed before: no question comes up. */
@@ -115,8 +113,6 @@ export interface Env {
 
 /** How long a saved order is resumed: data is minimal and kept a day at most (rule 4). */
 const KEEP_MS = 24 * 60 * 60 * 1000;
-/** A page opened again this long after the order was over is a new visit. */
-const NEW_VISIT_MS = 15 * 60 * 1000;
 /** "Reconnecting…" shows only if the server has not answered within this (customer-states 6). */
 const RECONNECTING_AFTER_MS = 2_000;
 const TOKEN = /^[A-Za-z0-9_-]{22}$/;
@@ -242,8 +238,6 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
 
   let screen: Screen = { kind: "loading" };
   let token: string | null = readSavedToken(env, branch.code);
-  /** When this phone first saw the order over (kept with it: a reload is no new start). */
-  let overSince: number | null = token ? savedOver() : null;
   /** What the server last said about the order on the screen. */
   let latest: OrderView | null = null;
   /** The other orders at this counter, newest first. */
@@ -428,6 +422,7 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
       before === "recalled" ||
       before === "confirm" ||
       before === "show" ||
+      before === "again" ||
       before === "share";
     ringNext = false;
     if (after === "ready" && order) {
@@ -527,11 +522,14 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
       }
       if (order.status !== "WAITING") keepArrival(null);
     }
+    const unchanged = latest?.status === order.status;
     latest = order;
     lastUpdate = env.now();
     setReconnecting(false);
     // They are done with it, and it still is
     if (screen.kind === "after" && order.status === "COLLECTED") return;
+    // So does the question about one more order, until there is news
+    if (screen.kind === "again" && unchanged) return;
     // The friend's code stays up while the order is still being prepared
     if (screen.kind === "share" && order.status === "WAITING") {
       screen = { ...screen, order };
@@ -542,7 +540,6 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
     const wasRinging = screenKey(screen) === "ready";
     show({ kind: "order", order, comingError: false, sending: sameOrder?.sending ?? false });
     if (isFinal(order)) closeStream();
-    noteOver();
     // The order is done with: the screen may sleep again
     if ((isFinal(order) || order.status === "COLLECTED") && shownOthers().length === 0) {
       pagerOn = false;
@@ -743,7 +740,6 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
     if (savedEntry().token === token) safeSet(storageKey(branch.code), null);
     token = null;
     latest = null;
-    overSince = null;
     alertsOn = false;
     pushFailed = false;
     rating = "idle";
@@ -837,11 +833,30 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
   function home() {
     stopScan();
     wanted = null;
+    if (!shownOthers().length && over()) {
+      // Nothing else is open: a new order is only started by asking for it
+      showEnd();
+      return;
+    }
     shelve();
     const open = shownOthers();
     if (open.length === 1) openOther(open[0] as Known);
     else if (open.length) show({ kind: "orders" });
     else void newVisit();
+  }
+
+  /** One more order, from any screen: they say yes first. */
+  function askAgain() {
+    const from = screen.kind;
+    if (from === "order" || from === "orders" || from === "after") show({ kind: "again", from });
+  }
+
+  function notAgain() {
+    if (screen.kind !== "again") return;
+    const { from } = screen;
+    if (from === "orders" || !latest) home();
+    else if (from === "after") showEnd();
+    else show({ kind: "order", order: latest, comingError: false, sending: false });
   }
 
   /** One more order at this counter; the ones before stay. */
@@ -948,7 +963,10 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
       // Bad news is never left in a list; a pickup gets its end screen when nothing else is open
       if (
         (order.status === "CANCELLED" && !ringing) ||
-        (order.status === "COLLECTED" && was && screen.kind === "orders")
+        (order.status === "COLLECTED" &&
+          was &&
+          (screen.kind === "orders" ||
+            (screen.kind === "again" && !token && !shownOthers().length)))
       ) {
         openOther(known);
         return;
@@ -990,9 +1008,22 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
   /** The end screen's question is answered or not wanted: thank you, and that was it. */
   function finish() {
     if (screen.kind !== "order" || screen.order.status !== "COLLECTED") return;
-    // Opened again later, it is a new visit (over long ago); until then staff can take it back
     if (savedEntry().token === token)
-      safeSet(storageKey(branch.code), JSON.stringify({ token, at: savedAt(), over: 1 }));
+      safeSet(storageKey(branch.code), JSON.stringify({ token, at: savedAt(), done: true }));
+    showEnd();
+  }
+
+  /**
+   * The last page of an order. A refresh or another scan comes back to it (decision 95): a new
+   * order starts only with "Order again" and a yes.
+   */
+  function showEnd() {
+    if (latest?.status !== "COLLECTED") {
+      // Cancelled or expired: its own screen says what happened
+      if (latest) show({ kind: "order", order: latest, comingError: false, sending: false });
+      return;
+    }
+    if (latest.rating) rating = "saved";
     show({ kind: "after" });
   }
 
@@ -1015,6 +1046,8 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
       // Another order came on the screen meanwhile
       if (token !== asked) return false;
       if (res.status === 404) {
+        // Deleted a day after it was over: a page left open keeps its last screen
+        if (over()) return false;
         forget();
         if (shownOthers().length) home();
         else show({ kind: "connect", number: "", error: null, sending: false });
@@ -1767,15 +1800,6 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
 
   const waiting = () => latest?.status === "WAITING";
 
-  /** Keeps when the order was over; a Collected taken back forgets it. */
-  function noteOver() {
-    if (over() === (overSince !== null)) return;
-    overSince = over() ? env.now() : null;
-    const saved = savedEntry();
-    if (!token || saved.token !== token) return;
-    safeSet(storageKey(branch.code), JSON.stringify({ ...saved, over: overSince ?? undefined }));
-  }
-
   function readArrival(): Arrival | null {
     try {
       const saved = JSON.parse(safeGet(arrivalKey(branch.code)) ?? "null") as Arrival | null;
@@ -1801,7 +1825,8 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
   function savedEntry() {
     return JSON.parse(safeGet(storageKey(branch.code)) ?? "{}") as {
       token?: unknown;
-      over?: unknown;
+      /** Rated, or "Not now": nothing is asked again. */
+      done?: unknown;
       at?: unknown;
       scan?: unknown;
     };
@@ -1813,18 +1838,11 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
       ? { scan, token: of }
       : null;
   }
-  function savedOver(): number | null {
-    const { over } = savedEntry();
-    return typeof over === "number" ? over : null;
-  }
   /** Since when this phone keeps the order: putting it aside never makes that longer. */
   function savedAt(): number {
     const { at } = savedEntry();
     return typeof at === "number" ? at : env.now();
   }
-
-  /** Over since a while on this phone: whoever opens the page now is here for a new order. */
-  const longOver = () => over() && overSince !== null && env.now() - overSince > NEW_VISIT_MS;
 
   /** The next order: the printed code's own way to it, or the number screen. */
   async function newVisit() {
@@ -1907,6 +1925,9 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
         home();
         break;
       case "add":
+        askAgain();
+        break;
+      case "new":
         addOrder();
         break;
       case "open": {
@@ -1942,6 +1963,7 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
         void shareOrder();
         break;
       case "back":
+        notAgain();
         if (screen.kind === "share")
           show({ kind: "order", order: screen.order, comingError: false, sending: false });
         break;
@@ -1961,8 +1983,7 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
     void holdScreen();
     if (scan) void askScan();
     if (arrival && !arrival.token) void askArrival();
-    if (longOver()) void newVisit();
-    else void resume();
+    void resume();
     void checkOthers();
   };
   doc.addEventListener("visibilitychange", onVisibility);
@@ -2006,16 +2027,16 @@ export function startCustomerPage(root: HTMLElement, config: PageConfig, env: En
       else if (token) {
         await refresh();
         if (followingOpenOrder()) openStream();
-        // Scanned again with the last order over: they are here for a new one. The end
-        // screens have no button for it
         const before = token;
-        const done = !token || (env.fresh && over()) || longOver();
         if (others.length) await checkOthers();
         // Another order called, or they tapped meanwhile: that stays
         if (token !== before) return;
+        // Scanned again or refreshed after the end: the same last page (decision 95)
+        const done = over() && (savedEntry().done === true || !!latest?.rating);
         // Several, and none is calling them: all of them, not the one seen last
-        if (done) await newVisit();
-        else if (waiting() && shownOthers().length) home();
+        if (!token) await newVisit();
+        else if ((waiting() || done) && shownOthers().length) home();
+        else if (done) showEnd();
       } else {
         await checkOthers();
         // One of them was ready: it is on the screen already
@@ -2271,9 +2292,6 @@ export function boot() {
       : null,
     ticket: new URLSearchParams(window.location.search).get("s"),
     number: new URLSearchParams(window.location.search).get("n"),
-    fresh:
-      (performance.getEntriesByType?.("navigation")[0] as PerformanceNavigationTiming | undefined)
-        ?.type === "navigate",
     shareLink: async (url, title) => {
       if (navigator.share) {
         await navigator.share({ url, title });

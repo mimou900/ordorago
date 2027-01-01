@@ -204,6 +204,7 @@ const STATES: [string, Screen, Partial<RenderContext>?][] = [
   ["collected, with others", of(order({ status: "COLLECTED" })), { others: OTHERS }],
   ["several orders", { kind: "orders" }, { others: OTHERS }],
   ["after", { kind: "after" }, { branch: { ...branch, links: LINKS } }],
+  ["asked before a new order", { kind: "again", from: "after" }],
   ["after, with others", { kind: "after" }, { others: OTHERS }],
 ];
 
@@ -440,6 +441,19 @@ describe("Task 16: the alert card, one option by what the phone can do", () => {
       ["Change number", null],
     ]);
   });
+
+  it("sharing with a friend is a real button with a picture while the order is prepared", () => {
+    const c = mount(renderScreen(of(order()), ctx({ branch: { ...branch, scan: true } })));
+    const share = c.querySelector('.foot .second[data-action="share"]');
+    expect(share?.textContent).toBe("Share");
+    expect(share?.getAttribute("aria-label")).toBe("Share with a friend");
+    expect(share?.querySelector("svg")).not.toBeNull();
+  });
+
+  it.each(["CANCELLED", "EXPIRED"] as const)("%s has a way to order again", (status) => {
+    const c = mount(renderScreen(of(order({ status })), ctx()));
+    expect(c.querySelector('[data-action="add"]')?.textContent).toBe("Order again");
+  });
 });
 
 describe("the reserved slot for a future 'I'm bored' feature", () => {
@@ -550,8 +564,11 @@ describe("collected: stars for everyone, then the restaurant's pages", () => {
       expect(stars[0]?.labels?.[0]?.textContent).toBe("1 star out of 5");
       expect(stars[4]?.labels?.[0]?.textContent).toBe("5 stars out of 5");
       expect(c.querySelector(".scale")?.textContent).toBe("BadGreat");
-      // The next order starts with a new scan: no button for it
-      expect([...c.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Not now"]);
+      // A refresh stays here (decision 95), so the way to a next order is a button
+      expect([...c.querySelectorAll("button")].map((b) => b.textContent)).toEqual([
+        "Not now",
+        "Order again",
+      ]);
       // One question at a time: Google comes after it
       expect(c.querySelector("a.primary")).toBeNull();
     }

@@ -134,9 +134,9 @@ const flush = async () => {
 };
 const pages: { stop(): void }[] = [];
 
-function start(saved = false, fresh = false) {
+function start(saved = false) {
   if (saved) store.set("ordorago:order:demqr234", JSON.stringify({ token: TOKEN, at: now }));
-  const page = startCustomerPage(root, config, { ...env(), fresh });
+  const page = startCustomerPage(root, config, env());
   pages.push(page);
   return page;
 }
@@ -505,41 +505,77 @@ describe("resuming on this phone", () => {
       body: view({ status: "COLLECTED", queuePosition: null }),
     });
 
-  it("scanning again after Collected starts a new order; a reload keeps the thanks", async () => {
+  it("scanning again or a reload after Collected comes back to the same page (decision 95)", async () => {
     collectedAnswer();
-    const page = start(true);
+    start(true).stop();
     await flush();
-    expect(text()).toContain("#034 collected");
-    expect(root.querySelector("form")).toBeNull();
-    page.stop();
-    collectedAnswer();
-    start(false, true);
-    await flush();
-    expect(root.querySelector("form")).not.toBeNull();
-    expect(store.has("ordorago:order:demqr234")).toBe(false);
-  });
-
-  it.each(["reload", "come back to"])(
-    "to %s the page much later is a new visit, without a button",
-    async (how) => {
+    for (const later of [0, 5 * 60 * 60_000]) {
+      now += later;
       collectedAnswer();
-      const page = start(true);
-      await flush();
-      now += 14 * 60_000;
-      collectedAnswer();
-      document.dispatchEvent(new Event("visibilitychange"));
+      const page = start();
       await flush();
       expect(text()).toContain("#034 collected");
-      now += 2 * 60_000;
-      if (how === "reload") {
-        page.stop();
-        collectedAnswer();
-        start();
-      } else document.dispatchEvent(new Event("visibilitychange"));
+      expect(root.querySelector("form")).toBeNull();
+      page.stop();
+    }
+  });
+
+  it.each(["rated", "not now"])(
+    "%s: a reload stays on the thank you page, and a new order needs a yes",
+    async (how) => {
+      collectedAnswer();
+      let page = start(true);
       await flush();
+      (root.querySelector('[data-action="later"]') as HTMLElement).click();
+      page.stop();
+      answer(`GET /v1/public/orders/${TOKEN}`, {
+        status: 200,
+        body: view({ status: "COLLECTED", rating: how === "rated" ? 5 : null }),
+      });
+      page = start();
+      await flush();
+      expect(page.screen.kind).toBe("after");
+      expect(text()).toContain("Thank you!");
+      expect(text().includes("will see your rating")).toBe(how === "rated");
+
+      const press = (action: string) =>
+        (root.querySelector(`[data-action="${action}"]`) as HTMLElement).click();
+      press("add");
+      expect(root.querySelector("h1")?.textContent).toBe("Start a new order?");
+      press("back");
+      expect(page.screen.kind).toBe("after");
+      expect(store.has("ordorago:order:demqr234")).toBe(true);
+      press("add");
+      press("new");
       expect(root.querySelector("form")).not.toBeNull();
+      expect(store.has("ordorago:order:demqr234")).toBe(false);
     },
   );
+
+  it.each(["CANCELLED", "EXPIRED"] as const)(
+    "%s: a reload says so again, with the same way to order again",
+    async (status) => {
+      for (let i = 0; i < 2; i += 1) {
+        answer(`GET /v1/public/orders/${TOKEN}`, { status: 200, body: view({ status }) });
+        const page = start(i === 0);
+        await flush();
+        expect(page.screen).toMatchObject({ kind: "order", order: { status } });
+        expect(root.querySelector('[data-action="add"]')?.textContent).toBe("Order again");
+        page.stop();
+      }
+    },
+  );
+
+  it("taken back by staff after the thank you, and ready again: it rings", async () => {
+    await connected();
+    lastStream().emit("order", view({ status: "COLLECTED" }));
+    await flush();
+    (root.querySelector('[data-action="add"]') as HTMLElement).click();
+    lastStream().emit("order", view({ status: "READY" }));
+    await flush();
+    expect(root.querySelector(".screen.ready")).not.toBeNull();
+    expect(chime.play).toHaveBeenCalled();
+  });
 });
 
 describe("decision 35: the page never relies on the live stream alone", () => {
@@ -1478,7 +1514,7 @@ describe("scan first (decision 91)", () => {
   };
   const scanned = async () => {
     answer(START, ok({ arrival: KEY, ...show }));
-    await open({ fresh: true });
+    await open();
   };
 
   it("shows the number at once with nothing they must press, then follows the order by itself", async () => {
@@ -1557,7 +1593,7 @@ describe("scan first (decision 91)", () => {
     answer(START, ok({ arrival: KEY, ...show }));
     const french = { locale: "fr", name: "Français", current: false };
     const languages = [...scanning.languages, french];
-    page = startCustomerPage(root, { ...scanning, languages }, { ...env(), fresh: true });
+    page = startCustomerPage(root, { ...scanning, languages }, env());
     pages.push(page);
     await flush();
     answer(LOOK, ok(following));
@@ -1602,7 +1638,7 @@ describe("scan first (decision 91)", () => {
     await scanned();
     page.stop();
     answer(LOOK, ok(show));
-    await open({ fresh: true });
+    await open();
     expect(text()).toContain("43");
     expect(calls.filter((c) => c === START)).toHaveLength(1);
   });
@@ -1885,23 +1921,30 @@ describe("the one printed code (decision 63)", () => {
     expect(page.screen).toMatchObject({ kind: "connect", error: "generic" });
   });
 
-  it("scanning again keeps the open order; after a finished one it starts anew", async () => {
+  it("scanning again keeps the open order, and the finished one", async () => {
     const saved = () =>
       store.set("ordorago:order:demqr234", JSON.stringify({ token: TOKEN, at: now }));
     saved();
     answer(`GET /v1/public/orders/${TOKEN}`, ok(view()));
-    await open({ fresh: true });
+    await open();
     expect(page.screen.kind).toBe("order");
     expect(calls).not.toContain(START);
     page.stop();
     answer(`GET /v1/public/orders/${TOKEN}`, ok(view({ status: "COLLECTED" })));
-    await open({ fresh: false });
+    await open();
+    expect(page.screen.kind).toBe("order");
     expect(calls).not.toContain(START);
-    page.stop();
+  });
+
+  it("after a finished order only a yes asks for a new number", async () => {
+    store.set("ordorago:order:demqr234", JSON.stringify({ token: TOKEN, at: now }));
     answer(`GET /v1/public/orders/${TOKEN}`, ok(view({ status: "COLLECTED" })));
+    await open();
+    await tap("add");
+    expect(calls).not.toContain(START);
     answer(START, ok({ scan: SCAN, state: "early" }));
     answer(LOOK, ok({ state: "early" }));
-    await open({ fresh: true });
+    await tap("new");
     expect(page.screen.kind).toBe("early");
   });
 
@@ -2099,6 +2142,7 @@ describe("several orders at the same counter", () => {
   async function two() {
     await connected();
     tap('[data-action="add"]');
+    tap('[data-action="new"]');
     answer("POST /v1/public/branches/demqr234/connect", {
       status: 201,
       body: { token: SECOND, order: view({ number: "035" }) },
@@ -2216,6 +2260,7 @@ describe("several orders at the same counter", () => {
   /** Adds one more order by its number; its answer can come late. */
   function add(number: string, reply: Answer) {
     tap('[data-action="add"]');
+    tap('[data-action="new"]');
     answer("POST /v1/public/branches/demqr234/connect", reply);
     (root.querySelector("#number") as HTMLInputElement).value = number;
     root
@@ -2334,6 +2379,7 @@ describe("several orders at the same counter", () => {
   it("the same order twice is one order", async () => {
     await two();
     tap('[data-action="add"]');
+    tap('[data-action="new"]');
     answer("POST /v1/public/branches/demqr234/connect", {
       status: 201,
       body: { token: "EeEeEeEeEeEeEeEeEeEeEe", order: view() },
@@ -2363,18 +2409,17 @@ describe("several orders at the same counter", () => {
     expect(screenNumber()).toContain("034");
   });
 
-  it("done with a lone order: opened again, it is a new visit", async () => {
-    await connected();
-    lastStream().emit("order", view({ status: "COLLECTED", queuePosition: null }));
+  it("the last one collected while they are asked about a new one: No leads to its end", async () => {
+    await two();
+    tap('[data-action="home"]');
+    streamOf(SECOND).emit("order", view({ number: "035", status: "CANCELLED" }));
     await flush();
-    tap('[data-action="later"]');
-    expect(text()).toContain("You can close this page.");
-    const [page] = pages;
-    page?.stop();
-    answer(`GET /v1/public/orders/${TOKEN}`, { status: 200, body: view({ status: "COLLECTED" }) });
-    start();
+    tap('[data-action="home"]');
     await flush();
-    expect(root.querySelector("form")).not.toBeNull();
-    expect(store.has("ordorago:order:demqr234")).toBe(false);
+    tap('[data-action="add"]');
+    expect(root.querySelector("h1")?.textContent).toBe("Start a new order?");
+    streamOf(TOKEN).emit("order", view({ status: "COLLECTED" }));
+    await flush();
+    expect(text()).toContain("#034 collected");
   });
 });

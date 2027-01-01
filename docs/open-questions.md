@@ -813,3 +813,14 @@ Decisions needed before or during the build. When one is answered, move it to
     review. The settings always show the choice: they scan first, or the counter takes the order
     first and the customer scans after. This replaces "nobody can newly choose the older ways" in
     decision 93. Two codes and tickets stay only where a location already used them.
+95. **The phone that scanned is remembered, and a new order needs a yes** (2027-01-01, founder: "even
+    if he refreshes, he keeps in this page, and there he will find the button to order again").
+    After the stars, or "Not now", the page stays on its last screen: a refresh, a second scan of the
+    printed code or a second tab all come back to it, until the phone forgets the order after 24
+    hours. "Order again" is there, and on a cancelled or expired order too. It asks "Start a new
+    order?" first; only the yes asks for another number. "Add another" while an order is prepared
+    asks the same. This replaces the rule that a scan, or 15 minutes, after the end was a new visit.
+    Another browser or a private window can't be recognised: that would need tracking, and everybody
+    on the restaurant's wifi looks the same to the server. Such a scan gets a number, but it is no
+    order until the counter accepts it, and it disappears by itself after 10 minutes.
+    Sharing with a friend was a small link. While the order is prepared it is now a button.

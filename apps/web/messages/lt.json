@@ -385,6 +385,13 @@
     }
   },
   "customerWeb": {
+    "again": {
+      "button": "Užsakyti dar kartą",
+      "title": "Pradėti naują užsakymą?",
+      "body": "Tik jei užsakote ką nors naujo.",
+      "yes": "Taip, naujas užsakymas",
+      "no": "Ne, grįžti"
+    },
     "orders": "Jūsų užsakymai",
     "ready": "Paruošta",
     "waiting": "Ruošiama",
