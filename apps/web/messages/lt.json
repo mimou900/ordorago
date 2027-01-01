@@ -1644,7 +1644,11 @@
       "what": "Telefonas rodo numerį, jūs jį paliečiate"
     },
     "way": "Kaip klientai gauna numerį",
-    "old": "Ką naudojate dabar"
+    "old": "Ką naudojate dabar",
+    "orderFirst": {
+      "when": "Pirmiausia priimate užsakymą",
+      "what": "Tada klientas nuskenuoja, ir telefonas gauna numerį"
+    }
   },
   "plan": {
     "count": "Klientų nuskaityti užsakymai",

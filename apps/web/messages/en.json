@@ -1644,7 +1644,11 @@
       "what": "Their phone shows a number, you tap it"
     },
     "way": "How customers get their number",
-    "old": "What you use now"
+    "old": "What you use now",
+    "orderFirst": {
+      "when": "You take the order first",
+      "what": "Then they scan, and their phone gets its number"
+    }
   },
   "plan": {
     "count": "Orders scanned by customers",

@@ -366,9 +366,18 @@ export function LocationSettings({
                 ) : null}
               </Fold>
 
-              {/* Scan first is the way (decision 93): only a location from before has a choice */}
-              {counter && wayBefore !== "first" && wayBefore ? (
-                <Fold icon="crowd" colours="cafe" title={tc("way")} now={tc(`${counter}.what`)}>
+              {/* Scan first is how every restaurant starts; the owner may change it (decision 94) */}
+              {counter && wayBefore ? (
+                <Fold
+                  icon="crowd"
+                  colours="cafe"
+                  title={tc("way")}
+                  now={tc(
+                    wayBefore === "first" && counter !== "first"
+                      ? "orderFirst.when"
+                      : `${counter}.what`,
+                  )}
+                >
                   <WayChoices before={wayBefore} way={counter} onChoose={setCounter} />
                 </Fold>
               ) : null}

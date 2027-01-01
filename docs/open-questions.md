@@ -807,3 +807,9 @@ Decisions needed before or during the build. When one is answered, move it to
     used: it says what they win and what they could lose, swings for under five seconds, and answers
     at once with two beeps, a buzz and a tick. The number never waits for it. One tap on the second
     screen also asks for alerts on a locked phone.
+94. **Scan first for every restaurant, and the owner can change it** (2027-01-01, founder: "switch it
+    for all accounts and make it by default", "they can change it"). The two live restaurants from
+    before were switched that day; only Apple's review counter keeps its way while the app is under
+    review. The settings always show the choice: they scan first, or the counter takes the order
+    first and the customer scans after. This replaces "nobody can newly choose the older ways" in
+    decision 93. Two codes and tickets stay only where a location already used them.
